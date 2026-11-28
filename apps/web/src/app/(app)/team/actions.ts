@@ -104,6 +104,17 @@ export async function changeRole(form: FormData) {
   if (error) redirect(`/team?org=${orgId}&error=${error.code === "PT422" ? "last_owner" : "role_change_failed"}`);
 }
 
+// The database refuses a non-owner and removing yourself (ADR-060); the list refreshes on success.
+export async function removeMember(form: FormData) {
+  const orgId = form.get("org_id");
+  const userId = form.get("user_id");
+  if (typeof orgId !== "string" || !UUID.test(orgId) || typeof userId !== "string" || !UUID.test(userId)) return;
+  const supabase = await supabaseServer();
+  const { error } = await supabase.rpc("remove_member", { p_org_id: orgId, p_user_id: userId });
+  revalidatePath("/team");
+  if (error) redirect(`/team?org=${orgId}&error=member_remove_failed`);
+}
+
 export async function revokeInvite(form: FormData) {
   const id = form.get("invite_id");
   const orgId = form.get("org_id");

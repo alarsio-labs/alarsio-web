@@ -69,3 +69,4 @@ ADR-034 is used twice (Sites web, and Attendance on the phone). Both are listed 
 | ADR-057 | The phone mirrors its author's report text, so a web edit or another device shows | Proposed | Daily Reporting |
 | ADR-058 | Site cash book: an append-only ledger of cash in and out, written through one function | Proposed | Cash book (Nikhil) |
 | ADR-059 | Team page: change a role, resend an invite, and never lose the last owner | Proposed | Identity & Access |
+| ADR-060 | Removing a member: a real delete, with assignments closed and no foreign key to memberships | Proposed | Identity & Access |
