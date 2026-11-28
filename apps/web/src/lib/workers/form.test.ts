@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formText, parseDate, parseRate, rateDateWindow, searchTerm, workerErrorCode, workerFields } from "./form";
+import { formText, parseDate, parseRate, rateDateWindow, searchTerm, statusFilter, workerErrorCode, workerFields } from "./form";
 
 const fd = (o: Record<string, string>) => {
   const f = new FormData();
@@ -35,6 +35,17 @@ describe("workerFields", () => {
     expect(workerFields(fd({ ...ok, phone: "" }))).toBeNull();
     expect(workerFields(fd({ ...ok, phone: "   " }))).toBeNull();
     expect(workerFields(fd({ full_name: "Ravi", trade: "mason", pay_type: "daily" }))).toBeNull();
+  });
+});
+
+describe("statusFilter", () => {
+  it("accepts only the two real statuses", () => {
+    expect(statusFilter("active")).toBe("active");
+    expect(statusFilter("inactive")).toBe("inactive");
+  });
+
+  it("means all for anything else", () => {
+    for (const v of ["", "all", "ACTIVE", "active,inactive", ["active"], undefined]) expect(statusFilter(v)).toBe("");
   });
 });
 
