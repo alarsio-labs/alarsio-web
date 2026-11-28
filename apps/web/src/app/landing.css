@@ -47,7 +47,9 @@
   padding: 0 var(--pad); background: var(--cream); border-bottom: 1px solid var(--hair);
 }
 .lp-wordmark { display: inline-flex; align-items: center; min-height: 48px; font-size: 26px; letter-spacing: -0.02em; color: var(--ink); text-decoration: none; }
-.lp-wordmark span { color: var(--red); }
+/* Bright red fails contrast on cream (2.85:1); it stays on the dark menu and footer. */
+.lp-wordmark span { color: var(--red-deep); }
+.lp-menu .lp-wordmark span, .lp-sitefoot .lp-wordmark span { color: var(--red); }
 .lp-nav { display: none; gap: 28px; }
 .lp-nav a { display: inline-flex; align-items: center; min-height: 48px; color: var(--ink); text-decoration: none; }
 .lp-nav a:hover { color: var(--red-deep); }
