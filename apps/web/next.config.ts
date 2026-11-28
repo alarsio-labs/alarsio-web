@@ -35,12 +35,16 @@ const SECURITY_HEADERS = [
   { key: "Cross-Origin-Opener-Policy", value: "same-origin" }
 ];
 
+// The video and its poster keep one name, so they are cached for a day, not for a year.
+const VIDEO_CACHE = "public, max-age=86400, stale-while-revalidate=604800";
+
 const config: NextConfig = {
   reactStrictMode: true,
   transpilePackages: ["@alarsio/types"],
   async headers() {
     return [
       { source: "/:path*", headers: SECURITY_HEADERS },
+      { source: "/video/:path*", headers: [{ key: "Cache-Control", value: VIDEO_CACHE }] },
       ...PRIVATE.map((p) => ({
         source: `/${p}/:path*`,
         headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }]
