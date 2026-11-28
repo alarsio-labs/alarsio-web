@@ -208,7 +208,7 @@ begin
   perform test_assert((select count(*) from public.invites where email in ('gone@x.in', 'late@x.in')) = 4, 'a revoked or expired invite does not block a new one');
 end $$;
 
--- an existing member accepting takes the invited role (BUG-03, ADR-058); the invite is used up.
+-- an existing member accepting takes the invited role (BUG-03, ADR-059); the invite is used up.
 do $$
 declare tok text; r uuid;
 begin

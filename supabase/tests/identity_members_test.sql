@@ -1,5 +1,5 @@
 -- Identity & Access: change_member_role(), resend_invite(), the last-owner guard and
--- accepting an invite as an existing member (BUG-03). ADR-058. Positive and negative.
+-- accepting an invite as an existing member (BUG-03). ADR-059. Positive and negative.
 begin;
 
 -- Org A: alice owner, carol PM, bob supervisor, dave accountant. Org B: eve owner.

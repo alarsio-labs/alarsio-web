@@ -95,7 +95,7 @@ so an anonymous call raises a permission error instead of returning false.
 
 **Consequences.** Simple, testable policies and no way to self-promote. Costs: teammate
 names are not visible until a published view or function exposes them; an owner can
-demote the last owner (a last-owner guard is not in week 1, added by ADR-058 G1); membership removal in week 6
+demote the last owner (a last-owner guard is not in week 1, added by ADR-059 G1); membership removal in week 6
 will need a narrow function because there is no delete grant.
 
 ---
@@ -647,7 +647,7 @@ whether the email is actually sent. Answered by Ishant on #25.
   (unknown, expired, revoked, used). It does not raise, because `enforce_rate_limit`'s
   counter rolls back with the caller, and a raising refusal would make token guessing
   free. Accepting is limited to 10 tries an hour per user; creating to 30.
-- I6. An existing member who accepts keeps their role, and the invite is used up. *Replaced by ADR-058 G5: the invited role now applies.*
+- I6. An existing member who accepts keeps their role, and the invite is used up. *Replaced by ADR-059 G5: the invited role now applies.*
 - I7. The invite email is sent in the MVP, from the organisation's own mailbox over
   SMTP, by a server action in `apps/web` acting as the signed-in owner. Supabase's
   built-in invite is not used, because it needs the service-role key (rule 2). The
@@ -2297,7 +2297,8 @@ and accountants to the web, so the phone is for supervisors, who hand the money 
 - A1. **Table `worker_advances`**, append-only (rule 5): `block_worker_advance_mutation` refuses update, delete and
   truncate, even for the table owner. Whole paise in a `bigint`, above 0 and at most 10 lakh rupees. Audit attached.
 - A2. **A mistake is a reversal row** with `reverses_id` set. It repeats the whole amount, names the same worker and
-  site (a composite foreign key), cannot itself be reversed, and an advance is reversed once (a unique key).
+  site (a composite foreign key), keeps the advance's day (`paid_on`), cannot itself be reversed, and an advance is
+  reversed once (a unique key). `apply_worker_advance` refuses a reversal on another day (`23514`).
 - A3. **Only `apply_worker_advance` writes** (`SECURITY DEFINER`, same shape as `apply_material_transaction`). No client
   has an insert grant. `sync_worker_advances` is a thin handler over it, and `worker_advances` joins sync_push's list.
 - A4. **Who:** `can_view_wages(org)` (owner, accountant) reads and records for the whole organisation. A supervisor
@@ -2358,7 +2359,24 @@ balance line that needs `worker_effective_rates` stays with the owner and accoun
 
 **Consequences.** A web edit shows on the phone after the next pull (about 5 minutes, or at once on pull-to-refresh, #266). Costs: up to about 8 KB per report, 15 days per site, on every pull (full refresh, ADR-023). Not covered: a draft from another device (the view holds none), another author's report for the same site and day, and a phone that never pulled before saving, which can still end as `duplicate`. PR 1 changes the view only; the phone reads nothing new until PR 2, and PR 2 must go out after PR 1 is on the server.
 
-## ADR-058 · Team page: change a role, resend an invite, and never lose the last owner
+
+## ADR-058 · Site cash book: an append-only ledger of cash in and out, written through one function
+**Date:** 2026-11-28 · **Status:** Proposed · **By:** Nikhil (spec #258, PR 1 of Phase 4 of #234; recommendations taken as the spec's own, to confirm in review)
+
+**Context.** A supervisor's paper book also tracks the cash box at a site: money received, money spent. Nothing in the MVP records it. #258 asks for a small module like advances (ADR-054), proposed and not a tenth module until the team agrees.
+
+**Decision.**
+- K1. **Table `cash_entries`**, append-only (rule 5): `block_cash_entry_mutation` refuses update, delete and truncate, even for the table owner. Whole paise in a `bigint`, above 0 and at most 10 lakh rupees. Audit attached.
+- K2. **The direction comes from the category**, never a column: `received` is cash in; `wages`, `material`, `transport`, `food` and `other` are cash out. The list is fixed by a check.
+- K3. **A mistake is a reversal row** with `reverses_id`. A composite foreign key makes it repeat the entry's site, day, category and amount, so a month nets out exactly. A reversal cannot itself be reversed, and an entry is reversed once (a unique key).
+- K4. **Only `apply_cash_entry` writes** (`SECURITY DEFINER`, same shape as `apply_worker_advance`). No client has an insert grant. `sync_cash_entries` is a thin `SECURITY INVOKER` handler over it, and `cash_entries` joins sync_push's list.
+- K5. **Who:** `can_view_wages(org)` (owner, accountant) reads and records for the whole organisation. A supervisor (`can_record_on_site(site)`) does so for their assigned sites. A project manager does neither. A missing site, another organisation's and any other role all get the same 42501.
+- K6. **Rules at write time:** a date is at most tomorrow in India (as ADR-017); an archived site takes no entry (`55000`, so `rejected / invalid_state`); a reversal of an entry at another site, with another amount, category or day, or one already reversed, is refused. A replay of the author's own record is answered "done" first.
+- K7. **View `cash_book_totals`** (`security_invoker`): per site and month, cash in, cash out and advances paid, each net of reversals. Advances are read through `worker_advance_lines`, never the ledger (rule 4). The box balance is in minus out minus advances, and is never stored.
+
+**Consequences.** The phone screen (PR 2) can be built for the supervisor. An advance counts as cash out automatically, so nobody types it twice. Not here: an opening balance, bank or UPI, receipts, approval of spending, export screens, WhatsApp. The export lists `cash_entries` in paise. PR 2 must not merge before this one is on the server, and neither merges until the team agrees to a tenth module.
+
+## ADR-059 · Team page: change a role, resend an invite, and never lose the last owner
 **Date:** 2026-11-28 · **Status:** Proposed · **By:** Manish (bug triage 2; BUG-03; amends ADR-019 I6 and ADR-006; owner: Ishant, to confirm in review)
 
 **Context.** The Team page could invite and revoke, nothing more. An owner could not change a role or resend a link (a second invite for the same email was blocked for 72 hours). "Already a member" and "an invite is open" both came back as `23505`, so the owner could not tell them apart. `accept_invite()` kept an existing member's old role and used up the invite, with no word to anyone (BUG-03). ADR-006 left a last-owner guard out of week 1.

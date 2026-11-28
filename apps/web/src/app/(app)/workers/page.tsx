@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { getAuthUser, supabaseServer } from "@/lib/supabase/server";
 import { messageFor } from "@/lib/messages";
 import { UUID } from "@/lib/uuid";
-import { searchTerm } from "@/lib/workers/form";
+import { searchTerm, statusFilter } from "@/lib/workers/form";
 import { Field, buttonClass, inputClass } from "@/components/form";
 import { ButtonLink } from "@/components/app/button";
 import { Card } from "@/components/app/card";
@@ -50,7 +50,9 @@ export default async function WorkersPage({
   const pageNo = Math.max(1, Math.min(1000, Number.parseInt(typeof params.page === "string" ? params.page : "1", 10) || 1));
   const from = (pageNo - 1) * PAGE;
   const q = searchTerm(params.q);
-  const qs = q ? `&q=${encodeURIComponent(q)}` : "";
+  const status = statusFilter(params.status);
+  const qs = (q ? `&q=${encodeURIComponent(q)}` : "") + (status ? `&status=${status}` : "");
+  const filtered = q || status;
 
   const supabase = await supabaseServer();
   const {
@@ -75,6 +77,7 @@ export default async function WorkersPage({
       : workerList
     )
       .eq("org_id", org)
+      .match(status ? { status } : {})
       .order("code")
       .range(from, from + PAGE - 1)
   ]);
@@ -120,21 +123,28 @@ export default async function WorkersPage({
         </div>
       )}
 
-      <Card title={q ? `Workers matching "${q}" (${total})` : `Workers (${total})`} id="wk-list">
+      <Card title={filtered ? `Matching workers (${total})` : `Workers (${total})`} id="wk-list">
         <form action="/workers" className="mb-4 flex flex-wrap items-end gap-3">
           <input type="hidden" name="org" value={org} />
           <Field label="Search by name, code or trade">
             <input name="q" type="search" defaultValue={q} maxLength={40} className={inputClass} />
           </Field>
+          <Field label="Status">
+            <select name="status" defaultValue={status} className={inputClass}>
+              <option value="">All</option>
+              <option value="active">Active</option>
+              <option value="inactive">Inactive</option>
+            </select>
+          </Field>
           <button type="submit" className={buttonClass}>Search</button>
-          {q && <ButtonLink href={`/workers?org=${org}`} variant="secondary">Clear</ButtonLink>}
+          {filtered && <ButtonLink href={`/workers?org=${org}`} variant="secondary">Clear</ButtonLink>}
         </form>
         <DataTable<WorkerRow>
           caption="Workers"
           rows={rows}
           rowKey={(w) => w.id}
           minWidth={600}
-          empty={q ? "No worker matches that search." : "No workers yet."}
+          empty={filtered ? "No worker matches that search." : "No workers yet."}
           columns={[
             { key: "code", label: "Code", render: (w) => w.code },
             { key: "name", label: "Name", render: (w) => <Link href={`/workers/${w.id}?org=${org}`} className="underline">{w.full_name}</Link> },
