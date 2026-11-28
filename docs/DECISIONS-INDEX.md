@@ -68,3 +68,4 @@ ADR-034 is used twice (Sites web, and Attendance on the phone). Both are listed 
 | ADR-056 | A worker needs a phone: required in the forms and for a new import row, not by a table check | Proposed | Workforce |
 | ADR-057 | The phone mirrors its author's report text, so a web edit or another device shows | Proposed | Daily Reporting |
 | ADR-058 | Team page: change a role, resend an invite, and never lose the last owner | Proposed | Identity & Access |
+| ADR-059 | Removing a member: a real delete, with assignments closed and no foreign key to memberships | Proposed | Identity & Access |

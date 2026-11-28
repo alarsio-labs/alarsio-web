@@ -13,7 +13,7 @@ import { StatusTag } from "@/components/app/status-tag";
 import type { StatusTone } from "@/lib/app/status";
 import { InviteForm } from "./invite-form";
 import { ResendButton } from "./resend-button";
-import { changeRole, revokeInvite } from "./actions";
+import { changeRole, removeMember, revokeInvite } from "./actions";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
@@ -107,12 +107,29 @@ export default async function TeamPage({
                         <Button type="submit" variant="secondary">Save</Button>
                       </form>
                     )
+                  },
+                  {
+                    key: "remove",
+                    label: "Remove",
+                    // Two steps with no JavaScript: open the box, then confirm. Not on your own row.
+                    render: (m) =>
+                      m.user_id === user.id ? null : (
+                        <details>
+                          <summary className="cursor-pointer underline">Remove</summary>
+                          <form action={removeMember} className="mt-2 grid gap-2">
+                            <input type="hidden" name="org_id" value={org} />
+                            <input type="hidden" name="user_id" value={m.user_id} />
+                            <p className="ax-empty">They lose access at once. Their records stay.</p>
+                            <Button type="submit" variant="secondary">Yes, remove {m.full_name ?? "this member"}</Button>
+                          </form>
+                        </details>
+                      )
                   }
                 ]}
               />
             )}
           </Card>
-  
+
           <Card title="Invites" id="tm-invites">
             {invitesResult.error ? (
               <Notice kind="error">{messageFor("invites_failed")}</Notice>

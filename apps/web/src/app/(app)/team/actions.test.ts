@@ -14,6 +14,7 @@ const db = vi.hoisted(() => ({
   resend: { data: "e".repeat(64) as unknown, error: null as { code?: string } | null },
   oldInvite: { email: "Old@Example.com", role: "accountant" } as { email: string; role: string } | null,
   role: null as { code?: string } | null,
+  remove: null as { code?: string } | null,
   revalidated: [] as string[]
 }));
 
@@ -39,7 +40,8 @@ vi.mock("@/lib/supabase/server", () => ({
       db.rpcs.push({ fn, args });
       if (fn === "create_invite") return db.invite;
       if (fn === "resend_invite") return db.resend;
-      return { data: null, error: fn === "revoke_invite" ? db.revoke : fn === "change_member_role" ? db.role : null };
+      const errors: Record<string, { code?: string } | null> = { revoke_invite: db.revoke, change_member_role: db.role, remove_member: db.remove };
+      return { data: null, error: errors[fn] ?? null };
     },
     from: (table: string) => ({
       select: () => ({
@@ -56,7 +58,7 @@ vi.mock("@/lib/supabase/server", () => ({
   })
 }));
 
-const { changeRole, createInvite, resendInvite, revokeInvite } = await import("./actions");
+const { changeRole, createInvite, removeMember, resendInvite, revokeInvite } = await import("./actions");
 
 const ORG = "aaaaaaaa-0000-4000-8000-000000000001";
 const INVITE = "b1000000-0000-4000-8000-000000000001";
@@ -193,6 +195,30 @@ describe("changeRole", () => {
   it("goes back to the team page with an error for any other refusal", async () => {
     db.role = { code: "42501" };
     await expect(changeRole(change())).rejects.toThrow(`REDIRECT /team?org=${ORG}&error=role_change_failed`);
+  });
+});
+
+describe("removeMember", () => {
+  const remove = (over: Record<string, string> = {}) => form({ org_id: ORG, user_id: MEMBER, ...over });
+
+  it("ignores a malformed organisation or user id", async () => {
+    await removeMember(remove({ org_id: "nope" }));
+    await removeMember(remove({ user_id: "nope" }));
+    await removeMember(form({ org_id: ORG }));
+    expect(db.rpcs).toHaveLength(0);
+  });
+
+  it("removes through the database function and refreshes the team page", async () => {
+    await removeMember(remove());
+    expect(db.rpcs).toEqual([{ fn: "remove_member", args: { p_org_id: ORG, p_user_id: MEMBER } }]);
+    expect(db.revalidated).toEqual(["/team"]);
+  });
+
+  it("goes back to the team page with an error when the database refuses", async () => {
+    for (const code of ["42501", "22023", "PT422"]) {
+      db.remove = { code };
+      await expect(removeMember(remove())).rejects.toThrow(`REDIRECT /team?org=${ORG}&error=member_remove_failed`);
+    }
   });
 });
 
