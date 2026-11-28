@@ -95,7 +95,7 @@ so an anonymous call raises a permission error instead of returning false.
 
 **Consequences.** Simple, testable policies and no way to self-promote. Costs: teammate
 names are not visible until a published view or function exposes them; an owner can
-demote the last owner (a last-owner guard is not in week 1); membership removal in week 6
+demote the last owner (a last-owner guard is not in week 1, added by ADR-058 G1); membership removal in week 6
 will need a narrow function because there is no delete grant.
 
 ---
@@ -647,7 +647,7 @@ whether the email is actually sent. Answered by Ishant on #25.
   (unknown, expired, revoked, used). It does not raise, because `enforce_rate_limit`'s
   counter rolls back with the caller, and a raising refusal would make token guessing
   free. Accepting is limited to 10 tries an hour per user; creating to 30.
-- I6. An existing member who accepts keeps their role, and the invite is used up.
+- I6. An existing member who accepts keeps their role, and the invite is used up. *Replaced by ADR-058 G5: the invited role now applies.*
 - I7. The invite email is sent in the MVP, from the organisation's own mailbox over
   SMTP, by a server action in `apps/web` acting as the signed-in owner. Supabase's
   built-in invite is not used, because it needs the service-role key (rule 2). The
@@ -2364,7 +2364,7 @@ balance line that needs `worker_effective_rates` stays with the owner and accoun
 **Context.** The Team page could invite and revoke, nothing more. An owner could not change a role or resend a link (a second invite for the same email was blocked for 72 hours). "Already a member" and "an invite is open" both came back as `23505`, so the owner could not tell them apart. `accept_invite()` kept an existing member's old role and used up the invite, with no word to anyone (BUG-03). ADR-006 left a last-owner guard out of week 1.
 
 **Decision.**
-- G1. **A guard trigger on `memberships`** refuses (`PT422`) any update or delete that would leave an organisation with no owner. It covers every writer, including `accept_invite()`. An advisory lock makes two owners demoting each other at once take turns.
+- G1. **A guard trigger on `memberships`** refuses (`PT422`) any update or delete that would leave an organisation with no owner. It covers every writer, including `accept_invite()`. It also fires on delete, ready for the later removal decision (G6). An advisory lock makes two owners demoting each other at once take turns.
 - G2. **`change_member_role(org, user, role)`**, owner only, `SECURITY DEFINER`. A non-owner, an unknown organisation and another organisation's owner all get `42501`. The existing `update (role)` grant and owner-only update policy are unchanged.
 - G3. **`resend_invite(invite)`**, owner only. Only a hash of the token is stored, so it revokes the invite and makes a new one for the same email and role, with a new 72-hour link. If the new invite is refused, the revoke rolls back. An accepted invite cannot be resent.
 - G4. **`create_invite()`** raises `PT409` for an existing member. An open invite stays `23505`.
