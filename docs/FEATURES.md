@@ -70,9 +70,9 @@ Each row is a P0 from `docs/PRD.md`. Tick it only when it is merged **and** test
   *Database side in #42: `invites`, `create_invite`, `accept_invite`, `revoke_invite` (ADR-019). Unticked until the web pages (#52) run end to end against a real project.*
   *`org_member_names()` (ADR-044) lists members' names and roles for managers, for Sites web (#78). No row changes.*
 - [ ] An owner changes a member's role and resends an invite; the only owner cannot be lowered
-  *Unticked until merged and smoke-tested against the team project. ADR-058: `change_member_role`, `resend_invite`, a last-owner guard on `memberships`, a distinct "already a member" error, and BUG-03 (an invite now sets an existing member's role). Removing a member is the next line (ADR-059).*
+  *Unticked until merged and smoke-tested against the team project. ADR-059: `change_member_role`, `resend_invite`, a last-owner guard on `memberships`, a distinct "already a member" error, and BUG-03 (an invite now sets an existing member's role). Removing a member is the next line (ADR-060).*
 - [ ] An owner removes a member; their site assignments close and access ends at once
-  *ADR-059: `remove_member`, `site_assignments` no longer points at `memberships` (insert-time member check instead), open assignments close when the member row is deleted. Unticked until merged and smoke-tested against the team project.*
+  *ADR-060: `remove_member`, `site_assignments` no longer points at `memberships` (insert-time member check instead), open assignments close when the member row is deleted. Unticked until merged and smoke-tested against the team project.*
 - [x] Four roles enforced by RLS: `owner`, `project_manager`, `supervisor`, `accountant`
 - [x] A supervisor sees only sites assigned to them
 
@@ -177,9 +177,6 @@ marks or changes a day through the day register's save path. The phone copies th
 `20261126100000_attendance_month_entries_view.sql`, `attendance_month_view_test.sql`): it has `note` last, and must be
 pushed to the team project before a phone has month rows. No row changes: it is not one of the rows above, and it
 has not run on a device or against the team project (#58).*
-*Worker advances are #239 (ADR-054): `apply_worker_advance` records an advance or a reversal. A reversal must keep the
-advance's own day (migration `20261128100000_advance_reversal_same_day.sql`, `worker_advances_test.sql`). No row
-changes: advances are not one of the rows above.*
 
 ### 5 · Daily Reporting
 - [ ] File a report: headcount pre-filled, work done, blockers, safety flag, next-day plan
@@ -376,10 +373,21 @@ See `docs/research/powerplay-2026-11.md`.*
 
 ## Worker advances (proposed, not a module)
 
-*Advances are #239 (ADR-054) and are not one of the nine modules until the team agrees. The view
+*Advances are #239 (ADR-054) and are not one of the nine modules until the team agrees. `apply_worker_advance` records
+an advance or a reversal, and a reversal must keep the advance's own day (migration
+`20261128100000_advance_reversal_same_day.sql`). The view
 `worker_advance_lines` (migration `20261128110000_worker_advance_lines.sql`, `worker_advances_test.sql`) gives other
 modules one row per advance or reversal, so Wage Summaries and the phone mirror read a published view and not the
 ledger table. It adds no row and ticks none.*
+
+---
+
+## Site cash book (proposed, not a module)
+
+*The cash book is #258 (ADR-058) and is not one of the nine modules until the team agrees. Server side: `cash_entries`
+(append-only), `apply_cash_entry`, `sync_cash_entries` and the view `cash_book_totals` (migrations
+`20261128150000_cash_entries.sql` and `20261128160000_sync_cash_entries.sql`, `cash_entries_test.sql`). The phone screen
+is a second PR. It adds no row above and ticks none.*
 
 ---
 

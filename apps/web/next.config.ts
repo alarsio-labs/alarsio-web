@@ -7,14 +7,45 @@ const PRIVATE = [
   "wages", "team", "export", "sign-in", "sign-up", "check-email", "invite", "auth"
 ];
 
+// Report-only for now (docs/WEB-CHECK-PLAN.md W-01): the browser reports what it would block
+// and blocks nothing. Enforce it once the console shows no reports on the live site.
+// 'unsafe-inline' stays until scripts and styles carry a nonce. The web app runs every
+// Supabase call on the server, so the browser only talks to this site.
+const CSP = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob:",
+  "media-src 'self'",
+  "font-src 'self'",
+  "connect-src 'self'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+  "upgrade-insecure-requests"
+].join("; ");
+
+const SECURITY_HEADERS = [
+  { key: "Content-Security-Policy-Report-Only", value: CSP },
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "X-Frame-Options", value: "DENY" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+  { key: "Cross-Origin-Opener-Policy", value: "same-origin" }
+];
+
 const config: NextConfig = {
   reactStrictMode: true,
   transpilePackages: ["@alarsio/types"],
   async headers() {
-    return PRIVATE.map((p) => ({
-      source: `/${p}/:path*`,
-      headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }]
-    }));
+    return [
+      { source: "/:path*", headers: SECURITY_HEADERS },
+      ...PRIVATE.map((p) => ({
+        source: `/${p}/:path*`,
+        headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }]
+      }))
+    ];
   }
 };
 

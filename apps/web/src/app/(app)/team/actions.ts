@@ -104,7 +104,7 @@ export async function changeRole(form: FormData) {
   if (error) redirect(`/team?org=${orgId}&error=${error.code === "PT422" ? "last_owner" : "role_change_failed"}`);
 }
 
-// The database refuses a non-owner and removing yourself (ADR-059); the list refreshes on success.
+// The database refuses a non-owner and removing yourself (ADR-060); the list refreshes on success.
 export async function removeMember(form: FormData) {
   const orgId = form.get("org_id");
   const userId = form.get("user_id");

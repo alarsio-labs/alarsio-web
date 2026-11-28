@@ -1,11 +1,11 @@
--- Identity & Access: an owner removes a member. ADR-059.
+-- Identity & Access: an owner removes a member. ADR-060.
 --
 --   1. site_assignments no longer points at memberships (Sites part, Manish): rows are never
 --      deleted (D8), so that foreign key would block every removal of a member who was ever
 --      assigned. The user must still be a member when an assignment is made (D9).
 --   2. When a member row is deleted, their open assignments are closed in the same transaction,
 --      so inviting the person again later cannot bring old site access back.
---   3. remove_member(): owner only. The last-owner guard (ADR-058) still protects the only owner.
+--   3. remove_member(): owner only. The last-owner guard (ADR-059) still protects the only owner.
 
 -- ----------------------------------------------- Sites: assignments after removal
 alter table public.site_assignments drop constraint site_assignments_member_fk;
@@ -76,7 +76,7 @@ begin
     raise exception 'invalid member' using errcode = '22023';
   end if;
 
-  -- The last-owner guard (ADR-058) runs on this delete as it does on every writer.
+  -- The last-owner guard (ADR-059) runs on this delete as it does on every writer.
   delete from public.memberships
    where org_id = p_org_id and user_id = p_user_id;
   if not found then

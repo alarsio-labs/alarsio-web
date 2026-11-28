@@ -1,4 +1,4 @@
--- Identity & Access: remove_member() and what removal does to site assignments. ADR-059.
+-- Identity & Access: remove_member() and what removal does to site assignments. ADR-060.
 -- Positive and negative.
 begin;
 
@@ -100,7 +100,7 @@ begin
   reset role;
   perform test_assert(s = 'denied', 'anon cannot call remove_member');
 
-  -- the only owner of Org B cannot be deleted by any route (the guard, ADR-058).
+  -- the only owner of Org B cannot be deleted by any route (the guard, ADR-059).
   s := null;
   begin delete from public.memberships where user_id = 'e0000000-0000-0000-0000-00000000000e';
   exception when others then s := sqlstate; end;

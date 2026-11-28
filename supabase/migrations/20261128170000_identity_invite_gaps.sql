@@ -1,4 +1,4 @@
--- Identity & Access: close four gaps on the Team page. Owner: Ishant. ADR-058.
+-- Identity & Access: close four gaps on the Team page. Owner: Ishant. ADR-059.
 --
 --   1. A last-owner guard on memberships (ADR-006 left it out of week 1).
 --   2. change_member_role(): an owner changes a member's role.
@@ -168,7 +168,7 @@ $$;
 
 -- ------------------------------------------------------------ accept_invite
 -- Same as before, except that an existing member takes the invited role (BUG-03,
--- ADR-058 amends ADR-019 I6). The last-owner guard still refuses to demote the only
+-- ADR-059 amends ADR-019 I6). The last-owner guard still refuses to demote the only
 -- owner; that raises PT422 and rolls back, so the invite stays unused.
 create or replace function public.accept_invite(p_token text)
 returns uuid
