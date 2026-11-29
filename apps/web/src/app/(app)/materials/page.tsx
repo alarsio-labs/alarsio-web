@@ -3,8 +3,10 @@ import { redirect } from "next/navigation";
 import { getAuthUser, supabaseServer } from "@/lib/supabase/server";
 import { UUID } from "@/lib/uuid";
 import { messageFor } from "@/lib/messages";
+import { siteFilter } from "@/lib/sites/filter";
 import { buttonClass, inputClass } from "@/components/form";
 import { Card } from "@/components/app/card";
+import { SiteTabs } from "@/components/app/site-tabs";
 import { DataTable } from "@/components/app/data-table";
 import { Notice } from "@/components/app/notice";
 import { PageHead } from "@/components/app/page-head";
@@ -35,7 +37,7 @@ export default async function MaterialsPage({
   const params = await searchParams;
   const org = params.org;
   if (typeof org !== "string" || !UUID.test(org)) redirect("/dashboard");
-  const siteParam = typeof params.site === "string" && UUID.test(params.site) ? params.site : null;
+  const siteParam = siteFilter(params.site);
 
   const supabase = await supabaseServer();
   const {
@@ -94,6 +96,7 @@ export default async function MaterialsPage({
         {site && <Link href={`/materials?org=${org}`} className="app-back">← All sites</Link>}
         <PageHead eyebrow={site ? `Materials · ${orgRow.name}` : orgRow.name} title={site ? site.name : "Materials"} />
       </div>
+      {site && <SiteTabs org={org} siteId={site.id} pathname="/materials" />}
 
       {error && <Notice kind="error">{error}</Notice>}
       {saved && !error && <Notice kind="info">Saved.</Notice>}

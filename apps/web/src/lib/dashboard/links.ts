@@ -11,27 +11,37 @@ export const SECTION_LABEL: Record<Section, string> = { today: "Today", sites: "
 
 export type OrgLink = { label: string; path: string; note: string; section: Section };
 
-const LINKS: (OrgLink & { roles: AppRole[] })[] = [
+// `site: true` marks a page that also opens filtered to one site (?site=), so it is a tab on the site page.
+const LINKS: (OrgLink & { roles: AppRole[]; site?: true })[] = [
   { label: "Overview", path: "/overview", note: "Every site, one day", section: "today", roles: ["owner", "project_manager"] },
-  { label: "Daily reports", path: "/reports", note: "Read, review, send back", section: "reports", roles: ["owner", "project_manager", "supervisor"] },
-  { label: "Attendance", path: "/attendance", note: "Approve days and corrections", section: "today", roles: ["owner", "project_manager"] },
+  { label: "Daily reports", path: "/reports", note: "Read, review, send back", section: "reports", roles: ["owner", "project_manager", "supervisor"], site: true },
+  { label: "Attendance", path: "/attendance", note: "Approve days and corrections", section: "today", roles: ["owner", "project_manager"], site: true },
   { label: "Sites", path: "/sites", note: "Pins, geofence, supervisors", section: "sites", roles: ["owner", "project_manager"] },
-  { label: "Materials", path: "/materials", note: "Stock and alerts", section: "sites", roles: ["owner", "project_manager"] },
-  { label: "Workers", path: "/workers", note: "Roster, rates, sites", section: "sites", roles: ["owner", "project_manager", "accountant"] },
-  { label: "Wages", path: "/wages", note: "Periods, lock, export", section: "reports", roles: ["owner", "accountant"] },
+  { label: "Materials", path: "/materials", note: "Stock and alerts", section: "sites", roles: ["owner", "project_manager"], site: true },
+  { label: "Workers", path: "/workers", note: "Roster, rates, sites", section: "sites", roles: ["owner", "project_manager", "accountant"], site: true },
+  { label: "Wages", path: "/wages", note: "Periods, lock, export", section: "reports", roles: ["owner", "accountant"], site: true },
   { label: "Advances", path: "/advances", note: "Money paid before payday", section: "reports", roles: ["owner", "accountant", "supervisor"] },
   { label: "Team", path: "/team", note: "Invite and manage", section: "more", roles: ["owner"] },
   // #135: owners could not find the export page (smoke test S15).
   { label: "Export", path: "/export", note: "Download all your data", section: "reports", roles: ["owner"] }
 ];
 
-export function orgLinks(role: AppRole, orgId: string): OrgLink[] {
-  return LINKS.filter((l) => l.roles.includes(role)).map(({ label, path, note, section }) => ({
+function linksFor(role: AppRole, query: string, only?: (l: (typeof LINKS)[number]) => boolean): OrgLink[] {
+  return LINKS.filter((l) => l.roles.includes(role) && (only?.(l) ?? true)).map(({ label, path, note, section }) => ({
     label,
     note,
     section,
-    path: `${path}?org=${encodeURIComponent(orgId)}`
+    path: `${path}?${query}`
   }));
+}
+
+export function orgLinks(role: AppRole, orgId: string): OrgLink[] {
+  return linksFor(role, `org=${encodeURIComponent(orgId)}`);
+}
+
+/** The pages a role can open filtered to one site: the tabs on that site's page. */
+export function siteLinks(role: AppRole, orgId: string, siteId: string): OrgLink[] {
+  return linksFor(role, `org=${encodeURIComponent(orgId)}&site=${encodeURIComponent(siteId)}`, (l) => l.site === true);
 }
 
 /** The sections a role has pages in, in tab order, each with the pages it holds. */

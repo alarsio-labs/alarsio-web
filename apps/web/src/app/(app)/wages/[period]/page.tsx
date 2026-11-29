@@ -2,6 +2,10 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getAuthUser, supabaseServer } from "@/lib/supabase/server";
 import { UUID } from "@/lib/uuid";
+import { siteFilter } from "@/lib/sites/filter";
+import { SitePicker } from "@/components/app/site-picker";
+import { SiteTabs } from "@/components/app/site-tabs";
+import { isSiteRow, rows } from "@/lib/reports/rows";
 import { messageFor } from "@/lib/messages";
 import { Field, buttonClass, inputClass } from "@/components/form";
 import { Button, buttonClasses } from "@/components/app/button";
@@ -71,19 +75,26 @@ export default async function WagePeriodPage({
   } = await getAuthUser();
   if (!user) redirect(`/sign-in?next=${encodeURIComponent(`/wages/${periodId}?org=${org}`)}`);
 
-  const [period, { data: canView }, { data: isOwner }] = await Promise.all([
+  const siteId = siteFilter(query.site);
+  const [period, { data: canView }, { data: isOwner }, { data: siteData }] = await Promise.all([
     readPeriod(supabase, periodId, org),
     supabase.rpc("can_view_wages", { p_org_id: org }),
-    supabase.rpc("is_org_owner", { p_org_id: org })
+    supabase.rpc("is_org_owner", { p_org_id: org }),
+    // site_directory is cut by RLS to the sites the caller can see, so an accountant gets only their own.
+    supabase.from("site_directory").select("id, name, status").eq("org_id", org).order("name")
   ]);
   if (canView !== true) redirect("/dashboard");
   if (!period) redirect(`/wages?org=${org}&error=wage_not_found`);
+  const sites = rows(siteData, isSiteRow);
+  const siteRow = sites.find((s) => s.id === siteId);
+  if (siteId && !siteRow) redirect(`/wages/${periodId}?org=${org}`);
+  const siteQs = siteId ? `&site=${siteId}` : "";
 
   const locked = period.status === "locked";
 
   // The summary and, after a lock, where Attendance now differs from the snapshot
   // (ADR-032, ADR-035 D11) do not depend on each other, so they are read together.
-  const [summary, changeResult, advanceResult] = await Promise.all([
+  const [fullSummary, changeResult, advanceResult, siteDays] = await Promise.all([
     readSummaryRows(supabase, periodId),
     locked ? supabase.rpc("wage_period_attendance_changes", { p_period_id: periodId }) : Promise.resolve({ data: null }),
     supabase
@@ -92,10 +103,18 @@ export default async function WagePeriodPage({
       .eq("org_id", org)
       .gte("paid_on", period.start_date)
       .lte("paid_on", period.end_date)
-      .limit(ADVANCE_CAP)
+      .limit(ADVANCE_CAP),
+    // Days and overtime hours per worker per site only: no rupees, so amounts below stay whole-period.
+    siteId
+      ? supabase.from("wage_summary_by_site").select("worker_id").eq("period_id", periodId).eq("site_id", siteId)
+      : Promise.resolve({ data: null, error: null })
   ]);
+  // With a site chosen, keep the workers who have approved days there.
+  const siteWorkers = Array.isArray(siteDays.data) ? new Set(siteDays.data.map((r) => r.worker_id)) : null;
+  const onSite = (workerId: string) => !siteId || (siteWorkers?.has(workerId) ?? false);
+  const summary = fullSummary && siteId ? { ...fullSummary, rows: fullSummary.rows.filter((r) => onSite(r.worker_id)) } : fullSummary;
   const advances: AdvanceRow[] = Array.isArray(advanceResult.data)
-    ? advanceResult.data.map(toAdvanceRow).filter((a): a is AdvanceRow => a !== null)
+    ? advanceResult.data.map(toAdvanceRow).filter((a): a is AdvanceRow => a !== null && onSite(a.worker_id))
     : [];
   const balance = summary ? balanceRows(summary.rows, advances) : null;
   // A cut-off list would give a wrong "left", so say so instead of showing it.
@@ -110,7 +129,8 @@ export default async function WagePeriodPage({
 
   const error = messageFor(query.error);
   const saved = query.saved === "1";
-  const noRate = (summary?.rows ?? []).filter((r) => r.no_rate_days > 0);
+  // Locking is for the whole period, so a missing rate is reported from every row, not just this site's.
+  const noRate = (fullSummary?.rows ?? []).filter((r) => r.no_rate_days > 0);
   const exportBase = `/wages/${periodId}/export?org=${org}`;
 
   const num = (i: number) => (NUMERIC_COLUMNS.has(i) ? "ax-num" : undefined);
@@ -118,7 +138,7 @@ export default async function WagePeriodPage({
   return (
     <main className="mx-auto grid max-w-6xl gap-6 px-4 py-8 sm:py-10">
       <div>
-        <Link href={`/wages?org=${org}`} className="app-back">← Wage periods</Link>
+        <Link href={`/wages?org=${org}${siteQs}`} className="app-back">← Wage periods</Link>
         <PageHead
           eyebrow={period.period_type === "month" ? "Monthly wage period" : "Weekly wage period"}
           title={`${dayLabel(period.start_date)} to ${dayLabel(period.end_date)}`}
@@ -132,6 +152,14 @@ export default async function WagePeriodPage({
         </p>
       </div>
 
+      {sites.length > 0 && <SitePicker org={org} sites={sites} value={siteId} allLabel="All sites" />}
+      {siteId && <SiteTabs org={org} siteId={siteId} pathname={`/wages/${periodId}`} />}
+      {siteRow && (
+        <Notice kind="info">
+          Workers with approved days on {siteRow.name}. Amounts are for the whole period, across all sites.{" "}
+          <Link href={`/wages/${periodId}?org=${org}`} className="underline">Show all sites</Link>
+        </Notice>
+      )}
       {error && <Notice kind="error">{error}</Notice>}
       {saved && !error && <Notice kind="info">Saved.</Notice>}
       {summary && summary.dropped > 0 && <Notice kind="error">Some rows could not be shown. Reload, and tell the team if this stays.</Notice>}

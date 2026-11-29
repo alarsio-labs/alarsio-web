@@ -4,6 +4,8 @@ import { getAuthUser, supabaseServer } from "@/lib/supabase/server";
 import { messageFor } from "@/lib/messages";
 import { UUID } from "@/lib/uuid";
 import { searchTerm, statusFilter } from "@/lib/workers/form";
+import { siteFilter } from "@/lib/sites/filter";
+import { SiteTabs } from "@/components/app/site-tabs";
 import { Field, buttonClass, inputClass } from "@/components/form";
 import { ButtonLink } from "@/components/app/button";
 import { Card } from "@/components/app/card";
@@ -51,18 +53,35 @@ export default async function WorkersPage({
   const from = (pageNo - 1) * PAGE;
   const q = searchTerm(params.q);
   const status = statusFilter(params.status);
-  const qs = (q ? `&q=${encodeURIComponent(q)}` : "") + (status ? `&status=${status}` : "");
+  const siteId = siteFilter(params.site);
+  const qs = (siteId ? `&site=${siteId}` : "") + (q ? `&q=${encodeURIComponent(q)}` : "") + (status ? `&status=${status}` : "");
   const filtered = q || status;
 
   const supabase = await supabaseServer();
   const {
     data: { user }
   } = await getAuthUser();
-  if (!user) redirect(`/sign-in?next=${encodeURIComponent(`/workers?org=${org}`)}`);
+  if (!user) redirect(`/sign-in?next=${encodeURIComponent(`/workers?org=${org}${siteId ? `&site=${siteId}` : ""}`)}`);
 
-  const workerList = supabase
+  // Workers on a site come through Workforce's roster view, then the list is cut to their ids.
+  // A site the caller cannot see (RLS on site_directory) drops the filter.
+  const { data: siteRow } = siteId
+    ? await supabase.from("site_directory").select("name").eq("id", siteId).eq("org_id", org).maybeSingle()
+    : { data: null };
+  if (siteId && !siteRow) redirect(`/workers?org=${org}`);
+  const { data: rosterData } = siteId
+    ? await supabase.from("worker_roster").select("worker_id").eq("org_id", org).eq("site_id", siteId).is("unassigned_at", null)
+    : { data: null };
+  const siteWorkerIds = Array.isArray(rosterData) ? rosterData.map((r) => r.worker_id).filter((v): v is string => typeof v === "string") : null;
+
+  let workerList = supabase
     .from("workers")
-    .select("id, code, full_name, trade, pay_type, status, phone, anonymized_at", { count: "exact" });
+    .select("id, code, full_name, trade, pay_type, status, phone, anonymized_at", { count: "exact" })
+    .eq("org_id", org)
+    .match(status ? { status } : {});
+  // searchTerm() leaves only letters, digits, space, - and +, so q is safe inside the filter.
+  if (q) workerList = workerList.or(`code.ilike.%${q}%,full_name.ilike.%${q}%,trade.ilike.%${q}%`);
+  if (siteId) workerList = workerList.in("id", siteWorkerIds ?? []);
 
   // Owners and project managers manage workers (can_manage_sites); an
   // accountant reads them to pay them (can_view_wages, ADR-011 W10).
@@ -71,15 +90,7 @@ export default async function WorkersPage({
     supabase.from("organizations").select("name").eq("id", org).maybeSingle(),
     supabase.rpc("can_manage_sites", { p_org_id: org }),
     supabase.rpc("can_view_wages", { p_org_id: org }),
-    // searchTerm() leaves only letters, digits, space, - and +, so q is safe inside the filter.
-    (q
-      ? workerList.or(`code.ilike.%${q}%,full_name.ilike.%${q}%,trade.ilike.%${q}%`)
-      : workerList
-    )
-      .eq("org_id", org)
-      .match(status ? { status } : {})
-      .order("code")
-      .range(from, from + PAGE - 1)
+    workerList.order("code").range(from, from + PAGE - 1)
   ]);
   if (!orgRow || (canManage !== true && canWages !== true)) redirect("/dashboard");
 
@@ -90,7 +101,15 @@ export default async function WorkersPage({
 
   return (
     <main className="mx-auto grid max-w-6xl gap-6 px-4 py-8 sm:py-10">
-      <PageHead eyebrow={orgRow.name} title="Workers" />
+      <PageHead eyebrow={siteRow ? `${orgRow.name} · ${siteRow.name}` : orgRow.name} title="Workers" />
+      {siteId && (
+        <>
+          <SiteTabs org={org} siteId={siteId} pathname="/workers" />
+          <p className="ax-empty">
+            Workers on {siteRow?.name}. <Link href={`/workers?org=${org}`} className="underline">Show all workers</Link>
+          </p>
+        </>
+      )}
 
       {error && <Notice kind="error">{error}</Notice>}
 
@@ -126,6 +145,7 @@ export default async function WorkersPage({
       <Card title={filtered ? `Matching workers (${total})` : `Workers (${total})`} id="wk-list">
         <form action="/workers" className="mb-4 flex flex-wrap items-end gap-3">
           <input type="hidden" name="org" value={org} />
+          {siteId && <input type="hidden" name="site" value={siteId} />}
           <Field label="Search by name, code or trade">
             <input name="q" type="search" defaultValue={q} maxLength={40} className={inputClass} />
           </Field>
@@ -137,7 +157,7 @@ export default async function WorkersPage({
             </select>
           </Field>
           <button type="submit" className={buttonClass}>Search</button>
-          {filtered && <ButtonLink href={`/workers?org=${org}`} variant="secondary">Clear</ButtonLink>}
+          {filtered && <ButtonLink href={`/workers?org=${org}${siteId ? `&site=${siteId}` : ""}`} variant="secondary">Clear</ButtonLink>}
         </form>
         <DataTable<WorkerRow>
           caption="Workers"

@@ -11,6 +11,7 @@ import { dayTag } from "@/lib/attendance/screen";
 import { dayLabel } from "@/lib/app/dates";
 import { inputClass } from "@/components/form";
 import { Card } from "@/components/app/card";
+import { SiteTabs } from "@/components/app/site-tabs";
 import { DataTable } from "@/components/app/data-table";
 import { PageHead } from "@/components/app/page-head";
 import { StatusTag } from "@/components/app/status-tag";
@@ -104,6 +105,7 @@ export default async function AttendancePage({
   return (
     <main className="mx-auto grid max-w-6xl gap-6 px-4 py-8 sm:py-10">
       <PageHead eyebrow={`${dayLabel(f.from)} to ${dayLabel(f.to)} · Asia/Kolkata`} title="Attendance" />
+      {f.site && siteName.has(f.site) && <SiteTabs org={org} siteId={f.site} pathname="/attendance" />}
 
       <form method="get" className="at-filters">
         <input type="hidden" name="org" value={org} />

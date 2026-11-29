@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { groupBySection, orgLinks } from "./links";
+import { groupBySection, orgLinks, siteLinks } from "./links";
 
 const labels = (role: Parameters<typeof orgLinks>[0]) => orgLinks(role, "org-1").map((l) => l.label);
 
@@ -43,5 +43,35 @@ describe("orgLinks", () => {
 
   it("puts the organisation on every link", () => {
     for (const l of orgLinks("owner", "b49e a&1")) expect(l.path).toMatch(/\?org=b49e%20a%261$/);
+  });
+});
+
+describe("siteLinks", () => {
+  const tabs = (role: Parameters<typeof siteLinks>[0]) => siteLinks(role, "org-1", "site-1").map((l) => l.label);
+
+  it("gives the owner and a project manager every site tab", () => {
+    const all = ["Daily reports", "Attendance", "Materials", "Workers", "Wages"];
+    expect(tabs("owner")).toEqual(all);
+    expect(tabs("project_manager")).toEqual(all.filter((l) => l !== "Wages"));
+  });
+
+  it("never gives a supervisor a Wages tab, or any page that sends them away", () => {
+    expect(tabs("supervisor")).not.toContain("Wages");
+    expect(tabs("supervisor")).toEqual(["Daily reports"]);
+  });
+
+  it("gives an accountant Workers and Wages only", () => {
+    expect(tabs("accountant")).toEqual(["Workers", "Wages"]);
+  });
+
+  it("is a subset of what the role sees in the main nav", () => {
+    for (const role of ["owner", "project_manager", "supervisor", "accountant"] as const) {
+      const main = labels(role);
+      for (const t of tabs(role)) expect(main).toContain(t);
+    }
+  });
+
+  it("puts the organisation and the site on every link, escaped", () => {
+    for (const l of siteLinks("owner", "o 1", "s&2")) expect(l.path).toMatch(/\?org=o%201&site=s%262$/);
   });
 });
