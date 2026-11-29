@@ -49,3 +49,10 @@ describe("security headers (W-01 to W-05, W-08, W-09)", () => {
     expect(valueOf(sign, "X-Robots-Tag")).toBe("noindex, nofollow");
   });
 });
+
+describe("video caching (W-25)", () => {
+  it("lets browsers keep the video and poster for a day", async () => {
+    const video = (await rules()).find((r) => r.source === "/video/:path*")!.headers;
+    expect(valueOf(video, "Cache-Control")).toBe("public, max-age=86400, stale-while-revalidate=604800");
+  });
+});
