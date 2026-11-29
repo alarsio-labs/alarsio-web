@@ -11,8 +11,8 @@
 begin;
 
 -- ---------------------------------------------------------------- fixtures
--- Org A: owner a01, project manager a02, supervisors a03 (A1) and a04 (A2),
--- accountant a05 (no assignment). Org B: owner b01, supervisor b03 (B1).
+-- Org A: owner a01, project manager a02 (assigned to A1 and A2), supervisors a03 (A1)
+-- and a04 (A2), accountant a05 (no assignment), project manager a06 (no assignment, ADR-061). Org B: owner b01, supervisor b03 (B1).
 -- Sites: A1 and A2 active, A3 archived, B1 active. All at (0, 0), radius 200 m.
 
 insert into auth.users (id, email) values
@@ -21,6 +21,7 @@ insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-000000000a03', 'sup-a1@test.local'),
   ('00000000-0000-0000-0000-000000000a04', 'sup-a2@test.local'),
   ('00000000-0000-0000-0000-000000000a05', 'acct-a@test.local'),
+  ('00000000-0000-0000-0000-000000000a06', 'pm-a2@test.local'),
   ('00000000-0000-0000-0000-000000000b01', 'owner-b@test.local'),
   ('00000000-0000-0000-0000-000000000b03', 'sup-b@test.local');
 
@@ -40,6 +41,7 @@ insert into public.memberships (org_id, user_id, role) values
   (public.test_org('a'), public.test_u('a03'), 'supervisor'),
   (public.test_org('a'), public.test_u('a04'), 'supervisor'),
   (public.test_org('a'), public.test_u('a05'), 'accountant'),
+  (public.test_org('a'), public.test_u('a06'), 'project_manager'),
   (public.test_org('b'), public.test_u('b01'), 'owner'),
   (public.test_org('b'), public.test_u('b03'), 'supervisor');
 
@@ -53,6 +55,8 @@ insert into public.sites (id, org_id, name, address, latitude, longitude, status
 insert into public.site_assignments (org_id, site_id, user_id, assigned_by) values
   (public.test_org('a'), public.test_site('a1'), public.test_u('a03'), public.test_u('a01')),
   (public.test_org('a'), public.test_site('a2'), public.test_u('a04'), public.test_u('a01')),
+  (public.test_org('a'), public.test_site('a1'), public.test_u('a02'), public.test_u('a01')),
+  (public.test_org('a'), public.test_site('a2'), public.test_u('a02'), public.test_u('a01')),
   (public.test_org('b'), public.test_site('b1'), public.test_u('b03'), public.test_u('b01'));
 
 -- Workers rostered since 30 days ago: 01 Ravi and 02 Sita at A1, 04 Latha at A2, b1 Bela at B1.
@@ -171,13 +175,15 @@ end $$;
 do $$
 declare r text;
 begin
-  -- Owner and project manager: every site of org A, archived included (the page hides
-  -- a quiet one), both reports, three exceptions (A1's open day and geofence flag, A2's correction),
+  -- Owner: every site of org A, archived included (the page hides a quiet one), both
+  -- reports, three exceptions (A1's open day and geofence flag, A2's correction),
   -- A2's one approved entry, A2's low cement.
   r := test_reads(test_u('a01'), test_org('a'));
   perform test_assert(r = '3|2|3|1|1', '[1.01] owner reads sites|reports|exceptions|approved|alerts = 3|2|3|1|1, got ' || r);
+  -- Project manager assigned to A1 and A2: the same, but for the archived A3, which holds
+  -- no assignment (ADR-061).
   r := test_reads(test_u('a02'), test_org('a'));
-  perform test_assert(r = '3|2|3|1|1', '[1.02] project manager reads the same as the owner, got ' || r);
+  perform test_assert(r = '2|2|3|1|1', '[1.02] project manager reads the same as the owner, minus the unassigned A3, got ' || r);
 
   -- The three exceptions are one of each kind the fixture made.
   perform test_as(test_u('a02'));
@@ -208,6 +214,10 @@ begin
   -- And the other way: org A's owner reads nothing of org B through the same filters.
   r := test_reads(test_u('a01'), test_org('b'));
   perform test_assert(r = '0|0|0|0|0', '[1.09] org A''s owner reads nothing of org B, got ' || r);
+
+  -- A project manager assigned to no site reads no site, report, exception or alert.
+  r := test_reads(test_u('a06'), test_org('a'));
+  perform test_assert(r = '0|0|0|0|0', '[1.10] a project manager with no site reads nothing, got ' || r);
 end $$;
 
 -- ------------------------------------------------- 2 · membership and anon
@@ -235,7 +245,7 @@ begin
    where site_id = test_site('a1') and attendance_date = test_day();
 
   r := test_reads(test_u('a02'), test_org('a'));
-  perform test_assert(r = '3|2|2|3|1', '[3.01] after approval the project manager reads 2 exceptions and 3 approved entries, got ' || r);
+  perform test_assert(r = '2|2|2|3|1', '[3.01] after approval the project manager reads 2 exceptions and 3 approved entries, got ' || r);
   r := test_count(test_u('a02'), format(
     'select 1 from public.site_exceptions where org_id = %L and exception_date = %L and kind = ''day_awaiting_review''',
     test_org('a'), test_day()));

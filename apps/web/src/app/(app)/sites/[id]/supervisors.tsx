@@ -4,7 +4,7 @@ import { Card } from "@/components/app/card";
 import { Notice } from "@/components/app/notice";
 import {
   HISTORY_LIMIT,
-  eligibleSupervisors,
+  eligibleMembers,
   memberLabel,
   utcDate,
   type AssignmentRecord,
@@ -28,10 +28,10 @@ const roleOf = (members: readonly MemberName[], userId: string) => members.find(
 export function Supervisors({ org, siteId, archived, members, open, closed, capped }: Props) {
   const known = members ?? [];
   const who = (userId: string) => memberLabel(known, userId);
-  const eligible = members && !archived ? eligibleSupervisors(members, open) : [];
+  const eligible = members && !archived ? eligibleMembers(members, open) : [];
 
   return (
-    <Card title="Supervisors" id="si-supervisors">
+    <Card title="People on this site" id="si-supervisors">
 
       {members === null && (
         <div className="mt-3">
@@ -70,11 +70,11 @@ export function Supervisors({ org, siteId, archived, members, open, closed, capp
           <input type="hidden" name="org_id" value={org} />
           <input type="hidden" name="site_id" value={siteId} />
           <label className="au-field-row min-w-0 flex-1">
-            <span className="ax-eyebrow">Assign a supervisor</span>
+            <span className="ax-eyebrow">Add a person</span>
             <select name="user_id" required defaultValue="" className={inputClass}>
-              <option value="" disabled>Choose a supervisor</option>
+              <option value="" disabled>Choose a person</option>
               {eligible.map((m) => (
-                <option key={m.user_id} value={m.user_id}>{memberLabel(known, m.user_id)}</option>
+                <option key={m.user_id} value={m.user_id}>{memberLabel(known, m.user_id)} · {m.role}</option>
               ))}
             </select>
           </label>
@@ -83,7 +83,7 @@ export function Supervisors({ org, siteId, archived, members, open, closed, capp
       )}
       {!archived && members !== null && eligible.length === 0 && (
         <p className="mt-3 text-xs text-neutral-500">
-          Every supervisor of this organisation is already assigned, or there are none yet. Invite one from the team page.
+          Everyone but the owner is already on this site, or there is nobody else yet. Invite people from the team page.
         </p>
       )}
 

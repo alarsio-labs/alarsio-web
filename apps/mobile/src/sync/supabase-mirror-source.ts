@@ -64,14 +64,14 @@ const SOURCES: Record<MirrorKind, { table: string; columns: string; key: string 
     columns: 'entry_id, site_id, worker_id, work_date, status, overtime_hours, day_status',
     key: 'entry_id',
   },
-  // Advances and their cancellations (ADR-054) through the published view, never the table: owner and
-  // accountant see all, a supervisor their sites.
+  // Advances and their cancellations (ADR-054) through the published view, never the table: the owner
+  // sees all, an accountant or supervisor their sites (ADR-061).
   advances: {
     table: 'worker_advance_lines',
     columns: 'id, site_id, worker_id, paid_on, amount_paise, note, reverses_id',
     key: 'id',
   },
-  // Cash book entries and their cancellations (ADR-058), under RLS like the advances: owner and accountant see all, a supervisor their sites.
+  // Cash book entries and their cancellations (ADR-058), under RLS like the advances: the owner sees all, an accountant or supervisor their sites.
   cash_entries: {
     table: 'cash_entries',
     columns: 'id, site_id, entry_date, category, amount_paise, note, reverses_id',

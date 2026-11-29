@@ -8,14 +8,15 @@
 begin;
 
 -- ---------------------------------------------------------------- fixtures
--- Org A: owner a01, project manager a02, supervisors a03 and a04 on site S1,
--- accountant a05. Org B: owner b01.
+-- Org A: owner a01, project manager a02 assigned to S1, supervisors a03 and a04 on site S1,
+-- accountant a05, project manager a06 assigned to no site (ADR-061). Org B: owner b01.
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-000000000a01', 'owner-a@test.local'),
   ('00000000-0000-0000-0000-000000000a02', 'pm-a@test.local'),
   ('00000000-0000-0000-0000-000000000a03', 'sup-a@test.local'),
   ('00000000-0000-0000-0000-000000000a04', 'sup-a2@test.local'),
   ('00000000-0000-0000-0000-000000000a05', 'acct-a@test.local'),
+  ('00000000-0000-0000-0000-000000000a06', 'pm-a2@test.local'),
   ('00000000-0000-0000-0000-000000000b01', 'owner-b@test.local');
 
 create function public.test_u(k text)   returns uuid language sql immutable as $$ select ('00000000-0000-0000-0000-000000000' || k)::uuid $$;
@@ -32,12 +33,14 @@ insert into public.memberships (org_id, user_id, role) values
   (public.test_org('a'), public.test_u('a03'), 'supervisor'),
   (public.test_org('a'), public.test_u('a04'), 'supervisor'),
   (public.test_org('a'), public.test_u('a05'), 'accountant'),
+  (public.test_org('a'), public.test_u('a06'), 'project_manager'),
   (public.test_org('b'), public.test_u('b01'), 'owner');
 insert into public.sites (id, org_id, name, address, latitude, longitude, status, created_by) values
   (public.test_s1(), public.test_org('a'), 'S One', 'Pune', 0, 0, 'active', public.test_u('a01'));
 insert into public.site_assignments (org_id, site_id, user_id, assigned_by) values
   (public.test_org('a'), public.test_s1(), public.test_u('a03'), public.test_u('a01')),
-  (public.test_org('a'), public.test_s1(), public.test_u('a04'), public.test_u('a01'));
+  (public.test_org('a'), public.test_s1(), public.test_u('a04'), public.test_u('a01')),
+  (public.test_org('a'), public.test_s1(), public.test_u('a02'), public.test_u('a01'));
 
 -- Reports, written by the superuser:
 --   1  a03, submitted   the one sent back and resubmitted
@@ -125,6 +128,9 @@ begin
   perform test_assert(test_status(test_r(1)) = 'submitted', '[1.13] every refusal left report 1 submitted');
   perform test_assert(test_audit_count(test_r(1)) = before, '[1.14] no refused send-back wrote an audit row');
   perform test_assert(test_status(test_r(3)) = 'reviewed', '[1.15] the reviewed report is still reviewed');
+  r := test_send_back(test_u('a06'), test_r(1), 'Recount');
+  perform test_assert(r = '42501', '[1.16] a project manager not assigned to the site cannot send back, got ' || r);
+  perform test_assert(test_status(test_r(1)) = 'submitted', '[1.17] the refusal left report 1 submitted');
 end $$;
 
 -- ------------------------------------------------- 2 · sending back

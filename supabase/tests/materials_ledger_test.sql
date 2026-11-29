@@ -3,7 +3,7 @@
 -- Issue #30, ADR-017. Rows are read back, never assumed. Shim style, no pgTAP.
 begin;
 
--- Org A: alice owner, carol PM, bob supervisor (sites 1 and 3), dave accountant
+-- Org A: alice owner, carol PM (sites 1 and 3), bob supervisor (sites 1 and 3), dave accountant
 -- (site 1), gina supervisor (no assignment). Org B: eve owner.
 insert into auth.users (id, email) values
   ('a0000000-0000-0000-0000-00000000000a', 'alice@x'),
@@ -30,7 +30,9 @@ insert into public.sites (id, org_id, name, address, latitude, longitude, create
 insert into public.site_assignments (org_id, site_id, user_id, assigned_by) values
   ('aaaaaaaa-0000-0000-0000-000000000001', '51000000-0000-0000-0000-000000000001', 'b0000000-0000-0000-0000-00000000000b', 'a0000000-0000-0000-0000-00000000000a'),
   ('aaaaaaaa-0000-0000-0000-000000000001', '51000000-0000-0000-0000-000000000003', 'b0000000-0000-0000-0000-00000000000b', 'a0000000-0000-0000-0000-00000000000a'),
-  ('aaaaaaaa-0000-0000-0000-000000000001', '51000000-0000-0000-0000-000000000001', 'd0000000-0000-0000-0000-00000000000d', 'a0000000-0000-0000-0000-00000000000a');
+  ('aaaaaaaa-0000-0000-0000-000000000001', '51000000-0000-0000-0000-000000000001', 'd0000000-0000-0000-0000-00000000000d', 'a0000000-0000-0000-0000-00000000000a'),
+  ('aaaaaaaa-0000-0000-0000-000000000001', '51000000-0000-0000-0000-000000000001', 'c0000000-0000-0000-0000-00000000000c', 'a0000000-0000-0000-0000-00000000000a'),
+  ('aaaaaaaa-0000-0000-0000-000000000001', '51000000-0000-0000-0000-000000000003', 'c0000000-0000-0000-0000-00000000000c', 'a0000000-0000-0000-0000-00000000000a');
 insert into public.materials (id, org_id, site_id, name, unit, low_stock_threshold, created_by) values
   ('a1000000-0000-0000-0000-000000000001', 'aaaaaaaa-0000-0000-0000-000000000001', '51000000-0000-0000-0000-000000000001', 'Cement', 'bag',   20, 'a0000000-0000-0000-0000-00000000000a'),
   ('a1000000-0000-0000-0000-000000000004', 'aaaaaaaa-0000-0000-0000-000000000001', '51000000-0000-0000-0000-000000000001', 'Sand',   'cft',   null, 'a0000000-0000-0000-0000-00000000000a'),
@@ -308,7 +310,9 @@ begin
 
   perform test_as('c0000000-0000-0000-0000-00000000000c');
   select count(*) into n from public.material_balances where org_id = 'aaaaaaaa-0000-0000-0000-000000000001';
-  perform test_assert(n = 4, format('the project_manager sees every Org A balance, saw %s', n));
+  perform test_assert(n = 3, format('the project_manager sees the balances of the sites they are assigned to, saw %s', n));
+  select count(*) into n from public.material_balances where material_id = 'a1000000-0000-0000-0000-000000000002';
+  perform test_assert(n = 0, 'the project_manager cannot see the balance of an unassigned site');
   reset role;
 
   perform test_as('e0000000-0000-0000-0000-00000000000e');

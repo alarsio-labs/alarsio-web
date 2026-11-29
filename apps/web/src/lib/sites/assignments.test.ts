@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   HISTORY_LIMIT,
   assignmentErrorCode,
-  eligibleSupervisors,
+  eligibleMembers,
   memberLabel,
   splitAssignments,
   toAssignmentRecord,
@@ -122,8 +122,8 @@ describe("memberLabel", () => {
   });
 });
 
-describe("eligibleSupervisors", () => {
-  it("offers supervisors only, and not one who already has an open assignment here", () => {
+describe("eligibleMembers", () => {
+  it("offers every role but the owner, and not one who already has an open assignment here", () => {
     const members = [
       member({ user_id: U1 }),
       member({ user_id: U2, role: "owner" }),
@@ -133,17 +133,21 @@ describe("eligibleSupervisors", () => {
     ];
     const open = [row({ user_id: U1 })];
 
-    expect(eligibleSupervisors(members, open).map((m) => m.user_id)).toEqual(["00000000-0000-4000-8000-000000000005"]);
+    expect(eligibleMembers(members, open).map((m) => m.user_id)).toEqual([
+      U3,
+      U4,
+      "00000000-0000-4000-8000-000000000005"
+    ]);
   });
 
   it("keeps the order the database gave", () => {
     const a = member({ user_id: U2, full_name: "Zed" });
     const b = member({ user_id: U1, full_name: "Amy" });
-    expect(eligibleSupervisors([a, b], [])).toEqual([a, b]);
+    expect(eligibleMembers([a, b], [])).toEqual([a, b]);
   });
 
   it("is empty when there are no members", () => {
-    expect(eligibleSupervisors([], [])).toEqual([]);
+    expect(eligibleMembers([], [])).toEqual([]);
   });
 });
 

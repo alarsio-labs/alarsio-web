@@ -121,7 +121,7 @@ export default async function SitePage({
         <Card title={`Archive ${site.name}?`} id="si-confirm">
           <Notice kind="error">This cannot be undone. There is no unarchive.</Notice>
           <ul className="mt-4 list-disc space-y-1 pl-5">
-            <li>Every supervisor and accountant assigned to this site is taken off it, and loses access to it.</li>
+            <li>Everyone assigned to this site is taken off it, and loses access to it.</li>
             <li>The site becomes read-only. Its name stays taken.</li>
           </ul>
           <div className="mt-4 flex flex-wrap items-center gap-3">

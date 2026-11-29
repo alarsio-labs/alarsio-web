@@ -38,6 +38,10 @@ insert into public.site_assignments (org_id, site_id, user_id, assigned_by) valu
   ('aaaaaaaa-0000-0000-0000-000000000001', '51000000-0000-0000-0000-000000000001', 'f0000000-0000-0000-0000-00000000000f', 'a0000000-0000-0000-0000-00000000000a'),
   ('aaaaaaaa-0000-0000-0000-000000000001', '51000000-0000-0000-0000-000000000002', '90000000-0000-0000-0000-000000000009', 'a0000000-0000-0000-0000-00000000000a'),
   ('aaaaaaaa-0000-0000-0000-000000000001', '51000000-0000-0000-0000-000000000003', 'b0000000-0000-0000-0000-00000000000b', 'a0000000-0000-0000-0000-00000000000a'),
+  -- carol, the project manager, is assigned to the three sites of org A (ADR-061).
+  ('aaaaaaaa-0000-0000-0000-000000000001', '51000000-0000-0000-0000-000000000001', 'c0000000-0000-0000-0000-00000000000c', 'a0000000-0000-0000-0000-00000000000a'),
+  ('aaaaaaaa-0000-0000-0000-000000000001', '51000000-0000-0000-0000-000000000002', 'c0000000-0000-0000-0000-00000000000c', 'a0000000-0000-0000-0000-00000000000a'),
+  ('aaaaaaaa-0000-0000-0000-000000000001', '51000000-0000-0000-0000-000000000003', 'c0000000-0000-0000-0000-00000000000c', 'a0000000-0000-0000-0000-00000000000a'),
   ('bbbbbbbb-0000-0000-0000-000000000002', '51000000-0000-0000-0000-0000000000b1', '80000000-0000-0000-0000-000000000008', 'e0000000-0000-0000-0000-00000000000e');
 -- Archived directly, so bob keeps his assignment there and only the archive
 -- status stops him recording.
@@ -590,9 +594,18 @@ do $$ begin
   perform test_assert((select count(*) from public.daily_reports where id = 'd1000000-0000-0000-0000-0000000000b1') = 0, 'owner A cannot fetch an org B report by id');
   reset role;
   perform test_as('c0000000-0000-0000-0000-00000000000c');           -- PM
-  perform test_assert((select count(*) from public.daily_reports) = 5, 'project_manager reads every submitted report, and no draft');
+  perform test_assert((select count(*) from public.daily_reports) = 5, 'project_manager reads every submitted report of the sites assigned, and no draft');
   perform test_assert((select count(*) from public.daily_reports where status = 'draft') = 0, 'project_manager sees no draft');
   reset role;
+  -- ADR-061: unassigned from site 2, carol no longer reads its two reports. Then she is assigned again.
+  update public.site_assignments set unassigned_at = now(), unassigned_by = 'a0000000-0000-0000-0000-00000000000a'
+   where site_id = '51000000-0000-0000-0000-000000000002' and user_id = 'c0000000-0000-0000-0000-00000000000c';
+  perform test_as('c0000000-0000-0000-0000-00000000000c');
+  perform test_assert((select count(*) from public.daily_reports) = 3, 'project_manager reads no report of an unassigned site');
+  perform test_assert((select count(*) from public.daily_reports where site_id = '51000000-0000-0000-0000-000000000002') = 0, 'project_manager cannot read an unassigned site''s report by site');
+  reset role;
+  insert into public.site_assignments (org_id, site_id, user_id, assigned_by)
+  values ('aaaaaaaa-0000-0000-0000-000000000001', '51000000-0000-0000-0000-000000000002', 'c0000000-0000-0000-0000-00000000000c', 'a0000000-0000-0000-0000-00000000000a');
   perform test_as('d0000000-0000-0000-0000-00000000000d');           -- accountant, no site
   perform test_assert((select count(*) from public.daily_reports) = 0, 'an accountant with no site sees no report');
   reset role;

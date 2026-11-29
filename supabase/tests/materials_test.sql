@@ -4,7 +4,7 @@
 -- Runs on the team runner (shim, no pgTAP).
 begin;
 
--- Org A: alice owner, carol PM, bob supervisor (assigned to site 1 only),
+-- Org A: alice owner, carol PM (assigned to site 1 only), bob supervisor (assigned to site 1 only),
 -- dave accountant (assigned to site 1), gina supervisor (no assignment).
 -- Org B: eve owner with site B.
 insert into auth.users (id, email) values
@@ -30,7 +30,8 @@ insert into public.sites (id, org_id, name, address, latitude, longitude, create
   ('51000000-0000-0000-0000-0000000000b1', 'bbbbbbbb-0000-0000-0000-000000000002', 'Site B', 'x', 18.0, 72.0, 'e0000000-0000-0000-0000-00000000000e');
 insert into public.site_assignments (org_id, site_id, user_id, assigned_by) values
   ('aaaaaaaa-0000-0000-0000-000000000001', '51000000-0000-0000-0000-000000000001', 'b0000000-0000-0000-0000-00000000000b', 'a0000000-0000-0000-0000-00000000000a'),
-  ('aaaaaaaa-0000-0000-0000-000000000001', '51000000-0000-0000-0000-000000000001', 'd0000000-0000-0000-0000-00000000000d', 'a0000000-0000-0000-0000-00000000000a');
+  ('aaaaaaaa-0000-0000-0000-000000000001', '51000000-0000-0000-0000-000000000001', 'd0000000-0000-0000-0000-00000000000d', 'a0000000-0000-0000-0000-00000000000a'),
+  ('aaaaaaaa-0000-0000-0000-000000000001', '51000000-0000-0000-0000-000000000001', 'c0000000-0000-0000-0000-00000000000c', 'a0000000-0000-0000-0000-00000000000a');
 
 -- Fixture rows as superuser: cement on site 1, steel on site 2, sand on site B.
 insert into public.materials (id, org_id, site_id, name, unit, low_stock_threshold, created_by) values
@@ -75,7 +76,9 @@ begin
 
   perform test_as('c0000000-0000-0000-0000-00000000000c');            -- PM
   select count(*) into n from public.materials;
-  perform test_assert(n = 2, 'project_manager sees every material in the org');
+  perform test_assert(n = 1, 'project_manager sees only the materials of an assigned site');
+  select count(*) into n from public.materials where id = 'a1000000-0000-0000-0000-000000000002';
+  perform test_assert(n = 0, 'project_manager cannot read the material of an unassigned site by id');
   reset role;
 
   perform test_as('b0000000-0000-0000-0000-00000000000b');            -- bob, site 1 only
@@ -118,10 +121,21 @@ begin
 
   perform test_as('c0000000-0000-0000-0000-00000000000c');            -- PM
   insert into public.materials (org_id, site_id, name, unit)
-  values ('aaaaaaaa-0000-0000-0000-000000000001', '51000000-0000-0000-0000-000000000002', 'Bricks', 'nos');
+  values ('aaaaaaaa-0000-0000-0000-000000000001', '51000000-0000-0000-0000-000000000001', 'Bricks', 'nos');
   reset role;
   perform test_assert(exists (select 1 from public.materials where name = 'Bricks'),
-    'project_manager defines a material');
+    'project_manager defines a material on an assigned site');
+
+  denied := false;
+  perform test_as('c0000000-0000-0000-0000-00000000000c');            -- PM, unassigned site 2
+  begin
+    insert into public.materials (org_id, site_id, name, unit)
+    values ('aaaaaaaa-0000-0000-0000-000000000001', '51000000-0000-0000-0000-000000000002', 'Tiles', 'nos');
+  exception when insufficient_privilege then denied := true;
+  end;
+  reset role;
+  perform test_assert(denied and not exists (select 1 from public.materials where name = 'Tiles'),
+    'project_manager cannot define a material on a site they are not assigned to');
 
   denied := false;
   perform test_as('b0000000-0000-0000-0000-00000000000b');            -- supervisor
@@ -192,6 +206,14 @@ begin
     and (select low_stock_threshold from public.materials where id = 'a1000000-0000-0000-0000-000000000001') = 30
     and (select name from public.materials where id = 'a1000000-0000-0000-0000-000000000001') = 'Cement OPC 53 grade',
     'project_manager edits the name and threshold');
+
+  perform test_as('c0000000-0000-0000-0000-00000000000c');            -- PM, unassigned site 2
+  update public.materials set name = 'hijacked' where id = 'a1000000-0000-0000-0000-000000000002';
+  get diagnostics n = row_count;
+  reset role;
+  perform test_assert(n = 0
+    and (select name from public.materials where id = 'a1000000-0000-0000-0000-000000000002') = 'Steel 12mm',
+    'project_manager cannot edit a material of a site they are not assigned to');
 
   perform test_as('b0000000-0000-0000-0000-00000000000b');            -- supervisor
   update public.materials set low_stock_threshold = 0

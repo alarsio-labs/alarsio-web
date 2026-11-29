@@ -24,7 +24,8 @@ begin;
 
 -- ---------------------------------------------------------------- fixtures
 -- Org A: owner a01, project manager a02, supervisors a03 (A1, A3, A4), a04 (A2) and
--- a06 (A1), accountant a05 (assigned A1) and a07 (no assignment).
+-- a06 (A1), accountant a05 (assigned A1) and a07 (no assignment). Project manager a02 is
+-- assigned to A1 and A2, not A3.
 -- Org B: owner b01, supervisor b03 (B1).
 -- Sites: A1 (0,0) 50 m · A2 (10,10) 200 m · A3 (0,0) 50 m, archived · A4 (0,0) 2000 m
 --        B1 (20,20) 200 m.
@@ -69,6 +70,8 @@ insert into public.site_assignments (org_id, site_id, user_id, assigned_by) valu
   ('10000000-0000-0000-0000-00000000000a', '20000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-000000000a04', '00000000-0000-0000-0000-000000000a01'),
   ('10000000-0000-0000-0000-00000000000a', '20000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-000000000a05', '00000000-0000-0000-0000-000000000a01'),
   ('10000000-0000-0000-0000-00000000000a', '20000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-000000000a06', '00000000-0000-0000-0000-000000000a01'),
+  ('10000000-0000-0000-0000-00000000000a', '20000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-000000000a02', '00000000-0000-0000-0000-000000000a01'),
+  ('10000000-0000-0000-0000-00000000000a', '20000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-000000000a02', '00000000-0000-0000-0000-000000000a01'),
   ('10000000-0000-0000-0000-00000000000b', '20000000-0000-0000-0000-0000000000b1', '00000000-0000-0000-0000-000000000b03', '00000000-0000-0000-0000-000000000b01');
 
 -- A3 is archived directly, as the superuser: its assignments stay open, so
@@ -235,11 +238,16 @@ end $$;
 do $$
 declare s text; n int;
 begin
-  -- owner and project manager: read the whole org, record nothing.
+  -- the owner reads the whole org, the project manager only A1 and A2 (assigned, not A3);
+  -- neither records anything.
   foreach s in array array['00000000-0000-0000-0000-000000000a01', '00000000-0000-0000-0000-000000000a02'] loop
     perform test_as(s::uuid);
     select count(*) into n from public.site_visits;
-    perform test_assert(n = 3, '[2.01] ' || s || ' reads every visit of their org, saw ' || n);
+    perform test_assert(n = case when s like '%a01' then 3 else 2 end,
+      '[2.01] ' || s || ' reads every visit of their sites, saw ' || n);
+    select count(*) into n from public.site_visits where site_id = '20000000-0000-0000-0000-0000000000a3';
+    perform test_assert(n = case when s like '%a01' then 1 else 0 end,
+      '[2.01a] ' || s || ' reads the visit of A3 only if owner, saw ' || n);
     reset role;
 
     perform test_assert(

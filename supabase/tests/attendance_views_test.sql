@@ -13,7 +13,8 @@ begin;
 
 -- ---------------------------------------------------------------- fixtures
 -- Org A: owner a01, project manager a02, supervisors a03 (A1) and a04 (A2),
--- accountant a05 (assigned A1) and a07 (no assignment).
+-- accountant a05 (assigned A1) and a07 (no assignment). Project manager a02 is assigned
+-- to A1 only, so A2 is a site they cannot read.
 -- Org B: owner b01, supervisor b03 (B1).
 -- Sites: A1 and B1 at (0, 0), A2 at (10, 10), default radius 200 m.
 
@@ -50,6 +51,7 @@ insert into public.site_assignments (org_id, site_id, user_id, assigned_by) valu
   ('10000000-0000-0000-0000-00000000000a', '20000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-000000000a03', '00000000-0000-0000-0000-000000000a01'),
   ('10000000-0000-0000-0000-00000000000a', '20000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-000000000a04', '00000000-0000-0000-0000-000000000a01'),
   ('10000000-0000-0000-0000-00000000000a', '20000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-000000000a05', '00000000-0000-0000-0000-000000000a01'),
+  ('10000000-0000-0000-0000-00000000000a', '20000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-000000000a02', '00000000-0000-0000-0000-000000000a01'),
   ('10000000-0000-0000-0000-00000000000b', '20000000-0000-0000-0000-0000000000b1', '00000000-0000-0000-0000-000000000b03', '00000000-0000-0000-0000-000000000b01');
 
 -- Short names for the fixture ids.
@@ -309,7 +311,9 @@ begin
   r := test_count(test_u('a01'), 'select 1 from public.approved_attendance_days');
   perform test_assert(r = '9', '[3.01] owner sees every approved row of the org, got ' || r);
   r := test_count(test_u('a02'), 'select 1 from public.approved_attendance_days');
-  perform test_assert(r = '9', '[3.02] project manager sees every approved row of the org, got ' || r);
+  perform test_assert(r = '8', '[3.02] project manager sees the approved rows of their assigned site only, got ' || r);
+  r := test_count(test_u('a02'), format('select 1 from public.approved_attendance_days where site_id = %L', test_site('a2')));
+  perform test_assert(r = '0', '[3.02a] project manager reads no approved row of a site they are not assigned to, got ' || r);
   r := test_count(test_u('a03'), 'select 1 from public.approved_attendance_days');
   perform test_assert(r = '8', '[3.03] supervisor of A1 sees A1''s approved rows only, got ' || r);
   r := test_count(test_u('a04'), 'select 1 from public.approved_attendance_days');
@@ -335,7 +339,7 @@ begin
   r := test_appr(test_u('a01'), 'a1', 8, '01');
   perform test_assert(r = 'present|0.00|' || test_u('a01'), '[3.13] approved_by is the day''s reviewer, got ' || r);
 
-  perform test_as(test_u('a02'));
+  perform test_as(test_u('a01'));
   select a.*, d.reviewed_at as d_at, d.attendance_date as d_date into v
     from public.approved_attendance_days a
     join public.attendance_days d on d.site_id = a.site_id and d.attendance_date = a.work_date
@@ -392,7 +396,7 @@ begin
   r := test_count(test_u('a01'), 'select 1 from public.site_exceptions');
   perform test_assert(r = '6', '[4.12] owner sees all six of the org''s exceptions, got ' || r);
   r := test_count(test_u('a02'), 'select 1 from public.site_exceptions');
-  perform test_assert(r = '6', '[4.13] project manager sees all six, got ' || r);
+  perform test_assert(r = '5', '[4.13] project manager sees A1''s five, not A2''s one (not assigned), got ' || r);
   r := test_count(test_u('a03'), 'select 1 from public.site_exceptions');
   perform test_assert(r = '5', '[4.14] supervisor of A1 sees A1''s five, got ' || r);
   r := test_count(test_u('a04'), 'select 1 from public.site_exceptions');

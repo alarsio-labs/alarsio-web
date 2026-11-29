@@ -21,7 +21,8 @@ begin;
 
 -- ---------------------------------------------------------------- fixtures
 -- Org A: owner a01, project manager a02, supervisors a03 (A1, A3) and a04 (A2),
--- accountant a05 (assigned A1) and a07 (no assignment).
+-- accountant a05 (assigned A1) and a07 (no assignment). Project manager a02 is assigned
+-- to A1 only, so A2 and A3 are sites they cannot read or review.
 -- Org B: owner b01, supervisor b03 (B1), worker wb.
 -- Sites: A1, A2, A3 (archived), B1.
 
@@ -60,6 +61,7 @@ insert into public.site_assignments (org_id, site_id, user_id, assigned_by) valu
   ('10000000-0000-0000-0000-00000000000a', '20000000-0000-0000-0000-0000000000a3', '00000000-0000-0000-0000-000000000a03', '00000000-0000-0000-0000-000000000a01'),
   ('10000000-0000-0000-0000-00000000000a', '20000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-000000000a04', '00000000-0000-0000-0000-000000000a01'),
   ('10000000-0000-0000-0000-00000000000a', '20000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-000000000a05', '00000000-0000-0000-0000-000000000a01'),
+  ('10000000-0000-0000-0000-00000000000a', '20000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-000000000a02', '00000000-0000-0000-0000-000000000a01'),
   ('10000000-0000-0000-0000-00000000000b', '20000000-0000-0000-0000-0000000000b1', '00000000-0000-0000-0000-000000000b03', '00000000-0000-0000-0000-000000000b01');
 
 -- A moment on a stated day in India: p_days days ago, p_hour o'clock IST.
@@ -479,7 +481,8 @@ begin
 
   -- Visibility follows has_site_access.
   perform test_assert(test_count(test_u('a01'), 'select 1 from public.attendance_corrections') = '2', '[3.43] the owner reads the organisation''s corrections');
-  perform test_assert(test_count(test_u('a02'), 'select 1 from public.attendance_corrections') = '2', '[3.44] the project manager reads them');
+  perform test_assert(test_count(test_u('a02'), 'select 1 from public.attendance_corrections') = '2', '[3.44] the assigned project manager reads them');
+  perform test_assert(test_count(test_u('a02'), format('select 1 from public.attendance_days where site_id = %L', test_site('a2'))) = '0', '[3.44a] a project manager not assigned to a site reads none of its days');
   perform test_assert(test_count(test_u('a03'), 'select 1 from public.attendance_corrections') = '2', '[3.45] the assigned supervisor reads them');
   perform test_assert(test_count(test_u('a05'), 'select 1 from public.attendance_corrections') = '2', '[3.46] an accountant with an assignment reads them');
   perform test_assert(test_count(test_u('a04'), 'select 1 from public.attendance_corrections') = '0', '[3.47] a supervisor of another site sees none');
@@ -581,6 +584,8 @@ begin
   perform test_assert(test_review_day(test_u('a04'), u, true) = '42501', '[4.24] a supervisor of another site cannot review');
   perform test_assert(test_review_day(test_u('a05'), u, true) = '42501', '[4.25] an accountant cannot review');
   perform test_assert(test_review_day(test_u('a07'), u, true) = '42501', '[4.26] an accountant with no assignment cannot review');
+  perform test_assert(test_review_day(test_u('a02'), test_day('a3', 6), true) = '42501', '[4.26a] a project manager not assigned to the site cannot review');
+  perform test_assert(test_day_status('a3', 6) = 'open', '[4.26b] the unassigned manager''s refused review left the day open');
   perform test_assert(test_review_day(test_u('b01'), u, true) = '42501', '[4.27] another organisation''s owner cannot review');
   perform test_assert(test_review_day(test_u('b03'), u, false, 'no') = '42501', '[4.28] another organisation''s supervisor cannot review');
   perform test_assert(test_review_day(null, u, true) = '42501', '[4.29] anon has no execute privilege');

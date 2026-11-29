@@ -45,8 +45,8 @@ export default async function OverviewPage({
   const { date } = parseOverviewParams(params, new Date());
 
   // Everything below runs as the signed-in user, and only through published views
-  // (ADR-041): RLS shows an owner or project manager every site of the organisation and
-  // nothing of another organisation. Supervisors and accountants are sent away below
+  // (ADR-041): RLS shows an owner every site of the organisation, a project manager
+  // only the sites they are assigned to (ADR-061), and nothing of another organisation. Supervisors and accountants are sent away below
   // (pre-launch audit issue 16); RLS would show them only their sites, or none.
   const [{ data: isMember }, { data: canManage }, { data: isOwner }, siteRes, reportRes, exceptionRes, approvedRes, alertRes] = await Promise.all([
     supabase.rpc("is_org_member", { p_org_id: org }),
