@@ -152,6 +152,8 @@ Financial Reporting · Punch List · Notifications
 
 Site approval is now in scope (ADR-062): a status on `sites` and `review_site()`. No approvals engine, table or other approval is.
 
+Material requests are now in scope (ADR-063): one `material_requests` table in Materials and `review_material_request()`. No purchase orders, suppliers, costs or procurement engine are, and approving a request never moves stock.
+
 The rest are post-MVP. **No MVP module may reference one.** If your design needs one,
 the design is wrong for this release — raise it in `docs/DECISIONS.md`.
 
