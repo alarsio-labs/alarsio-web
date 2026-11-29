@@ -11,6 +11,8 @@ export function SeasonHeatmap() {
   const stats = useMemo(() => seasonStats(days), [days]);
   const months = useMemo(() => monthLabels(days), [days]);
   const lastWorked = useMemo(() => days.reduce((at, d, i) => (d.worked ? i : at), 0), [days]);
+  // One row per week: the grid role needs rows, and a week is one column of squares.
+  const weeks = useMemo(() => Array.from({ length: Math.ceil(days.length / 7) }, (_, w) => days.slice(w * 7, w * 7 + 7)), [days]);
   const [active, setActive] = useState(lastWorked);
   const cells = useRef<(HTMLButtonElement | null)[]>([]);
 
@@ -32,18 +34,24 @@ export function SeasonHeatmap() {
       <dl className="hm-heat-stats">
         <div>
           <dt>Busiest day</dt>
-          <dd>{stats.busiest ? `${stats.busiest.present} present` : "—"}</dd>
-          <p>{stats.busiest ? shortDate(stats.busiest.date) : ""}</p>
+          <dd>
+            <span>{stats.busiest ? `${stats.busiest.present} present` : "—"}</span>
+            <p>{stats.busiest ? shortDate(stats.busiest.date) : ""}</p>
+          </dd>
         </div>
         <div>
           <dt>Average present</dt>
-          <dd>{stats.averagePresent} a day</dd>
-          <p>over {stats.workedDays} working days</p>
+          <dd>
+            <span>{stats.averagePresent} a day</span>
+            <p>over {stats.workedDays} working days</p>
+          </dd>
         </div>
         <div>
           <dt>Reports in a row</dt>
-          <dd>{stats.longestReportRun} days</dd>
-          <p>longest run, Sundays skipped</p>
+          <dd>
+            <span>{stats.longestReportRun} days</span>
+            <p>longest run, Sundays skipped</p>
+          </dd>
         </div>
       </dl>
 
@@ -54,23 +62,30 @@ export function SeasonHeatmap() {
           ))}
         </div>
         <div className="hm-heat-grid" role="grid" aria-label="Sample site: one square per day" onKeyDown={onKey}>
-          {days.map((d, i) => (
-            <button
-              key={d.date}
-              ref={(el) => {
-                cells.current[i] = el;
-              }}
-              type="button"
-              role="gridcell"
-              tabIndex={i === active ? 0 : -1}
-              className="hm-cell"
-              data-level={levelOf(d)}
-              data-active={i === active ? "" : undefined}
-              aria-label={describeDay(d)}
-              onClick={() => setActive(i)}
-              onMouseEnter={() => setActive(i)}
-              onFocus={() => setActive(i)}
-            />
+          {weeks.map((week, w) => (
+            <div key={w} role="row" className="hm-heat-week">
+              {week.map((d, k) => {
+                const i = w * 7 + k;
+                return (
+                  <button
+                    key={d.date}
+                    ref={(el) => {
+                      cells.current[i] = el;
+                    }}
+                    type="button"
+                    role="gridcell"
+                    tabIndex={i === active ? 0 : -1}
+                    className="hm-cell"
+                    data-level={levelOf(d)}
+                    data-active={i === active ? "" : undefined}
+                    aria-label={describeDay(d)}
+                    onClick={() => setActive(i)}
+                    onMouseEnter={() => setActive(i)}
+                    onFocus={() => setActive(i)}
+                  />
+                );
+              })}
+            </div>
           ))}
         </div>
       </div>
