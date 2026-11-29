@@ -71,6 +71,13 @@ describe("siteLinks", () => {
     }
   });
 
+  it("gives a site that is not approved no tabs, for any role", () => {
+    for (const role of ["owner", "project_manager", "supervisor", "accountant"] as const) {
+      expect(siteLinks(role, "org-1", "site-1", false)).toEqual([]);
+      expect(siteLinks(role, "org-1", "site-1", true)).toEqual(siteLinks(role, "org-1", "site-1"));
+    }
+  });
+
   it("puts the organisation and the site on every link, escaped", () => {
     for (const l of siteLinks("owner", "o 1", "s&2")) expect(l.path).toMatch(/\?org=o%201&site=s%262$/);
   });

@@ -6,7 +6,10 @@ const state = vi.hoisted(() => ({
   rpcCalls: [] as { name: string; args: unknown }[]
 }));
 
+const flag = vi.hoisted(() => ({ on: true }));
+
 vi.mock("server-only", () => ({}));
+vi.mock("@/lib/flags", () => ({ isOn: () => flag.on }));
 vi.mock("next/navigation", () => ({
   redirect: (url: string) => {
     throw new Error(`REDIRECT ${url}`);
@@ -23,7 +26,7 @@ vi.mock("@/lib/supabase/server", () => ({
   })
 }));
 
-const { requireSiteManager } = await import("./guard");
+const { requireSiteManager, showSiteReview } = await import("./guard");
 
 const ORG = "aaaaaaaa-0000-4000-8000-000000000001";
 const next = (o: string) => `/sites?org=${o}`;
@@ -43,6 +46,7 @@ beforeEach(() => {
   state.user = { id: "u1" };
   state.rpc = { data: true, error: null };
   state.rpcCalls.length = 0;
+  flag.on = true;
 });
 
 describe("requireSiteManager", () => {
@@ -75,5 +79,32 @@ describe("requireSiteManager", () => {
   it("says something went wrong, rather than hiding it, when the check itself fails", async () => {
     state.rpc = { data: null, error: { code: "XX000" } };
     expect(await target(() => requireSiteManager(ORG, next))).toBe("/dashboard?error=generic");
+  });
+});
+
+describe("showSiteReview", () => {
+  const client = {
+    rpc: async (name: string, args: unknown) => {
+      state.rpcCalls.push({ name, args });
+      return state.rpc;
+    }
+  };
+
+  it("shows the approval screens to an owner while the flag is on", async () => {
+    expect(await showSiteReview(client as never, ORG)).toBe(true);
+    expect(state.rpcCalls).toEqual([{ name: "is_org_owner", args: { p_org_id: ORG } }]);
+  });
+
+  it("shows nothing while the flag is off, and does not ask the database", async () => {
+    flag.on = false;
+    expect(await showSiteReview(client as never, ORG)).toBe(false);
+    expect(state.rpcCalls).toEqual([]);
+  });
+
+  it("shows nothing to a non-owner, or when the check fails", async () => {
+    for (const result of [{ data: false, error: null }, { data: null, error: { code: "XX000" } }, { data: "true", error: null }]) {
+      state.rpc = result;
+      expect(await showSiteReview(client as never, ORG)).toBe(false);
+    }
   });
 });
