@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { getAuthUser, supabaseServer } from "@/lib/supabase/server";
 import { UUID } from "@/lib/uuid";
 import { siteFilter } from "@/lib/sites/filter";
+import { SiteTabs } from "@/components/app/site-tabs";
 import { messageFor } from "@/lib/messages";
 import { Field, buttonClass, inputClass } from "@/components/form";
 import { readPeriods, type Period } from "@/lib/wages/read";
@@ -50,11 +51,14 @@ export default async function WagesPage({
   return (
     <main className="mx-auto grid max-w-6xl gap-6 px-4 py-8 sm:py-10">
       <PageHead eyebrow={siteRow ? `${orgRow.name} · ${siteRow.name}` : orgRow.name} title="Wage summaries" />
-      {siteRow && (
-        <p className="ax-empty">
-          Open a period to see the workers with approved days on {siteRow.name}.{" "}
-          <Link href={`/wages?org=${org}`} className="underline">Show all sites</Link>
-        </p>
+      {siteId && (
+        <>
+          <SiteTabs org={org} siteId={siteId} pathname="/wages" />
+          <p className="ax-empty">
+            Open a period to see the workers with approved days on {siteRow?.name}.{" "}
+            <Link href={`/wages?org=${org}`} className="underline">Show all sites</Link>
+          </p>
+        </>
       )}
       <Notice kind="info">Built from approved attendance only. A day that is still open, or was sent back, is not counted.</Notice>
 

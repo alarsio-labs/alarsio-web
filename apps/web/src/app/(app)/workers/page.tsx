@@ -5,6 +5,7 @@ import { messageFor } from "@/lib/messages";
 import { UUID } from "@/lib/uuid";
 import { searchTerm, statusFilter } from "@/lib/workers/form";
 import { siteFilter } from "@/lib/sites/filter";
+import { SiteTabs } from "@/components/app/site-tabs";
 import { Field, buttonClass, inputClass } from "@/components/form";
 import { ButtonLink } from "@/components/app/button";
 import { Card } from "@/components/app/card";
@@ -101,10 +102,13 @@ export default async function WorkersPage({
   return (
     <main className="mx-auto grid max-w-6xl gap-6 px-4 py-8 sm:py-10">
       <PageHead eyebrow={siteRow ? `${orgRow.name} · ${siteRow.name}` : orgRow.name} title="Workers" />
-      {siteRow && (
-        <p className="ax-empty">
-          Workers on {siteRow.name}. <Link href={`/workers?org=${org}`} className="underline">Show all workers</Link>
-        </p>
+      {siteId && (
+        <>
+          <SiteTabs org={org} siteId={siteId} pathname="/workers" />
+          <p className="ax-empty">
+            Workers on {siteRow?.name}. <Link href={`/workers?org=${org}`} className="underline">Show all workers</Link>
+          </p>
+        </>
       )}
 
       {error && <Notice kind="error">{error}</Notice>}

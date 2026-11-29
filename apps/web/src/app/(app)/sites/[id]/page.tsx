@@ -7,6 +7,7 @@ import { Button, ButtonLink } from "@/components/app/button";
 import { Card } from "@/components/app/card";
 import { Notice } from "@/components/app/notice";
 import { PageHead } from "@/components/app/page-head";
+import { SiteTabs } from "@/components/app/site-tabs";
 import { StatusTag } from "@/components/app/status-tag";
 import { siteTag } from "@/lib/sites/screen";
 import { SITE_STATUSES, mapUrl } from "@/lib/sites/input";
@@ -83,6 +84,8 @@ export default async function SitePage({
         <PageHead eyebrow="Site" title={site.name} />
         <p className="at-meta"><StatusTag tone={tag.tone}>{tag.word}</StatusTag><span>{site.geofence_radius_m} m geofence</span></p>
       </div>
+
+      <SiteTabs org={org} siteId={site.id} pathname={`/sites/${site.id}`} />
 
       {error && <Notice kind="error">{error}</Notice>}
       {saved && !error && <Notice kind="info">Saved.</Notice>}

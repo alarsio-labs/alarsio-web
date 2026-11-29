@@ -8,6 +8,7 @@ import { reportTag } from "@/lib/reports/screen";
 import { dayLabel } from "@/lib/app/dates";
 import { inputClass } from "@/components/form";
 import { Card } from "@/components/app/card";
+import { SiteTabs } from "@/components/app/site-tabs";
 import { DataTable } from "@/components/app/data-table";
 import { Notice } from "@/components/app/notice";
 import { PageHead } from "@/components/app/page-head";
@@ -68,6 +69,7 @@ export default async function ReportsPage({
   return (
     <main className="mx-auto grid max-w-6xl gap-6 px-4 py-8 sm:py-10">
       <PageHead eyebrow={`${dayLabel(f.from)} to ${dayLabel(f.to)} · Asia/Kolkata`} title="Daily reports" />
+      {f.site && siteName.has(f.site) && <SiteTabs org={org} siteId={f.site} pathname="/reports" />}
       {canManage === false && (
         <Notice kind="info">Daily reports are filed from the Alarsio phone app. Here you can read yours and see what a manager said.</Notice>
       )}

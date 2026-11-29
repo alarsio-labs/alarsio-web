@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { getAuthUser, supabaseServer } from "@/lib/supabase/server";
 import { UUID } from "@/lib/uuid";
 import { siteFilter } from "@/lib/sites/filter";
+import { SiteTabs } from "@/components/app/site-tabs";
 import { messageFor } from "@/lib/messages";
 import { Field, buttonClass, inputClass } from "@/components/form";
 import { Button, buttonClasses } from "@/components/app/button";
@@ -149,6 +150,7 @@ export default async function WagePeriodPage({
         </p>
       </div>
 
+      {siteId && <SiteTabs org={org} siteId={siteId} pathname={`/wages/${periodId}`} />}
       {siteRow && (
         <Notice kind="info">
           Workers with approved days on {siteRow.name}. Amounts are for the whole period, across all sites.{" "}
