@@ -271,4 +271,27 @@ begin
   perform test_assert(n = 0, '[6.03] no open assignment is doubled, found ' || n);
 end $$;
 
+-- ============================================== 7. a project manager removes themselves
+-- Allowed (ADR-061 P2a). They then lose the site, and cannot add themselves back.
+
+do $$
+declare n int; s text;
+begin
+  perform test_as('12000000-0000-0000-0000-000000000012');
+  perform test_assert(can_manage_site('51000000-0000-0000-0000-000000000001'), '[7.01] nina manages site 1 before leaving it');
+  update public.site_assignments set unassigned_at = now()
+   where site_id = '51000000-0000-0000-0000-000000000001' and user_id = '12000000-0000-0000-0000-000000000012' and unassigned_at is null;
+  get diagnostics n = row_count;
+  perform test_assert(n = 1, '[7.02] a project manager can remove themselves from a site, touched ' || n);
+  perform test_assert(not has_site_access('51000000-0000-0000-0000-000000000001'), '[7.03] and then has no access to it');
+
+  s := null;
+  begin
+    insert into public.site_assignments (org_id, site_id, user_id, assigned_by)
+    values ('aaaaaaaa-0000-0000-0000-000000000001', '51000000-0000-0000-0000-000000000001', '12000000-0000-0000-0000-000000000012', '12000000-0000-0000-0000-000000000012');
+  exception when others then s := sqlstate; end;
+  perform test_assert(s = '42501', '[7.04] and cannot add themselves back, got ' || coalesce(s, 'no error'));
+  reset role;
+end $$;
+
 rollback;
