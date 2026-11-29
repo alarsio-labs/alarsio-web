@@ -1,11 +1,11 @@
 # HANDOFF
 
-**Goal:** Phase 2 advances (#239, ADR-054) on phone and web, with no rule-4 reads. Phase 4 Cash book (#258) waits on the team.
-**Completed:** Merged: Phases 1 and 3, server #248, and #254 to #257, #259, #260 (phone, web, wage balance, phone mirror, reversal day, view `worker_advance_lines`). `SECURITY.md` pass, module-guard and doc-keeper done.
-**Open PRs (5 of 5 checks pass, need review):** #271 docs (ADR-054 A2 reversal day; one advances section in `FEATURES.md`). #272 the wage page and the phone mirror read `worker_advance_lines`, not the table.
-**Next step:** 1) Anuradha reviews #271 and #272. 2) Optional browser check of the wage page against the view (needs Docker and local Supabase). 3) Phase 4 Cash book once the team answers on #258.
-**Open decisions:** #258 (Cash book); advances as a tenth module; may a supervisor cancel an owner's advance (gap 2).
-**Not checked:** whether the phone wipes `mirror_advances` on sign-out (it stays on disk until another user pulls; the app hides it).
-**Key files:** `supabase/migrations/20261127*`, `20261128*`, `supabase/tests/worker_advances_test.sql`, `apps/mobile/src/sync/supabase-mirror-source.ts`, `apps/web/src/app/(app)/wages/[period]/page.tsx`, `apps/web/src/lib/advances/`.
+**Goal:** Labour Book-style features (#234) are done. Now the Web Check fixes for alarsio.com (`docs/WEB-CHECK-PLAN.md`, untracked).
+**Completed:** Merged on 2026-11-28: Cash book server #273 and phone #274 (device migrations 14 and 15), docs #271, web security headers #277 (live on www.alarsio.com: CSP report-only, nosniff, X-Frame-Options, Referrer-Policy, Permissions-Policy, COOP).
+**Open PRs (CI green):** #272 (advances read lines view), #279 (landing accessibility, Web Check Phase 3, W-20 to W-23).
+**Next step:** 1) Anuradha reviews #272 and #279. 2) After #279 merges, re-run Web Check and save the JSON next to the plan. 3) Watch for CSP reports, then enforce the CSP in a new PR. 4) Phase 4 speed (W-24 to W-31) is next code work.
+**Open decisions:** The Cash book went in as a tenth module, but the team's answer is not recorded: confirm it. May a supervisor cancel an owner's advance. Answers on #258.
+**Not done:** W-11 to W-13 (BigRock and Titan dashboards; the user does them later); W-06 HSTS `includeSubDomains`; no plan box ticked until rescanned; a render test for the heatmap (web `react` 19.2.3 and `react-dom` 19.2.9 do not match locally); no web Cash book screen; branch `docs/handoff-after-244` has 3 unpushed commits.
+**Key files:** `apps/web/next.config.ts`; `apps/web/src/components/landing/season-heatmap.tsx`, `home.css`, `landing.css`; `apps/mobile/src/cash/`.
 **Commands:** `gh pr checks <n> --repo alarsio-labs/alarsio-web`; `PREFLIGHT_NO_FEATURE_TICK=1 bash scripts/preflight.sh` (slow, run in background).
-**Rules:** No push or GitHub write without approval. Stage files by name. Never stage `AGENTS.md` or `apps/web/AGENTS.md`. A migration PR must change `docs/FEATURES.md`. Check a PR is still open before you push to it. Local `main` is stale: diff against `origin/main`.
+**Rules:** No push or GitHub write without approval of the exact command. Stage files by name. Never stage `AGENTS.md`, `apps/web/AGENTS.md` or `docs/WEB-CHECK-PLAN.md`. Local `main` is stale: diff against `origin/main`. Check the branch and that a PR is still open before every push.

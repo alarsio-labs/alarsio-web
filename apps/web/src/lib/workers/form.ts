@@ -35,6 +35,11 @@ export function searchTerm(raw: unknown): string {
   return typeof raw === "string" ? raw.replace(/[^\p{L}\p{M}\p{N} +-]/gu, "").trim().slice(0, 40) : "";
 }
 
+/** The status filter of the worker list: "active", "inactive", or "" for all. */
+export function statusFilter(raw: unknown): "active" | "inactive" | "" {
+  return raw === "active" || raw === "inactive" ? raw : "";
+}
+
 /** Maps a PostgREST error code to one of our message codes. */
 export function workerErrorCode(code: string | undefined): MessageCode {
   switch (code) {

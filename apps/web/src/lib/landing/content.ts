@@ -18,7 +18,7 @@ export const VIDEO = {
   eyebrow: "See it in 30 seconds",
   title: "One site day, from check-in to wages.",
   src: "/video/alarsio-ad.mp4",
-  poster: "/video/alarsio-ad-poster.jpg",
+  poster: "/video/alarsio-ad-poster.webp",
   label: "A 30-second silent video: a supervisor's check-in, the owner's overview, offline daily reports and wage summaries in Alarsio.",
   caption: "Silent · 30 seconds · Screens from the live app"
 } as const;
