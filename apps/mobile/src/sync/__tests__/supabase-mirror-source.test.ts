@@ -34,7 +34,7 @@ describe('supabaseMirrorSource (#49)', () => {
   const signedInA = { user: { id: USER_A }, access_token: 'token-a' };
   const NOW = new Date('2026-10-20T08:00:00.000Z'); // 13:30 IST on the 20th
 
-  it('reads sites through the published site_details view, without archived ones', async () => {
+  it('reads sites through the published site_details view, without archived or unapproved ones', async () => {
     const { client, calls } = fakeClient(signedInA, { data: [{ id: 'x' }], error: null });
 
     expect(await supabaseMirrorSource(client).fetchPage('sites', USER_A, null, 1000)).toEqual([{ id: 'x' }]);
@@ -44,6 +44,7 @@ describe('supabaseMirrorSource (#49)', () => {
     // org_id: every Attendance payload names the organisation (#79).
     expect(call(calls, 'select')).toEqual(['id, org_id, name, address, status, latitude, longitude, geofence_radius_m']);
     expect(call(calls, 'neq')).toEqual(['status', 'archived']);
+    expect(call(calls, 'eq')).toEqual(['approval_status', 'approved']); // ADR-062
     expect(call(calls, 'order')).toEqual(['id']);
     expect(call(calls, 'limit')).toEqual([1000]);
     expect(call(calls, 'gt')).toBeUndefined(); // the first page has no cursor
