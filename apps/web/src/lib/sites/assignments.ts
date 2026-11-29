@@ -78,10 +78,10 @@ export function memberLabel(members: readonly MemberName[], userId: string): str
   return m.full_name !== null && m.full_name.trim() !== "" ? m.full_name : "Unnamed member";
 }
 
-/** The picker offers supervisors with no open assignment here, in the order the database gave. */
-export function eligibleSupervisors(members: readonly MemberName[], open: readonly AssignmentRecord[]): MemberName[] {
+/** The picker offers every member but the owner (who sees all sites) with no open assignment here, in the order the database gave. */
+export function eligibleMembers(members: readonly MemberName[], open: readonly AssignmentRecord[]): MemberName[] {
   const taken = new Set(open.map((r) => r.user_id));
-  return members.filter((m) => m.role === "supervisor" && !taken.has(m.user_id));
+  return members.filter((m) => m.role !== "owner" && !taken.has(m.user_id));
 }
 
 /** Only the answers a manager can act on. Anything else is the generic message. */

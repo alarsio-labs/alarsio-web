@@ -66,7 +66,7 @@ export const ROLES = {
   title: "Each person sees only their part.",
   cards: [
     { role: "Owner", where: "Web", does: "Creates the company, its sites and its team.", sees: "Every site, every day, and wages. Downloads all the company's data.", cta: { label: "Book a demo", href: "/demo" } },
-    { role: "Project manager", where: "Phone and web", does: "Approves or sends back each attendance day and report.", sees: "Every site's reports and attendance.", cta: { label: "Get the app", href: "/download" } },
+    { role: "Project manager", where: "Phone and web", does: "Approves or sends back each attendance day and report.", sees: "Reports and attendance of the sites the owner assigns to them.", cta: { label: "Get the app", href: "/download" } },
     { role: "Supervisor", where: "Phone", does: "Checks in, marks the register, files the report, logs materials.", sees: "Only the sites assigned to them.", cta: { label: "Get the app", href: "/download" } },
     { role: "Accountant", where: "Web", does: "Runs wage periods, locks them and exports CSV or Excel.", sees: "Approved attendance and wages.", cta: { label: "Sign in", href: "/sign-in" } }
   ] satisfies RoleCard[]
@@ -123,7 +123,7 @@ export const TRUST = {
 export const FAQ: { q: string; a: string }[] = [
   { q: "Does it really work without internet?", a: "Yes. Check-in, attendance, the daily report and materials are saved on the phone first and sent when it finds a connection. The phone says \"On the server\" only once the server has the record." },
   { q: "Which phones does it run on?", a: "Android phones, for the pilot. The office uses the web app in any modern browser." },
-  { q: "Who sees what?", a: "There are four roles: owner, project manager, supervisor and accountant. A supervisor sees only the sites assigned to them, and every rule is enforced in the database, not just hidden in the app." },
+  { q: "Who sees what?", a: "There are four roles: owner, project manager, supervisor and accountant. Everyone but the owner sees only the sites assigned to them, and every rule is enforced in the database, not just hidden in the app." },
   { q: "Can a supervisor mark attendance from home?", a: "Check-in records whether the phone was inside the site boundary, and every attendance day needs a project manager's approval before it counts for wages. Nobody approves a day they recorded." },
   { q: "Can I bring my worker list from Excel?", a: "Yes. Save the sheet as a CSV file and import it on the Workers page. A template file shows the columns." },
   { q: "What does it cost?", a: "It is free during the pilot, and no card is needed to start. You can download all of your company's data at any time." },

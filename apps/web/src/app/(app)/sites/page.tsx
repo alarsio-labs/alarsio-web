@@ -40,8 +40,8 @@ export default async function SitesPage({
   const params = await searchParams;
   const { supabase, org } = await requireSiteManager(params.org, (o) => `/sites?org=${o}`);
 
-  // The Sites module reads its own table. RLS (has_site_access) shows an owner
-  // or project manager every site of the organisation, archived ones included.
+  // The Sites module reads its own table. RLS (has_site_access) shows an owner every
+  // site of the organisation, archived ones included, and a project manager only their sites.
   const { data, error: readError } = await supabase
     .from("sites")
     .select("id, name, address, status, latitude, longitude, geofence_radius_m, archived_at")
