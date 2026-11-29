@@ -254,6 +254,8 @@ cannot read now fails the page instead of being dropped. `lib/overview/*.test.ts
 - [x] Record opening balance, receipt, usage, adjustment
 - [x] Running balance computed server-side
 - [x] Warn on low or negative stock; a reason is mandatory on adjustment
+- [ ] A supervisor requests material for a site, with no signal; the owner or a project manager approves or rejects it
+- [ ] Approving a request moves no stock
 
 *These rows are the database side (ADR-015, ADR-017), which `sync_push` and the web already use.
 The manager's page, `/materials` (#82), defines and edits materials and shows balances and

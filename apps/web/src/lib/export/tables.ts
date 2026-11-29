@@ -181,6 +181,13 @@ export const EXPORT_TABLES: readonly ExportTable[] = [
     orgColumn: "org_id",
     columns: ["id", "org_id", "site_id", "material_id", "kind", "quantity", "reason", "occurred_on", "recorded_by", "created_at"]
   },
+  {
+    table: "material_requests",
+    group: "Materials",
+    about: "What supervisors asked for, and whether the owner or a project manager approved it. Approving moves no stock.",
+    orgColumn: "org_id",
+    columns: ["id", "org_id", "site_id", "material_id", "quantity", "note", "status", "requested_by", "requested_at", "reviewed_by", "reviewed_at", "reason"]
+  },
   // Worker advances (ADR-054)
   {
     table: "worker_advances",
