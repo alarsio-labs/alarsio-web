@@ -8,6 +8,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
+import { isOn } from '../config/flags';
 import type { DeviceDb } from '../db/device-db';
 import { kindLabel, MATERIAL_KINDS, type MaterialKind } from '../materials/kinds';
 import {
@@ -18,6 +19,7 @@ import {
   parseQuantity,
 } from '../materials/movement';
 import { loadSiteMaterials, saveMovement, type SiteMaterial, type SiteMaterials } from '../materials/movement-store';
+import { loadSiteRequests, saveRequest, type SiteRequest } from '../materials/request-store';
 import { istDate, readSites, type MirrorSite } from '../sync/pull';
 import { ageText } from '../sync/status-text';
 import { colors, space, tone } from '../theme';
@@ -43,13 +45,15 @@ export interface SiteMaterialsScreenProps {
   openDatePicker?: OpenDatePicker;
   /** How often the screen re-reads the outbox to show a verdict. 0 turns it off. */
   pollMs?: number;
+  /** Whether the request form shows (FLAG_MATERIAL_REQUESTS). Tests pass their own. */
+  requestsOn?: boolean;
 }
 
 type Load =
   | { kind: 'loading' }
   | { kind: 'failed' }
   | { kind: 'missing' }
-  | { kind: 'ready'; site: MirrorSite; data: SiteMaterials };
+  | { kind: 'ready'; site: MirrorSite; data: SiteMaterials; requests: SiteRequest[] };
 
 interface Form {
   materialId: string;
@@ -57,6 +61,12 @@ interface Form {
   quantity: string;
   reason: string;
   occurredOn: string;
+}
+
+interface RequestForm {
+  materialId: string;
+  quantity: string;
+  note: string;
 }
 
 /** Whether this entry, on its own, takes the estimate below zero. */
@@ -68,11 +78,12 @@ function takesBelowZero(material: SiteMaterial, form: Form): boolean {
   return delta < 0 && material.estimateMilli + delta < 0;
 }
 
-export function SiteMaterialsScreen({ openDb, userId, siteId, now = () => new Date(), pollMs = 3000, openDatePicker }: SiteMaterialsScreenProps) {
+export function SiteMaterialsScreen({ openDb, userId, siteId, now = () => new Date(), pollMs = 3000, openDatePicker, requestsOn = isOn('MATERIAL_REQUESTS') }: SiteMaterialsScreenProps) {
   const { t } = useTranslation();
   const [db, setDb] = useState<DeviceDb | null>(null);
   const [load, setLoad] = useState<Load>({ kind: 'loading' });
   const [form, setForm] = useState<Form | null>(null);
+  const [requestForm, setRequestForm] = useState<RequestForm | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const alive = useRef(true);
   // The last thing read, so a poll that finds nothing new changes nothing on screen.
@@ -104,16 +115,17 @@ export function SiteMaterialsScreen({ openDb, userId, siteId, now = () => new Da
     try {
       const site = (await readSites(db, userId)).find((s) => s.id === siteId);
       const data = site ? await loadSiteMaterials(db, userId, siteId) : null;
+      const requests = site && requestsOn ? await loadSiteRequests(db, userId, siteId) : [];
       if (!alive.current) return;
-      const read = JSON.stringify([site ?? null, data]);
+      const read = JSON.stringify([site ?? null, data, requests]);
       if (read === snapshot.current) return;
       snapshot.current = read;
-      setLoad(site && data ? { kind: 'ready', site, data } : { kind: 'missing' });
+      setLoad(site && data ? { kind: 'ready', site, data, requests } : { kind: 'missing' });
     } catch {
       snapshot.current = '';
       if (alive.current) setLoad({ kind: 'failed' });
     }
-  }, [db, userId, siteId]);
+  }, [db, userId, siteId, requestsOn]);
 
   // Try again: open the database again if it failed to open, and read the records again.
   const retry = () => {
@@ -134,6 +146,7 @@ export function SiteMaterialsScreen({ openDb, userId, siteId, now = () => new Da
 
   const data = load.kind === 'ready' ? load.data : null;
   const selected = form && data ? (data.materials.find((m) => m.id === form.materialId) ?? null) : null;
+  const requested = requestForm && data ? (data.materials.find((m) => m.id === requestForm.materialId) ?? null) : null;
 
   // A fixed sentence per failure, never the error's own text (it can name files).
   const errorText = (error: unknown) =>
@@ -147,6 +160,27 @@ export function SiteMaterialsScreen({ openDb, userId, siteId, now = () => new Da
   function close() {
     setMessage(null);
     setForm(null);
+    setRequestForm(null);
+  }
+
+  function openRequest(material: SiteMaterial) {
+    setMessage(null);
+    setRequestForm({ materialId: material.id, quantity: '', note: '' });
+  }
+
+  async function sendRequest() {
+    if (busy.current || !db || !requestForm) return;
+    busy.current = true;
+    try {
+      await saveRequest(db, userId, requestForm, now());
+      if (!alive.current) return;
+      close();
+      await refresh();
+    } catch (error) {
+      if (alive.current) setMessage(errorText(error));
+    } finally {
+      busy.current = false;
+    }
   }
 
   // One tap at a time: a second tap while the first is still saving would write a second record.
@@ -212,8 +246,11 @@ export function SiteMaterialsScreen({ openDb, userId, siteId, now = () => new Da
               )}
               {m.state === 'negative' && <StatusBadge tone="attention" label={t('siteMaterials.belowZero')} />}
               {m.state === 'low' && <StatusBadge tone="wait" label={t('siteMaterials.lowStock')} />}
-              {form === null && (
+              {form === null && requestForm === null && (
                 <Button kind="secondary" label={t('siteMaterials.record', { name: m.name })} onPress={() => open(m)} />
+              )}
+              {requestsOn && form === null && requestForm === null && (
+                <Button kind="secondary" label={t('siteMaterials.requestMore', { name: m.name })} onPress={() => openRequest(m)} />
               )}
             </Card>
           ))}
@@ -273,6 +310,68 @@ export function SiteMaterialsScreen({ openDb, userId, siteId, now = () => new Da
               <Button kind="secondary" label={t('siteMaterials.cancel')} onPress={close} />
             </Card>
           )}
+
+          {requestForm && requested && (
+            <Card style={styles.panel}>
+              <Text variant="heading" bold>
+                {t('siteMaterials.requestMore', { name: requested.name })}
+              </Text>
+              <Text variant="small" color={colors.muted}>
+                {t('siteMaterials.requestHint')}
+              </Text>
+              <TextField
+                label={t('siteMaterials.quantityIn', { unit: requested.unit })}
+                accessibilityLabel={t('siteMaterials.quantity')}
+                value={requestForm.quantity}
+                onChangeText={(quantity) => setRequestForm({ ...requestForm, quantity })}
+                keyboardType="numbers-and-punctuation"
+                autoCorrect={false}
+              />
+              <TextField
+                label={t('siteMaterials.requestNote')}
+                accessibilityLabel={t('siteMaterials.requestNote')}
+                value={requestForm.note}
+                onChangeText={(note) => setRequestForm({ ...requestForm, note })}
+                maxLength={500}
+                multiline
+              />
+              {message && (
+                <Text color={tone.attention.text} accessibilityLiveRegion="polite">
+                  {message}
+                </Text>
+              )}
+              <Button label={t('siteMaterials.requestSend')} onPress={() => void sendRequest()} />
+              <Button kind="secondary" label={t('siteMaterials.cancel')} onPress={close} />
+            </Card>
+          )}
+
+          {load.requests.length > 0 && (
+            <Text variant="heading" bold accessibilityRole="header" style={styles.heading}>
+              {t('siteMaterials.requests')}
+            </Text>
+          )}
+          {load.requests.map((r) => {
+            const status = movementStatusText(r.status, r.reason);
+            return (
+              <Card key={r.recordId}>
+                <Text bold>
+                  {t('siteMaterials.requestEntry', {
+                    quantity: formatMilli(r.request.quantityMilli),
+                    unit: r.unit,
+                    material: r.materialName,
+                  })}
+                </Text>
+                {r.request.note !== null && (
+                  <Text variant="small" color={colors.muted}>
+                    {t('siteMaterials.requestNoteLine', { note: r.request.note })}
+                  </Text>
+                )}
+                <View accessibilityLiveRegion="polite">
+                  <StatusBadge tone={status.tone} label={status.text} />
+                </View>
+              </Card>
+            );
+          })}
 
           {data.recent.length > 0 && (
             <Text variant="heading" bold accessibilityRole="header" style={styles.heading}>

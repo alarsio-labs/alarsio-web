@@ -29,6 +29,7 @@ export type MovementErrorCode =
   | 'quantity_too_large'
   | 'reason_required'
   | 'reason_too_long'
+  | 'note_too_long'
   | 'date_invalid'
   | 'date_future'
   | 'kind_invalid'
@@ -43,6 +44,7 @@ export const MOVEMENT_ERROR_CODES: readonly MovementErrorCode[] = [
   'quantity_too_large',
   'reason_required',
   'reason_too_long',
+  'note_too_long',
   'date_invalid',
   'date_future',
   'kind_invalid',

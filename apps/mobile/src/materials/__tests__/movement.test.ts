@@ -117,7 +117,7 @@ describe('buildMovement', () => {
   });
 
   it('has a fixed sentence for every error code, so no raw error reaches the screen', () => {
-    expect(MOVEMENT_ERROR_CODES).toHaveLength(11);
+    expect(MOVEMENT_ERROR_CODES).toHaveLength(12);
     for (const code of MOVEMENT_ERROR_CODES) {
       const text = movementErrorText(code);
       expect(text.length).toBeGreaterThan(10);
