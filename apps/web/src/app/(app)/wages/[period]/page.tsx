@@ -3,7 +3,9 @@ import { redirect } from "next/navigation";
 import { getAuthUser, supabaseServer } from "@/lib/supabase/server";
 import { UUID } from "@/lib/uuid";
 import { siteFilter } from "@/lib/sites/filter";
+import { SitePicker } from "@/components/app/site-picker";
 import { SiteTabs } from "@/components/app/site-tabs";
+import { isSiteRow, rows } from "@/lib/reports/rows";
 import { messageFor } from "@/lib/messages";
 import { Field, buttonClass, inputClass } from "@/components/form";
 import { Button, buttonClasses } from "@/components/app/button";
@@ -74,17 +76,17 @@ export default async function WagePeriodPage({
   if (!user) redirect(`/sign-in?next=${encodeURIComponent(`/wages/${periodId}?org=${org}`)}`);
 
   const siteId = siteFilter(query.site);
-  const [period, { data: canView }, { data: isOwner }, { data: siteRow }] = await Promise.all([
+  const [period, { data: canView }, { data: isOwner }, { data: siteData }] = await Promise.all([
     readPeriod(supabase, periodId, org),
     supabase.rpc("can_view_wages", { p_org_id: org }),
     supabase.rpc("is_org_owner", { p_org_id: org }),
     // site_directory is cut by RLS to the sites the caller can see, so an accountant gets only their own.
-    siteId
-      ? supabase.from("site_directory").select("name").eq("id", siteId).eq("org_id", org).maybeSingle()
-      : Promise.resolve({ data: null })
+    supabase.from("site_directory").select("id, name, status").eq("org_id", org).order("name")
   ]);
   if (canView !== true) redirect("/dashboard");
   if (!period) redirect(`/wages?org=${org}&error=wage_not_found`);
+  const sites = rows(siteData, isSiteRow);
+  const siteRow = sites.find((s) => s.id === siteId);
   if (siteId && !siteRow) redirect(`/wages/${periodId}?org=${org}`);
   const siteQs = siteId ? `&site=${siteId}` : "";
 
@@ -150,6 +152,7 @@ export default async function WagePeriodPage({
         </p>
       </div>
 
+      {sites.length > 0 && <SitePicker org={org} sites={sites} value={siteId} allLabel="All sites" />}
       {siteId && <SiteTabs org={org} siteId={siteId} pathname={`/wages/${periodId}`} />}
       {siteRow && (
         <Notice kind="info">

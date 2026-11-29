@@ -8,6 +8,7 @@ import { buttonClass, inputClass } from "@/components/form";
 import { Card } from "@/components/app/card";
 import { DataTable } from "@/components/app/data-table";
 import { Notice } from "@/components/app/notice";
+import { SitePicker } from "@/components/app/site-picker";
 import { PageHead } from "@/components/app/page-head";
 import { StatusTag } from "@/components/app/status-tag";
 import { isSiteRow, rows } from "@/lib/reports/rows";
@@ -99,6 +100,7 @@ export default async function AdvancesPage({
         {site && <Link href={`/advances?org=${org}`} className="app-back">← All sites</Link>}
         <PageHead eyebrow={site ? `Advances · ${orgRow.name}` : orgRow.name} title={site ? site.name : "Advances"} />
       </div>
+      {site && sites.length > 1 && <SitePicker org={org} sites={sites} value={site.id} />}
 
       {error && <Notice kind="error">{error}</Notice>}
       {saved && !error && <Notice kind="info">Saved.</Notice>}
