@@ -9,12 +9,14 @@ import { Notice } from "@/components/app/notice";
 import { PageHead } from "@/components/app/page-head";
 import { SiteTabs } from "@/components/app/site-tabs";
 import { StatusTag } from "@/components/app/status-tag";
-import { siteTag } from "@/lib/sites/screen";
+import { isOn } from "@/lib/flags";
+import { approvalTag, siteTag } from "@/lib/sites/screen";
 import { SITE_STATUSES, mapUrl } from "@/lib/sites/input";
 import { toSiteRecord } from "@/lib/sites/rows";
 import { HISTORY_LIMIT, splitAssignments, toAssignmentRecord, toMemberName } from "@/lib/sites/assignments";
-import { requireSiteManager } from "../guard";
+import { requireSiteManager, showSiteReview } from "../guard";
 import { SiteForm } from "../site-form";
+import { Approval } from "./approval";
 import { Supervisors } from "./supervisors";
 import { archiveSite, setSiteStatus, updateSite } from "../actions";
 
@@ -37,7 +39,7 @@ export default async function SitePage({
   // another organisation finds nothing; RLS would hide it anyway.
   const { data, error: readError } = await supabase
     .from("sites")
-    .select("id, name, address, status, latitude, longitude, geofence_radius_m, archived_at")
+    .select("id, name, address, status, latitude, longitude, geofence_radius_m, archived_at, approval_status, rejection_reason")
     .eq("id", id)
     .eq("org_id", org)
     .maybeSingle();
@@ -76,19 +78,24 @@ export default async function SitePage({
   const map = mapUrl(site.latitude, site.longitude);
 
   const tag = siteTag(site.status);
+  // Behind FLAG_SITE_APPROVAL: an unapproved site shows where it stands and has no tabs to work from.
+  const unapproved = isOn("SITE_APPROVAL") && site.approval_status !== "approved";
+  const approval = approvalTag(site.approval_status);
+  const canReview = await showSiteReview(supabase, org);
 
   return (
     <main className="mx-auto grid max-w-3xl gap-6 px-4 py-8 sm:py-10">
       <div>
         <Link href={list} className="app-back">← Sites</Link>
         <PageHead eyebrow="Site" title={site.name} />
-        <p className="at-meta"><StatusTag tone={tag.tone}>{tag.word}</StatusTag><span>{site.geofence_radius_m} m geofence</span></p>
+        <p className="at-meta"><StatusTag tone={tag.tone}>{tag.word}</StatusTag><span>{site.geofence_radius_m} m geofence</span>{unapproved && <StatusTag tone={approval.tone}>{approval.word}</StatusTag>}</p>
       </div>
 
-      <SiteTabs org={org} siteId={site.id} pathname={`/sites/${site.id}`} />
+      <SiteTabs org={org} siteId={site.id} pathname={`/sites/${site.id}`} approved={!unapproved} />
 
       {error && <Notice kind="error">{error}</Notice>}
       {saved && !error && <Notice kind="info">Saved.</Notice>}
+      {unapproved && <Approval org={org} site={site} canReview={canReview} />}
 
       {archived ? (
         <>

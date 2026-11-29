@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { supabaseServer } from "@/lib/supabase/server";
 import { UUID } from "@/lib/uuid";
-import { cleanSiteInput, isSiteStatus, siteErrorCode } from "@/lib/sites/input";
+import { cleanSiteInput, isSiteStatus, siteErrorCode, siteReviewErrorCode } from "@/lib/sites/input";
 import { assignmentErrorCode } from "@/lib/sites/assignments";
 
 // The only writes the sites pages make, to the sites and site_assignments tables
@@ -116,6 +116,25 @@ export async function archiveSite(form: FormData) {
 
   revalidatePath("/sites");
   redirect(`/sites?org=${org}&archived=1`);
+}
+
+// The owner approves or rejects a site a project manager created (ADR-062). review_site() checks
+// the caller is an owner and that a rejection has a reason; a site is never updated from here.
+export async function reviewSite(form: FormData) {
+  const { site, back } = siteIds(form);
+  const decision = field(form, "decision");
+  if (decision !== "approved" && decision !== "rejected") redirect("/dashboard");
+
+  const supabase = await supabaseServer();
+  const { error } = await supabase.rpc("review_site", {
+    p_site_id: site,
+    p_decision: decision,
+    p_reason: decision === "rejected" ? field(form, "reason") : null
+  });
+  if (error) redirect(`${back}&error=${siteReviewErrorCode(error.code)}`);
+
+  revalidatePath("/sites");
+  redirect(`${back}&saved=1`);
 }
 
 // Assign a member to the site. Only the three columns the grant allows; who
