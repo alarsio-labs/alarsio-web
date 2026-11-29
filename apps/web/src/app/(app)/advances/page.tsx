@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { getAuthUser, supabaseServer } from "@/lib/supabase/server";
 import { UUID } from "@/lib/uuid";
 import { messageFor } from "@/lib/messages";
+import { siteFilter } from "@/lib/sites/filter";
 import { buttonClass, inputClass } from "@/components/form";
 import { Card } from "@/components/app/card";
 import { DataTable } from "@/components/app/data-table";
@@ -40,7 +41,7 @@ export default async function AdvancesPage({
   const params = await searchParams;
   const org = params.org;
   if (typeof org !== "string" || !UUID.test(org)) redirect("/dashboard");
-  const siteParam = typeof params.site === "string" && UUID.test(params.site) ? params.site : null;
+  const siteParam = siteFilter(params.site);
 
   const supabase = await supabaseServer();
   const {
