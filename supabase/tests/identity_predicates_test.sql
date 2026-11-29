@@ -2,8 +2,8 @@
 -- triggers on Identity's tables. Issues #5, #12, #4. Positive and negative.
 begin;
 
--- Fixture (as superuser). Org A: alice owner, carol PM, bob supervisor
--- (assigned to site 1 only), dave accountant (unassigned), gina supervisor
+-- Fixture (as superuser). Org A: alice owner, carol PM (assigned to site 1 only),
+-- bob supervisor (assigned to site 1 only), dave accountant (unassigned), gina supervisor
 -- (assignment closed). Org B: eve owner, with her own site. frank is nobody.
 insert into auth.users (id, email) values
   ('a0000000-0000-0000-0000-00000000000a', 'alice@x'),
@@ -29,6 +29,7 @@ insert into public.sites (id, org_id, name, address, latitude, longitude, create
   ('51000000-0000-0000-0000-0000000000b1', 'bbbbbbbb-0000-0000-0000-000000000002', 'Site B', 'x', 18.0, 72.0, 'e0000000-0000-0000-0000-00000000000e');
 insert into public.site_assignments (org_id, site_id, user_id, assigned_by) values
   ('aaaaaaaa-0000-0000-0000-000000000001', '51000000-0000-0000-0000-000000000001', 'b0000000-0000-0000-0000-00000000000b', 'a0000000-0000-0000-0000-00000000000a'),
+  ('aaaaaaaa-0000-0000-0000-000000000001', '51000000-0000-0000-0000-000000000001', 'c0000000-0000-0000-0000-00000000000c', 'a0000000-0000-0000-0000-00000000000a'),
   ('aaaaaaaa-0000-0000-0000-000000000001', '51000000-0000-0000-0000-000000000002', '90000000-0000-0000-0000-000000000009', 'a0000000-0000-0000-0000-00000000000a');
 -- gina's assignment is closed, so she holds no open one. The server stamps
 -- unassigned_by from auth.uid(), so set the claim as alice for this update.
@@ -68,7 +69,8 @@ do $$ begin
   perform test_assert(not has_site_access('51000000-0000-0000-0000-0000000000b1'), 'owner has no access to another org site');
   reset role;
   perform test_as('c0000000-0000-0000-0000-00000000000c');           -- PM A
-  perform test_assert(has_site_access('51000000-0000-0000-0000-000000000002'), 'project_manager has access to every org site');
+  perform test_assert(has_site_access('51000000-0000-0000-0000-000000000001'), 'project_manager has access to an assigned site');
+  perform test_assert(not has_site_access('51000000-0000-0000-0000-000000000002'), 'project_manager has no access to an unassigned site in own org');
   perform test_assert(not has_site_access('51000000-0000-0000-0000-0000000000b1'), 'project_manager has no access to another org site');
   reset role;
   perform test_as('b0000000-0000-0000-0000-00000000000b');           -- supervisor A
@@ -109,7 +111,25 @@ do $$ begin
   perform test_assert((select count(*) from public.sites where id = '51000000-0000-0000-0000-0000000000b1') = 0, 'supervisor cannot fetch another org site by id');
   reset role;
   perform test_as('c0000000-0000-0000-0000-00000000000c');           -- carol, PM
-  perform test_assert((select count(*) from public.sites) = 2, 'project_manager reads every site of own org, none of org B');
+  perform test_assert((select count(*) from public.sites) = 1, 'project_manager reads only the assigned site, none of org B');
+  reset role;
+end $$;
+
+-- can_manage_site: the owner, or a project manager assigned to that site.
+do $$ begin
+  perform test_as('a0000000-0000-0000-0000-00000000000a');           -- owner A
+  perform test_assert(can_manage_site('51000000-0000-0000-0000-000000000002'), 'owner manages any site in own org');
+  perform test_assert(not can_manage_site('51000000-0000-0000-0000-0000000000b1'), 'owner cannot manage another org site');
+  reset role;
+  perform test_as('c0000000-0000-0000-0000-00000000000c');           -- PM A
+  perform test_assert(can_manage_site('51000000-0000-0000-0000-000000000001'), 'project_manager manages an assigned site');
+  perform test_assert(not can_manage_site('51000000-0000-0000-0000-000000000002'), 'project_manager cannot manage an unassigned site');
+  reset role;
+  perform test_as('b0000000-0000-0000-0000-00000000000b');           -- supervisor A, assigned
+  perform test_assert(not can_manage_site('51000000-0000-0000-0000-000000000001'), 'supervisor cannot manage even an assigned site');
+  reset role;
+  perform test_as('d0000000-0000-0000-0000-00000000000d');           -- accountant A
+  perform test_assert(not can_manage_site('51000000-0000-0000-0000-000000000001'), 'accountant cannot manage a site');
   reset role;
 end $$;
 

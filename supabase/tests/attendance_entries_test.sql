@@ -18,7 +18,8 @@ begin;
 
 -- ---------------------------------------------------------------- fixtures
 -- Org A: owner a01, project manager a02, supervisors a03 (A1, A3), a04 (A2) and a06
--- (A1), accountant a05 (assigned A1) and a07 (no assignment).
+-- (A1), accountant a05 (assigned A1) and a07 (no assignment). Project manager a02 is
+-- assigned to A1 and A2, not A3.
 -- Org B: owner b01, supervisor b03 (B1), worker wb.
 -- Sites: A1, A2, A3 (archived), B1.
 
@@ -60,6 +61,8 @@ insert into public.site_assignments (org_id, site_id, user_id, assigned_by) valu
   ('10000000-0000-0000-0000-00000000000a', '20000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-000000000a04', '00000000-0000-0000-0000-000000000a01'),
   ('10000000-0000-0000-0000-00000000000a', '20000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-000000000a05', '00000000-0000-0000-0000-000000000a01'),
   ('10000000-0000-0000-0000-00000000000a', '20000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-000000000a06', '00000000-0000-0000-0000-000000000a01'),
+  ('10000000-0000-0000-0000-00000000000a', '20000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-000000000a02', '00000000-0000-0000-0000-000000000a01'),
+  ('10000000-0000-0000-0000-00000000000a', '20000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-000000000a02', '00000000-0000-0000-0000-000000000a01'),
   ('10000000-0000-0000-0000-00000000000b', '20000000-0000-0000-0000-0000000000b1', '00000000-0000-0000-0000-000000000b03', '00000000-0000-0000-0000-000000000b01');
 
 -- A3 is archived directly: its assignments stay open, so has_site_access is still
@@ -280,11 +283,16 @@ end $$;
 do $$
 declare s text; u text; n int;
 begin
-  -- owner and project manager read the whole org and record nothing.
+  -- the owner reads the whole org, the project manager only the sites they are assigned
+  -- to (A1 and A2, not A3); neither records anything.
   foreach u in array array['00000000-0000-0000-0000-000000000a01', '00000000-0000-0000-0000-000000000a02'] loop
     perform test_as(u::uuid);
     select count(*) into n from public.attendance_days;
-    perform test_assert(n = 10, '[2.01] ' || u || ' reads every day of their org, saw ' || n);
+    perform test_assert(n = case when u like '%a01' then 10 else 9 end,
+      '[2.01] ' || u || ' reads every day of their sites, saw ' || n);
+    select count(*) into n from public.attendance_days where site_id = '20000000-0000-0000-0000-0000000000a3';
+    perform test_assert(n = case when u like '%a01' then 1 else 0 end,
+      '[2.01a] ' || u || ' reads the day of A3 only if owner, saw ' || n);
     select count(*) into n from public.attendance_entries;
     perform test_assert(n = 2, '[2.02] ' || u || ' reads every entry of their org, saw ' || n);
 

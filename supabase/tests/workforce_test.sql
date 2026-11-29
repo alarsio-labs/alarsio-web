@@ -3,7 +3,7 @@
 -- Positive and negative. Runs on the team runner (shim, no pgTAP).
 begin;
 
--- Org A: alice owner, carol PM, bob supervisor (assigned to site 1 only),
+-- Org A: alice owner, carol PM (sites 1 and 2), bob supervisor (assigned to site 1 only),
 -- dave accountant, gina supervisor (no assignment). Org B: eve owner.
 insert into auth.users (id, email) values
   ('a0000000-0000-0000-0000-00000000000a', 'alice@x'),
@@ -26,12 +26,15 @@ insert into public.sites (id, org_id, name, address, latitude, longitude, create
   ('51000000-0000-0000-0000-000000000001', 'aaaaaaaa-0000-0000-0000-000000000001', 'Site 1', 'x', 19.0, 73.0, 'a0000000-0000-0000-0000-00000000000a'),
   ('51000000-0000-0000-0000-000000000002', 'aaaaaaaa-0000-0000-0000-000000000001', 'Site 2', 'x', 19.1, 73.1, 'a0000000-0000-0000-0000-00000000000a'),
   ('51000000-0000-0000-0000-000000000003', 'aaaaaaaa-0000-0000-0000-000000000001', 'Site 3 archived', 'x', 19.2, 73.2, 'a0000000-0000-0000-0000-00000000000a'),
+  ('51000000-0000-0000-0000-000000000004', 'aaaaaaaa-0000-0000-0000-000000000001', 'Site 4 no PM', 'x', 19.3, 73.3, 'a0000000-0000-0000-0000-00000000000a'),
   ('51000000-0000-0000-0000-0000000000b1', 'bbbbbbbb-0000-0000-0000-000000000002', 'Site B', 'x', 18.0, 72.0, 'e0000000-0000-0000-0000-00000000000e');
 update public.sites set status = 'archived', archived_at = now(),
   archived_by = 'a0000000-0000-0000-0000-00000000000a'
   where id = '51000000-0000-0000-0000-000000000003';
 insert into public.site_assignments (org_id, site_id, user_id, assigned_by) values
-  ('aaaaaaaa-0000-0000-0000-000000000001', '51000000-0000-0000-0000-000000000001', 'b0000000-0000-0000-0000-00000000000b', 'a0000000-0000-0000-0000-00000000000a');
+  ('aaaaaaaa-0000-0000-0000-000000000001', '51000000-0000-0000-0000-000000000001', 'b0000000-0000-0000-0000-00000000000b', 'a0000000-0000-0000-0000-00000000000a'),
+  ('aaaaaaaa-0000-0000-0000-000000000001', '51000000-0000-0000-0000-000000000001', 'c0000000-0000-0000-0000-00000000000c', 'a0000000-0000-0000-0000-00000000000a'),
+  ('aaaaaaaa-0000-0000-0000-000000000001', '51000000-0000-0000-0000-000000000002', 'c0000000-0000-0000-0000-00000000000c', 'a0000000-0000-0000-0000-00000000000a');
 
 -- Workers (as superuser). w1 at site 1, w2 unassigned, wb in Org B.
 insert into public.workers (id, org_id, code, full_name, trade, pay_type, created_by) values
@@ -237,11 +240,19 @@ begin
   begin insert into public.worker_site_assignments (org_id, worker_id, site_id) values ('aaaaaaaa-0000-0000-0000-000000000001', '77000000-0000-0000-0000-000000000002', '51000000-0000-0000-0000-000000000003');
   exception when object_not_in_prerequisite_state then denied := denied + 1; end;
   begin insert into public.worker_site_assignments (org_id, worker_id, site_id) values ('aaaaaaaa-0000-0000-0000-000000000001', '77000000-0000-0000-0000-000000000002', '51000000-0000-0000-0000-0000000000b1');
-  exception when foreign_key_violation then denied := denied + 1; end;
+  exception when insufficient_privilege then denied := denied + 1; end;
   begin insert into public.worker_site_assignments (org_id, worker_id, site_id) values ('aaaaaaaa-0000-0000-0000-000000000001', '77000000-0000-0000-0000-0000000000b1', '51000000-0000-0000-0000-000000000001');
   exception when foreign_key_violation then denied := denied + 1; end;
   reset role;
-  perform test_assert(denied = 4, 'duplicate, archived-site, cross-org site and cross-org worker assignments are rejected');
+  perform test_assert(denied = 4, 'duplicate, archived-site, cross-org site (refused by RLS) and cross-org worker assignments are rejected');
+
+  -- a project manager cannot assign to a site they are not on.
+  perform test_as('c0000000-0000-0000-0000-00000000000c');
+  denied := 0;
+  begin insert into public.worker_site_assignments (org_id, worker_id, site_id) values ('aaaaaaaa-0000-0000-0000-000000000001', '77000000-0000-0000-0000-000000000002', '51000000-0000-0000-0000-000000000004');
+  exception when insufficient_privilege then denied := 1; end;
+  reset role;
+  perform test_assert(denied = 1, 'project_manager cannot assign a worker to an unassigned site');
 
   -- supervisor and accountant cannot assign.
   foreach u in array array['b0000000-0000-0000-0000-00000000000b', 'd0000000-0000-0000-0000-00000000000d']::uuid[] loop

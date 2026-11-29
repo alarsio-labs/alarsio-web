@@ -28,14 +28,23 @@ insert into public.sites (id, org_id, name, address, latitude, longitude, create
   ('51000000-0000-0000-0000-0000000000b1', 'bbbbbbbb-0000-0000-0000-000000000002', 'Site B', 'x', 18.0, 72.0, 'e0000000-0000-0000-0000-00000000000e');
 insert into public.site_assignments (org_id, site_id, user_id, assigned_by) values
   ('aaaaaaaa-0000-0000-0000-000000000001', '51000000-0000-0000-0000-000000000001', 'b0000000-0000-0000-0000-00000000000b', 'a0000000-0000-0000-0000-00000000000a'),
-  ('aaaaaaaa-0000-0000-0000-000000000001', '51000000-0000-0000-0000-000000000002', 'f0000000-0000-0000-0000-00000000000f', 'a0000000-0000-0000-0000-00000000000a');
+  ('aaaaaaaa-0000-0000-0000-000000000001', '51000000-0000-0000-0000-000000000002', 'f0000000-0000-0000-0000-00000000000f', 'a0000000-0000-0000-0000-00000000000a'),
+  -- ADR-061: the accountant needs an assignment too. Dave is on site 1 only.
+  ('aaaaaaaa-0000-0000-0000-000000000001', '51000000-0000-0000-0000-000000000001', 'd0000000-0000-0000-0000-00000000000d', 'a0000000-0000-0000-0000-00000000000a');
 
--- Workers: 1 Ravi (site 1 for 30 days), 2 Sita (site 1 for 2 days), 3 Bela (org B).
+-- Site 3 has no one assigned but the owner sees it: it shows an accountant without assignment.
+insert into public.sites (id, org_id, name, address, latitude, longitude, created_by) values
+  ('51000000-0000-0000-0000-000000000003', 'aaaaaaaa-0000-0000-0000-000000000001', 'Site 3', 'x', 19.2, 73.2, 'a0000000-0000-0000-0000-00000000000a');
+
+-- Workers: 1 Ravi (site 1 for 30 days), 2 Sita (site 1 for 2 days), 3 Bela (org B),
+-- 4 Tara (site 3 for 30 days).
 insert into public.workers (id, org_id, code, full_name, trade, pay_type, created_by) values
   ('77000000-0000-0000-0000-000000000001', 'aaaaaaaa-0000-0000-0000-000000000001', 'W-001', 'Ravi', 'mason',  'daily', 'a0000000-0000-0000-0000-00000000000a'),
   ('77000000-0000-0000-0000-000000000002', 'aaaaaaaa-0000-0000-0000-000000000001', 'W-002', 'Sita', 'helper', 'daily', 'a0000000-0000-0000-0000-00000000000a'),
-  ('77000000-0000-0000-0000-000000000003', 'bbbbbbbb-0000-0000-0000-000000000002', 'W-001', 'Bela', 'mason',  'daily', 'e0000000-0000-0000-0000-00000000000e');
+  ('77000000-0000-0000-0000-000000000003', 'bbbbbbbb-0000-0000-0000-000000000002', 'W-001', 'Bela', 'mason',  'daily', 'e0000000-0000-0000-0000-00000000000e'),
+  ('77000000-0000-0000-0000-000000000004', 'aaaaaaaa-0000-0000-0000-000000000001', 'W-004', 'Tara', 'helper', 'daily', 'a0000000-0000-0000-0000-00000000000a');
 insert into public.worker_site_assignments (org_id, worker_id, site_id, assigned_by, assigned_at) values
+  ('aaaaaaaa-0000-0000-0000-000000000001', '77000000-0000-0000-0000-000000000004', '51000000-0000-0000-0000-000000000003', 'a0000000-0000-0000-0000-00000000000a', now() - interval '30 days'),
   ('aaaaaaaa-0000-0000-0000-000000000001', '77000000-0000-0000-0000-000000000001', '51000000-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-00000000000a', now() - interval '30 days'),
   ('aaaaaaaa-0000-0000-0000-000000000001', '77000000-0000-0000-0000-000000000002', '51000000-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-00000000000a', now() - interval '2 days'),
   ('bbbbbbbb-0000-0000-0000-000000000002', '77000000-0000-0000-0000-000000000003', '51000000-0000-0000-0000-0000000000b1', 'e0000000-0000-0000-0000-00000000000e', now() - interval '30 days');
@@ -139,7 +148,7 @@ begin
   -- supervisor of another site and a PM see none.
   perform test_as('d0000000-0000-0000-0000-00000000000d');
   select count(*) into n from public.worker_advances; execute 'reset role';
-  perform test_assert(n = 2, 'the accountant reads the advances');
+  perform test_assert(n = 2, 'the accountant reads the advances of the site they are assigned to');
   perform test_as('b0000000-0000-0000-0000-00000000000b');
   select count(*) into n from public.worker_advances; execute 'reset role';
   perform test_assert(n = 2, 'the supervisor of the site reads its advances');
@@ -152,6 +161,25 @@ begin
   perform test_as('e0000000-0000-0000-0000-00000000000e');
   select count(*) into n from public.worker_advances; execute 'reset role';
   perform test_assert(n = 0, 'another organisation reads no advance');
+
+  -- ADR-061: an accountant not assigned to site 3 is refused there and reads none of its
+  -- advances. The owner records and reads at every site.
+  r := public.wa_try('d0000000-0000-0000-0000-00000000000d', 'f3000000-0000-0000-0000-000000000050',
+                     '77000000-0000-0000-0000-000000000004', current_date - 1, 100, null, null,
+                     '51000000-0000-0000-0000-000000000003');
+  perform test_assert(r like '42501:%', 'an accountant not assigned to the site is refused: ' || r);
+  r := public.wa_try('a0000000-0000-0000-0000-00000000000a', 'f3000000-0000-0000-0000-000000000051',
+                     '77000000-0000-0000-0000-000000000004', current_date - 1, 100, null, null,
+                     '51000000-0000-0000-0000-000000000003');
+  perform test_assert(r = 'ok', 'the owner records at a site nobody is assigned to: ' || r);
+  perform test_as('d0000000-0000-0000-0000-00000000000d');
+  select count(*) into n from public.worker_advances where site_id = '51000000-0000-0000-0000-000000000003';
+  execute 'reset role';
+  perform test_assert(n = 0, 'an accountant not assigned to a site reads none of its advances');
+  perform test_as('a0000000-0000-0000-0000-00000000000a');
+  select count(*) into n from public.worker_advances where site_id = '51000000-0000-0000-0000-000000000003';
+  execute 'reset role';
+  perform test_assert(n = 1, 'the owner reads the advances of every site');
 end $$;
 
 -- ------------------------------------------------------------- constraints
@@ -330,6 +358,9 @@ begin
   perform test_assert(r = 'accepted / ', 'the supervisor of the site is accepted: ' || r);
   r := public.wa_push('f0000000-0000-0000-0000-00000000000f', 'f3000000-0000-0000-0000-000000000037', p);
   perform test_assert(r = 'rejected / permission_denied', 'a supervisor of another site is rejected: ' || r);
+  r := public.wa_push('d0000000-0000-0000-0000-00000000000d', 'f3000000-0000-0000-0000-000000000038',
+                      p || '{"site_id": "51000000-0000-0000-0000-000000000003", "worker_id": "77000000-0000-0000-0000-000000000004"}');
+  perform test_assert(r = 'rejected / permission_denied', 'an accountant not assigned to the site is rejected: ' || r);
   r := public.wa_push('a0000000-0000-0000-0000-00000000000a', 'f3000000-0000-0000-0000-000000000032', p || '{"amount_paise": 1.5}');
   perform test_assert(r = 'rejected / invalid_input', 'a fractional amount is rejected: ' || r);
   r := public.wa_push('a0000000-0000-0000-0000-00000000000a', 'f3000000-0000-0000-0000-000000000033', p || '{"amount_paise": "100"}');

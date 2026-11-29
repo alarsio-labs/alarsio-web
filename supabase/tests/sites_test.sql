@@ -18,9 +18,9 @@
 --       true for owner and project_manager of that org; false for supervisor,
 --       accountant, a non-member, and the other org's people.
 --   has_site_access(site_id uuid) -> boolean
---       true for owner and project_manager on every site of their org, so their
---       UPDATE ... WHERE can see the row; for a supervisor true only on a site
---       where they hold an open assignment; false across orgs; false, not an
+--       true for the owner on every site of their org, so their UPDATE ... WHERE
+--       can see the row; for a project manager, supervisor and accountant true
+--       only on a site where they hold an open assignment (ADR-061); false across orgs; false, not an
 --       error, for a site that does not exist.
 --   Both SECURITY DEFINER with search_path = public (has_site_access reads
 --   sites and site_assignments under policies that call it, so it must not
@@ -66,10 +66,13 @@ insert into public.sites (id, org_id, name, address, latitude, longitude, status
   ('20000000-0000-0000-0000-0000000000a2', '10000000-0000-0000-0000-00000000000a', 'A Two', 'Nagpur', 21.145800, 79.088200, 'active', '00000000-0000-0000-0000-000000000a01'),
   ('20000000-0000-0000-0000-0000000000b1', '10000000-0000-0000-0000-00000000000b', 'B One', 'Indore', 22.719600, 75.857700, 'active', '00000000-0000-0000-0000-000000000b01');
 
--- sup-a (a03) is assigned to A One only.
+-- sup-a (a03) is assigned to A One only. pm-a (a02) is assigned to A Two only (ADR-061):
+-- a project manager reads and manages only the sites they hold.
 insert into public.site_assignments (org_id, site_id, user_id, assigned_by) values
   ('10000000-0000-0000-0000-00000000000a', '20000000-0000-0000-0000-0000000000a1',
-   '00000000-0000-0000-0000-000000000a03', '00000000-0000-0000-0000-000000000a01');
+   '00000000-0000-0000-0000-000000000a03', '00000000-0000-0000-0000-000000000a01'),
+  ('10000000-0000-0000-0000-00000000000a', '20000000-0000-0000-0000-0000000000a2',
+   '00000000-0000-0000-0000-000000000a02', '00000000-0000-0000-0000-000000000a01');
 
 -- ========================================================== 1. constraints
 -- Run as the superuser: a check or unique constraint applies whoever writes.
@@ -388,7 +391,8 @@ begin
     insert into public.site_assignments (org_id, site_id, user_id)
     values ('10000000-0000-0000-0000-00000000000a', '20000000-0000-0000-0000-0000000000b1', '00000000-0000-0000-0000-000000000a04');
   exception when others then s := sqlstate; end;
-  perform test_assert(s = '23503', '[5.02] another org''s site cannot be used by swapping its id in, got ' || coalesce(s, 'no error'));
+  -- can_manage_site reads the site's own org, so the policy refuses before the foreign key can.
+  perform test_assert(s = '42501', '[5.02] another org''s site cannot be used by swapping its id in, got ' || coalesce(s, 'no error'));
 
   s := null;
   begin
@@ -445,6 +449,22 @@ begin
     delete from public.site_assignments where site_id = '20000000-0000-0000-0000-0000000000a2';
   exception when others then s := sqlstate; end;
   perform test_assert(s = '42501', '[5.10] an assignment cannot be deleted, got ' || coalesce(s, 'no error'));
+
+  -- pm-a holds A Two only: A One is neither assignable nor editable (ADR-061).
+  s := null;
+  begin
+    insert into public.site_assignments (org_id, site_id, user_id)
+    values ('10000000-0000-0000-0000-00000000000a', '20000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-000000000a04');
+  exception when others then s := sqlstate; end;
+  perform test_assert(s = '42501', '[5.11] a project manager cannot assign to a site they are not on, got ' || coalesce(s, 'no error'));
+
+  update public.sites set name = 'PM hijack' where id = '20000000-0000-0000-0000-0000000000a1';
+  get diagnostics n = row_count;
+  perform test_assert(n = 0, '[5.12] a project manager update of a site they are not on touches 0 rows, touched ' || n);
+
+  update public.sites set address = 'Nagpur PM edit' where id = '20000000-0000-0000-0000-0000000000a2';
+  get diagnostics n = row_count;
+  perform test_assert(n = 1, '[5.13] a project manager can edit a site they are on, touched ' || n);
 
   reset role;
 end $$;
@@ -612,6 +632,10 @@ declare w bigint; n int; sid uuid; aid uuid; a public.audit_log;
 begin
   select id into sid from public.sites
    where org_id = '10000000-0000-0000-0000-00000000000a' and name = 'Audit new';
+  -- The project manager must hold the site to assign on it (ADR-061); a fixture, before the watermark.
+  insert into public.site_assignments (org_id, site_id, user_id, assigned_by)
+  values ('10000000-0000-0000-0000-00000000000a', sid,
+          '00000000-0000-0000-0000-000000000a02', '00000000-0000-0000-0000-000000000a01');
   select coalesce(max(id), 0) into w from audit_log;
   perform test_as('00000000-0000-0000-0000-000000000a02');
   insert into public.site_assignments (org_id, site_id, user_id)
@@ -805,11 +829,14 @@ end $$;
 
 -- ================================================ 9. accountant site access
 -- Issue #17, relied on by Attendance (#28): an accountant reaches a site only
--- through an open assignment. Fixture: a site nobody holds. a05 is the accountant
--- of org A, a02 the project manager who assigns and unassigns.
+-- through an open assignment. Fixture: a site only the project manager holds. a05 is
+-- the accountant of org A, a02 the project manager who assigns and unassigns.
 
 insert into public.sites (id, org_id, name, address, latitude, longitude, status, created_by) values
   ('20000000-0000-0000-0000-0000000000d1', '10000000-0000-0000-0000-00000000000a', 'Accountant access', 'Surat', 21.170200, 72.831100, 'active', '00000000-0000-0000-0000-000000000a01');
+insert into public.site_assignments (org_id, site_id, user_id, assigned_by) values
+  ('10000000-0000-0000-0000-00000000000a', '20000000-0000-0000-0000-0000000000d1',
+   '00000000-0000-0000-0000-000000000a02', '00000000-0000-0000-0000-000000000a01');
 
 do $$
 declare n int; ok boolean;
@@ -870,15 +897,20 @@ end $$;
 -- sites_select (has_site_access) lets the caller read, and no more.
 --
 -- Fresh fixtures, so the cases do not depend on what sections 1-9 left behind:
--- e1 is held by sup-a (a03), e2 by nobody. Counts are compared with the sites
--- table under the same role rather than written as absolute numbers.
+-- e1 is held by sup-a (a03) and pm-a (a02), e2 by pm-a only, e3 by nobody. Counts are
+-- compared with the sites table under the same role rather than written as absolute numbers.
 
 insert into public.sites (id, org_id, name, address, latitude, longitude, geofence_radius_m, status, created_by) values
   ('20000000-0000-0000-0000-0000000000e1', '10000000-0000-0000-0000-00000000000a', 'Directory One', 'Ring Road, Surat', 21.170200, 72.831100, 120, 'active', '00000000-0000-0000-0000-000000000a01'),
-  ('20000000-0000-0000-0000-0000000000e2', '10000000-0000-0000-0000-00000000000a', 'Directory Two', 'Station Road, Vapi', 20.371500, 72.904000, 300, 'planned', '00000000-0000-0000-0000-000000000a01');
+  ('20000000-0000-0000-0000-0000000000e2', '10000000-0000-0000-0000-00000000000a', 'Directory Two', 'Station Road, Vapi', 20.371500, 72.904000, 300, 'planned', '00000000-0000-0000-0000-000000000a01'),
+  ('20000000-0000-0000-0000-0000000000e3', '10000000-0000-0000-0000-00000000000a', 'Directory Three', 'Mill Road, Navsari', 20.946700, 72.952000, 100, 'active', '00000000-0000-0000-0000-000000000a01');
 insert into public.site_assignments (org_id, site_id, user_id, assigned_by) values
   ('10000000-0000-0000-0000-00000000000a', '20000000-0000-0000-0000-0000000000e1',
-   '00000000-0000-0000-0000-000000000a03', '00000000-0000-0000-0000-000000000a01');
+   '00000000-0000-0000-0000-000000000a03', '00000000-0000-0000-0000-000000000a01'),
+  ('10000000-0000-0000-0000-00000000000a', '20000000-0000-0000-0000-0000000000e1',
+   '00000000-0000-0000-0000-000000000a02', '00000000-0000-0000-0000-000000000a01'),
+  ('10000000-0000-0000-0000-00000000000a', '20000000-0000-0000-0000-0000000000e2',
+   '00000000-0000-0000-0000-000000000a02', '00000000-0000-0000-0000-000000000a01');
 
 -- 10.1 shape
 do $$
@@ -943,7 +975,7 @@ begin
   reset role;
 end $$;
 
--- 10.3 owner and project manager read the whole organisation, and only that
+-- 10.3 the owner reads the whole organisation, a project manager only the sites they hold
 do $$
 declare u text; n int; n_table int;
 begin
@@ -960,6 +992,10 @@ begin
 
     select count(*) into n from public.site_details where org_id <> '10000000-0000-0000-0000-00000000000a';
     perform test_assert(n = 0, '[10.12] ' || u || ' sees no site of another org, saw ' || n);
+
+    select count(*) into n from public.site_details where id = '20000000-0000-0000-0000-0000000000e3';
+    perform test_assert(n = (case when u like '%a01' then 1 else 0 end),
+      '[10.31] ' || u || ' sees the unassigned fixture site only if they are the owner, saw ' || n);
     reset role;
   end loop;
 
@@ -1093,7 +1129,8 @@ begin
   reset role;
 end $$;
 
--- 10.7 archiving: the supervisor's site disappears, the managers keep it as archived
+-- 10.7 archiving: archive_site closes every assignment, so the supervisor and the project
+-- manager lose the site (ADR-061); the owner keeps it as archived
 do $$
 declare n int; st text;
 begin
@@ -1106,13 +1143,16 @@ begin
   perform test_assert(n = 0, '[10.28] an archived site disappears for the supervisor who held it, saw ' || n);
   reset role;
 
-  foreach st in array array['00000000-0000-0000-0000-000000000a01', '00000000-0000-0000-0000-000000000a02'] loop
-    perform test_as(st::uuid);
-    select count(*) into n from public.site_details
-     where id = '20000000-0000-0000-0000-0000000000e1' and status = 'archived';
-    perform test_assert(n = 1, '[10.29] ' || st || ' still sees the archived site, with status archived, saw ' || n);
-    reset role;
-  end loop;
+  perform test_as('00000000-0000-0000-0000-000000000a01');
+  select count(*) into n from public.site_details
+   where id = '20000000-0000-0000-0000-0000000000e1' and status = 'archived';
+  perform test_assert(n = 1, '[10.29] the owner still sees the archived site, with status archived, saw ' || n);
+  reset role;
+
+  perform test_as('00000000-0000-0000-0000-000000000a02');
+  select count(*) into n from public.site_details where id = '20000000-0000-0000-0000-0000000000e1';
+  perform test_assert(n = 0, '[10.32] an archived site disappears for the project manager who held it, saw ' || n);
+  reset role;
 end $$;
 
 rollback;

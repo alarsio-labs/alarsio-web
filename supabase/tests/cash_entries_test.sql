@@ -28,7 +28,9 @@ insert into public.sites (id, org_id, name, address, latitude, longitude, create
   ('51000000-0000-0000-0000-0000000000b1', 'bbbbbbbb-0000-0000-0000-000000000002', 'Site B', 'x', 18.0, 72.0, 'e0000000-0000-0000-0000-00000000000e');
 insert into public.site_assignments (org_id, site_id, user_id, assigned_by) values
   ('aaaaaaaa-0000-0000-0000-000000000001', '51000000-0000-0000-0000-000000000001', 'b0000000-0000-0000-0000-00000000000b', 'a0000000-0000-0000-0000-00000000000a'),
-  ('aaaaaaaa-0000-0000-0000-000000000001', '51000000-0000-0000-0000-000000000002', 'f0000000-0000-0000-0000-00000000000f', 'a0000000-0000-0000-0000-00000000000a');
+  ('aaaaaaaa-0000-0000-0000-000000000001', '51000000-0000-0000-0000-000000000002', 'f0000000-0000-0000-0000-00000000000f', 'a0000000-0000-0000-0000-00000000000a'),
+  -- ADR-061: the accountant needs an assignment too. Dave is on site 1 only.
+  ('aaaaaaaa-0000-0000-0000-000000000001', '51000000-0000-0000-0000-000000000001', 'd0000000-0000-0000-0000-00000000000d', 'a0000000-0000-0000-0000-00000000000a');
 
 -- One worker on site 1, so the advances part of the totals has a row.
 insert into public.workers (id, org_id, code, full_name, trade, pay_type, created_by) values
@@ -121,6 +123,10 @@ begin
   perform test_assert(r like '42501:%', 'a supervisor of another site is refused: ' || r);
   r := public.ce_try('c0000000-0000-0000-0000-00000000000c', 'c5000000-0000-0000-0000-000000000004', 'other', 100);
   perform test_assert(r like '42501:%', 'a project manager is refused: ' || r);
+  -- ADR-061: an accountant not assigned to the site is refused there, and the owner is not.
+  r := public.ce_try('d0000000-0000-0000-0000-00000000000d', 'c5000000-0000-0000-0000-000000000004', 'other', 100,
+                     current_date - 1, null, null, '51000000-0000-0000-0000-000000000002');
+  perform test_assert(r like '42501:%', 'an accountant not assigned to the site is refused: ' || r);
   r := public.ce_try('e0000000-0000-0000-0000-00000000000e', 'c5000000-0000-0000-0000-000000000004', 'other', 100);
   perform test_assert(r like '42501:%', 'another organisation''s owner is refused: ' || r);
   r := public.ce_try('a0000000-0000-0000-0000-00000000000a', 'c5000000-0000-0000-0000-000000000004', 'other', 100,
@@ -132,7 +138,7 @@ begin
   -- supervisor of another site, a PM and another organisation see none.
   perform test_as('d0000000-0000-0000-0000-00000000000d');
   select count(*) into n from public.cash_entries; execute 'reset role';
-  perform test_assert(n = 3, 'the accountant reads the entries');
+  perform test_assert(n = 3, 'the accountant reads the entries of the site they are assigned to');
   perform test_as('b0000000-0000-0000-0000-00000000000b');
   select count(*) into n from public.cash_entries; execute 'reset role';
   perform test_assert(n = 3, 'the supervisor of the site reads its entries');
@@ -234,6 +240,26 @@ begin
   perform test_assert(r like '23514:%', 'a reversal cannot itself be reversed: ' || r);
 end $$;
 
+-- ------------------------------------------- the accountant follows assignment
+
+do $$
+declare n bigint;
+begin
+  -- Site 2 holds entries by now (the owner's, above). Dave is not assigned to it.
+  perform test_as('d0000000-0000-0000-0000-00000000000d');
+  select count(*) into n from public.cash_entries where site_id = '51000000-0000-0000-0000-000000000002';
+  execute 'reset role';
+  perform test_assert(n = 0, 'an accountant not assigned to a site reads none of its entries');
+  perform test_as('d0000000-0000-0000-0000-00000000000d');
+  select count(*) into n from public.cash_entries where site_id = '51000000-0000-0000-0000-000000000001';
+  execute 'reset role';
+  perform test_assert(n > 0, 'the same accountant still reads the site they are assigned to');
+  perform test_as('a0000000-0000-0000-0000-00000000000a');
+  select count(*) into n from public.cash_entries where site_id = '51000000-0000-0000-0000-000000000002';
+  execute 'reset role';
+  perform test_assert(n > 0, 'the owner reads the entries of every site');
+end $$;
+
 -- ---------------------------------------------------------- an archived site
 
 do $$
@@ -326,6 +352,11 @@ begin
   perform test_assert(r = 'accepted / ', 'the supervisor of the site is accepted: ' || r);
   r := public.ce_push('f0000000-0000-0000-0000-00000000000f', 'c5000000-0000-0000-0000-000000000042', p);
   perform test_assert(r = 'rejected / permission_denied', 'a supervisor of another site is rejected: ' || r);
+  r := public.ce_push('d0000000-0000-0000-0000-00000000000d', 'c5000000-0000-0000-0000-00000000004b',
+                      p || '{"site_id": "51000000-0000-0000-0000-000000000002"}');
+  perform test_assert(r = 'rejected / permission_denied', 'an accountant not assigned to the site is rejected: ' || r);
+  r := public.ce_push('d0000000-0000-0000-0000-00000000000d', 'c5000000-0000-0000-0000-00000000004c', p);
+  perform test_assert(r = 'accepted / ', 'an accountant assigned to the site is accepted: ' || r);
   r := public.ce_push('a0000000-0000-0000-0000-00000000000a', 'c5000000-0000-0000-0000-000000000043', p || '{"amount_paise": 1.5}');
   perform test_assert(r = 'rejected / invalid_input', 'a fractional amount is rejected: ' || r);
   r := public.ce_push('a0000000-0000-0000-0000-00000000000a', 'c5000000-0000-0000-0000-000000000044', p || '{"amount_paise": "100"}');

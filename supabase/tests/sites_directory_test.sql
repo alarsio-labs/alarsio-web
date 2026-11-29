@@ -1,7 +1,7 @@
 -- Sites: the site_directory view Daily Reporting reads site names through. Issue #74.
 begin;
 
--- Org A: alice owner, pat project manager, bob supervisor on site 1, gina
+-- Org A: alice owner, pat project manager on site 1, bob supervisor on site 1, gina
 -- supervisor on site 2, dave accountant, ula supervisor with no site.
 -- Org B: eve owner.
 insert into auth.users (id, email) values
@@ -29,6 +29,7 @@ insert into public.sites (id, org_id, name, address, latitude, longitude, create
   ('51000000-0000-0000-0000-0000000000b1', 'bbbbbbbb-0000-0000-0000-000000000002', 'Site B', 'x', 18.0, 72.0, 'e0000000-0000-0000-0000-00000000000e');
 insert into public.site_assignments (org_id, site_id, user_id, assigned_by) values
   ('aaaaaaaa-0000-0000-0000-000000000001', '51000000-0000-0000-0000-000000000001', 'b0000000-0000-0000-0000-00000000000b', 'a0000000-0000-0000-0000-00000000000a'),
+  ('aaaaaaaa-0000-0000-0000-000000000001', '51000000-0000-0000-0000-000000000001', 'a1000000-0000-0000-0000-0000000000a1', 'a0000000-0000-0000-0000-00000000000a'),
   ('aaaaaaaa-0000-0000-0000-000000000001', '51000000-0000-0000-0000-000000000002', '90000000-0000-0000-0000-000000000009', 'a0000000-0000-0000-0000-00000000000a');
 
 do $$ begin
@@ -50,7 +51,8 @@ do $$ begin
   reset role;
 
   perform test_as('a1000000-0000-0000-0000-0000000000a1');
-  perform test_assert((select count(*) from site_directory) = 2, 'project manager sees both org A sites');
+  perform test_assert((select count(*) from site_directory) = 1, 'project manager sees only the assigned site');
+  perform test_assert((select count(*) from site_directory where id = '51000000-0000-0000-0000-000000000002') = 0, 'project manager does not see an unassigned org A site');
   reset role;
 
   -- supervisors: only the assigned site; a supervisor with no site sees none.

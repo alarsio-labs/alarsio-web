@@ -14,7 +14,7 @@
 begin;
 
 -- ---------------------------------------------------------------- fixtures
--- Org A: owner a01, project manager a02, supervisors a03 and a04, both on site A1.
+-- Org A: owner a01, project manager a02, supervisors a03 and a04, all assigned to site A1.
 -- Org B: owner b01.
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-000000000a01', 'owner-a@test.local'),
@@ -39,7 +39,8 @@ insert into public.sites (id, org_id, name, address, latitude, longitude, status
 
 insert into public.site_assignments (org_id, site_id, user_id, assigned_by) values
   ('10000000-0000-0000-0000-00000000000a', '20000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-000000000a03', '00000000-0000-0000-0000-000000000a01'),
-  ('10000000-0000-0000-0000-00000000000a', '20000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-000000000a04', '00000000-0000-0000-0000-000000000a01');
+  ('10000000-0000-0000-0000-00000000000a', '20000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-000000000a04', '00000000-0000-0000-0000-000000000a01'),
+  ('10000000-0000-0000-0000-00000000000a', '20000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-000000000a02', '00000000-0000-0000-0000-000000000a01');
 
 create function public.test_ist(p_days int, p_hour int) returns timestamptz language sql as $$
   select ((current_date - p_days)::timestamp + make_interval(hours => p_hour)) at time zone 'Asia/Kolkata'

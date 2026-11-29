@@ -10,7 +10,8 @@
 begin;
 
 -- ---------------------------------------------------------------- fixtures
--- Org A: owner a01, project manager a02, supervisor a03, accountants a05 and a07.
+-- Org A: owner a01, project manager a02 (assigned to A1), supervisor a03, accountants a05 and a07
+-- (assigned to no site: the wage run must still count every site).
 -- Org B: owner b01.
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-000000000a01', 'owner-a@test.local'),
@@ -38,7 +39,8 @@ insert into public.sites (id, org_id, name, address, latitude, longitude, status
   ('20000000-0000-0000-0000-0000000000b1', '10000000-0000-0000-0000-00000000000b', 'B One', 'Indore', 0,  0,  'active', '00000000-0000-0000-0000-000000000b01');
 
 insert into public.site_assignments (org_id, site_id, user_id, assigned_by) values
-  ('10000000-0000-0000-0000-00000000000a', '20000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-000000000a03', '00000000-0000-0000-0000-000000000a01');
+  ('10000000-0000-0000-0000-00000000000a', '20000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-000000000a03', '00000000-0000-0000-0000-000000000a01'),
+  ('10000000-0000-0000-0000-00000000000a', '20000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-000000000a02', '00000000-0000-0000-0000-000000000a01');
 
 create function public.test_u(k text)    returns uuid language sql immutable as $$ select ('00000000-0000-0000-0000-000000000' || k)::uuid $$;
 create function public.test_site(k text) returns uuid language sql immutable as $$ select ('20000000-0000-0000-0000-0000000000' || k)::uuid $$;
@@ -329,6 +331,10 @@ begin
     '[3.09] six workers have a line (Ravi, Sita, Hari, Latha, Mala, Dev)');
   perform test_assert(not exists (select 1 from public.wage_lines where worker_id = test_w('b1')),
     '[3.10] org B''s worker is on no line of org A''s period');
+  perform test_assert(
+    not exists (select 1 from public.site_assignments where user_id = test_u('a05'))
+    and (select count(distinct site_id) from public.wage_line_days where period_id = test_period_id()) = 2,
+    '[3.10b] the accountant is assigned to no site, yet the run counts the days of both Org A sites');
 
   -- Hand-computed amounts. Daily rate / 8 x overtime x 2; hourly 8 h a day.
   perform test_assert(test_line(test_u('a05'), '01') = '4.00|3200.00|0.00|0.00|0.00|3200.00|0',

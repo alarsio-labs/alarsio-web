@@ -1,6 +1,7 @@
 -- Daily Reporting: daily_report_status publishes work_done and next_day_plan for the
 -- phone's report mirror, and nothing write-only. Issue #267.
--- Org A: bob and fred supervisors on site 1, gina supervisor on site 2 only, carol PM.
+-- Org A: bob and fred supervisors on site 1, gina supervisor on site 2 only, carol PM
+-- assigned to site 1, dan PM assigned to no site (ADR-061).
 -- Org B: eve owner. Runs on the team runner (shim, no pgTAP).
 begin;
 
@@ -8,6 +9,7 @@ insert into auth.users (id, email) values
   ('a0000000-0000-0000-0000-00000000000a', 'alice@x'),
   ('b0000000-0000-0000-0000-00000000000b', 'bob@x'),
   ('c0000000-0000-0000-0000-00000000000c', 'carol@x'),
+  ('d0000000-0000-0000-0000-00000000000d', 'dan@x'),
   ('e0000000-0000-0000-0000-00000000000e', 'eve@x'),
   ('f0000000-0000-0000-0000-00000000000f', 'fred@x'),
   ('90000000-0000-0000-0000-000000000009', 'gina@x');
@@ -17,6 +19,7 @@ insert into public.organizations (id, name, created_by) values
 insert into public.memberships (org_id, user_id, role) values
   ('aaaaaaaa-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-00000000000a', 'owner'),
   ('aaaaaaaa-0000-0000-0000-000000000001', 'c0000000-0000-0000-0000-00000000000c', 'project_manager'),
+  ('aaaaaaaa-0000-0000-0000-000000000001', 'd0000000-0000-0000-0000-00000000000d', 'project_manager'),
   ('aaaaaaaa-0000-0000-0000-000000000001', 'b0000000-0000-0000-0000-00000000000b', 'supervisor'),
   ('aaaaaaaa-0000-0000-0000-000000000001', 'f0000000-0000-0000-0000-00000000000f', 'supervisor'),
   ('aaaaaaaa-0000-0000-0000-000000000001', '90000000-0000-0000-0000-000000000009', 'supervisor'),
@@ -27,6 +30,7 @@ insert into public.sites (id, org_id, name, address, latitude, longitude, create
 insert into public.site_assignments (org_id, site_id, user_id, assigned_by) values
   ('aaaaaaaa-0000-0000-0000-000000000001', '51000000-0000-0000-0000-000000000001', 'b0000000-0000-0000-0000-00000000000b', 'a0000000-0000-0000-0000-00000000000a'),
   ('aaaaaaaa-0000-0000-0000-000000000001', '51000000-0000-0000-0000-000000000001', 'f0000000-0000-0000-0000-00000000000f', 'a0000000-0000-0000-0000-00000000000a'),
+  ('aaaaaaaa-0000-0000-0000-000000000001', '51000000-0000-0000-0000-000000000001', 'c0000000-0000-0000-0000-00000000000c', 'a0000000-0000-0000-0000-00000000000a'),
   ('aaaaaaaa-0000-0000-0000-000000000001', '51000000-0000-0000-0000-000000000002', '90000000-0000-0000-0000-000000000009', 'a0000000-0000-0000-0000-00000000000a');
 
 -- Bob's submitted report with every text, and his draft (never in the view), on site 1.
@@ -91,6 +95,11 @@ begin
   exception when insufficient_privilege then
     null;
   end;
+  reset role;
+  perform test_as('d0000000-0000-0000-0000-00000000000d');
+  perform test_assert(
+    (select count(*) from public.daily_report_status) = 0,
+    '[4.06] a project manager not assigned to the site reads no row, so no text');
   reset role;
 end $$;
 

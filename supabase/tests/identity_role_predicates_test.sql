@@ -3,7 +3,7 @@
 -- archived site, unknown id, null and anon.
 begin;
 
--- Org A: alice owner, carol PM, bob supervisor (open assignment on site 1),
+-- Org A: alice owner, carol PM (open assignment on site 1), bob supervisor (open assignment on site 1),
 -- dave accountant (assigned to site 1 as well, to prove role beats assignment),
 -- gina supervisor (closed assignment on site 1), hank supervisor (open
 -- assignment on archived site 3). Org B: eve owner with site B.
@@ -36,6 +36,7 @@ insert into public.site_assignments (org_id, site_id, user_id, assigned_by) valu
   ('aaaaaaaa-0000-0000-0000-000000000001', '51000000-0000-0000-0000-000000000001', 'b0000000-0000-0000-0000-00000000000b', 'a0000000-0000-0000-0000-00000000000a'),
   ('aaaaaaaa-0000-0000-0000-000000000001', '51000000-0000-0000-0000-000000000001', 'd0000000-0000-0000-0000-00000000000d', 'a0000000-0000-0000-0000-00000000000a'),
   ('aaaaaaaa-0000-0000-0000-000000000001', '51000000-0000-0000-0000-000000000001', '90000000-0000-0000-0000-000000000009', 'a0000000-0000-0000-0000-00000000000a'),
+  ('aaaaaaaa-0000-0000-0000-000000000001', '51000000-0000-0000-0000-000000000001', 'c0000000-0000-0000-0000-00000000000c', 'a0000000-0000-0000-0000-00000000000a'),
   ('aaaaaaaa-0000-0000-0000-000000000001', '51000000-0000-0000-0000-000000000003', '80000000-0000-0000-0000-000000000008', 'a0000000-0000-0000-0000-00000000000a');
 -- The server stamps unassigned_by from auth.uid(), so close gina's as alice.
 select set_config('request.jwt.claim.sub', 'a0000000-0000-0000-0000-00000000000a', true);
@@ -84,7 +85,8 @@ do $$ begin
   perform test_assert(not can_review_site('51000000-0000-0000-0000-0000000000b1'), 'owner cannot review another org site');
   reset role;
   perform test_as('c0000000-0000-0000-0000-00000000000c');           -- PM
-  perform test_assert(can_review_site('51000000-0000-0000-0000-000000000002'), 'project_manager reviews every site in own org');
+  perform test_assert(can_review_site('51000000-0000-0000-0000-000000000001'), 'project_manager reviews an assigned site');
+  perform test_assert(not can_review_site('51000000-0000-0000-0000-000000000002'), 'project_manager cannot review an unassigned site');
   reset role;
   perform test_as('b0000000-0000-0000-0000-00000000000b');           -- supervisor, assigned
   perform test_assert(not can_review_site('51000000-0000-0000-0000-000000000001'), 'supervisor cannot review, even own site');

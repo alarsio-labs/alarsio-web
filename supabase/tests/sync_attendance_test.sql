@@ -10,7 +10,7 @@
 begin;
 
 -- ---------------------------------------------------------------- fixtures
--- Org A: owner a01, project manager a02, accountant a05, supervisors a03 and a06
+-- Org A: owner a01, project manager a02 (assigned to A1), accountant a05, supervisors a03 and a06
 -- (A1) and a04 (A2). Org B: owner b01, supervisor b03 (B1).
 -- Sites A1 and B1 at (0, 0), A2 at (10, 10), default radius 200 m.
 
@@ -47,6 +47,7 @@ insert into public.sites (id, org_id, name, address, latitude, longitude, status
 insert into public.site_assignments (org_id, site_id, user_id, assigned_by) values
   ('10000000-0000-0000-0000-00000000000a', '20000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-000000000a03', '00000000-0000-0000-0000-000000000a01'),
   ('10000000-0000-0000-0000-00000000000a', '20000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-000000000a06', '00000000-0000-0000-0000-000000000a01'),
+  ('10000000-0000-0000-0000-00000000000a', '20000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-000000000a02', '00000000-0000-0000-0000-000000000a01'),
   ('10000000-0000-0000-0000-00000000000a', '20000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-000000000a04', '00000000-0000-0000-0000-000000000a01'),
   ('10000000-0000-0000-0000-00000000000a', '20000000-0000-0000-0000-0000000000a3', '00000000-0000-0000-0000-000000000a03', '00000000-0000-0000-0000-000000000a01'),
   ('10000000-0000-0000-0000-00000000000b', '20000000-0000-0000-0000-0000000000b1', '00000000-0000-0000-0000-000000000b03', '00000000-0000-0000-0000-000000000b01');
@@ -507,6 +508,12 @@ begin
   r := test_push(test_u('a03'), 'attendance_corrections', test_id(4, 1), test_corpl(5, '01', 'absent', 0, 'Went home sick'));
   perform test_assert(r = 'accepted:-', '[6.16] a replay after the correction was approved is accepted, got ' || r);
   perform test_assert(test_audit('attendance_corrections', test_id(4, 1)) = 2, '[6.17] and wrote nothing (insert + review only)');
+
+  -- Only the owner or a project manager assigned to the site reviews there (ADR-061).
+  perform test_as(test_u('a02'));
+  perform test_assert(public.can_review_site(test_site('a1')) and not public.can_review_site(test_site('a2')),
+    '[6.18] a project manager reviews only at a site they are assigned to');
+  execute 'reset role';
 end $$;
 
 -- ------------------------------------------------- 7 · replay after losing the site (AC 4)
