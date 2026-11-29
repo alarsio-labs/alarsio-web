@@ -37,6 +37,14 @@ describe("security headers (W-01 to W-05, W-08, W-09)", () => {
     expect(valueOf(csp, "Content-Security-Policy")).toContain("upgrade-insecure-requests");
   });
 
+  it("lets images load from the Supabase project, for report photos, and nothing else", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://abc.supabase.co");
+    const csp = valueOf(await cspHeaders("production"), "Content-Security-Policy")!;
+
+    expect(csp).toContain("img-src 'self' data: blob: https://abc.supabase.co;");
+    expect(csp).toContain("connect-src 'self';");
+  });
+
   it("only reports with the CSP outside production, so next dev keeps working", async () => {
     const csp = await cspHeaders("development");
 

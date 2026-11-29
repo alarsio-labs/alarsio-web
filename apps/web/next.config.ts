@@ -10,12 +10,14 @@ const PRIVATE = [
 // Enforced in production (docs/WEB-CHECK-PLAN.md W-01). `next dev` stays report-only: React's
 // dev tools need eval, and a blocking policy would break local work.
 // 'unsafe-inline' stays until scripts and styles carry a nonce. The web app runs every
-// Supabase call on the server, so the browser only talks to this site.
+// Supabase call on the server, so the browser only talks to this site. The one exception is
+// images: report photos are Supabase Storage signed URLs shown in an <img>.
+const SUPABASE_ORIGIN = process.env.NEXT_PUBLIC_SUPABASE_URL ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).origin : "";
 const CSP = [
   "default-src 'self'",
   "script-src 'self' 'unsafe-inline'",
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob:",
+  `img-src ${["'self'", "data:", "blob:", SUPABASE_ORIGIN].filter(Boolean).join(" ")}`,
   "media-src 'self'",
   "font-src 'self'",
   "connect-src 'self'",
