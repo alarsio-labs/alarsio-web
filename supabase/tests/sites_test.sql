@@ -923,7 +923,7 @@ begin
   select array_agg(attname::text order by attnum) into cols from pg_attribute
    where attrelid = 'public.site_details'::regclass and attnum > 0 and not attisdropped;
   perform test_assert(
-    cols = array['id', 'org_id', 'name', 'address', 'status', 'latitude', 'longitude', 'geofence_radius_m'],
+    cols = array['id', 'org_id', 'name', 'address', 'status', 'latitude', 'longitude', 'geofence_radius_m', 'approval_status'],
     '[10.02] site_details has exactly the agreed columns in order, got ' || coalesce(cols::text, 'none'));
 
   perform test_assert(not has_table_privilege('anon', 'public.site_details', 'select'),
