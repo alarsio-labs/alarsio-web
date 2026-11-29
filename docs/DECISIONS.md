@@ -1118,9 +1118,9 @@ listed in `ARCHITECTURE.md`, does not exist. Until now the mirror in #71 read th
   Attendance's.
   Each view stays the least a consumer needs.
 - S3. No row filter. It returns what `sites_select` (`has_site_access`) lets the caller read: an
-  owner or project manager sees every site of their organisation, archived ones included with
-  `status = 'archived'`, so the consumer decides. A supervisor's or accountant's archived sites
-  disappear because `archive_site` closes their assignments.
+  owner sees every site of their organisation, archived ones included with `status = 'archived'`,
+  so the consumer decides. A project manager's, supervisor's or accountant's archived sites
+  disappear because `archive_site` closes their assignments (project manager: ADR-061).
 - S4. No `updated_at` on the view. `sites` has one, but `site_assignments` has none, and a site
   leaves a user's list when an assignment closes, which `sites.updated_at` cannot show. So an
   incremental pull is not possible and the mirror stays a full refresh (issue #49).
@@ -1844,7 +1844,7 @@ send-back and answer is in the report's history. Costs:
 ## ADR-041 · The owner's overview: every site for one day, from published views only
 **Date:** 2026-10-20 · **Status:** Proposed · **By:** Anuradha (issue #112, the dashboard half of the week 7–8 "Dashboard and attendance-day approval" line; review: Manish, who shares that line)
 
-**Context.** A PRD P0 says an owner or project manager sees every site on one dashboard: who reported,
+**Context.** A PRD P0 says an owner or project manager sees every site on one dashboard (since ADR-061 a project manager sees their assigned sites): who reported,
 who did not, headcount, exceptions, estimated wages, low stock and safety alerts. `/dashboard` is only
 the organisation list. Every figure but the wages is already in a published, `security_invoker` view:
 `site_directory` (Sites, ADR-025), `daily_report_status` (Daily Reporting), `site_exceptions` and
@@ -2403,3 +2403,18 @@ balance line that needs `worker_effective_rates` stays with the owner and accoun
 - R4. **No change to `accept_invite()`.** A removed person who is invited again gets a fresh membership row and no old assignments.
 
 **Consequences.** Access ends at once and by construction, with no reader to forget. Costs: the foreign key from assignments to a member is now a check at insert time, not a guarantee for later (clients can only update `unassigned_at`, so `user_id` and `org_id` never change); a removed person's old assignment rows show "Unknown member" in the site history (ADR-046 A3), because `org_member_names` lists current members only; their reports, attendance and audit rows stay, with their user id. A phone that still holds their queued records has them refused by replay-before-permission (ADR-022, ADR-033). The Team page asks for a second click before it removes anyone.
+
+## ADR-061 · Project managers and accountants see only the sites they are assigned to
+**Date:** 2026-11-29 · **Status:** Proposed · **By:** Manish (amends ADR-007 (who reads a site), ADR-028 S3, ADR-041 and ADR-054; owner to confirm in review: Ishant for Identity, Manish for Sites)
+
+**Context.** Only a supervisor was limited to assigned sites. A project manager read, edited, archived and reviewed every site of the organisation, and an accountant's advances and cash reached every site through `can_view_wages`. A contractor with two project managers on different sites could not keep one out of the other's sites.
+
+**Decision.**
+- P1. **`has_site_access(site)`**: the owner reads every site of the organisation. A project manager, supervisor or accountant needs an open `site_assignments` row on it.
+- P2. **New `can_manage_site(site)`**: the owner, or a project manager assigned to that site. It replaces `can_manage_sites(org)` on `sites_update`, `archive_site`, and the writes to `site_assignments`, `worker_site_assignments` and `materials`. `can_manage_sites(org)` keeps its meaning for what is not one site: create a site, the worker roster, `import_workers`, `anonymize_worker`, `org_member_names`.
+- P3. **`can_review_site(site)`**: the owner, or a project manager assigned to that site.
+- P4. **A project manager who creates a site is assigned to it** by a `SECURITY DEFINER` trigger on `sites`, so they do not lock themselves out.
+- P5. **Accountant: site data only.** Advances and cash entries need `can_view_wages(org)` and `has_site_access(site)`. Wage periods, wage tables, workers and rates stay organisation-wide, because a wage run covers every site (ADR-035). `calculate_wage_period` is `SECURITY DEFINER` and reads attendance as its owner, so the wage run still counts every site.
+- P6. **Backfill in the same migration.** Every project manager and accountant gets an open assignment on every site that is not archived, so no one loses access on the day it ships.
+
+**Consequences.** An owner decides which sites a project manager or accountant sees, with the same Assign control used for supervisors. Costs: a project manager loses archived sites, as a supervisor already does, because `archive_site` closes assignments (owner to confirm); a new project manager sees nothing until assigned; a project manager can no longer create workers' site links on a site they are not on. There is no flag for this: it is row-level security, so the backfill and the SQL tests are the safety net.
