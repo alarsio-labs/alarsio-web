@@ -71,3 +71,4 @@ ADR-034 is used twice (Sites web, and Attendance on the phone). Both are listed 
 | ADR-059 | Team page: change a role, resend an invite, and never lose the last owner | Proposed | Identity & Access |
 | ADR-060 | Removing a member: a real delete, with assignments closed and no foreign key to memberships | Proposed | Identity & Access |
 | ADR-061 | Project managers and accountants see only the sites they are assigned to | Proposed | Identity & Access |
+| ADR-062 | A project manager's new site waits for the owner to approve it | Proposed | Sites |

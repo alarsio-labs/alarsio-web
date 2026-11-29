@@ -128,8 +128,9 @@ export function supabaseMirrorSource(
 
       const { table, columns, key } = SOURCES[kind];
       let query = supabase.from(table).select(columns);
-      // An archived site takes no records (can_record_on_site refuses it).
-      if (kind === 'sites') query = query.neq('status', 'archived');
+      // An archived site, or one the owner has not approved, takes no records (can_record_on_site
+      // refuses both, ADR-062), so the phone does not offer it as somewhere to work.
+      if (kind === 'sites') query = query.neq('status', 'archived').eq('approval_status', 'approved');
       // Active workers, on an open assignment or one closed within the window (ADR-021 D10).
       if (kind === 'roster') {
         query = query

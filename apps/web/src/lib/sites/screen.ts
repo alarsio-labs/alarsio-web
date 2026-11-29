@@ -20,6 +20,16 @@ const WORD: Record<SiteRecord["status"], string> = {
   archived: "Archived"
 };
 
+// Whether a site may take records yet (ADR-062). A tag in the same words as the status chips:
+// "needs approval" waits for the owner (amber), "rejected" is blocked (red).
+const APPROVAL: Record<SiteRecord["approval_status"], { word: string; tone: StatusTone }> = {
+  pending: { word: "Needs approval", tone: "action" },
+  rejected: { word: "Rejected", tone: "attention" },
+  approved: { word: "Approved", tone: "ink" }
+};
+
+export const approvalTag = (a: SiteRecord["approval_status"]) => APPROVAL[a];
+
 export function siteTag(status: SiteRecord["status"]): { word: string; tone: StatusTone } {
   return { word: WORD[status], tone: TONE[status] };
 }

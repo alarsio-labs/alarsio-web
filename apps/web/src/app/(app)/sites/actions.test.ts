@@ -50,7 +50,7 @@ vi.mock("@/lib/supabase/server", () => ({
   })
 }));
 
-const { createSite, updateSite, setSiteStatus, archiveSite, assignSupervisor, removeSupervisor } = await import("./actions");
+const { createSite, updateSite, setSiteStatus, archiveSite, reviewSite, assignSupervisor, removeSupervisor } = await import("./actions");
 
 const ORG = "aaaaaaaa-0000-4000-8000-000000000001";
 const SITE = "51000000-0000-4000-8000-000000000001";
@@ -301,6 +301,44 @@ describe("archiveSite", () => {
     expect(await target(() => archiveSite(archive()))).toBe(`${PAGE}&error=generic`);
     db.rpcResult = { data: null, error: { code: "XX000" } };
     expect(await target(() => archiveSite(archive()))).toBe(`${PAGE}&error=generic`);
+    expect(db.revalidated).toEqual([]);
+  });
+});
+
+describe("reviewSite", () => {
+  const review = (over: Record<string, string> = {}) => form({ org_id: ORG, site_id: SITE, decision: "approved", ...over });
+
+  it("sends a bad id or an unknown decision to the dashboard without touching the database", async () => {
+    expect(await target(() => reviewSite(review({ org_id: "nope" })))).toBe("/dashboard");
+    expect(await target(() => reviewSite(review({ site_id: "nope" })))).toBe("/dashboard");
+    expect(await target(() => reviewSite(review({ decision: "maybe" })))).toBe("/dashboard");
+    expect(await target(() => reviewSite(form({ org_id: ORG, site_id: SITE })))).toBe("/dashboard");
+    nothingWritten();
+  });
+
+  it("approves through review_site with no reason, and never updates the site itself", async () => {
+    expect(await target(() => reviewSite(review({ reason: "ignored" })))).toBe(`${PAGE}&saved=1`);
+
+    expect(db.rpcs).toEqual([{ name: "review_site", args: { p_site_id: SITE, p_decision: "approved", p_reason: null } }]);
+    expect(db.updates).toEqual([]);
+    expect(db.inserts).toEqual([]);
+    expect(db.revalidated).toEqual(["/sites"]);
+  });
+
+  it("passes the reason of a rejection to the database, which checks it", async () => {
+    await target(() => reviewSite(review({ decision: "rejected", reason: "Wrong plot" })));
+    expect(db.rpcs).toEqual([{ name: "review_site", args: { p_site_id: SITE, p_decision: "rejected", p_reason: "Wrong plot" } }]);
+  });
+
+  it("says why a decision was refused, in fixed words, and nothing else about the database", async () => {
+    const answer = async (code: string) => {
+      db.rpcResult = { data: null, error: { code } };
+      return target(() => reviewSite(review({ decision: "rejected" })));
+    };
+    expect(await answer("42501")).toBe(`${PAGE}&error=site_review_forbidden`);
+    expect(await answer("22023")).toBe(`${PAGE}&error=site_review_reason`);
+    expect(await answer("55000")).toBe(`${PAGE}&error=site_review_final`);
+    expect(await answer("XX000")).toBe(`${PAGE}&error=generic`);
     expect(db.revalidated).toEqual([]);
   });
 });

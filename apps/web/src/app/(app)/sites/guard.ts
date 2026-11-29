@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { getAuthUser, supabaseServer } from "@/lib/supabase/server";
+import { isOn } from "@/lib/flags";
 import { UUID } from "@/lib/uuid";
 
 // What every sites page does first: the organisation in the URL is a UUID, the
@@ -21,4 +22,12 @@ export async function requireSiteManager(org: unknown, nextFor: (org: string) =>
   if (canManage !== true) redirect("/dashboard");
 
   return { supabase, org };
+}
+
+// Whether to draw the owner's approval screens: FLAG_SITE_APPROVAL is on and the viewer is an
+// owner. Presentation only; review_site() checks the caller itself (ADR-062).
+export async function showSiteReview(supabase: Awaited<ReturnType<typeof requireSiteManager>>["supabase"], org: string) {
+  if (!isOn("SITE_APPROVAL")) return false;
+  const { data } = await supabase.rpc("is_org_owner", { p_org_id: org });
+  return data === true;
 }

@@ -56,7 +56,8 @@ export const EXPORT_TABLES: readonly ExportTable[] = [
     orgColumn: "org_id",
     columns: [
       "id", "org_id", "name", "address", "latitude", "longitude", "geofence_radius_m", "status",
-      "created_by", "created_at", "updated_at", "archived_at", "archived_by"
+      "created_by", "created_at", "updated_at", "archived_at", "archived_by",
+      "approval_status", "approved_by", "approved_at", "rejection_reason"
     ]
   },
   {

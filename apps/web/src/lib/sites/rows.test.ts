@@ -9,7 +9,9 @@ const row = {
   latitude: 18.5204,
   longitude: 73.8567,
   geofence_radius_m: 200,
-  archived_at: null
+  archived_at: null,
+  approval_status: "approved",
+  rejection_reason: null
 };
 
 describe("toSiteRecord", () => {
@@ -33,5 +35,15 @@ describe("toSiteRecord", () => {
     expect(toSiteRecord({ ...row, geofence_radius_m: null })).toBeNull();
     expect(toSiteRecord({ ...row, archived_at: 5 })).toBeNull();
     expect(toSiteRecord({ ...row, name: undefined })).toBeNull();
+    expect(toSiteRecord({ ...row, approval_status: "maybe" })).toBeNull();
+    expect(toSiteRecord({ ...row, approval_status: undefined })).toBeNull();
+    expect(toSiteRecord({ ...row, rejection_reason: 5 })).toBeNull();
+  });
+
+  it("keeps the reason a site was rejected for", () => {
+    expect(toSiteRecord({ ...row, approval_status: "rejected", rejection_reason: "Wrong plot" })).toMatchObject({
+      approval_status: "rejected",
+      rejection_reason: "Wrong plot"
+    });
   });
 });

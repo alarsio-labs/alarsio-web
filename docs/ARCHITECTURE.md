@@ -39,7 +39,7 @@ list, publish it deliberately and add it here in the same PR.
 | Module | Functions others may call | Views others may read |
 | :-- | :-- | :-- |
 | Identity & Access | `is_org_member` · `is_org_owner` · `has_site_access` · `can_manage_sites` (org level) · `can_manage_site` (one site; ADR-061) · `can_record_on_site` · `can_review_site` · `can_view_wages` · `create_organization` · `create_invite` · `accept_invite` · `revoke_invite` · `resend_invite` · `change_member_role` · `remove_member` · `org_member_names` | — |
-| Sites | `archive_site` | `site_timeline` (not built yet) · `site_geofence` · `site_directory` (name and status only; ADR-025) · `site_details` (the full site record, for the offline mirror; ADR-028) |
+| Sites | `archive_site` · `review_site` (owner approves or rejects a new site; ADR-062) | `site_timeline` (not built yet) · `site_geofence` · `site_directory` (name and status only; ADR-025) · `site_details` (the full site record, for the offline mirror; ADR-028) |
 | Workforce | `import_workers(org, rows)` · `anonymize_worker` · `worker_rate_on` | `worker_effective_rates` · `worker_roster` · `worker_pay_basis` (one row per worker: id, org, code, name, pay type; for Wage Summaries, ADR-035) |
 | Attendance | `attendance_local_date(ts)` (the Asia/Kolkata day of a timestamp; `apply_worker_advance` uses it for the roster check) · `mark_all_present(site, date)` · `review_attendance_day(day_id, approve, reason)` · `review_attendance_correction(correction_id, approve, reason)` (both `SECURITY DEFINER`, `can_review_site`, and refuse a day the caller recorded or a correction they proposed; ADR-030, ADR-040) · `sync_site_visits` · `sync_attendance_days` · `sync_attendance_entries` · `sync_attendance_corrections` (sync handlers; ADR-033) | `approved_attendance_days` (one row per entry of an approved day, corrections applied, `entry_id` last as the key the phone's mirror pages by; owner and accountant read every site of their org, a project manager only assigned sites; ADR-032, ADR-049, ADR-061) · `attendance_month_entries` (one row per entry the caller can see, with its day's status and note; the phone's month mirror pages it by `entry_id`; ADR-053) · `site_exceptions` (what needs a reviewer's look, no coordinates; ADR-032) |
 | Daily Reporting | `review_daily_report(report_id, note)` · `send_back_daily_report(report_id, reason)` (both `SECURITY DEFINER`, `can_review_site`, never the author; ADR-042) · `sync_daily_reports` · `sync_report_photos` (sync handlers) | `daily_report_status` |
@@ -147,10 +147,12 @@ that is filled by hand in the SQL editor. It is a named exception to rule 4 belo
 
 ## What is deliberately not here
 
-Approvals engine · Procurement · Projects and BOQ · Property Sales ·
+Procurement · Projects and BOQ · Property Sales ·
 Financial Reporting · Punch List · Notifications
 
-These are post-MVP. **No MVP module may reference one.** If your design needs one,
+Site approval is now in scope (ADR-062): a status on `sites` and `review_site()`. No approvals engine, table or other approval is.
+
+The rest are post-MVP. **No MVP module may reference one.** If your design needs one,
 the design is wrong for this release — raise it in `docs/DECISIONS.md`.
 
 ## Rules

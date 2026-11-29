@@ -80,6 +80,14 @@ export function siteErrorCode(sqlstate: string | undefined): MessageCode {
   return "generic";
 }
 
+/** What review_site answers, as fixed codes: not the owner, no reason given, already final. */
+export function siteReviewErrorCode(sqlstate: string | undefined): MessageCode {
+  if (sqlstate === "42501") return "site_review_forbidden";
+  if (sqlstate === "22023") return "site_review_reason";
+  if (sqlstate === "55000") return "site_review_final";
+  return "generic";
+}
+
 /** The "find on map" link, built from numbers so no typed text reaches the URL. */
 export function mapUrl(latitude: number, longitude: number): string | null {
   if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return null;

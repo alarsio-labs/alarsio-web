@@ -39,8 +39,12 @@ export function orgLinks(role: AppRole, orgId: string): OrgLink[] {
   return linksFor(role, `org=${encodeURIComponent(orgId)}`);
 }
 
-/** The pages a role can open filtered to one site: the tabs on that site's page. */
-export function siteLinks(role: AppRole, orgId: string, siteId: string): OrgLink[] {
+/**
+ * The pages a role can open filtered to one site: the tabs on that site's page. A site that is
+ * not approved takes no records (ADR-062), so it has no tabs to invite anyone to work on it.
+ */
+export function siteLinks(role: AppRole, orgId: string, siteId: string, approved = true): OrgLink[] {
+  if (!approved) return [];
   return linksFor(role, `org=${encodeURIComponent(orgId)}&site=${encodeURIComponent(siteId)}`, (l) => l.site === true);
 }
 

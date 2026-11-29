@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SITE_STATUSES, cleanSiteInput, isSiteStatus, mapUrl, siteErrorCode } from "./input";
+import { SITE_STATUSES, cleanSiteInput, isSiteStatus, mapUrl, siteErrorCode, siteReviewErrorCode } from "./input";
 
 const good = { name: "Tower A", address: "12 MG Road, Pune", latitude: "18.5204", longitude: "73.8567", radius: "200" };
 const clean = (over: Record<string, unknown> = {}) => cleanSiteInput({ ...good, ...over });
@@ -108,6 +108,16 @@ describe("siteErrorCode", () => {
     expect(siteErrorCode("23514")).toBe("generic");
     expect(siteErrorCode("XX000")).toBe("generic");
     expect(siteErrorCode(undefined)).toBe("generic");
+  });
+});
+
+describe("siteReviewErrorCode", () => {
+  it("names not the owner, no reason and already final, and nothing else", () => {
+    expect(siteReviewErrorCode("42501")).toBe("site_review_forbidden");
+    expect(siteReviewErrorCode("22023")).toBe("site_review_reason");
+    expect(siteReviewErrorCode("55000")).toBe("site_review_final");
+    expect(siteReviewErrorCode("28000")).toBe("generic");
+    expect(siteReviewErrorCode(undefined)).toBe("generic");
   });
 });
 
