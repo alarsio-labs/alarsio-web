@@ -7,15 +7,17 @@ const PRIVATE = [
   "wages", "team", "export", "sign-in", "sign-up", "check-email", "invite", "auth"
 ];
 
-// Report-only for now (docs/WEB-CHECK-PLAN.md W-01): the browser reports what it would block
-// and blocks nothing. Enforce it once the console shows no reports on the live site.
+// Enforced in production (docs/WEB-CHECK-PLAN.md W-01). `next dev` stays report-only: React's
+// dev tools need eval, and a blocking policy would break local work.
 // 'unsafe-inline' stays until scripts and styles carry a nonce. The web app runs every
-// Supabase call on the server, so the browser only talks to this site.
+// Supabase call on the server, so the browser only talks to this site. The one exception is
+// images: report photos are Supabase Storage signed URLs shown in an <img>.
+const SUPABASE_ORIGIN = process.env.NEXT_PUBLIC_SUPABASE_URL ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).origin : "";
 const CSP = [
   "default-src 'self'",
   "script-src 'self' 'unsafe-inline'",
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob:",
+  `img-src ${["'self'", "data:", "blob:", SUPABASE_ORIGIN].filter(Boolean).join(" ")}`,
   "media-src 'self'",
   "font-src 'self'",
   "connect-src 'self'",
@@ -26,8 +28,10 @@ const CSP = [
   "upgrade-insecure-requests"
 ].join("; ");
 
+const CSP_HEADER = process.env.NODE_ENV === "production" ? "Content-Security-Policy" : "Content-Security-Policy-Report-Only";
+
 const SECURITY_HEADERS = [
-  { key: "Content-Security-Policy-Report-Only", value: CSP },
+  { key: CSP_HEADER, value: CSP },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "X-Frame-Options", value: "DENY" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
