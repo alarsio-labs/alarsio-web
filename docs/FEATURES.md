@@ -73,7 +73,7 @@ Each row is a P0 from `docs/PRD.md`. Tick it only when it is merged **and** test
   *Unticked until merged and smoke-tested against the team project. ADR-059: `change_member_role`, `resend_invite`, a last-owner guard on `memberships`, a distinct "already a member" error, and BUG-03 (an invite now sets an existing member's role). Removing a member is the next line (ADR-060).*
 - [ ] An owner removes a member; their site assignments close and access ends at once
   *ADR-060: `remove_member`, `site_assignments` no longer points at `memberships` (insert-time member check instead), open assignments close when the member row is deleted. Unticked until merged and smoke-tested against the team project.*
-- [ ] A project manager and an accountant see only the sites they are assigned to; the owner sees all
+- [x] A project manager and an accountant see only the sites they are assigned to; the owner sees all
   *ADR-061: `has_site_access` and `can_review_site` need an assignment, new `can_manage_site`, a trigger that assigns a project manager to a site they create, advances and cash follow assignment for an accountant, and a backfill that assigns everyone today. Unticked until merged and smoke-tested against the team project.*
 - [x] Four roles enforced by RLS: `owner`, `project_manager`, `supervisor`, `accountant`
 - [x] A supervisor sees only sites assigned to them
