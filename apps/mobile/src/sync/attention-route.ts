@@ -20,6 +20,7 @@ export function attentionRoute(row: Pick<AttentionRow, 'entity' | 'siteId' | 'da
     case 'daily_reports':
       return day ? `/reports/${siteId}?date=${day}` : `/reports/${siteId}`;
     case 'material_transactions':
+    case 'material_requests':
       return `/materials/${siteId}`;
     case 'worker_advances':
       return `/advances/${siteId}`;

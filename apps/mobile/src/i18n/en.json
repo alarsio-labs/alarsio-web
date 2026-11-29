@@ -114,7 +114,8 @@
       "report_photos": "Report photo",
       "material_transactions": "Material entry",
       "worker_advances": "Advance",
-      "cash_entries": "Cash entry"
+      "cash_entries": "Cash entry",
+      "material_requests": "Material request"
     },
     "reason": {
       "appBug": "The app sent this wrongly. Please report it.",
