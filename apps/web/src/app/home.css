@@ -6,6 +6,8 @@
 .hm main { padding-top: 56px; }
 .hm-wrap { max-width: 1200px; margin: 0 auto; padding: 0 var(--pad); }
 .hm-band { padding: clamp(64px, 9vw, 120px) 0; background: var(--cream); scroll-margin-top: 56px; }
+/* Off-screen bands skip layout until scrolled near (Web Check W-26). The video band stays: it is close to the fold. */
+.hm-band:not(.hm-video-band) { content-visibility: auto; contain-intrinsic-size: auto 800px; }
 .hm-paper { background: var(--paper); }
 .hm-dark { background: var(--loam); color: var(--cream); }
 
