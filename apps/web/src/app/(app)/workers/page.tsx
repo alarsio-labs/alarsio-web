@@ -90,7 +90,8 @@ export default async function WorkersPage({
     supabase.from("organizations").select("name").eq("id", org).maybeSingle(),
     supabase.rpc("can_manage_sites", { p_org_id: org }),
     supabase.rpc("can_view_wages", { p_org_id: org }),
-    workerList.order("code").range(from, from + PAGE - 1)
+    // Sort numeric worker codes across all matches before taking the page.
+    workerList.order("worker_code_sort_key").order("code").range(from, from + PAGE - 1)
   ]);
   if (!orgRow || (canManage !== true && canWages !== true)) redirect("/dashboard");
 
