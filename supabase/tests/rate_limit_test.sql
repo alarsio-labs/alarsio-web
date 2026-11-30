@@ -283,4 +283,35 @@ begin
   perform test_assert(refused = 5, 'the existing ceilings and windows are unchanged, got ' || refused);
 end $$;
 
+-- ------------------------------------------------- ask_ai (ADR-064)
+
+-- The owner's question: at most 20 per user per hour, never looser.
+do $$
+declare i int; raised boolean := false; v_state text; refused int := 0;
+begin
+  perform test_as('e0000000-0000-0000-0000-00000000000e');
+  for i in 1..20 loop
+    perform enforce_rate_limit('ask_ai', 20, interval '1 hour');
+  end loop;
+  begin
+    perform enforce_rate_limit('ask_ai', 20, interval '1 hour');
+  exception when others then
+    get stacked diagnostics v_state = returned_sqlstate;
+    raised := (v_state = 'PT429');
+  end;
+  perform test_assert(raised, 'the 21st question in an hour raises PT429, got ' || coalesce(v_state, 'null'));
+
+  begin perform enforce_rate_limit('ask_ai', 21, interval '1 hour');
+  exception when invalid_parameter_value then refused := refused + 1; end;
+  begin perform enforce_rate_limit('ask_ai', 20, interval '59 minutes');
+  exception when invalid_parameter_value then refused := refused + 1; end;
+  perform test_assert(refused = 2, 'a looser ask_ai limit or a shorter window is refused, got ' || refused);
+  reset role;
+
+  -- One user's questions do not use up another user's.
+  perform test_as('a0000000-0000-0000-0000-00000000000a');
+  perform enforce_rate_limit('ask_ai', 20, interval '1 hour');
+  reset role;
+end $$;
+
 rollback;
