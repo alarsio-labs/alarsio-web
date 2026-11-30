@@ -7,7 +7,9 @@ import { istToday } from "@/lib/attendance/time";
 import { isAlertRow, isApprovedDayRow, isOverviewExceptionRow, isOverviewReportRow, strictRows } from "@/lib/overview/rows";
 import { buildBoard, sortBoard, type BoardRow } from "@/lib/overview/board";
 import { DAY_WORD, eyebrowFor, needsYou, overviewStatDetails, overviewStats, reportWord } from "@/lib/overview/screen";
+import { isOn } from "@/lib/flags";
 import { inputClass } from "@/components/form";
+import { AskCard } from "@/components/app/ask-card";
 import { ButtonLink } from "@/components/app/button";
 import { Card } from "@/components/app/card";
 import { DataTable } from "@/components/app/data-table";
@@ -196,6 +198,8 @@ export default async function OverviewPage({
               footEnd={`across ${details.lowStockSites} ${details.lowStockSites === 1 ? "site" : "sites"}`}
             />
           </div>
+
+          {isOn("AI_ASK") && isOwner === true && <AskCard org={org} />}
 
           <div className="ov-columns">
             <Card title="Today by site" id="ov-sites">

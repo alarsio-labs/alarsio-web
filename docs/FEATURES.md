@@ -405,6 +405,20 @@ is a second PR. It adds no row above and ticks none.*
 
 ---
 
+## Owner asks a question (ADR-064, not a module)
+
+*A chat box on the owner's overview, behind `FLAG_AI_ASK`: a question in Hindi or English, an answer from four read
+functions over published views, as the signed-in owner. Read-only, owner only, 20 questions an hour per owner.
+Built: four reads (`apps/web/src/lib/ai/reads.ts`), the route `POST /api/ai/ask`, the limit key `ask_ai` (migration
+`20261130100000_rate_limit_ask_ai_key.sql`), the overview card, and tests with a fake model (no real call is made in
+any test). A human has not yet tried it with a real key, so nothing is ticked.*
+
+- [ ] A real owner asks one Hindi and one English question with a real `ANTHROPIC_API_KEY` and `FLAG_AI_ASK` on, and
+      the answers match the screens — *Manish, with Anuradha*
+- [ ] A project manager sees no card, and a direct POST from their session gets 403 — *Manish*
+
+---
+
 ## Explicitly NOT in the MVP
 
 Do not build these. See `docs/PRD.md` §6.7 for the full list and reasoning.
@@ -412,6 +426,6 @@ Do not build these. See `docs/PRD.md` §6.7 for the full list and reasoning.
 Approvals engine · Procurement and purchase orders · Projects and BOQ ·
 Property sales and bookings · Financial reporting and P&L · Punch list ·
 Notifications · Statutory registers · Worker self-service login · UPI payments ·
-WhatsApp/SMS · Accounting integrations · AI summaries
+WhatsApp/SMS · Accounting integrations
 
 **If an issue asks for one of these, close it and link to this section.**
