@@ -6,6 +6,8 @@ const db = vi.hoisted(() => ({
   insertResult: { error: null } as { error: { code?: string } | null },
   updateResult: { data: [{ id: "x" }], error: null } as { data: unknown; error: { code?: string } | null },
   revalidated: [] as string[],
+  rpcs: [] as { fn: string; args: unknown }[],
+  rpcResult: { error: null } as { error: { code?: string } | null },
 }));
 
 vi.mock("server-only", () => ({}));
@@ -17,6 +19,10 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("@/lib/supabase/server", () => ({
   supabaseServer: async () => ({
+    rpc: async (fn: string, args: unknown) => {
+      db.rpcs.push({ fn, args });
+      return db.rpcResult;
+    },
     from: (table: string) => ({
       insert: async (values: unknown) => {
         db.inserts.push({ table, values });
@@ -34,7 +40,7 @@ vi.mock("@/lib/supabase/server", () => ({
   }),
 }));
 
-const { createMaterial, updateMaterial } = await import("./actions");
+const { createMaterial, reviewMaterialRequest, updateMaterial } = await import("./actions");
 
 const ORG = "aaaaaaaa-0000-4000-8000-000000000001";
 const SITE = "51000000-0000-4000-8000-000000000001";
@@ -69,6 +75,8 @@ beforeEach(() => {
   db.revalidated.length = 0;
   db.insertResult = { error: null };
   db.updateResult = { data: [{ id: "x" }], error: null };
+  db.rpcs.length = 0;
+  db.rpcResult = { error: null };
 });
 
 describe("createMaterial", () => {
@@ -166,5 +174,48 @@ describe("updateMaterial", () => {
     expect(await target(() => updateMaterial(edited()))).toBe(`${BACK}&error=material_exists`);
     db.updateResult = { data: null, error: { code: "XX000" } };
     expect(await target(() => updateMaterial(edited()))).toBe(`${BACK}&error=generic`);
+  });
+});
+
+describe("reviewMaterialRequest (ADR-063)", () => {
+  const REQUEST = "b1000000-0000-4000-8000-000000000001";
+  const decided = (over: Record<string, string> = {}) =>
+    form({ org_id: ORG, site_id: SITE, request_id: REQUEST, decision: "approved", ...over });
+
+  it("sends a bad id or decision to the dashboard without calling the database", async () => {
+    const bad: Record<string, string>[] = [{ org_id: "nope" }, { site_id: "nope" }, { request_id: "nope" }, { decision: "pending" }, { decision: "" }];
+    for (const over of bad) {
+      expect(await target(() => reviewMaterialRequest(decided(over)))).toBe("/dashboard");
+    }
+    expect(db.rpcs).toEqual([]);
+  });
+
+  it("approves with no reason and says it is saved", async () => {
+    expect(await target(() => reviewMaterialRequest(decided({ reason: "ignored" })))).toBe(`${BACK}&saved=1`);
+
+    expect(db.rpcs).toEqual([
+      { fn: "review_material_request", args: { p_request_id: REQUEST, p_decision: "approved", p_reason: null } },
+    ]);
+    expect(db.revalidated).toEqual(["/materials"]);
+  });
+
+  it("passes the reason when rejecting, and nothing else", async () => {
+    await target(() => reviewMaterialRequest(decided({ decision: "rejected", reason: "Not needed" })));
+    expect(db.rpcs[0]!.args).toEqual({ p_request_id: REQUEST, p_decision: "rejected", p_reason: "Not needed" });
+  });
+
+  it("leaves a blank reason to the database to refuse, and shows its answer", async () => {
+    db.rpcResult = { error: { code: "22023" } };
+    expect(await target(() => reviewMaterialRequest(decided({ decision: "rejected", reason: "  " })))).toBe(`${BACK}&error=request_reason`);
+    expect(db.revalidated).toEqual([]);
+  });
+
+  it("says who may decide, and when it is already decided, and nothing else about the database", async () => {
+    db.rpcResult = { error: { code: "42501" } };
+    expect(await target(() => reviewMaterialRequest(decided()))).toBe(`${BACK}&error=request_forbidden`);
+    db.rpcResult = { error: { code: "55000" } };
+    expect(await target(() => reviewMaterialRequest(decided()))).toBe(`${BACK}&error=request_final`);
+    db.rpcResult = { error: { code: "XX000" } };
+    expect(await target(() => reviewMaterialRequest(decided()))).toBe(`${BACK}&error=generic`);
   });
 });

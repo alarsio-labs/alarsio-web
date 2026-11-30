@@ -207,6 +207,7 @@ export function SiteMaterialsScreen({ openDb, userId, siteId, now = () => new Da
   }
 
   const patch = (change: Partial<Form>) => setForm((f) => (f ? { ...f, ...change } : f));
+  const patchRequest = (change: Partial<RequestForm>) => setRequestForm((f) => (f ? { ...f, ...change } : f));
 
   return (
     <Screen>
@@ -323,7 +324,7 @@ export function SiteMaterialsScreen({ openDb, userId, siteId, now = () => new Da
                 label={t('siteMaterials.quantityIn', { unit: requested.unit })}
                 accessibilityLabel={t('siteMaterials.quantity')}
                 value={requestForm.quantity}
-                onChangeText={(quantity) => setRequestForm({ ...requestForm, quantity })}
+                onChangeText={(quantity) => patchRequest({ quantity })}
                 keyboardType="numbers-and-punctuation"
                 autoCorrect={false}
               />
@@ -331,7 +332,7 @@ export function SiteMaterialsScreen({ openDb, userId, siteId, now = () => new Da
                 label={t('siteMaterials.requestNote')}
                 accessibilityLabel={t('siteMaterials.requestNote')}
                 value={requestForm.note}
-                onChangeText={(note) => setRequestForm({ ...requestForm, note })}
+                onChangeText={(note) => patchRequest({ note })}
                 maxLength={500}
                 multiline
               />
