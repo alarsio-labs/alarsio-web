@@ -405,6 +405,14 @@ is a second PR. It adds no row above and ticks none.*
 
 ---
 
+## Owner asks a question (ADR-064, not a module)
+
+*A chat box on the owner's overview, behind `FLAG_AI_ASK`: a question in Hindi or English, an answer from four read
+functions over published views, as the signed-in owner. Read-only, owner only, 20 questions an hour per owner.
+Nothing is ticked until the tests land and a human has tried it with a real key.*
+
+---
+
 ## Explicitly NOT in the MVP
 
 Do not build these. See `docs/PRD.md` §6.7 for the full list and reasoning.
@@ -412,6 +420,6 @@ Do not build these. See `docs/PRD.md` §6.7 for the full list and reasoning.
 Approvals engine · Procurement and purchase orders · Projects and BOQ ·
 Property sales and bookings · Financial reporting and P&L · Punch list ·
 Notifications · Statutory registers · Worker self-service login · UPI payments ·
-WhatsApp/SMS · Accounting integrations · AI summaries
+WhatsApp/SMS · Accounting integrations
 
 **If an issue asks for one of these, close it and link to this section.**

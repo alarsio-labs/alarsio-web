@@ -73,3 +73,4 @@ ADR-034 is used twice (Sites web, and Attendance on the phone). Both are listed 
 | ADR-061 | Project managers and accountants see only the sites they are assigned to | Proposed | Identity & Access |
 | ADR-062 | A project manager's new site waits for the owner to approve it | Proposed | Sites |
 | ADR-063 | A supervisor requests material; the owner or a project manager decides | Proposed | Materials & Inventory |
+| ADR-064 | The owner asks a question in plain words and gets an answer from their own data | Proposed | Audit, Retention & Guards |
