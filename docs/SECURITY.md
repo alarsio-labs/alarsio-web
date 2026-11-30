@@ -46,6 +46,23 @@ upload, or anything a supervisor can reach.
 - [ ] A device cannot overwrite a record a manager has already approved.
 - [ ] The device id in a request is not trusted as an identity.
 
+## Outbound calls (AI, ADR-064)
+
+The owner's question is the one place data leaves the system for a third party.
+
+- [ ] The API key is **server only** (`ANTHROPIC_API_KEY`): never `NEXT_PUBLIC_`, never in the
+      browser, the app or a log.
+- [ ] Reads run **as the signed-in owner**. The organisation comes from the owner check in the
+      route, never from the model; a foreign `site_id` or `period_id` returns nothing.
+- [ ] The model can call **only the four named reads**. No table access, no model-written SQL,
+      no write of any kind.
+- [ ] **No free text** (`work_done`, `blockers`, `next_day_plan`, `review_note`) and no rupee
+      amount is sent to the model; only status, counts, hours and flags.
+- [ ] The route refuses a missing or foreign Origin, a non-owner and a signed-out caller **before**
+      the limit is counted, and counts the limit **before** the model is called.
+- [ ] No test makes a real model call: the model is a fake.
+- [ ] Nothing logged holds the question or a row; only an error name and status.
+
 ## Before approving
 
 Ask yourself: **if this PR were malicious, what could it do?** If the answer is
