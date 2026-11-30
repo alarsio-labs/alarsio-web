@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getAuthUser, supabaseServer } from "@/lib/supabase/server";
 import { UUID } from "@/lib/uuid";
+import { isOn } from "@/lib/flags";
 import { messageFor } from "@/lib/messages";
 import { siteFilter } from "@/lib/sites/filter";
 import { buttonClass, inputClass } from "@/components/form";
@@ -14,7 +15,9 @@ import { StatusTag } from "@/components/app/status-tag";
 import { isSiteRow, rows } from "@/lib/reports/rows";
 import { MATERIAL_UNITS, unitLabel } from "@/lib/materials/units";
 import { formatQty, toAlertRow, toBalanceRow, type AlertRow, type BalanceRow } from "@/lib/materials/stock";
+import { toRequestRow, type RequestRow } from "@/lib/materials/requests";
 import { createMaterial, updateMaterial } from "./actions";
+import { Requests } from "./requests";
 
 const LIMIT = 500;
 
@@ -67,15 +70,34 @@ export default async function MaterialsPage({
     alertsQuery = alertsQuery.eq("site_id", siteParam);
   }
 
+  // Requests are read for one site at a time, and only while the flag is on (ADR-063).
+  const requestSite = isOn("MATERIAL_REQUESTS") ? siteParam : null;
+
   // Site names through Sites' published view, not its table.
-  const [{ data: orgRow }, { data: canManage }, { data: siteData }, { data: balanceData }, { data: alertData }] =
-    await Promise.all([
-      supabase.from("organizations").select("name").eq("id", org).maybeSingle(),
-      supabase.rpc("can_manage_sites", { p_org_id: org }),
-      supabase.from("site_directory").select("id, name, status").eq("org_id", org).order("name"),
-      siteParam ? balancesQuery : Promise.resolve({ data: [] }),
-      alertsQuery
-    ]);
+  const [
+    { data: orgRow },
+    { data: canManage },
+    { data: siteData },
+    { data: balanceData },
+    { data: alertData },
+    { data: requestData },
+    { data: canReview }
+  ] = await Promise.all([
+    supabase.from("organizations").select("name").eq("id", org).maybeSingle(),
+    supabase.rpc("can_manage_sites", { p_org_id: org }),
+    supabase.from("site_directory").select("id, name, status").eq("org_id", org).order("name"),
+    siteParam ? balancesQuery : Promise.resolve({ data: [] }),
+    alertsQuery,
+    requestSite
+      ? supabase
+          .from("material_requests")
+          .select("id, material_id, quantity, note, status, requested_at, reason")
+          .eq("site_id", requestSite)
+          .order("requested_at", { ascending: false })
+          .limit(LIMIT)
+      : Promise.resolve({ data: [] }),
+    requestSite ? supabase.rpc("can_review_site", { p_site_id: requestSite }) : Promise.resolve({ data: false })
+  ]);
   if (!orgRow || canManage !== true) redirect("/dashboard");
 
   const sites = rows(siteData, isSiteRow);
@@ -85,6 +107,8 @@ export default async function MaterialsPage({
 
   const balances = many<BalanceRow>(balanceData, toBalanceRow);
   const alerts = many<AlertRow>(alertData, toAlertRow);
+  const requests = many<RequestRow>(requestData, toRequestRow);
+  const materialOf = new Map(balances.items.map((b) => [b.material_id, { name: b.name, unit: b.unit }]));
   // The material_alerts view decides what is low or below zero; a row is marked from it.
   const alertOf = new Map(alerts.items.map((a) => [a.material_id, a.alert]));
   const error = messageFor(params.error);
@@ -100,7 +124,7 @@ export default async function MaterialsPage({
 
       {error && <Notice kind="error">{error}</Notice>}
       {saved && !error && <Notice kind="info">Saved.</Notice>}
-      {(balances.dropped > 0 || alerts.dropped > 0) && (
+      {(balances.dropped > 0 || alerts.dropped > 0 || requests.dropped > 0) && (
         <Notice kind="error">Some materials could not be shown. Reload, and tell the team if this stays.</Notice>
       )}
 
@@ -208,6 +232,10 @@ export default async function MaterialsPage({
             />
             {balances.items.length >= LIMIT && <p className="mt-2 ax-empty">Showing the first {LIMIT} materials.</p>}
           </Card>
+
+          {requestSite && (
+            <Requests org={org} siteId={site.id} rows={requests.items} materials={materialOf} canReview={canReview === true} />
+          )}
 
           <Card title="Add a material" id="ma-add">
             <form action={createMaterial} className="grid max-w-md gap-3">

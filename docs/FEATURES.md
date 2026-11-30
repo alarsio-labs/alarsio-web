@@ -254,6 +254,16 @@ cannot read now fails the page instead of being dropped. `lib/overview/*.test.ts
 - [x] Record opening balance, receipt, usage, adjustment
 - [x] Running balance computed server-side
 - [x] Warn on low or negative stock; a reason is mandatory on adjustment
+- [x] A supervisor requests material for a site, with no signal; the owner or a project manager approves or rejects it
+- [x] Approving a request moves no stock
+
+*Material requests (ADR-063) are proven in `material_requests_test.sql`: who may request and who may
+decide, the reason on a rejection, a decision being final, `sync_push` verdicts, the audit rows, and
+that approving changes no balance and writes no movement. The phone screen and the manager's table are
+unit-tested only (`request.test.ts`, `request-store.test.ts`, `SiteMaterialsScreen.test.tsx`,
+`requests.test.ts`, `actions.test.ts`); no human has used them on a real device or browser. Both are
+behind `MATERIAL_REQUESTS`. The phone shows a request as sent or refused, not as approved or rejected,
+until a decision mirror is added (ADR-063 R8).*
 
 *These rows are the database side (ADR-015, ADR-017), which `sync_push` and the web already use.
 The manager's page, `/materials` (#82), defines and edits materials and shows balances and

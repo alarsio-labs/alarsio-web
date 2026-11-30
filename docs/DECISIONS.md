@@ -2435,3 +2435,20 @@ balance line that needs `worker_effective_rates` stays with the owner and accoun
 - A7. **UI behind `FLAG_SITE_APPROVAL`.** The flag hides the owner's approval card and buttons. It is not a check: the database decides. **The flag must be switched on in the same deploy as the migration.** With the flag off a project manager's new site would stay pending with no screen to approve it.
 
 **Consequences.** An owner sees what a project manager has set up before any record is taken there. Costs: a project manager waits for the owner before a new site works; the owner is the only reviewer, so a missing owner blocks new sites (owner to confirm); a rejected site keeps its name, because names stay taken (ADR-007 D4), so the project manager renames or archives it.
+
+## ADR-063 · A supervisor requests material; the owner or a project manager decides
+**Date:** 2026-11-29 · **Status:** Proposed · **By:** Manish (Materials is Nikhil's module; Nikhil to confirm in post-review)
+
+**Context.** A supervisor needs material, and today the only record is a receipt after it arrived. The owner asked that a supervisor request what a site needs, and that the owner or a project manager approve it. Procurement is on the not-here list in `ARCHITECTURE.md`. Purchase orders, suppliers, quotes and costs are far more than a yes-or-no on one request.
+
+**Decision.**
+- R1. **One request table inside Materials, not Procurement.** `material_requests`: a material, a quantity, a note and a status (`pending`, `approved`, `rejected`; text + check, ADR-007 D2). No purchase order, supplier, price or delivery. Anything beyond a decided request still needs its own ADR.
+- R2. **Approving does not move stock.** An approved request is permission to buy, nothing more. Stock moves only through `apply_material_transaction()` (rule 3), when the supervisor records the receipt. `review_material_request()` never writes to `material_transactions`, and a test proves `material_balances` does not change.
+- R3. **Who requests: a supervisor assigned to the site.** The insert policy is `can_record_on_site(site_id)`, so a site the owner has not approved (ADR-062) takes no request, and neither does an archived one. The request names a material the supervisor already sees: a supervisor cannot add a material (ADR-015), and a foreign key ties the material to the site and organisation.
+- R4. **Who decides: `can_review_site`**: the owner, or a project manager assigned to that site (ADR-061). `review_material_request(request, decision, reason)` is `SECURITY DEFINER`, locks the row, and raises one error for "no such request" and "not allowed". A rejection needs a reason of 1 to 1000 characters. A supervisor cannot decide, and no client has an update or delete grant.
+- R5. **The estimate at site creation is just the first batch of requests.** No separate concept or table. The owner or project manager adds the site's materials on the web, and the supervisor requests quantities of them.
+- R6. **A decided request is final.** Repeating the current decision does nothing and succeeds, so a retried call is harmless. Changing it is refused. A correction is a new request, in the spirit of rule 5. The request is audited by the generic audit trigger.
+- R7. **Offline first.** The phone queues a request in the outbox as `material_requests`. `sync_material_requests` inserts it once per record id: a retried push does not make a second request, and the same id with other content is a conflict.
+- R8. **UI behind `FLAG_MATERIAL_REQUESTS`.** The flag hides the screens. It is not a check: the database decides. The phone shows a request as waiting, on the server or refused. It does **not** show the decision this PR, because that needs a new pull mirror. Known gap, left for a follow-up.
+
+**Consequences.** A supervisor can ask for material with no signal, and the owner or project manager sees and decides it on the web. Costs: a supervisor learns the decision only by asking or on the web until the mirror is added; a request for a material that does not exist yet waits for the manager to add it; a wrong request is corrected by a new one, and the old one stays.

@@ -20,6 +20,7 @@ const ENTITY_LABELS = {
   material_transactions: 'sync.entity.material_transactions',
   worker_advances: 'sync.entity.worker_advances',
   cash_entries: 'sync.entity.cash_entries',
+  material_requests: 'sync.entity.material_requests',
 } as const satisfies Record<SyncEntity, string>;
 
 export function entityLabel(entity: SyncEntity): string {

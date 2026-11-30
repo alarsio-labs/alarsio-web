@@ -102,6 +102,47 @@ describe('SiteMaterialsScreen (#82)', () => {
     expect(JSON.parse(rows[0]!.payload)).toEqual({ material_id: CEMENT, kind: 'usage', quantity: 12.5, occurred_on: '2026-10-20' });
   });
 
+  describe('material requests (ADR-063)', () => {
+    const showRequests = async (requestsOn: boolean) =>
+      render(<SiteMaterialsScreen openDb={() => Promise.resolve(db)} userId={USER_A} siteId={SITE} now={() => NOW} pollMs={50} requestsOn={requestsOn} />);
+    const requestRows = () =>
+      db.all<{ payload: string }>(`select payload from outbox where entity = 'material_requests'`);
+
+    it('shows no request button while the flag is off', async () => {
+      await showRequests(false);
+      await screen.findByText('Cement');
+      expect(screen.queryByRole('button', { name: 'Request Cement' })).toBeNull();
+    });
+
+    it('queues a request with no signal, says it is waiting, and moves no stock', async () => {
+      await showRequests(true);
+      await press('Request Cement');
+      fireEvent.changeText(await screen.findByLabelText('Quantity'), '40');
+      fireEvent.changeText(await screen.findByLabelText('Note (optional)'), 'For the slab');
+      await press('Send request');
+
+      expect(await screen.findByText('Saved on this phone, waiting to send')).toBeTruthy();
+      expect(screen.getByText('40 bag · Cement')).toBeTruthy();
+      expect(screen.getByText('Note: For the slab')).toBeTruthy();
+      expect(screen.getByText('Estimate: 40 bag')).toBeTruthy();
+
+      const rows = await requestRows();
+      expect(rows).toHaveLength(1);
+      expect(JSON.parse(rows[0]!.payload)).toEqual({ material_id: CEMENT, quantity: 40, note: 'For the slab' });
+      expect(await outboxRows(db)).toHaveLength(0);
+    });
+
+    it('says what is wrong with a quantity, and writes nothing', async () => {
+      await showRequests(true);
+      await press('Request Cement');
+      fireEvent.changeText(await screen.findByLabelText('Quantity'), '0');
+      await press('Send request');
+
+      expect(await screen.findByText('The quantity cannot be zero.')).toBeTruthy();
+      expect(await requestRows()).toHaveLength(0);
+    });
+  });
+
   describe('the date picker (A9)', () => {
     const showWithPicker = async (openDatePicker: NonNullable<Parameters<typeof SiteMaterialsScreen>[0]['openDatePicker']>) =>
       render(

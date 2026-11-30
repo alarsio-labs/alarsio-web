@@ -23,7 +23,7 @@ apps/mobile (Expo)  ─┘    every request runs as the signed-in user
 | **Workforce** | `workers`, `worker_site_assignments`, `worker_wage_rates` | Identity, Sites |
 | **Attendance & Site Presence** | `site_visits`, `attendance_days`, `attendance_entries`, `attendance_corrections` | Sites, Workforce |
 | **Daily Reporting** | `daily_reports`, `daily_report_revisions`, `report_photos` | Sites, Attendance |
-| **Materials & Inventory** | `materials`, `material_transactions` | Sites |
+| **Materials & Inventory** | `materials`, `material_transactions`, `material_requests` (ADR-063) | Sites |
 | **Wage Summaries** | `wage_periods`, `wage_lines`, `wage_line_days`, `wage_adjustments`, `wage_period_reopens` (ADR-035) | Identity, Sites, Attendance, Workforce, Worker advances (read only) |
 | **Offline Sync** *(platform)* | device SQLite outbox and read-only mirrors | Attendance, Reporting, Materials; reads Sites, Materials, Workforce and Attendance views for the mirrors, and the advances view `worker_advance_lines` (ADR-054) |
 | **Audit, Retention & Guards** *(platform)* | `audit_log`, `purge_log`, `rate_limit_counters`, `staff_members` (ADR-052) | Identity |
@@ -43,7 +43,7 @@ list, publish it deliberately and add it here in the same PR.
 | Workforce | `import_workers(org, rows)` · `anonymize_worker` · `worker_rate_on` | `worker_effective_rates` · `worker_roster` · `worker_pay_basis` (one row per worker: id, org, code, name, pay type; for Wage Summaries, ADR-035) |
 | Attendance | `attendance_local_date(ts)` (the Asia/Kolkata day of a timestamp; `apply_worker_advance` uses it for the roster check) · `mark_all_present(site, date)` · `review_attendance_day(day_id, approve, reason)` · `review_attendance_correction(correction_id, approve, reason)` (both `SECURITY DEFINER`, `can_review_site`, and refuse a day the caller recorded or a correction they proposed; ADR-030, ADR-040) · `sync_site_visits` · `sync_attendance_days` · `sync_attendance_entries` · `sync_attendance_corrections` (sync handlers; ADR-033) | `approved_attendance_days` (one row per entry of an approved day, corrections applied, `entry_id` last as the key the phone's mirror pages by; owner and accountant read every site of their org, a project manager only assigned sites; ADR-032, ADR-049, ADR-061) · `attendance_month_entries` (one row per entry the caller can see, with its day's status and note; the phone's month mirror pages it by `entry_id`; ADR-053) · `site_exceptions` (what needs a reviewer's look, no coordinates; ADR-032) |
 | Daily Reporting | `review_daily_report(report_id, note)` · `send_back_daily_report(report_id, reason)` (both `SECURITY DEFINER`, `can_review_site`, never the author; ADR-042) · `sync_daily_reports` · `sync_report_photos` (sync handlers) | `daily_report_status` |
-| Materials | `apply_material_transaction` · `sync_material_transactions` (sync handler) | `material_balances` · `material_alerts` |
+| Materials | `apply_material_transaction` · `sync_material_transactions` (sync handler) · `review_material_request(request, decision, reason)` (`SECURITY DEFINER`, `can_review_site`; ADR-063) · `sync_material_requests` (sync handler) | `material_balances` · `material_alerts` |
 | Worker advances (proposed, #237 and #239; not one of the nine until the team agrees) | `apply_worker_advance` (`SECURITY DEFINER`; `can_view_wages` or `can_record_on_site`; ADR-054) · `sync_worker_advances` (sync handler, `SECURITY INVOKER`) | `worker_advance_totals` (per worker and month) · `worker_advance_lines` (one row per advance or reversal, for a period that is not a month and for the phone mirror). The owner reads all, an accountant or supervisor only their assigned sites (ADR-054, ADR-061) |
 | Site cash book (proposed, #258; not one of the nine until the team agrees) | `apply_cash_entry` (`SECURITY DEFINER`; `can_view_wages` or `can_record_on_site`; ADR-058) · `sync_cash_entries` (sync handler, `SECURITY INVOKER`) | `cash_book_totals` (per site and month: in, out, advances paid; reads advances through `worker_advance_lines`) · select on `cash_entries` (same RLS: the owner all, an accountant or supervisor their assigned sites; ADR-061) |
 | Wage Summaries | `calculate_wage_period(period_id)` · `lock_wage_period(period_id)` · `reopen_wage_period(period_id, reason)` (owner only) · `wage_period_attendance_changes(period_id)` (all `SECURITY DEFINER`; `can_view_wages`, and `is_org_owner` for reopen; ADR-035) | `wage_summary` · `wage_summary_by_site` (owner and accountant only; ADR-035) |
@@ -151,6 +151,8 @@ Procurement · Projects and BOQ · Property Sales ·
 Financial Reporting · Punch List · Notifications
 
 Site approval is now in scope (ADR-062): a status on `sites` and `review_site()`. No approvals engine, table or other approval is.
+
+Material requests are now in scope (ADR-063): one `material_requests` table in Materials and `review_material_request()`. No purchase orders, suppliers, costs or procurement engine are, and approving a request never moves stock.
 
 The rest are post-MVP. **No MVP module may reference one.** If your design needs one,
 the design is wrong for this release — raise it in `docs/DECISIONS.md`.

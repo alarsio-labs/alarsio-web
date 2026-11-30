@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { supabaseServer } from "@/lib/supabase/server";
 import { UUID } from "@/lib/uuid";
 import { cleanMaterialInput, materialErrorCode } from "@/lib/materials/input";
+import { requestErrorCode } from "@/lib/materials/requests";
 
 // The only writes the materials page makes, to the materials table as the
 // signed-in user. RLS decides who may (can_manage_sites, plus has_site_access
@@ -67,6 +68,28 @@ export async function updateMaterial(form: FormData) {
   // RLS hides a row the caller may not edit, so an update that matched nothing
   // reads as "changed zero rows", not as an error.
   if (!Array.isArray(data) || data.length === 0) redirect(`${back}&error=material_not_found`);
+
+  revalidatePath("/materials");
+  redirect(`${back}&saved=1`);
+}
+
+// The owner or a project manager on the site approves or rejects a supervisor's request
+// (ADR-063). review_material_request() checks the caller and the reason itself. Approving
+// moves no stock, and a request is never updated from here.
+export async function reviewMaterialRequest(form: FormData) {
+  const { back } = ids(form);
+  const request = field(form, "request_id");
+  const decision = field(form, "decision");
+  if (request === null || !UUID.test(request)) redirect("/dashboard");
+  if (decision !== "approved" && decision !== "rejected") redirect("/dashboard");
+
+  const supabase = await supabaseServer();
+  const { error } = await supabase.rpc("review_material_request", {
+    p_request_id: request,
+    p_decision: decision,
+    p_reason: decision === "rejected" ? field(form, "reason") : null
+  });
+  if (error) redirect(`${back}&error=${requestErrorCode(error.code)}`);
 
   revalidatePath("/materials");
   redirect(`${back}&saved=1`);
