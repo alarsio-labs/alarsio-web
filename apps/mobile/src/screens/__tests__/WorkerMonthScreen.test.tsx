@@ -88,6 +88,17 @@ describe('WorkerMonthScreen (#234)', () => {
     expect(screen.getByText('10 Nov · Present · 2.5 h overtime')).toBeTruthy();
   });
 
+  it('says the month data may be old until the month rows are as new as the pull', async () => {
+    await open();
+    expect(await screen.findByText('Month data may be old. Connect to refresh.')).toBeTruthy();
+
+    await fireEvent.press(screen.getByLabelText('Back to workers'));
+    await db.run(`update mirror_state set month_refreshed_at = refreshed_at`);
+    await fireEvent.press(await screen.findByLabelText('Open Worker 1'));
+    await screen.findByText('Present 0 · Half days 0 · Leave 0 · Absent 0 · Not marked 30');
+    expect(screen.queryByText('Month data may be old. Connect to refresh.')).toBeNull();
+  });
+
   it('marks a day present in one tap, and the summary follows', async () => {
     await open();
     await fireEvent.press(await screen.findByLabelText('Present 18 Nov'));

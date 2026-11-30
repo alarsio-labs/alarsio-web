@@ -243,6 +243,7 @@ export function WorkerMonthScreen({ openDb, userId, siteId, now = () => new Date
               )}
 
               {data && !data.available && <Text>{t('workerMonth.tooOld')}</Text>}
+              {data?.available && data.stale && <Text color={tone.attention.text}>{t('workerMonth.stale')}</Text>}
 
               {summary && data?.available && (
                 <Card>

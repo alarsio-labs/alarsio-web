@@ -34,6 +34,8 @@ export interface MonthDay {
 export interface WorkerMonth {
   /** False for a month older than the phone holds: read it on the web. */
   available: boolean;
+  /** The month rows are older than the rest of the phone copy: the last month fetch failed. */
+  stale: boolean;
   days: MonthDay[];
   summary: MonthSummary;
 }
@@ -49,7 +51,7 @@ export async function readWorkerMonth(
   assertMonth(month);
   const today = istDate(now.toISOString());
   if (month < shiftMonth(today.slice(0, 7), -1)) {
-    return { available: false, days: [], summary: summariseMonth([], new Map()) };
+    return { available: false, stale: false, days: [], summary: summariseMonth([], new Map()) };
   }
 
   const [mirror, approvedDates, assignments, records, info] = await Promise.all([
@@ -92,5 +94,5 @@ export async function readWorkerMonth(
       blocked: reasons.length === 0 || reasons.every((r) => r !== null) ? (reasons[0] ?? 'not_assigned') : null,
     };
   });
-  return { available: true, days, summary: summariseMonth(dates, marks) };
+  return { available: true, stale: !info || refreshedAt < Date.parse(info.refreshedAt), days, summary: summariseMonth(dates, marks) };
 }

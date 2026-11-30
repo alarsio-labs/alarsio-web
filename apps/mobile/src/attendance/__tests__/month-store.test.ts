@@ -73,6 +73,16 @@ describe('worker month store (#234, ADR-053)', () => {
     expect(m.summary).toMatchObject({ present: 0, absent: 0, notMarked: 30, payableDays: 0 });
   });
 
+  it('says the month copy is old when the month rows were never replaced or are older than the pull', async () => {
+    expect((await month()).stale).toBe(true);
+
+    await db.run(`update mirror_state set month_refreshed_at = '2026-11-18T08:00:00.000Z'`);
+    expect((await month()).stale).toBe(true);
+
+    await db.run(`update mirror_state set month_refreshed_at = refreshed_at`);
+    expect((await month()).stale).toBe(false);
+  });
+
   it('fills the summary from the mirror, with overtime', async () => {
     await seedMonth(db, { date: '2026-11-10', overtimeHundredths: 250 });
     await seedMonth(db, { date: '2026-11-11', status: 'half_day' });

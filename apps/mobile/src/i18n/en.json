@@ -640,6 +640,7 @@
     "earlierMonth": "Earlier month",
     "laterMonth": "Later month",
     "tooOld": "This month is older than this phone keeps. Open it on the web.",
+    "stale": "Month data may be old. Connect to refresh.",
     "summary": "Present {{present}} · Half days {{halfDays}} · Leave {{leave}} · Absent {{absent}} · Not marked {{notMarked}}",
     "pay": "Payable days {{days}} · Overtime {{hours}} h",
     "notYet": "Not yet",
