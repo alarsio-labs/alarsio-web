@@ -114,6 +114,9 @@ will read once #71 stops reading `sites` directly. No row is ticked for it: it a
 
 *A phone is now required (ADR-056, #262): the Add and Edit forms ask for it, and `import_workers` refuses a new worker without one. Old workers with no phone are flagged "Missing" in the list. No row changes: not run against the team project (#58).*
 
+*The worker list orders numeric `W` codes before taking each page, so `W2` comes before `W10`.
+Other formats use text ordering. Stored codes and the import format stay the same.*
+
 ### 4 · Attendance & Site Presence
 - [ ] Check in and check out; location captured only on that tap
 - [x] Outside the geofence asks for a reason, never silently accepts
