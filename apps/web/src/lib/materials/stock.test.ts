@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatQty, isAlertRow, isBalanceRow } from "./stock";
+import { formatQty, isAlertRow, isBalanceRow, movementDelta, toMovementRow } from "./stock";
 
 const ID = "a1000000-0000-4000-8000-000000000001";
 const SITE = "51000000-0000-4000-8000-000000000001";
@@ -45,5 +45,26 @@ describe("row guards", () => {
     expect(isAlertRow(alert)).toBe(true);
     expect(isAlertRow({ ...alert, alert: "low" })).toBe(true);
     expect(isAlertRow({ ...alert, alert: "fire" })).toBe(false);
+  });
+});
+
+describe("movement rows", () => {
+  const move = { id: "b1000000-0000-4000-8000-000000000001", material_id: ID, kind: "receipt", quantity: "12.500", reason: null, occurred_on: "2026-10-20" };
+
+  it("accepts a movement, with the quantity as a string, and refuses a bad one", () => {
+    expect(toMovementRow(move)).toEqual({ ...move, quantity: 12.5 });
+    expect(toMovementRow({ ...move, kind: "adjustment", quantity: -2, reason: "Wet bags" })).toMatchObject({ quantity: -2, reason: "Wet bags" });
+    expect(toMovementRow({ ...move, kind: "sale" })).toBeNull();
+    expect(toMovementRow({ ...move, quantity: "lots" })).toBeNull();
+    expect(toMovementRow({ ...move, occurred_on: null })).toBeNull();
+    expect(toMovementRow(null)).toBeNull();
+  });
+
+  it("works out what a movement did to the balance", () => {
+    expect(movementDelta({ kind: "opening", quantity: 10 })).toBe(10);
+    expect(movementDelta({ kind: "receipt", quantity: 5 })).toBe(5);
+    expect(movementDelta({ kind: "usage", quantity: 4 })).toBe(-4);
+    expect(movementDelta({ kind: "adjustment", quantity: -2 })).toBe(-2);
+    expect(movementDelta({ kind: "adjustment", quantity: 3 })).toBe(3);
   });
 });

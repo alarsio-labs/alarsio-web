@@ -71,6 +71,38 @@ export function toAlertRow(v: unknown): AlertRow | null {
   };
 }
 
+export type MovementKind = "opening" | "receipt" | "usage" | "adjustment";
+
+export type MovementRow = {
+  id: string;
+  material_id: string;
+  kind: MovementKind;
+  quantity: number;
+  reason: string | null;
+  occurred_on: string;
+};
+
+const KINDS: readonly string[] = ["opening", "receipt", "usage", "adjustment"];
+
+export function toMovementRow(v: unknown): MovementRow | null {
+  if (!rec(v) || !str(v.id) || !str(v.material_id) || !str(v.occurred_on) || !strOrNull(v.reason)) return null;
+  if (!str(v.kind) || !KINDS.includes(v.kind)) return null;
+  const quantity = num(v.quantity);
+  if (quantity === undefined) return null;
+  return {
+    id: v.id,
+    material_id: v.material_id,
+    kind: v.kind as MovementKind,
+    quantity,
+    reason: v.reason,
+    occurred_on: v.occurred_on,
+  };
+}
+
+/** What the movement did to the balance: usage takes away, an adjustment is already signed. */
+export const movementDelta = (m: Pick<MovementRow, "kind" | "quantity">): number =>
+  m.kind === "usage" ? -m.quantity : m.quantity;
+
 export const isBalanceRow = (v: unknown): boolean => toBalanceRow(v) !== null;
 export const isAlertRow = (v: unknown): boolean => toAlertRow(v) !== null;
 
