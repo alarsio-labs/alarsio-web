@@ -103,7 +103,9 @@ export function supabasePhotoStorage(supabase: SupabaseClient): PhotoStorage {
         return 'retry';
       }
       try {
-        const { error } = await supabase.storage.from(BUCKET).upload(path, bytes, {
+        // React Native's fetch sends an ArrayBuffer, not a Uint8Array, as a file body.
+        const body = bytes.slice().buffer as ArrayBuffer;
+        const { error } = await supabase.storage.from(BUCKET).upload(path, body, {
           contentType,
           upsert: false,
           headers: { Authorization: `Bearer ${session.access_token}` },
