@@ -235,6 +235,7 @@ describe('SiteAttendanceScreen (#79)', () => {
 
       expect(await screen.findByText(/about 450 m from this site \(limit 200 m\)/)).toBeTruthy();
       expect(screen.getByText(/GPS accuracy about 8 m/)).toBeTruthy();
+      expect(screen.queryByText(/GPS is weak/)).toBeNull();
       expect(await outboxRows(db)).toHaveLength(0);
 
       await press('Check in anyway');
@@ -244,6 +245,22 @@ describe('SiteAttendanceScreen (#79)', () => {
       await press('Cancel');
       expect(await screen.findByRole('button', { name: 'Check in' })).toBeTruthy();
       expect(await outboxRows(db)).toHaveLength(0);
+    });
+
+    it('outside with a weak GPS: asks to try again, and a reason still works', async () => {
+      await seedSite(db, USER_A);
+      const location = fakeLocation({ position: { kind: 'located', ...north(450), accuracyM: 150 } });
+      await show(location);
+      await press('Check in');
+
+      expect(await screen.findByText(/GPS is weak/)).toBeTruthy();
+      await press('Try location again');
+      await waitFor(() => expect(location.calls.readPosition).toBe(2));
+
+      await fireEvent.changeText(screen.getByLabelText('Reason'), 'inside the shed');
+      await press('Check in anyway');
+      await screen.findByText(/Checked in 09:10/);
+      expect(await outboxRows(db)).toHaveLength(1);
     });
 
     it('outside with a reason: saves with the reason and the real coordinates', async () => {
