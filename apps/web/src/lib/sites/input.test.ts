@@ -36,21 +36,28 @@ describe("cleanSiteInput", () => {
     expect(code({ address: undefined })).toBe("site_address");
   });
 
-  it("holds latitude to -90..90, on the edge and just outside", () => {
-    expect(code({ latitude: "90" })).toBeNull();
-    expect(code({ latitude: "-90" })).toBeNull();
-    expect(code({ latitude: "90.000001" })).toBe("site_latitude");
-    expect(code({ latitude: "-90.000001" })).toBe("site_latitude");
+  it("holds latitude to 6..38 (India), on the edge and just outside", () => {
+    expect(code({ latitude: "6" })).toBeNull();
+    expect(code({ latitude: "38" })).toBeNull();
+    expect(code({ latitude: "5.999999" })).toBe("site_latitude");
+    expect(code({ latitude: "38.000001" })).toBe("site_latitude");
+    expect(code({ latitude: "0" })).toBe("site_latitude");
+    expect(code({ latitude: "-18.5" })).toBe("site_latitude");
     expect(code({ latitude: "91" })).toBe("site_latitude");
-    expect(code({ latitude: "0" })).toBeNull();
   });
 
-  it("holds longitude to -180..180, on the edge and just outside", () => {
-    expect(code({ longitude: "180" })).toBeNull();
-    expect(code({ longitude: "-180" })).toBeNull();
-    expect(code({ longitude: "180.000001" })).toBe("site_longitude");
-    expect(code({ longitude: "-180.000001" })).toBe("site_longitude");
+  it("holds longitude to 68..98 (India), on the edge and just outside", () => {
+    expect(code({ longitude: "68" })).toBeNull();
+    expect(code({ longitude: "98" })).toBeNull();
+    expect(code({ longitude: "67.999999" })).toBe("site_longitude");
+    expect(code({ longitude: "98.000001" })).toBe("site_longitude");
+    expect(code({ longitude: "0" })).toBe("site_longitude");
+    expect(code({ longitude: "-73.8567" })).toBe("site_longitude");
     expect(code({ longitude: "181" })).toBe("site_longitude");
+  });
+
+  it("refuses a pin typed with latitude and longitude swapped", () => {
+    expect(code({ latitude: "73.8567", longitude: "18.5204" })).toBe("site_latitude");
   });
 
   it("accepts only plain decimals for a coordinate", () => {
@@ -63,13 +70,13 @@ describe("cleanSiteInput", () => {
   });
 
   it("rounds a coordinate to the 6 places the database keeps, and trims spaces", () => {
-    const r = clean({ latitude: " 18.52040449 ", longitude: "-73.8567004" });
-    expect(r).toMatchObject({ ok: true, value: { latitude: 18.520404, longitude: -73.8567 } });
+    const r = clean({ latitude: " 18.52040449 ", longitude: "73.8567004" });
+    expect(r).toMatchObject({ ok: true, value: { latitude: 18.520404, longitude: 73.8567 } });
   });
 
   it("judges the range after rounding, as the database does", () => {
-    expect(code({ latitude: "90.0000004" })).toBeNull();
-    expect(code({ latitude: "90.0000006" })).toBe("site_latitude");
+    expect(code({ latitude: "38.0000004" })).toBeNull();
+    expect(code({ latitude: "38.0000006" })).toBe("site_latitude");
   });
 
   it("holds the radius to whole metres from 50 to 2000", () => {
