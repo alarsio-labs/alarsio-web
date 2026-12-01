@@ -27,17 +27,24 @@ vi.mock("next/navigation", () => ({
     throw new Error(`REDIRECT ${url}`);
   }
 }));
-// Only rpc exists on this client, so the test also proves the action writes no table.
+// Only rpc and auth.signOut exist on this client, so the test also proves the actions write no table.
+const auth = vi.hoisted(() => ({ signOuts: 0 }));
 vi.mock("@/lib/supabase/server", () => ({
   supabaseServer: async () => ({
     rpc: async (fn: string, args: Record<string, unknown>) => {
       db.calls.push({ fn, args });
       return db.result;
+    },
+    auth: {
+      signOut: async () => {
+        auth.signOuts += 1;
+        return { error: null };
+      }
     }
   })
 }));
 
-const { acceptInvite } = await import("./actions");
+const { acceptInvite, signOutForInvite } = await import("./actions");
 
 const TOKEN = "a".repeat(64);
 const form = (token: string) => {
@@ -61,6 +68,7 @@ beforeEach(() => {
   db.calls.length = 0;
   db.result = { data: "membership-id", error: null };
   jar.deleted.length = 0;
+  auth.signOuts = 0;
 });
 
 describe("the remembered invite", () => {
@@ -108,5 +116,38 @@ describe("acceptInvite", () => {
   it("accepts a valid token and goes to the dashboard", async () => {
     expect(await target(() => acceptInvite(form(TOKEN)))).toBe("/dashboard");
     expect(db.calls).toEqual([{ fn: "accept_invite", args: { p_token: TOKEN } }]);
+  });
+
+  // ADR-065: only the invited email can accept. The database says PT403 and leaves the invite unused.
+  it("says the invite is for another email, and forgets it", async () => {
+    db.result = { data: null, error: { code: "PT403" } };
+    expect(await target(() => acceptInvite(form(TOKEN)))).toBe("/invite/invalid?reason=email");
+    expect(jar.deleted).toEqual(["alarsio_invite"]);
+  });
+
+  it("does not treat a refusal for another email as a success", async () => {
+    db.result = { data: "membership-id", error: { code: "PT403" } };
+    expect(await target(() => acceptInvite(form(TOKEN)))).toBe("/invite/invalid?reason=email");
+  });
+});
+
+describe("signOutForInvite (\"Not you?\")", () => {
+  it("signs out and returns to the same invite after sign-in", async () => {
+    expect(await target(() => signOutForInvite(form(TOKEN)))).toBe(`/sign-in?next=${encodeURIComponent(`/invite/${TOKEN}`)}`);
+    expect(auth.signOuts).toBe(1);
+  });
+
+  it("signs out but puts nothing odd in the redirect when the token is malformed", async () => {
+    for (const token of ["", "short", "../../evil", `${"a".repeat(63)}g`, "a".repeat(65)]) {
+      auth.signOuts = 0;
+      expect(await target(() => signOutForInvite(form(token)))).toBe("/sign-in");
+      expect(auth.signOuts).toBe(1);
+    }
+  });
+
+  it("does not forget the remembered invite, so signing up with the right address still lands on it", async () => {
+    await target(() => signOutForInvite(form(TOKEN)));
+    expect(jar.deleted).toEqual([]);
+    expect(db.calls).toHaveLength(0);
   });
 });

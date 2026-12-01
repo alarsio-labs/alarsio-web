@@ -5,7 +5,9 @@ create role authenticated nologin;
 grant usage on schema public to anon, authenticated;
 
 create schema auth;
-create table auth.users (id uuid primary key, email text, last_sign_in_at timestamptz);
+-- email_confirmed_at defaults to now() so a fixture user is a confirmed one, as every real
+-- user who can sign in is; a test that needs an unconfirmed user sets it to null (ADR-065).
+create table auth.users (id uuid primary key, email text, email_confirmed_at timestamptz default now(), last_sign_in_at timestamptz);
 grant usage on schema auth to anon, authenticated;
 
 create function auth.uid() returns uuid language sql stable as $$

@@ -222,9 +222,13 @@ do $$
 declare tok text; s text; r uuid;
 begin
   -- BUG-03: bob is a supervisor in Org A; an invite for project_manager promotes him.
+  -- Only the invited address can accept (ADR-065), and create_invite refuses a current member,
+  -- so the invite goes to an address bob has since moved to (fixture: superuser changes his email).
   update public.memberships set role = 'supervisor' where user_id = 'b0000000-0000-0000-0000-00000000000b';
   perform test_as('c0000000-0000-0000-0000-00000000000c');
   tok := create_invite('aaaaaaaa-0000-0000-0000-000000000001', 'someone@x.in', 'project_manager');
+  reset role;
+  update auth.users set email = 'someone@x.in' where id = 'b0000000-0000-0000-0000-00000000000b';
   perform test_as('b0000000-0000-0000-0000-00000000000b');
   r := accept_invite(tok);
   reset role;
@@ -237,6 +241,9 @@ begin
   -- the only owner cannot be demoted by accepting a lower invite; the invite stays unused.
   perform test_as('c0000000-0000-0000-0000-00000000000c');
   tok := create_invite('aaaaaaaa-0000-0000-0000-000000000001', 'other@x.in', 'supervisor');
+  reset role;
+  update auth.users set email = 'other@x.in' where id = 'c0000000-0000-0000-0000-00000000000c';
+  perform test_as('c0000000-0000-0000-0000-00000000000c');
   s := null;
   begin perform accept_invite(tok);
   exception when others then s := sqlstate; end;

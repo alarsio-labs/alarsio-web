@@ -1,19 +1,22 @@
 -- Identity & Access: invites, create_invite(), accept_invite(), revoke_invite().
--- Issue #25, ADR-019. Positive and negative.
+-- Issue #25, ADR-019; only the invited email accepts: issue #298, ADR-065. Positive and negative.
 begin;
 
 -- Org A: alice owner, carol PM, bob supervisor, dave accountant.
--- Org B: eve owner. frank, gina, hank, ivy belong to nothing.
-insert into auth.users (id, email) values
-  ('a0000000-0000-0000-0000-00000000000a', 'alice@x.in'),
-  ('b0000000-0000-0000-0000-00000000000b', 'bob@x.in'),
-  ('c0000000-0000-0000-0000-00000000000c', 'carol@x.in'),
-  ('d0000000-0000-0000-0000-00000000000d', 'dave@x.in'),
-  ('e0000000-0000-0000-0000-00000000000e', 'eve@x.in'),
-  ('f0000000-0000-0000-0000-00000000000f', 'frank@x.in'),
-  ('90000000-0000-0000-0000-000000000009', 'gina@x.in'),
-  ('80000000-0000-0000-0000-000000000008', 'hank@x.in'),
-  ('70000000-0000-0000-0000-000000000007', 'ivy@x.in');
+-- Org B: eve owner. frank, gina, hank, ivy, kim belong to nothing.
+-- frank's address is stored in mixed case on purpose: the match ignores case.
+-- kim never confirmed her email.
+insert into auth.users (id, email, email_confirmed_at) values
+  ('a0000000-0000-0000-0000-00000000000a', 'alice@x.in', now()),
+  ('b0000000-0000-0000-0000-00000000000b', 'bob@x.in', now()),
+  ('c0000000-0000-0000-0000-00000000000c', 'carol@x.in', now()),
+  ('d0000000-0000-0000-0000-00000000000d', 'dave@x.in', now()),
+  ('e0000000-0000-0000-0000-00000000000e', 'eve@x.in', now()),
+  ('f0000000-0000-0000-0000-00000000000f', 'Frank@X.in', now()),
+  ('90000000-0000-0000-0000-000000000009', 'gina@x.in', now()),
+  ('80000000-0000-0000-0000-000000000008', 'hank@x.in', now()),
+  ('70000000-0000-0000-0000-000000000007', 'ivy@x.in', now()),
+  ('60000000-0000-0000-0000-000000000006', 'kim@x.in', null);
 insert into public.organizations (id, name, created_by) values
   ('aaaaaaaa-0000-0000-0000-000000000001', 'Org A', 'a0000000-0000-0000-0000-00000000000a'),
   ('bbbbbbbb-0000-0000-0000-000000000002', 'Org B', 'e0000000-0000-0000-0000-00000000000e');
@@ -130,36 +133,90 @@ begin
 end $$;
 
 -- ---------------------------------------------------------- accept_invite
+-- ADR-065: only the invited email accepts. frank was invited; ivy only holds the link.
 do $$
-declare r uuid; tok text;
+declare r uuid; tok text; s text;
 begin
   select token into tok from t where name = 'frank';
 
-  -- I1: the link alone grants access, whatever email the acceptor has.
+  -- a signed-in user with another email is refused, and the invite stays unused.
   perform test_as('70000000-0000-0000-0000-000000000007');            -- ivy, not frank
-  r := accept_invite(tok);
+  begin r := accept_invite(tok);
+  exception when others then s := sqlstate; end;
   reset role;
-  perform test_assert(r = 'aaaaaaaa-0000-0000-0000-000000000001', 'any signed-in holder of the link joins');
+  perform test_assert(s = 'PT403', 'another email is refused with PT403, got ' || coalesce(s, 'no error'));
+  perform test_assert(not exists (select 1 from public.memberships where user_id = '70000000-0000-0000-0000-000000000007'), 'no membership for the wrong email');
   perform test_assert(
-    (select role = 'supervisor' from public.memberships
-      where user_id = '70000000-0000-0000-0000-000000000007' and org_id = 'aaaaaaaa-0000-0000-0000-000000000001'),
-    'membership created with the invited role');
-  perform test_assert(
-    (select accepted_by = '70000000-0000-0000-0000-000000000007' and accepted_at is not null
-       from public.invites where token_hash = sha256(convert_to(tok, 'UTF8'))),
-    'invite marked accepted by the caller');
+    (select accepted_at is null and accepted_by is null from public.invites where token_hash = sha256(convert_to(tok, 'UTF8'))),
+    'the invite stays unused after a refusal');
 
-  -- a token works once: same user again, then another user.
-  perform test_as('70000000-0000-0000-0000-000000000007');
-  r := accept_invite(tok);
-  reset role;
-  perform test_assert(r is null, 'accepting a used invite again returns null');
-  perform test_assert((select count(*) from public.memberships where user_id = '70000000-0000-0000-0000-000000000007') = 1, 'still exactly one membership');
+  -- the invited email accepts, whatever case it is stored in (frank is Frank@X.in, the invite frank@x.in).
   perform test_as('f0000000-0000-0000-0000-00000000000f');
   r := accept_invite(tok);
   reset role;
+  perform test_assert(r = 'aaaaaaaa-0000-0000-0000-000000000001', 'the invited email joins');
+  perform test_assert(
+    (select role = 'supervisor' from public.memberships
+      where user_id = 'f0000000-0000-0000-0000-00000000000f' and org_id = 'aaaaaaaa-0000-0000-0000-000000000001'),
+    'membership created with the invited role');
+  perform test_assert(
+    (select accepted_by = 'f0000000-0000-0000-0000-00000000000f' and accepted_at is not null
+       from public.invites where token_hash = sha256(convert_to(tok, 'UTF8'))),
+    'invite marked accepted by the caller');
+
+  -- a token works once: same user again, then another user (a used invite is null, not an error).
+  perform test_as('f0000000-0000-0000-0000-00000000000f');
+  r := accept_invite(tok);
+  reset role;
+  perform test_assert(r is null, 'accepting a used invite again returns null');
+  perform test_assert((select count(*) from public.memberships where user_id = 'f0000000-0000-0000-0000-00000000000f') = 1, 'still exactly one membership');
+  perform test_as('70000000-0000-0000-0000-000000000007');
+  r := accept_invite(tok);
+  reset role;
   perform test_assert(r is null, 'a used invite returns null for someone else');
-  perform test_assert(not exists (select 1 from public.memberships where user_id = 'f0000000-0000-0000-0000-00000000000f'), 'no membership from a used invite');
+  perform test_assert(not exists (select 1 from public.memberships where user_id = '70000000-0000-0000-0000-000000000007'), 'no membership from a used invite');
+end $$;
+
+-- #298 (X2): a member cannot take a role from a link meant for someone else.
+do $$
+declare tok text; s text;
+begin
+  perform test_as('a0000000-0000-0000-0000-00000000000a');            -- alice
+  tok := create_invite('aaaaaaaa-0000-0000-0000-000000000001', 'new-owner@x.in', 'owner');
+  reset role;
+  perform test_as('b0000000-0000-0000-0000-00000000000b');            -- bob, a supervisor, holds the link
+  begin perform accept_invite(tok);
+  exception when others then s := sqlstate; end;
+  reset role;
+  perform test_assert(s = 'PT403', 'a member holding someone else''s link is refused, got ' || coalesce(s, 'no error'));
+  perform test_assert(
+    (select role = 'supervisor' from public.memberships
+      where user_id = 'b0000000-0000-0000-0000-00000000000b' and org_id = 'aaaaaaaa-0000-0000-0000-000000000001'),
+    'the member keeps his role');
+  perform test_assert(
+    (select accepted_at is null from public.invites where token_hash = sha256(convert_to(tok, 'UTF8'))),
+    'the invite is not used up');
+end $$;
+
+-- an unconfirmed email cannot accept, even when it matches the invite.
+do $$
+declare tok text; s text; r uuid;
+begin
+  perform test_as('a0000000-0000-0000-0000-00000000000a');
+  tok := create_invite('aaaaaaaa-0000-0000-0000-000000000001', 'kim@x.in', 'accountant');
+  reset role;
+  perform test_as('60000000-0000-0000-0000-000000000006');            -- kim, not confirmed
+  begin perform accept_invite(tok);
+  exception when others then s := sqlstate; end;
+  reset role;
+  perform test_assert(s = 'PT403', 'an unconfirmed email is refused, got ' || coalesce(s, 'no error'));
+  perform test_assert(not exists (select 1 from public.memberships where user_id = '60000000-0000-0000-0000-000000000006'), 'no membership for an unconfirmed email');
+
+  update auth.users set email_confirmed_at = now() where id = '60000000-0000-0000-0000-000000000006';
+  perform test_as('60000000-0000-0000-0000-000000000006');
+  r := accept_invite(tok);
+  reset role;
+  perform test_assert(r = 'aaaaaaaa-0000-0000-0000-000000000001', 'the same invite works once the email is confirmed');
 end $$;
 
 -- expired, revoked, unknown and malformed tokens all return null.
@@ -191,14 +248,14 @@ begin
   reset role;
   perform test_assert((select revoked_by = 'a0000000-0000-0000-0000-00000000000a' from public.invites where id = inv), 'owner revoked the invite');
 
-  perform test_as('f0000000-0000-0000-0000-00000000000f');
+  perform test_as('70000000-0000-0000-0000-000000000007');            -- ivy, who has joined nothing
   perform test_assert(accept_invite(tok_exp) is null, 'expired invite returns null');
   perform test_assert(accept_invite(tok_rev) is null, 'revoked invite returns null');
   perform test_assert(accept_invite(repeat('0', 64)) is null, 'unknown token returns null');
   perform test_assert(accept_invite('short') is null, 'malformed token returns null');
   perform test_assert(accept_invite(null) is null, 'null token returns null');
   reset role;
-  perform test_assert(not exists (select 1 from public.memberships where user_id = 'f0000000-0000-0000-0000-00000000000f'), 'no membership from any refused token');
+  perform test_assert(not exists (select 1 from public.memberships where user_id = '70000000-0000-0000-0000-000000000007'), 'no membership from any refused token');
 
   -- after a revoke the email can be invited again.
   perform test_as('a0000000-0000-0000-0000-00000000000a');
@@ -268,7 +325,7 @@ do $$ begin
     'one audit row per invite created');
   perform test_assert(
     exists (select 1 from audit_log where table_name = 'invites' and operation = 'UPDATE'
-             and actor_id = '70000000-0000-0000-0000-000000000007'),
+             and actor_id = 'f0000000-0000-0000-0000-00000000000f'),
     'accepting is audited with the acceptor as actor');
 end $$;
 

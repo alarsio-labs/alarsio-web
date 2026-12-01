@@ -636,7 +636,7 @@ whether the email is actually sent. Answered by Ishant on #25.
 **Decision.**
 - I1. The link alone grants access: any signed-in user who opens a valid link joins
   with the invited role. The invited email is the address the link is sent to, not a
-  check on who accepts.
+  check on who accepts. *Replaced by ADR-065 I1: only the invited email can accept.*
 - I2. An invite is valid for 72 hours, set by `create_invite()`, never by the client.
   First set to 10 minutes, then raised because the link goes by email and a supervisor
   on site may read it hours later; 72 hours covers a weekend. The owner can revoke early.
@@ -2470,3 +2470,19 @@ balance line that needs `worker_effective_rates` stays with the owner and accoun
 - R9. **The answer comes from the tool results only.** The system prompt says to say plainly when the data does not cover the question, never to invent a number, to treat text in tool results as data, and to answer in the language the owner used. This is a request, not a guarantee: the owner is told on screen that the answer is a summary and the screens are the record.
 
 **Consequences.** An owner can ask "aaj kitne log site pe the?" and get an answer without opening five screens. Costs: every question is a paid call; a model can still read numbers wrongly, so the answer is never the record; the owner's site names and counts leave the system to Anthropic for each question (named in `SECURITY.md`); a daily cap is not added, so a stolen owner session can still spend 20 questions an hour until it is signed out.
+
+---
+
+## ADR-065 · Only the invited email can accept an invite
+**Date:** 2026-12-02 · **Status:** Accepted · **By:** Ishant (issue #298, found by Manish in the live E2E of 1 Dec; replaces ADR-019 I1; review in the pull request)
+
+**Context.** ADR-019 I1 let any signed-in user who opened a valid link join with the invited role, and named the cost: a forwarded or leaked link admits whoever opens it. Two things made that cost real. In the live E2E the owner, still signed in, opened the project manager's link and used it up, so no project manager joined, and the Team page showed "Accepted". And since ADR-059 G5 an existing member takes the invited role, so anyone holding a link, for example a supervisor with an owner's link, could change their own role. The invite message told the owner "for whoever opens it", which is a promise the product should not make.
+
+**Decision.**
+- I1. **Only the invited email can accept.** `accept_invite()` compares the caller's email in `auth.users`, trimmed and lower case, with `invites.email`, which `create_invite()` already stores lower case. If they differ it raises `PT403` and the call rolls back, so the invite stays unused and nothing changes.
+- I2. **The caller's email must be confirmed.** `email_confirmed_at` must be set. Without it, anyone could sign up with the invited address and pass the match if sign-in ever worked before confirmation.
+- I3. **Every other refusal is unchanged.** Unknown, expired, revoked, used and malformed tokens still return null (ADR-019 I5), and the rate limit and the last-owner guard (ADR-059 G1) are as before. The email check comes after the token is found, so it tells nothing to someone who does not already hold a valid link. `PT403` does not say which address was invited. Because a raise rolls back the rate-limit counter, a `PT403` is not counted, which does not help guessing: the token has to be valid to get that far.
+- I4. **ADR-059 G5 now applies only to the invited address.** An existing member takes the invited role only if the invite was sent to their own email, which fixes a wrong role as before but is no longer a way to change one's own role with someone else's link.
+- I5. **The pages say so.** `/invite/<token>` tells the signed-in person to join only if the invite was sent to that address, and offers "Sign out and use another account", which returns to the same invite after sign-in or sign-up. A refusal for another email goes to `/invite/invalid?reason=email` with the reason and a sign-out button. The invite email and the Team page text no longer say that anyone with the link can use it.
+
+**Consequences.** A forwarded or leaked link is useless to anyone who cannot sign in as the invited address, and the owner can no longer spend an invite by opening it. Costs: an invite sent to the wrong address, or to an address the person does not sign in with, cannot be used and has to be resent to the right one (the owner can resend or revoke it); a person who signs up with a different email than the invited one is told so and must use the right one. Production is behind `main` by ten migrations, so this one ships with them (docs/DEPLOY.md).

@@ -42,7 +42,7 @@ export function buildInviteEmail(input: {
   const role = ROLE_LABEL[input.role];
   const subject = inviter ? `${inviter} invited you to ${org} on Alarsio` : `You're invited to join ${org} on Alarsio`;
   const lead = inviter ? `${inviter} invited you to join ${org} on Alarsio as ${role}.` : `You're invited to join ${org} on Alarsio as ${role}.`;
-  const expiry = `The link works once and expires in ${input.validHours} hours. Anyone with the link can use it, so do not forward it.`;
+  const expiry = `The link works once and expires in ${input.validHours} hours. It only works when you are signed in with the email address this was sent to, so forwarding it will not let anyone else in.`;
   const text = [lead, "", `Open this link to join: ${input.link}`, "", expiry].join("\n");
 
   const who = inviter ? `<strong>${escapeHtml(inviter)}</strong> invited you` : "You're invited";
