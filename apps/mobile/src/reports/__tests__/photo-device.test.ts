@@ -152,6 +152,7 @@ describe('photo device adapters (#81 PR 2)', () => {
   describe('supabasePhotoStorage', () => {
     function client(opts: { sessionUser?: string | null; error?: { status?: number; statusCode?: string; message?: string } | null; throws?: boolean }) {
       const uploads: { bucket: string; path: string; options: Record<string, unknown> }[] = [];
+      const bodies: unknown[] = [];
       const supabase = {
         auth: {
           getSession: async () => ({
@@ -160,18 +161,28 @@ describe('photo device adapters (#81 PR 2)', () => {
         },
         storage: {
           from: (bucket: string) => ({
-            upload: async (path: string, _bytes: Uint8Array, options: Record<string, unknown>) => {
+            upload: async (path: string, body: unknown, options: Record<string, unknown>) => {
               uploads.push({ bucket, path, options });
+              bodies.push(body);
               if (opts.throws) throw new Error('network down /data/x');
               return { data: opts.error ? null : { path }, error: opts.error ?? null };
             },
           }),
         },
       };
-      return { supabase: supabase as never, uploads };
+      return { supabase: supabase as never, uploads, bodies };
     }
-    const send = (c: ReturnType<typeof client>, userId = USER) =>
-      supabasePhotoStorage(c.supabase).upload(userId, 'o/s/r/p.jpg', new Uint8Array(3), 'image/jpeg');
+    const send = (c: ReturnType<typeof client>, userId = USER, bytes = new Uint8Array(3)) =>
+      supabasePhotoStorage(c.supabase).upload(userId, 'o/s/r/p.jpg', bytes, 'image/jpeg');
+
+    it('sends an exact ArrayBuffer of the photo, which React Native uploads (a Uint8Array does not work)', async () => {
+      const c = client({});
+      const view = new Uint8Array(new Uint8Array([9, 1, 2, 3, 9]).buffer, 1, 3);
+      await send(c, USER, view);
+      const body = c.bodies[0];
+      expect(body).toBeInstanceOf(ArrayBuffer);
+      expect(Array.from(new Uint8Array(body as ArrayBuffer))).toEqual([1, 2, 3]);
+    });
 
     it("uploads to the private report-photos bucket under the author's own token, never overwriting", async () => {
       const c = client({});
