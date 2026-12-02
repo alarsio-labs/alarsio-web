@@ -96,7 +96,8 @@ describe('WorkerMonthScreen (#234)', () => {
     await db.run(`update mirror_state set month_refreshed_at = refreshed_at`);
     await fireEvent.press(await screen.findByLabelText('Open Worker 1'));
     await screen.findByText('Present 0 · Half days 0 · Leave 0 · Absent 0 · Not marked 30');
-    expect(screen.queryByText('Month data may be old. Connect to refresh.')).toBeNull();
+    // The summary also shows with the old data, so wait for the notice to go.
+    await waitFor(() => expect(screen.queryByText('Month data may be old. Connect to refresh.')).toBeNull());
   });
 
   it('marks a day present in one tap, and the summary follows', async () => {
