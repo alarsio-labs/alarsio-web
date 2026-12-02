@@ -9,7 +9,7 @@ import { useTranslation } from 'react-i18next';
 import { Linking, Share, View } from 'react-native';
 
 import { buildDaySlip } from '../attendance/day-slip';
-import { estimateGeofence, type GeofenceEstimate } from '../attendance/geofence';
+import { estimateGeofence, isWeakFix, type GeofenceEstimate } from '../attendance/geofence';
 import { dayLabel } from '../attendance/labels';
 import type { LocationProvider, PermissionState, UnavailableCause } from '../attendance/location';
 import { locationProblemText, opensSettings } from '../attendance/location-text';
@@ -360,6 +360,12 @@ export function SiteAttendanceScreen({
                     <Text variant="small" color={colors.muted}>
                       {t('attendance.accuracy', { accuracy: Math.round(step.accuracyM) })}
                     </Text>
+                  )}
+                  {isWeakFix(step.accuracyM) && (
+                    <>
+                      <Text>{t('attendance.weakGps')}</Text>
+                      <Button label={t('attendance.tryLocationAgain')} kind="secondary" onPress={() => void retryLocation(step.action)} />
+                    </>
                   )}
                   <Text>{step.action.kind === 'in' ? t('attendance.sayWhyIn') : t('attendance.sayWhyOut')}</Text>
                 </>
