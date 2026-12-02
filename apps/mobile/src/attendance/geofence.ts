@@ -39,6 +39,11 @@ export interface GeofenceEstimate {
   outside: boolean;
 }
 
+/** A fix less exact than this is too weak to trust: the supervisor is asked to try again before giving a reason. */
+export const WEAK_GPS_M = 100;
+
+export const isWeakFix = (accuracyM: number | null): boolean => accuracyM !== null && accuracyM > WEAK_GPS_M;
+
 export function estimateGeofence(site: GeofenceSite, point: { lat: number; lng: number }): GeofenceEstimate {
   const d = distanceM(site.latitude, site.longitude, roundCoordinate(point.lat), roundCoordinate(point.lng));
   return { distanceM: d, radiusM: site.geofenceRadiusM, outside: d > site.geofenceRadiusM };

@@ -516,6 +516,7 @@
     "locating": "Getting your location…",
     "outside": "You seem to be about {{distance}} m from this site (limit {{limit}} m).",
     "accuracy": "GPS accuracy about {{accuracy}} m.",
+    "weakGps": "GPS is weak. Move to open sky and try again.",
     "sayWhyIn": "Say why you are checking in here.",
     "sayWhyOut": "Say why you are checking out here.",
     "tryLocationAgain": "Try location again",

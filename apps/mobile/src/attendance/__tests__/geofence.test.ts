@@ -1,4 +1,4 @@
-import { distanceM, estimateGeofence, roundCoordinate } from '../geofence';
+import { distanceM, estimateGeofence, isWeakFix, roundCoordinate } from '../geofence';
 
 // Pune pin used in the SQL suites' worked examples.
 const SITE = { latitude: 18.5204, longitude: 73.8567, geofenceRadiusM: 200 };
@@ -8,6 +8,18 @@ const EARTH_RADIUS_M = 6371008.8;
 const north = (metres: number) => ({
   lat: SITE.latitude + ((metres / EARTH_RADIUS_M) * 180) / Math.PI,
   lng: SITE.longitude,
+});
+
+describe('isWeakFix', () => {
+  it('is weak only when the accuracy is worse than 100 m', () => {
+    expect(isWeakFix(100)).toBe(false);
+    expect(isWeakFix(100.5)).toBe(true);
+    expect(isWeakFix(8)).toBe(false);
+  });
+
+  it('is not weak when the phone gave no accuracy', () => {
+    expect(isWeakFix(null)).toBe(false);
+  });
 });
 
 describe('roundCoordinate', () => {

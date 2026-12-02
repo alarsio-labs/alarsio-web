@@ -79,7 +79,8 @@
 .hm-card-dark:hover { border-color: rgb(231 226 216 / 0.5); }
 .hm-card-dark h3 { color: var(--cream); }
 .hm-card-dark p { color: var(--cream-muted); }
-.hm-card-dark .hm-num { color: var(--red) !important; }
+/* A lighter red: --red is only 4.2:1 on the dark card, and text needs 4.5:1. */
+.hm-card-dark .hm-num { color: #f56a5f !important; }
 
 /* 5 · Roles */
 /* The header's "Who we serve" links jump to a card; keep it clear of the fixed header. */
