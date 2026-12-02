@@ -40,3 +40,12 @@ export const REVIEW_STATUS_LABEL: Record<ReviewStatus, string> = {
 };
 
 export const hoursLabel = (h: Hours): string => `${Number(h)} h`;
+
+/** The phone starts the reason of a visit it could not locate with this, and sends 0,0 (ADR-034 D1). */
+const LOCATION_NOT_SHARED = "Location not shared: ";
+
+/** The distance line of an exception. A visit sent without a location has no real distance, so it has none. */
+export function distanceLine(distanceM: number | string | null, reason: string | null): string | null {
+  if (distanceM === null || reason?.startsWith(LOCATION_NOT_SHARED)) return null;
+  return `${Math.round(Number(distanceM))} m from the site pin`;
+}
