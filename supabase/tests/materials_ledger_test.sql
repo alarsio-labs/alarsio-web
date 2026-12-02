@@ -188,8 +188,8 @@ begin
     'a1000000-0000-0000-0000-000000000001', 'adjustment', 0, current_date, 'nothing') like '23514:%',
     'an adjustment of zero is refused');
   perform test_assert(public.ml_try('b0000000-0000-0000-0000-00000000000b', 'c2000000-0000-0000-0000-000000000006',
-    'a1000000-0000-0000-0000-000000000001', 'opening', 10, current_date) like '23505:%',
-    'a second opening balance is refused');
+    'a1000000-0000-0000-0000-000000000001', 'opening', 10, current_date) like '22023:%',
+    'an opening balance after other movements is refused');
   perform test_assert(public.ml_try('b0000000-0000-0000-0000-00000000000b', 'c2000000-0000-0000-0000-000000000007',
     'a1000000-0000-0000-0000-000000000001', 'transfer', 1, current_date) like '23514:%',
     'an unknown kind is refused');
@@ -406,7 +406,7 @@ begin
 
   perform test_assert(
     public.ml_verdicts(v) = 'conflict:duplicate,rejected:invalid_input,rejected:invalid_input,'
-      || 'rejected:invalid_input,rejected:permission_denied,conflict:duplicate',
+      || 'rejected:invalid_input,rejected:permission_denied,rejected:invalid_input',
     format('sync verdicts for bad records, got %s', public.ml_verdicts(v)));
   perform test_assert(
     (select quantity from public.material_transactions where id = 'c4000000-0000-0000-0000-000000000002') = 12.5,
@@ -420,6 +420,35 @@ begin
                                     'quantity', 1, 'occurred_on', current_date))));
   perform test_assert(public.ml_verdicts(v) = 'rejected:permission_denied',
     'an unassigned supervisor''s push is rejected');
+end $$;
+
+-- ------------------------------- the 365-day limit and the opening-first rule
+
+do $$
+declare v_today date := (now() at time zone 'utc')::date;
+begin
+  insert into public.materials (id, org_id, site_id, name, unit, created_by) values
+    ('a1000000-0000-0000-0000-000000000005', 'aaaaaaaa-0000-0000-0000-000000000001', '51000000-0000-0000-0000-000000000001', 'Gravel', 'cft', 'a0000000-0000-0000-0000-00000000000a'),
+    ('a1000000-0000-0000-0000-000000000006', 'aaaaaaaa-0000-0000-0000-000000000001', '51000000-0000-0000-0000-000000000001', 'Lime', 'bag', 'a0000000-0000-0000-0000-00000000000a');
+
+  perform test_assert(public.ml_try('b0000000-0000-0000-0000-00000000000b', 'c5000000-0000-0000-0000-000000000001',
+    'a1000000-0000-0000-0000-000000000005', 'opening', 10, v_today - 366) like '22023:%',
+    'a date 366 days ago is refused');
+  perform test_assert(public.ml_count('a1000000-0000-0000-0000-000000000005') = 0, 'and leaves no row');
+  perform test_assert(public.ml_try('b0000000-0000-0000-0000-00000000000b', 'c5000000-0000-0000-0000-000000000002',
+    'a1000000-0000-0000-0000-000000000005', 'opening', 10, v_today - 365) = 'ok',
+    'a date exactly 365 days ago is accepted');
+
+  perform test_assert(public.ml_try('b0000000-0000-0000-0000-00000000000b', 'c5000000-0000-0000-0000-000000000003',
+    'a1000000-0000-0000-0000-000000000006', 'usage', 3, current_date) = 'ok',
+    'usage is recorded before any opening balance');
+  perform test_assert(public.ml_try('b0000000-0000-0000-0000-00000000000b', 'c5000000-0000-0000-0000-000000000004',
+    'a1000000-0000-0000-0000-000000000006', 'opening', 20, current_date) like '22023:%',
+    'an opening balance that arrives after a movement is refused');
+  perform test_assert(public.ml_count('a1000000-0000-0000-0000-000000000006') = 1, 'and adds nothing');
+  perform test_assert(public.ml_try('b0000000-0000-0000-0000-00000000000b', 'c5000000-0000-0000-0000-000000000003',
+    'a1000000-0000-0000-0000-000000000006', 'usage', 3, current_date) = 'ok',
+    'a replay of the stored usage still answers done');
 end $$;
 
 rollback;

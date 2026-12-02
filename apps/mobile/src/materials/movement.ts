@@ -32,6 +32,7 @@ export type MovementErrorCode =
   | 'note_too_long'
   | 'date_invalid'
   | 'date_future'
+  | 'date_old'
   | 'kind_invalid'
   | 'material_not_found';
 
@@ -47,6 +48,7 @@ export const MOVEMENT_ERROR_CODES: readonly MovementErrorCode[] = [
   'note_too_long',
   'date_invalid',
   'date_future',
+  'date_old',
   'kind_invalid',
   'material_not_found',
 ];
@@ -112,6 +114,14 @@ function isCalendarDay(text: string): boolean {
 const isKind = (value: unknown): value is MaterialKind =>
   typeof value === 'string' && (MATERIAL_KINDS as readonly string[]).includes(value);
 
+/** The server refuses a day older than this (apply_material_transaction). The phone's day is never behind UTC, so this is never looser. */
+const MAX_AGE_DAYS = 365;
+
+function oldestAllowedDay(today: string): string {
+  const [y, m, d] = today.split('-').map(Number) as [number, number, number];
+  return new Date(Date.UTC(y, m - 1, d - MAX_AGE_DAYS)).toISOString().slice(0, 10);
+}
+
 /** Validates one entry. `today` is the Asia/Kolkata day on the phone (ADR-021 D10). */
 export function buildMovement(input: MovementInput, today: string): Movement {
   if (!isKind(input.kind)) throw new MovementError('kind_invalid');
@@ -119,6 +129,7 @@ export function buildMovement(input: MovementInput, today: string): Movement {
   if (!quantity.ok) throw new MovementError(quantity.code);
   if (!isCalendarDay(input.occurredOn)) throw new MovementError('date_invalid');
   if (input.occurredOn > today) throw new MovementError('date_future');
+  if (input.occurredOn < oldestAllowedDay(today)) throw new MovementError('date_old');
   const reason = input.reason.trim() === '' ? null : input.reason.trim();
   // Counted in characters, as the database counts them, not in UTF-16 units.
   if (reason !== null && [...reason].length > REASON_MAX) throw new MovementError('reason_too_long');

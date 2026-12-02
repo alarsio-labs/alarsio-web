@@ -270,7 +270,9 @@ until a decision mirror is added (ADR-063 R8).*
 
 *These rows are the database side (ADR-015, ADR-017), which `sync_push` and the web already use.
 The manager's page, `/materials` (#82), defines and edits materials and shows balances,
-alerts and the latest 100 stock movements of a site (read-only); the unit is fixed once a material exists.*
+alerts and the latest 100 stock movements of a site (read-only); the unit is fixed once a material exists.
+The ledger refuses a movement dated more than 365 days ago, and an opening balance once the material
+has other movements (ADR-017 follow-up).*
 
 *The phone's record screen is in #82 PR 2 (ADR-047). A supervisor picks a site, then a material, and
 records opening, receipt, usage or adjustment with no signal. It is saved to the outbox first and shown
