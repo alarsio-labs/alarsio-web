@@ -214,6 +214,7 @@ export async function runPull(
   let userId: string | null;
   let sites: MirrorSite[];
   let materials: MirrorMaterial[];
+  let materialsPulledAt: string;
   let roster: AssignmentRow[];
   let approved: ApprovedRow[];
   let reports: ReportStatus[];
@@ -224,6 +225,9 @@ export async function runPull(
     userId = await source.currentUserId();
     if (userId === null) return { kind: 'signed_out' };
     sites = (await fetchAll(source, 'sites', userId, pageSize, toSite)).filter((s) => s.status !== 'archived');
+    // Stamped before the balances are read: a movement the server accepts later than
+    // this is not in them, so the estimate must still count it.
+    materialsPulledAt = now().toISOString();
     materials = await fetchAll(source, 'materials', userId, pageSize, toMaterial);
     roster = await fetchAll(source, 'roster', userId, pageSize, toAssignment);
     approved = await fetchAll(source, 'approved_days', userId, pageSize, toApprovedDay);
@@ -261,7 +265,7 @@ export async function runPull(
     const keepMonth = months === null && before?.userId === owner;
     const keepAdvances = advances === null && before?.userId === owner;
     const keepCash = cash === null && before?.userId === owner;
-    const refreshedAt = now().toISOString();
+    const monthRefreshedAt = now().toISOString();
     await db.transaction(async () => {
       await deleteMirrors(db, keepMonth, keepAdvances, keepCash);
       for (const s of sites) {
@@ -346,8 +350,8 @@ export async function runPull(
       }
       await db.run(`insert into mirror_state (id, user_id, refreshed_at, month_refreshed_at) values (1, ?, ?, ?)`, [
         owner,
-        refreshedAt,
-        months ? refreshedAt : keepMonth ? (before?.monthRefreshedAt ?? null) : null,
+        materialsPulledAt,
+        months ? monthRefreshedAt : keepMonth ? (before?.monthRefreshedAt ?? null) : null,
       ]);
     });
   } catch {

@@ -215,6 +215,21 @@ describe('pull (#49)', () => {
     ]);
   });
 
+  it('stamps the pull before the balances are read, so a movement accepted during the pull still counts', async () => {
+    const { source, state } = fakeSource(oneOfEach());
+    let ticks = 0;
+    const now = () => new Date(T0.getTime() + 1000 * ticks++);
+    let ticksAtMaterials = -1;
+    state.onPage = (kind) => {
+      if (kind === 'materials') ticksAtMaterials = ticks;
+    };
+
+    await runPull(db, source, { now });
+
+    expect(ticksAtMaterials).toBe(1);
+    expect((await mirrorInfo(db))?.refreshedAt).toBe(T0.toISOString());
+  });
+
   it('keeps quantities exact, as integer thousandths', async () => {
     const { source } = fakeSource({
       sites: [site(SITE_1)],
