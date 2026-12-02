@@ -111,13 +111,20 @@ describe('buildMovement', () => {
     }
   });
 
+  it('refuses a day more than 365 days before today, as the server does', () => {
+    // TODAY is 2026-10-20: 365 days earlier is 2025-10-20.
+    expect(buildMovement(input({ occurredOn: '2025-10-20' }), TODAY).occurredOn).toBe('2025-10-20');
+    expect(() => buildMovement(input({ occurredOn: '2025-10-19' }), TODAY)).toThrow(expect.objectContaining({ code: 'date_old' }));
+    expect(() => buildMovement(input({ occurredOn: '2016-10-19' }), TODAY)).toThrow(expect.objectContaining({ code: 'date_old' }));
+  });
+
   it('refuses a bad quantity with that quantity\'s own code, and an unknown kind', () => {
     expect(() => buildMovement(input({ quantity: '' }), TODAY)).toThrow(expect.objectContaining({ code: 'quantity_required' }));
     expect(() => buildMovement(input({ kind: 'sale' as never }), TODAY)).toThrow(expect.objectContaining({ code: 'kind_invalid' }));
   });
 
   it('has a fixed sentence for every error code, so no raw error reaches the screen', () => {
-    expect(MOVEMENT_ERROR_CODES).toHaveLength(12);
+    expect(MOVEMENT_ERROR_CODES).toHaveLength(13);
     for (const code of MOVEMENT_ERROR_CODES) {
       const text = movementErrorText(code);
       expect(text.length).toBeGreaterThan(10);

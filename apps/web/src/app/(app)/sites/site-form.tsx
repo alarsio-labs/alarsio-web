@@ -40,7 +40,7 @@ export function SiteForm({
             defaultValue={site ? String(site.latitude) : ""}
             className={inputClass}
           />
-          <span className="mt-1 block text-xs text-neutral-500">A decimal from -90 to 90.</span>
+          <span className="mt-1 block text-xs text-neutral-500">A decimal from 6 to 38 (India). Latitude comes first.</span>
         </Field>
         <Field label="Longitude">
           <input
@@ -51,7 +51,7 @@ export function SiteForm({
             defaultValue={site ? String(site.longitude) : ""}
             className={inputClass}
           />
-          <span className="mt-1 block text-xs text-neutral-500">A decimal from -180 to 180.</span>
+          <span className="mt-1 block text-xs text-neutral-500">A decimal from 68 to 98 (India).</span>
         </Field>
       </div>
       <Field label="Geofence radius (metres)">

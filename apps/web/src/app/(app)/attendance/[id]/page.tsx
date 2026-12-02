@@ -4,7 +4,7 @@ import { getAuthUser, supabaseServer } from "@/lib/supabase/server";
 import { UUID } from "@/lib/uuid";
 import { messageFor } from "@/lib/messages";
 import { isSiteRow, rows } from "@/lib/reports/rows";
-import { ENTRY_STATUS_LABEL, EXCEPTION_LABEL, hoursLabel } from "@/lib/attendance/labels";
+import { distanceLine, ENTRY_STATUS_LABEL, EXCEPTION_LABEL, hoursLabel } from "@/lib/attendance/labels";
 import { correctionTag, dayTag, ENTRY_MARK, headcount } from "@/lib/attendance/screen";
 import { eyebrowFor } from "@/lib/app/dates";
 import { canReviewCorrection, canReviewDay, recordedByViewer } from "@/lib/attendance/review";
@@ -166,17 +166,20 @@ export default async function AttendanceDayPage({
       {exceptions.length > 0 && (
         <Card title="Exceptions" id="at-exceptions">
           <ul className="at-list">
-            {exceptions.map((e) => (
-              <li key={`${e.kind}:${e.source_id}`}>
-                <StatusTag tone="action">{EXCEPTION_LABEL[e.kind]}</StatusTag>
-                <div className="at-change mt-2">
-                  {e.distance_m !== null && <p>{Math.round(Number(e.distance_m))} m from the site pin</p>}
-                  {e.reason && <p className="whitespace-pre-wrap">Reason: {e.reason}</p>}
-                  {e.kind === "day_rejected" && e.changed_since_review === true && <p>Entries were edited after it was sent back.</p>}
-                  {e.worker_id && <p>Worker: {who(e.worker_id)}</p>}
-                </div>
-              </li>
-            ))}
+            {exceptions.map((e) => {
+              const distance = distanceLine(e.distance_m, e.reason);
+              return (
+                <li key={`${e.kind}:${e.source_id}`}>
+                  <StatusTag tone="action">{EXCEPTION_LABEL[e.kind]}</StatusTag>
+                  <div className="at-change mt-2">
+                    {distance && <p>{distance}</p>}
+                    {e.reason && <p className="whitespace-pre-wrap">Reason: {e.reason}</p>}
+                    {e.kind === "day_rejected" && e.changed_since_review === true && <p>Entries were edited after it was sent back.</p>}
+                    {e.worker_id && <p>Worker: {who(e.worker_id)}</p>}
+                  </div>
+                </li>
+              );
+            })}
           </ul>
         </Card>
       )}

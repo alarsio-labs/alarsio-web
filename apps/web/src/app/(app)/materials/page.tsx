@@ -14,12 +14,24 @@ import { PageHead } from "@/components/app/page-head";
 import { StatusTag } from "@/components/app/status-tag";
 import { isSiteRow, rows } from "@/lib/reports/rows";
 import { MATERIAL_UNITS, unitLabel } from "@/lib/materials/units";
-import { formatQty, toAlertRow, toBalanceRow, type AlertRow, type BalanceRow } from "@/lib/materials/stock";
+import {
+  formatQty,
+  movementDelta,
+  toAlertRow,
+  toBalanceRow,
+  toMovementRow,
+  type AlertRow,
+  type BalanceRow,
+  type MovementRow
+} from "@/lib/materials/stock";
 import { toRequestRow, type RequestRow } from "@/lib/materials/requests";
 import { createMaterial, updateMaterial } from "./actions";
 import { Requests } from "./requests";
 
 const LIMIT = 500;
+const MOVEMENT_LIMIT = 100;
+
+const KIND_TEXT = { opening: "Opening balance", receipt: "Received", usage: "Used", adjustment: "Adjustment" } as const;
 
 // Both ask for action, so both are red-deep tags (lib/app/status.ts).
 const ALERT_TEXT = { negative: "Below zero", low: "Low stock" } as const;
@@ -81,7 +93,8 @@ export default async function MaterialsPage({
     { data: balanceData },
     { data: alertData },
     { data: requestData },
-    { data: canReview }
+    { data: canReview },
+    { data: movementData }
   ] = await Promise.all([
     supabase.from("organizations").select("name").eq("id", org).maybeSingle(),
     supabase.rpc("can_manage_sites", { p_org_id: org }),
@@ -96,7 +109,17 @@ export default async function MaterialsPage({
           .order("requested_at", { ascending: false })
           .limit(LIMIT)
       : Promise.resolve({ data: [] }),
-    requestSite ? supabase.rpc("can_review_site", { p_site_id: requestSite }) : Promise.resolve({ data: false })
+    requestSite ? supabase.rpc("can_review_site", { p_site_id: requestSite }) : Promise.resolve({ data: false }),
+    // The ledger is read-only here: supervisors record it on the phone (ADR-017).
+    siteParam
+      ? supabase
+          .from("material_transactions")
+          .select("id, material_id, kind, quantity, reason, occurred_on")
+          .eq("site_id", siteParam)
+          .order("occurred_on", { ascending: false })
+          .order("created_at", { ascending: false })
+          .limit(MOVEMENT_LIMIT)
+      : Promise.resolve({ data: [] })
   ]);
   if (!orgRow || canManage !== true) redirect("/dashboard");
 
@@ -108,6 +131,7 @@ export default async function MaterialsPage({
   const balances = many<BalanceRow>(balanceData, toBalanceRow);
   const alerts = many<AlertRow>(alertData, toAlertRow);
   const requests = many<RequestRow>(requestData, toRequestRow);
+  const movements = many<MovementRow>(movementData, toMovementRow);
   const materialOf = new Map(balances.items.map((b) => [b.material_id, { name: b.name, unit: b.unit }]));
   // The material_alerts view decides what is low or below zero; a row is marked from it.
   const alertOf = new Map(alerts.items.map((a) => [a.material_id, a.alert]));
@@ -124,7 +148,7 @@ export default async function MaterialsPage({
 
       {error && <Notice kind="error">{error}</Notice>}
       {saved && !error && <Notice kind="info">Saved.</Notice>}
-      {(balances.dropped > 0 || alerts.dropped > 0 || requests.dropped > 0) && (
+      {(balances.dropped > 0 || alerts.dropped > 0 || requests.dropped > 0 || movements.dropped > 0) && (
         <Notice kind="error">Some materials could not be shown. Reload, and tell the team if this stays.</Notice>
       )}
 
@@ -231,6 +255,32 @@ export default async function MaterialsPage({
               ]}
             />
             {balances.items.length >= LIMIT && <p className="mt-2 ax-empty">Showing the first {LIMIT} materials.</p>}
+          </Card>
+
+          <Card title="Recent movements" id="ma-movements">
+            <DataTable<MovementRow>
+              caption="Recent stock movements at this site"
+              rows={movements.items}
+              rowKey={(m) => m.id}
+              minWidth={560}
+              empty="No stock has been recorded at this site yet."
+              columns={[
+                { key: "date", label: "Date", render: (m) => m.occurred_on },
+                { key: "material", label: "Material", render: (m) => materialOf.get(m.material_id)?.name ?? "Material" },
+                { key: "kind", label: "Type", render: (m) => KIND_TEXT[m.kind] },
+                {
+                  key: "qty",
+                  label: "Change",
+                  numeric: true,
+                  render: (m) => {
+                    const delta = movementDelta(m);
+                    return `${delta > 0 ? "+" : ""}${formatQty(delta)} ${materialOf.get(m.material_id)?.unit ?? ""}`.trim();
+                  }
+                },
+                { key: "reason", label: "Reason", render: (m) => m.reason ?? "" }
+              ]}
+            />
+            {movements.items.length >= MOVEMENT_LIMIT && <p className="mt-2 ax-empty">Showing the latest {MOVEMENT_LIMIT} movements.</p>}
           </Card>
 
           {requestSite && (

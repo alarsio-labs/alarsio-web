@@ -581,6 +581,14 @@ on that site; a material with a threshold and no movements shows as low until it
 opening is recorded; and stock never leaves the ledger, so offboarding will need a
 decision on how to get past the guard.
 
+**Follow-up, 2026-12-01 (Nikhil).** Two checks added in a new migration, both `22023`
+(sync_push: `rejected / invalid_input`), after the replay check so a stored row never
+bounces on retry: `occurred_on` may not be older than 365 days (UTC today - 365), and an
+`opening` is refused when the material already has any movement. The phone also refuses
+an old day (`date_old`), never looser than the server. Cost: with two phones offline, a
+receipt that reaches the server before the opening makes the opening fail; the
+supervisor re-enters it as an adjustment with a reason.
+
 ---
 
 ## ADR-018 · The sync sender: transport seam, signed-in only, one run at a time
