@@ -9,7 +9,8 @@ export default function manifest(): MetadataRoute.Manifest {
     short_name: "Alarsio",
     description: "Offline-first site records for construction contractors in India.",
     lang: "en-IN",
-    start_url: "/",
+    // The Home Screen icon opens the dashboard; a signed-out person is sent to sign in.
+    start_url: "/overview",
     scope: "/",
     display: "standalone",
     orientation: "portrait",
