@@ -26,6 +26,14 @@ describe("buildInviteEmail", () => {
     expect(e.text).toContain(base.link);
   });
 
+  // ADR-065: the link only works for the invited address, so the email must not say anyone can use it.
+  it("says the link only works for the address it was sent to", () => {
+    const e = buildInviteEmail(base);
+    expect(e.text).toContain("only works when you are signed in with the email address this was sent to");
+    expect(e.text).not.toContain("Anyone with the link");
+    expect(e.html).not.toContain("Anyone with the link");
+  });
+
   it("escapes names in the html body", () => {
     const e = buildInviteEmail({ ...base, orgName: '<script>"x"</script>' });
     expect(e.html).not.toContain("<script>");

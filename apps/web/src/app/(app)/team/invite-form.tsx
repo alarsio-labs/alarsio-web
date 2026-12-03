@@ -13,7 +13,7 @@ export function SentNotice({ state }: { state: Extract<InviteState, { status: "s
         {state.emailed
           ? `Invite emailed to ${state.email}.`
           : `Invite created, but the email could not be sent. Send ${state.email} this link yourself.`}{" "}
-        The link works once, for 72 hours, for whoever opens it. This is the only time it is shown.
+        The link works once, for 72 hours, and only when the person is signed in as {state.email}. This is the only time it is shown.
       </Notice>
       <input readOnly value={state.link} onFocus={(e) => e.currentTarget.select()} className={`${inputClass} font-mono text-sm`} aria-label="Invite link" />
       <CopyLink link={state.link} />

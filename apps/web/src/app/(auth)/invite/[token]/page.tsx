@@ -4,7 +4,8 @@ import { AuthFoot, AuthNotice, AuthScene, AuthTitle } from "@/components/auth/sc
 import { SubmitButton } from "@/components/auth/submit-button";
 import { PendingLink } from "@/components/auth/pending-link";
 import { IconBadge, InviteVisual } from "@/components/auth/visuals";
-import { acceptInvite } from "./actions";
+import { signOut } from "../../actions";
+import { acceptInvite, signOutForInvite } from "./actions";
 
 // The token is in this URL, so never send it on as a Referer.
 export const metadata: Metadata = { title: "Invitation", referrer: "no-referrer", robots: { index: false } };
@@ -22,14 +23,21 @@ export default async function InvitePage({
   if (!/^[0-9a-f]{64}$/.test(token)) {
     return (
       <AuthScene tone="alert" visual={<InviteVisual />} mobileTop={<IconBadge kind="alert" />}>
-        <AuthTitle title="Invite link not valid" />
+        <AuthTitle title={reason === "email" ? "This invite is for another email" : "Invite link not valid"} />
         <AuthNotice kind="error">
           {reason === "rate"
             ? "Too many attempts. Wait an hour and try again."
             : reason === "owner"
               ? "You are the only owner of this organisation, so this invite cannot lower your role. Make someone else an owner first."
-              : "This invite link is invalid, expired, revoked or already used. Ask your owner for a new one."}
+              : reason === "email"
+                ? "This invite was sent to a different email address than the one you are signed in with. Nothing was changed and the invite is still open. Sign out, then open the link again and sign in or sign up with the address it was sent to."
+                : "This invite link is invalid, expired, revoked or already used. Ask your owner for a new one."}
         </AuthNotice>
+        {reason === "email" && (
+          <form action={signOut}>
+            <SubmitButton label="Sign out" pendingLabel="Signing out…" variant="ink" />
+          </form>
+        )}
         <AuthFoot>
           <p>
             <PendingLink href="/dashboard">Go to your dashboard</PendingLink>
@@ -61,11 +69,18 @@ export default async function InvitePage({
 
   return (
     <AuthScene tone="invite" visual={<InviteVisual />} mobileTop={<IconBadge kind="invite" />}>
-      <AuthTitle title="Join your team" sub={<>You are signed in as <b>{user.email}</b>. Join the organisation that invited you.</>} />
+      <AuthTitle title="Join your team" sub={<>You are signed in as <b>{user.email}</b>. Join the organisation that invited you, but only if the invite was sent to this address.</>} />
       <form action={acceptInvite}>
         <input type="hidden" name="token" value={token} />
         <SubmitButton label="Join the team" pendingLabel="Joining…" />
       </form>
+      <AuthFoot>
+        <p>Was the invite sent to a different address?</p>
+        <form action={signOutForInvite}>
+          <input type="hidden" name="token" value={token} />
+          <SubmitButton label="Sign out and use another account" pendingLabel="Signing out…" variant="ink" />
+        </form>
+      </AuthFoot>
     </AuthScene>
   );
 }

@@ -67,7 +67,7 @@ Each row is a P0 from `docs/PRD.md`. Tick it only when it is merged **and** test
 - [ ] Reset a forgotten password with an email link (web)
   *Covered by ADR-004 (email + password), so no new ADR. Uses Supabase's reset email and `/auth/confirm?type=recovery`; no table or function change. Unticked until the Reset Password email template is set (docs/DEPLOY.md) and a reset runs end to end against the team project.*
 - [ ] Invite a team member by email or copyable link
-  *Database side in #42: `invites`, `create_invite`, `accept_invite`, `revoke_invite` (ADR-019). Unticked until the web pages (#52) run end to end against a real project.*
+  *Database side in #42: `invites`, `create_invite`, `accept_invite`, `revoke_invite` (ADR-019). Unticked until the web pages (#52) run end to end against a real project. Only the invited email can accept (ADR-065, #298): retest on the live site once the migrations are pushed.*
   *`org_member_names()` (ADR-044) lists members' names and roles for managers, for Sites web (#78). No row changes.*
 - [ ] An owner changes a member's role and resends an invite; the only owner cannot be lowered
   *Unticked until merged and smoke-tested against the team project. ADR-059: `change_member_role`, `resend_invite`, a last-owner guard on `memberships`, a distinct "already a member" error, and BUG-03 (an invite now sets an existing member's role). Removing a member is the next line (ADR-060).*
