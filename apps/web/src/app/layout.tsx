@@ -22,6 +22,9 @@ export const metadata: Metadata = {
   robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 } },
   applicationName: "Alarsio",
   category: "business",
+  // iPhone Home Screen app: opens full screen, with this name under the icon. "default" keeps the
+  // status bar solid, so no page content slides under it.
+  appleWebApp: { capable: true, title: "Alarsio", statusBarStyle: "default" },
   // Ownership tags for Google Search Console, Bing Webmaster Tools and Yandex
   // Webmaster. Each is set in the deploy settings; an unset one adds no tag.
   verification: {

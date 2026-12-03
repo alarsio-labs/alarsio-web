@@ -409,3 +409,8 @@ a.cx-crumb:hover { color: var(--ink); }
   .app-loading-bar::after { animation: none; width: 100%; opacity: 0.5; }
   .app * { transition: none !important; }
 }
+
+/* The iPhone Safari "Add to Home Screen" hint (add-to-home-screen-hint.tsx). */
+.app .a2hs { display: flex; align-items: center; gap: 12px; margin: 12px var(--pad) 0; padding: 10px 12px; background: var(--paper); border: 1px solid var(--hair); border-left: 4px solid var(--accent); border-radius: var(--r-sm); color: var(--ink); font-size: 14px; line-height: 1.4; }
+.app .a2hs p { flex: 1; margin: 0; }
+.app .a2hs button { min-height: 44px; padding: 0 12px; background: none; border: 0; color: var(--accent-text); font: inherit; font-weight: 600; cursor: pointer; }
