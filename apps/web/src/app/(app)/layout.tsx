@@ -1,4 +1,5 @@
 import { Suspense, type ReactNode } from "react";
+import { AddToHomeScreenHint } from "@/components/app/add-to-home-screen-hint";
 import { AppFrame } from "@/components/app/app-frame";
 import { AppTopBar } from "@/components/app/app-top-bar";
 import { toMemberships } from "@/lib/dashboard/memberships";
@@ -35,7 +36,10 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
         <AppFrame memberships={memberships} email={user?.email} name={name} updateName={updateMyName} signOut={signOut} />
       </Suspense>
       {/* Each page draws its own <main>; this wrapper is the skip link's target. */}
-      <div id="main" tabIndex={-1} className="app-body">{children}</div>
+      <div id="main" tabIndex={-1} className="app-body">
+        {user ? <AddToHomeScreenHint /> : null}
+        {children}
+      </div>
     </div>
   );
 }
