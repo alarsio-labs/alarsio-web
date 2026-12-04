@@ -45,6 +45,7 @@ const VIDEO_CACHE = "public, max-age=86400, stale-while-revalidate=604800";
 const config: NextConfig = {
   reactStrictMode: true,
   transpilePackages: ["@alarsio/types"],
+  experimental: { agentUpgrade: "security" },
   async headers() {
     return [
       { source: "/:path*", headers: SECURITY_HEADERS },
