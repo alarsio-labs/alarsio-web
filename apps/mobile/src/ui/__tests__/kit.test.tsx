@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 import { StyleSheet, type ViewStyle } from 'react-native';
+import * as RN from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import i18n from '../../i18n';
@@ -12,6 +13,8 @@ import { ScreenHeader } from '../ScreenHeader';
 import { StatusBadge } from '../StatusBadge';
 import { Text } from '../Text';
 import { TextField } from '../TextField';
+import { useTheme } from '../useTheme';
+import { palettes } from '../../theme';
 
 const METRICS = { frame: { x: 0, y: 0, width: 360, height: 640 }, insets: { top: 24, left: 0, right: 0, bottom: 0 } };
 const Insets = ({ children }: { children: ReactNode }) => (
@@ -42,6 +45,11 @@ describe('Button', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Off' }));
     expect(onPress).not.toHaveBeenCalled();
   });
+
+  it('keeps its label while busy', async () => {
+    await render(<Button label="Saving" busy onPress={jest.fn()} />);
+    expect(screen.getByText('Saving')).toBeTruthy();
+  });
 });
 
 describe('ListRow', () => {
@@ -69,6 +77,34 @@ describe('TextField', () => {
     expect(onChangeText).toHaveBeenCalledWith('98');
     expect(screen.getByText('Too short')).toBeTruthy();
     expect(minHeightOf(screen.getByLabelText('Phone').props.style)).toBeGreaterThanOrEqual(48);
+  });
+
+  it('draws a thicker border while focused, and calls the focus handlers it was given', async () => {
+    const onFocus = jest.fn();
+    await render(<TextField label="Phone" value="" onChangeText={jest.fn()} onFocus={onFocus} />);
+    const border = () => (StyleSheet.flatten(screen.getByLabelText('Phone').props.style) as { borderWidth: number }).borderWidth;
+    expect(border()).toBe(1);
+    await fireEvent(screen.getByLabelText('Phone'), 'focus');
+    expect(border()).toBe(2);
+    expect(onFocus).toHaveBeenCalled();
+    await fireEvent(screen.getByLabelText('Phone'), 'blur');
+    expect(border()).toBe(1);
+  });
+});
+
+describe('useTheme', () => {
+  const Probe = () => <Text>{useTheme().colors.ground}</Text>;
+  afterEach(() => jest.restoreAllMocks());
+
+  it('gives the light palette by default', async () => {
+    await render(<Probe />);
+    expect(screen.getByText(palettes.light.ground)).toBeTruthy();
+  });
+
+  it('gives the dark palette when the phone is dark', async () => {
+    jest.spyOn(RN, 'useColorScheme').mockReturnValue('dark');
+    await render(<Probe />);
+    expect(screen.getByText(palettes.dark.ground)).toBeTruthy();
   });
 });
 

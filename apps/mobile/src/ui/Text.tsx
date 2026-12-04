@@ -5,7 +5,8 @@
 import { useTranslation } from 'react-i18next';
 import { Text as RNText, type StyleProp, type TextProps, type TextStyle } from 'react-native';
 
-import { colors, fonts, lineHeight, maxFontScale, type } from '../theme';
+import { fonts, lineHeight, maxFontScale, type } from '../theme';
+import { useTheme } from './useTheme';
 
 export type TextVariant = keyof typeof type;
 
@@ -23,13 +24,14 @@ export interface AppTextProps extends TextProps {
   style?: StyleProp<TextStyle>;
 }
 
-export function Text({ variant = 'body', bold = false, color = colors.text, style, ...rest }: AppTextProps) {
+export function Text({ variant = 'body', bold = false, color, style, ...rest }: AppTextProps) {
   const size = type[variant];
+  const { colors } = useTheme();
   return (
     <RNText
       maxFontSizeMultiplier={maxFontScale}
       {...rest}
-      style={[{ color, fontSize: size, lineHeight: lineHeight(size) }, useFontStyle(bold), style]}
+      style={[{ color: color ?? colors.text, fontSize: size, lineHeight: lineHeight(size) }, useFontStyle(bold), style]}
     />
   );
 }

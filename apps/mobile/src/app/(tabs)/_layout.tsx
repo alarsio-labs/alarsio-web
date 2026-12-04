@@ -3,10 +3,12 @@
 
 import { Tabs } from 'expo-router';
 import { useTranslation } from 'react-i18next';
+import { StyleSheet, View } from 'react-native';
 
 import { AppHeader } from '../../screens/AppHeader';
-import { colors } from '../../theme';
 import { Icon, type IconName } from '../../ui/Icon';
+import { useFontStyle } from '../../ui/Text';
+import { useTheme } from '../../ui/useTheme';
 
 const TABS: { name: string; key: 'today' | 'sites' | 'reports' | 'more'; icon: IconName }[] = [
   { name: 'index', key: 'today', icon: 'today' },
@@ -17,6 +19,8 @@ const TABS: { name: string; key: 'today' | 'sites' | 'reports' | 'more'; icon: I
 
 export default function TabsLayout() {
   const { t } = useTranslation();
+  const { colors } = useTheme();
+  const labelFont = useFontStyle(true);
   return (
     <Tabs
       screenOptions={{
@@ -25,7 +29,8 @@ export default function TabsLayout() {
         tabBarActiveTintColor: colors.actionText,
         tabBarInactiveTintColor: colors.muted,
         tabBarStyle: { backgroundColor: colors.card, borderTopColor: colors.border },
-        tabBarLabelStyle: { fontSize: 12, fontWeight: '600' },
+        tabBarLabelStyle: { fontSize: 12, ...labelFont },
+        tabBarItemStyle: { minHeight: 48 },
         sceneStyle: { backgroundColor: colors.ground },
       }}
     >
@@ -35,10 +40,19 @@ export default function TabsLayout() {
           name={name}
           options={{
             title: t(`tabs.${key}`),
-            tabBarIcon: ({ color }) => <Icon name={icon} size={24} color={color} />,
+            // The selected tab sits in a soft orange pill (the Material 3 indicator), so the choice is not colour alone.
+            tabBarIcon: ({ color, focused }) => (
+              <View style={[styles.pill, focused && { backgroundColor: colors.actionText + '29' }]}>
+                <Icon name={icon} size={24} color={color} />
+              </View>
+            ),
           }}
         />
       ))}
     </Tabs>
   );
 }
+
+const styles = StyleSheet.create({
+  pill: { width: 56, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+});

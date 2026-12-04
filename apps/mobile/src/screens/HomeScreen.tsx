@@ -24,6 +24,7 @@ import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { EmptyState } from '../ui/EmptyState';
 import { Icon, type IconName } from '../ui/Icon';
+import { FadeIn } from '../ui/motion';
 import { Screen } from '../ui/Screen';
 import { StatusBadge } from '../ui/StatusBadge';
 import { Text } from '../ui/Text';
@@ -83,6 +84,9 @@ export function HomeScreen({
   const [opened, setOpened] = useState<DeviceDb | null>(null);
   const [sync, setSync] = useState<SyncStatus | null>(null);
   const [today, setToday] = useState<TodayData | null>(null);
+  // The last read of the phone failed: the cards below are older than they look.
+  const [readFailed, setReadFailed] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
   const handleRef = useRef<SyncHandle | null>(null);
   const snapshot = useRef('');
   const day = istDate(now().toISOString());
@@ -118,6 +122,7 @@ export function HomeScreen({
       // next user's engine starts.
       setSync(null);
       setToday(null);
+      setReadFailed(false);
       snapshot.current = '';
     };
   }, [openDb, startSync, userId]);
@@ -126,12 +131,14 @@ export function HomeScreen({
     if (!opened || !userId) return;
     try {
       const read = await readToday(opened, userId, day);
+      setReadFailed(false);
       const text = JSON.stringify(read);
       if (text === snapshot.current) return;
       snapshot.current = text;
       setToday(read);
     } catch {
-      // Cards that cannot be read stay as they were; the sync panel still shows.
+      // Cards that cannot be read stay as they were, and the notice below says so.
+      setReadFailed(true);
     }
   }, [opened, userId, day]);
 
@@ -145,9 +152,16 @@ export function HomeScreen({
   }, [opened, refresh, pollMs]);
 
   const syncNow = () => void handleRef.current?.retryNow().catch(() => undefined);
+  // Pull to refresh spins until the sync try and the re-read both finish.
+  const pullToRefresh = () => {
+    setRefreshing(true);
+    void Promise.all([handleRef.current?.retryNow(), refresh()])
+      .catch(() => undefined)
+      .finally(() => setRefreshing(false));
+  };
 
   return (
-    <Screen refreshControl={<RefreshControl refreshing={false} onRefresh={syncNow} />}>
+    <Screen refreshControl={<RefreshControl refreshing={refreshing} onRefresh={pullToRefresh} />}>
       {userId && (
         <Text variant="small" color={colors.muted}>
           {dayLabel(day)}
@@ -157,6 +171,7 @@ export function HomeScreen({
 
       {!config.ok && <StartupError detail={`Missing: ${config.missing.join(', ')}`} />}
       {db.kind === 'failed' && <StartupError detail={db.message} />}
+      {readFailed && <ReadFailed onRetry={() => void refresh()} />}
 
       {userId && today && today.sites.length === 0 && <EmptyState title={t('home.noSites')} hint={t('home.noSitesHint')} />}
 
@@ -186,6 +201,20 @@ export function HomeScreen({
 
       {sync && <SyncPanel status={sync} onSyncNow={syncNow} openRoute={onOpenRoute} />}
     </Screen>
+  );
+}
+
+/** Shown when the phone could not be read: the cards stay, and the person can try again. */
+function ReadFailed({ onRetry }: { onRetry: () => void }) {
+  const { t } = useTranslation();
+  return (
+    <FadeIn>
+      <Card accessibilityLiveRegion="polite">
+        <StatusBadge tone="attention" label={t('home.readFailed')} />
+        <Text variant="small">{t('home.readFailedHint')}</Text>
+        <Button kind="secondary" label={t('common.retry')} onPress={onRetry} />
+      </Card>
+    </FadeIn>
   );
 }
 

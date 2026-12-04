@@ -4,9 +4,10 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { colors, radius, space } from '../theme';
+import { radius, space } from '../theme';
 import { Icon } from './Icon';
 import { Text } from './Text';
+import { useTheme } from './useTheme';
 
 export interface ListRowProps {
   title: string;
@@ -18,6 +19,8 @@ export interface ListRowProps {
 }
 
 export function ListRow({ title, hint, trailing, onPress, accessibilityLabel }: ListRowProps) {
+  const { colors } = useTheme();
+  const look = { backgroundColor: colors.card, borderColor: colors.border };
   const body = (
     <>
       <View style={styles.text}>
@@ -33,13 +36,13 @@ export function ListRow({ title, hint, trailing, onPress, accessibilityLabel }: 
     </>
   );
 
-  if (!onPress) return <View style={styles.row}>{body}</View>;
+  if (!onPress) return <View style={[styles.row, look]}>{body}</View>;
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? (hint ? `${title}, ${hint}` : title)}
       onPress={onPress}
-      style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.row, look, pressed && { backgroundColor: colors.ground }]}
     >
       {body}
     </Pressable>
@@ -54,11 +57,8 @@ const styles = StyleSheet.create({
     gap: space.md,
     paddingHorizontal: space.lg,
     paddingVertical: space.md,
-    backgroundColor: colors.card,
-    borderColor: colors.border,
     borderWidth: 1,
     borderRadius: radius.card,
   },
   text: { flex: 1, gap: 2 },
-  pressed: { backgroundColor: colors.ground },
 });
