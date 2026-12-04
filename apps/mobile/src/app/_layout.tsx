@@ -16,14 +16,15 @@ import {
 } from '../auth/app-auth';
 import { SessionUserContext } from '../auth/session-user';
 import { useSession } from '../auth/use-session';
+import { startAppearance } from '../lib/app-appearance';
 import { changeLanguage, startLanguage } from '../lib/app-language';
 import { AccessGate } from '../screens/AccessGate';
 import { AppHeader } from '../screens/AppHeader';
 import { BrandSplash } from '../screens/BrandSplash';
 import { SignedOutFlow } from '../screens/SignedOutFlow';
 import { StartupError } from '../screens/StartupError';
-import { colors } from '../theme';
 import { useBrandFonts } from '../ui/fonts';
+import { useTheme } from '../ui/useTheme';
 
 // Keep the native splash up until the session is known, so there is no white flash.
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
@@ -34,6 +35,7 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
 }
 
 export default function RootLayout() {
+  const { colors } = useTheme();
   const session = useSession(auth);
   const fontsReady = useBrandFonts();
   const [languageReady, setLanguageReady] = useState(false);
@@ -41,10 +43,11 @@ export default function RootLayout() {
   const [splashDone, setSplashDone] = useState(false);
 
   useEffect(() => {
-    void startLanguage().then(() => setLanguageReady(true));
+    // The saved language and appearance load together, so the first screen is in the right language and colours.
+    void Promise.all([startLanguage(), startAppearance()]).then(() => setLanguageReady(true));
   }, []);
 
-  // Hide the native splash once the auth state, the fonts and the saved language are in,
+  // Hide the native splash once the auth state, the fonts and the saved language and appearance are in,
   // so the brand splash takes over with no flash and in the right language.
   const ready = (!auth || session.kind !== 'loading') && fontsReady && languageReady;
   useEffect(() => {
