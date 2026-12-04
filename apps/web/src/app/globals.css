@@ -5,18 +5,31 @@
    their own tokens (landing.css, auth.css) and use none of these. */
 @theme {
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+}
 
+/* One name per token, the same names as apps/mobile/src/theme.ts. `static` keeps every
+   variable in the output, because console.css reads them with var() and Tailwind would
+   otherwise drop the ones no utility class uses. Light values here; dark values below. */
+@theme static {
   --color-ground: #f6f7f9;
   --color-card: #ffffff;
+  --color-raised: #ffffff;           /* menus and sheets */
   --color-text: #1f2937;
   --color-muted: #4b5563;
   --color-border: #e5e7eb;
   --color-field: #6b7280;
+  --color-focus: #1f2937;
   --color-header: #1e293b;
+  --color-on-header: #ffffff;
   --color-header-muted: #cbd5e1;
   --color-action: #f97316;
+  --color-on-action: #1f2937;
   --color-action-text: #c2410c;
   --color-disabled: #6b7280;
+  --color-on-disabled: #ffffff;
+  --color-strong: #1e293b;           /* selected segment, progress fill, done step */
+  --color-on-strong: #ffffff;
+  --color-hover: #f3f4f6;            /* row and menu hover */
 
   --color-ok: #166534;
   --color-ok-soft: #dcfce7;
@@ -26,6 +39,40 @@
   --color-attention-soft: #fee2e2;
   --color-neutral-chip: #374151;
   --color-neutral-chip-soft: #e5e7eb;
+}
+
+/* Dark values (docs/DESIGN.md section 5). Nothing sets data-theme yet; the switch comes with
+   the web UI PR. Scoped to .app so no public page can pick it up. */
+.app[data-theme="dark"] {
+  color-scheme: dark;
+  --color-ground: #0f172a;
+  --color-card: #1e293b;
+  --color-raised: #243044;
+  --color-text: #f1f5f9;
+  --color-muted: #cbd5e1;
+  --color-border: #334155;
+  --color-field: #94a3b8;
+  --color-focus: #e2e8f0;
+  --color-header: #1e293b;
+  --color-on-header: #f8fafc;
+  --color-header-muted: #cbd5e1;
+  --color-action: #f97316;
+  --color-on-action: #1f2937;
+  --color-action-text: #f97316;
+  --color-disabled: #334155;
+  --color-on-disabled: #cbd5e1;
+  --color-strong: #e2e8f0;
+  --color-on-strong: #0f172a;
+  --color-hover: #243044;
+
+  --color-ok: #86efac;
+  --color-ok-soft: #143524;
+  --color-wait: #fcd34d;
+  --color-wait-soft: #422e13;
+  --color-attention: #fca5a5;
+  --color-attention-soft: #491f29;
+  --color-neutral-chip: #cbd5e1;
+  --color-neutral-chip-soft: #334155;
 }
 
 @media (prefers-reduced-motion: reduce) {

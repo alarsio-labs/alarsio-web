@@ -258,7 +258,8 @@ area, not centred in it.
   when the tab is hidden, and draw at most at device pixel ratio 2. Target Lighthouse 90+ on
   mobile.
 - **Phone first.** Check 375 px. No horizontal page scroll; check each poster line too.
-- **English only** in the MVP. **No dark mode** in the MVP.
+- **Public pages are English only and have no dark mode.** The signed-in app has English and Hindi on the phone and a
+  dark mode (section 5).
 - **The app's own screens.** Sign in, sign up and check email use these tokens (section 2b).
   Every signed-in page, the dashboard included, uses the app look in section 5 instead.
 
@@ -438,16 +439,58 @@ always a chip with an icon and a word, never colour alone.
 | `headerMuted` | `#CBD5E1` | Secondary text on the header | 9 : 1 on header |
 | `action` | `#F97316` | Main action fill (text on it is `text`) | 5.2 : 1 |
 | `actionText` | `#C2410C` | Orange text or icon on light ground, active tab | 5.8 : 1 on card |
-| `disabled` | `#6B7280` | Disabled button fill, white text | 4.8 : 1 |
+| `disabled` | `#6B7280` | Disabled button fill | 4.8 : 1 with `onDisabled` |
+| `raised` | `#FFFFFF` | Menus and sheets | — |
+| `focus` | `#1F2937` | Focus ring | 14.7 : 1 on card |
+| `onHeader` | `#FFFFFF` | Text and icons on the header | 14 : 1 |
+| `onAction` | `#1F2937` | Label on the orange action | 5.2 : 1 |
+| `onDisabled` | `#FFFFFF` | Label on a disabled button | 4.8 : 1 |
+| `strong` / `onStrong` | `#1E293B` / `#FFFFFF` | Selected segment, progress fill, done step | 14 : 1 |
 
-Status chips (tint behind, text on it; each pair is checked in `theme.test.ts`):
+Status chips (tint behind, text on it; each pair is checked in `theme.test.ts`). `text` is also the solid fill
+of a selected register button, with `onSolid` on it:
 
-| Tone | Tint | Text and solid | Use |
+| Tone | Tint | Text and solid | `onSolid` | Use |
+| :-- | :-- | :-- | :-- | :-- |
+| `ok` | `#DCFCE7` | `#166534` | `#FFFFFF` | Present, sent, checked in |
+| `wait` | `#FEF3C7` | `#92400E` | `#FFFFFF` | Half day, waiting to send |
+| `attention` | `#FEE2E2` | `#B91C1C` | `#FFFFFF` | Absent, needs attention, errors |
+| `neutral` | `#E5E7EB` | `#374151` | `#FFFFFF` | Left, no status |
+
+### Dark mode (proposed 4 Dec 2026, approved by Manish)
+
+Same names as the light table, same orange, slate surfaces. It follows the system setting. A switch (System,
+Light, Dark) lives in More → About on the phone and in the account menu on the web, and the choice stays on
+the device or in the browser, never in the database. Every pair below is checked in `theme.test.ts` (the
+phone's `palettes.dark`); the web values are the same hex in `app/globals.css` (`.app[data-theme="dark"]`).
+
+| Token | Dark | Note |
+| :-- | :-- | :-- |
+| `ground` | `#0F172A` | Screen background |
+| `card`, `header` | `#1E293B` | The header is the same slate as a card; the orange tab and its place keep it apart |
+| `raised` | `#243044` | Menus, sheets, row hover |
+| `text`, `muted` | `#F1F5F9`, `#CBD5E1` | |
+| `border`, `field`, `focus` | `#334155`, `#94A3B8`, `#E2E8F0` | `border` is decorative; `field` and `focus` pass 3 : 1 as non-text |
+| `onHeader`, `headerMuted` | `#F8FAFC`, `#CBD5E1` | |
+| `action`, `actionText`, `onAction` | `#F97316`, `#F97316`, `#1F2937` | Orange text on dark is the same orange |
+| `disabled`, `onDisabled` | `#334155`, `#CBD5E1` | |
+| `strong`, `onStrong` | `#E2E8F0`, `#0F172A` | Reuses the focus colour: a light selected segment on a dark ground |
+
+| Tone | Tint | Text and solid | `onSolid` |
 | :-- | :-- | :-- | :-- |
-| `ok` | `#DCFCE7` | `#166534` | Present, sent, checked in |
-| `wait` | `#FEF3C7` | `#92400E` | Half day, waiting to send |
-| `attention` | `#FEE2E2` | `#B91C1C` | Absent, needs attention, errors |
-| `neutral` | `#E5E7EB` | `#374151` | Left, no status |
+| `ok` | `#143524` | `#86EFAC` | `#0F172A` |
+| `wait` | `#422E13` | `#FCD34D` | `#0F172A` |
+| `attention` | `#491F29` | `#FCA5A5` | `#0F172A` |
+| `neutral` | `#334155` | `#CBD5E1` | `#0F172A` |
+
+The web also has `hover` (`#F3F4F6` light, `#243044` dark) and flips Tailwind's neutral scale inside `.app[data-theme="dark"]`
+so a page that still uses `text-neutral-600` reads.
+
+### Motion
+
+Short and meaningful: 150 to 250 ms, for a screen change, a press, a list insert or a sheet opening. Nothing loops
+except a loading indicator. Everything is off when the person turns on reduce motion (`prefers-reduced-motion` on the
+web, the system setting on the phone). Saving and syncing show their state at once; no animation delays them.
 
 ### Type
 
