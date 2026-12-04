@@ -9,7 +9,7 @@ import { ActivityIndicator, View } from 'react-native';
 import type { SignedInUser } from '../auth/auth-client';
 import type { AccessStore, CaptureAccess } from '../auth/role';
 import { useCaptureAccess } from '../auth/use-capture-access';
-import { colors } from '../theme';
+import { useTheme } from '../ui/useTheme';
 import type { AccountMenuProps } from './AccountMenu';
 import { UseWebScreen } from './UseWebScreen';
 
@@ -24,6 +24,7 @@ export interface AccessGateProps {
 
 export function AccessGate({ user, fetchAccess, store, unsentCounts, signOut, children }: AccessGateProps) {
   const { t } = useTranslation();
+  const { colors } = useTheme();
   const access = useCaptureAccess(user.id, fetchAccess, store);
 
   if (access === null) {

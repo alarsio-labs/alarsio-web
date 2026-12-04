@@ -7,9 +7,10 @@ import { Alert, StyleSheet, View } from 'react-native';
 
 import type { SignedInUser } from '../auth/auth-client';
 import { signOutWarning, type UnsentCounts } from '../auth/sign-out-warning';
-import { colors, space } from '../theme';
+import { space } from '../theme';
 import { Button } from '../ui/Button';
 import { Text } from '../ui/Text';
+import { useTheme } from '../ui/useTheme';
 
 export interface AccountMenuProps {
   user: SignedInUser;
@@ -51,6 +52,7 @@ export function useSignOutFlow({ user, unsentCounts, signOut }: AccountMenuProps
 
 export function AccountMenu({ user, unsentCounts, signOut }: AccountMenuProps) {
   const { t } = useTranslation();
+  const { colors } = useTheme();
   const onSignOut = useSignOutFlow({ user, unsentCounts, signOut });
 
   return (

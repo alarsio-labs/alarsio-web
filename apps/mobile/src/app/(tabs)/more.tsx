@@ -5,6 +5,7 @@ import { router } from 'expo-router';
 
 import { signOutKeepingNothingBehind, unsentCounts } from '../../auth/app-auth';
 import { useSessionUser } from '../../auth/session-user';
+import { changeAppearance } from '../../lib/app-appearance';
 import { changeLanguage } from '../../lib/app-language';
 import { AboutScreen } from '../../screens/AboutScreen';
 
@@ -19,6 +20,7 @@ export default function MoreRoute() {
       signOut={signOutKeepingNothingBehind}
       onOpenTutorial={() => router.push('/welcome')}
       onChangeLanguage={changeLanguage}
+      onChangeAppearance={changeAppearance}
     />
   );
 }

@@ -2,6 +2,8 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { Linking } from 'react-native';
 
 import type { SignInResult } from '../../auth/auth-client';
+import { palettes } from '../../theme';
+import { colourOf, inBothSchemes } from '../../ui/test-support/scheme';
 import { SignInScreen } from '../SignInScreen';
 
 describe('SignInScreen', () => {
@@ -70,5 +72,15 @@ describe('SignInScreen', () => {
 
     expect(open).toHaveBeenCalledWith('https://alarsio.com/forgot-password');
     open.mockRestore();
+  });
+
+  it('keeps the title readable on the ground of the light or dark setting of the phone', async () => {
+    const signIn = jest.fn((): Promise<SignInResult> => Promise.resolve({ ok: false, message: 'x' }));
+    expect(
+      await inBothSchemes(
+        () => render(<SignInScreen signIn={signIn} />),
+        () => colourOf(screen.getByRole('header')),
+      ),
+    ).toEqual({ light: '#171717', dark: palettes.dark.text });
   });
 });

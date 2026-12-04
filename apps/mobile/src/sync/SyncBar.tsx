@@ -9,9 +9,10 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import type { DeviceDb } from '../db/device-db';
-import { colors, minTarget, space, toneOnDark } from '../theme';
+import { minTarget, space, toneOnDark } from '../theme';
 import { Icon } from '../ui/Icon';
 import { Text } from '../ui/Text';
+import { useTheme } from '../ui/useTheme';
 import type { SyncStatus } from './engine';
 import { countByStatus } from './outbox';
 import { syncLine } from './status-text';
@@ -36,6 +37,7 @@ const isOnline = (s: NetState) => s.isConnected === true && s.isInternetReachabl
 
 export function SyncBar({ openDb, userId, onOpen, pollMs = 5000, netInfo = NetInfo }: SyncBarProps) {
   const { t } = useTranslation();
+  const { colors } = useTheme();
   const [status, setStatus] = useState<SyncStatus | null>(null);
   const [online, setOnline] = useState(true);
 

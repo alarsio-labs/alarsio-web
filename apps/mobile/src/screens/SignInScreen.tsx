@@ -18,10 +18,11 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import type { SignInResult } from '../auth/auth-client';
 import { RESET_PASSWORD_URL } from '../config/support';
 import type { Language } from '../i18n';
-import { brand, colors, fonts, lineHeight, maxFontScale, radius, space, tone } from '../theme';
+import { brand, fonts, lineHeight, maxFontScale, radius, space } from '../theme';
 import { Button } from '../ui/Button';
 import { Text } from '../ui/Text';
 import { TextField } from '../ui/TextField';
+import { useTheme } from '../ui/useTheme';
 import { Wordmark } from '../ui/Wordmark';
 
 export interface SignInScreenProps {
@@ -36,6 +37,7 @@ const TITLE_SIZE = 40;
 
 export function SignInScreen({ signIn, onShowTutorial, onChangeLanguage }: SignInScreenProps) {
   const { t, i18n } = useTranslation();
+  const { scheme, colors, tone } = useTheme();
   const hindi = i18n.language === 'hi';
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -62,7 +64,7 @@ export function SignInScreen({ signIn, onShowTutorial, onChangeLanguage }: SignI
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.fill}>
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={[styles.fill, { backgroundColor: colors.ground }]}>
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
           <View style={styles.band}>
             <Image source={require('../../assets/splash-icon.png')} style={styles.logo} resizeMode="contain" />
@@ -75,7 +77,7 @@ export function SignInScreen({ signIn, onShowTutorial, onChangeLanguage }: SignI
               {t('signIn.tagline')}
             </Text>
           </View>
-          <View style={styles.form}>
+          <View style={[styles.form, { backgroundColor: colors.ground }]}>
             <Text variant="small" bold color={colors.actionText} style={hindi ? null : styles.eyebrow}>
               {t('signIn.welcome')}
             </Text>
@@ -84,6 +86,8 @@ export function SignInScreen({ signIn, onShowTutorial, onChangeLanguage }: SignI
               maxFontSizeMultiplier={maxFontScale}
               style={[
                 styles.title,
+                // Brand ink is dark: on the dark ground the title takes the theme's text colour.
+                { color: scheme === 'dark' ? colors.text : brand.ink },
                 // Anton has no Devanagari glyphs, so Hindi uses the bundled Noto bold.
                 hindi ? { fontFamily: fonts.hindiBold, lineHeight: lineHeight(TITLE_SIZE) } : null,
               ]}
@@ -152,7 +156,7 @@ export function SignInScreen({ signIn, onShowTutorial, onChangeLanguage }: SignI
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: brand.loam },
-  fill: { flex: 1, backgroundColor: colors.ground },
+  fill: { flex: 1 },
   scroll: { flexGrow: 1 },
   band: { backgroundColor: brand.loam, alignItems: 'center', paddingTop: space.xl, paddingBottom: space.xl * 1.5, gap: space.sm },
   logo: { width: 72, height: 72 },
@@ -163,12 +167,11 @@ const styles = StyleSheet.create({
     gap: space.md,
     padding: space.xl,
     marginTop: -space.lg,
-    backgroundColor: colors.ground,
     borderTopLeftRadius: radius.card * 1.5,
     borderTopRightRadius: radius.card * 1.5,
   },
   eyebrow: { letterSpacing: 2, textTransform: 'uppercase' },
-  title: { fontFamily: fonts.display, fontSize: TITLE_SIZE, color: brand.ink, textTransform: 'uppercase', marginBottom: space.sm },
+  title: { fontFamily: fonts.display, fontSize: TITLE_SIZE, textTransform: 'uppercase', marginBottom: space.sm },
   start: { alignSelf: 'flex-start', paddingHorizontal: 0 },
   languages: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
 });

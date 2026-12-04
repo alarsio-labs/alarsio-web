@@ -1,6 +1,8 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
-import { Linking } from 'react-native';
+import { Linking, StyleSheet, type ViewStyle } from 'react-native';
 
+import { palettes } from '../../theme';
+import { inBothSchemes } from '../../ui/test-support/scheme';
 import { AccessGate } from '../AccessGate';
 import { UseWebScreen } from '../UseWebScreen';
 
@@ -35,6 +37,15 @@ describe('UseWebScreen', () => {
     expect(screen.getByText('Your account is not part of a company yet. Ask your manager for an invite link.')).toBeTruthy();
     expect(screen.queryByRole('link', { name: 'Open alarsio.com' })).toBeNull();
   });
+
+  it('paints the ground for the light or dark setting of the phone', async () => {
+    expect(
+      await inBothSchemes(
+        () => render(<UseWebScreen kind="web" user={USER} unsentCounts={counts} signOut={jest.fn()} />),
+        () => (StyleSheet.flatten(screen.root?.props.style) as ViewStyle).backgroundColor,
+      ),
+    ).toEqual({ light: palettes.light.ground, dark: palettes.dark.ground });
+  });
 });
 
 describe('AccessGate', () => {
@@ -60,5 +71,19 @@ describe('AccessGate', () => {
     await screen.findByLabelText('Loading').catch(() => undefined);
     expect(screen.queryByText(/on the web at alarsio.com/)).toBeNull();
     expect(screen.queryByText(/not part of a company/)).toBeNull();
+  });
+
+  it('paints the loading ground for the light or dark setting of the phone', async () => {
+    expect(
+      await inBothSchemes(
+        () =>
+          render(
+            <AccessGate user={USER} fetchAccess={() => new Promise(() => undefined)} store={memory()} unsentCounts={counts} signOut={jest.fn()}>
+              {null}
+            </AccessGate>,
+          ),
+        () => (StyleSheet.flatten(screen.root?.props.style) as ViewStyle).backgroundColor,
+      ),
+    ).toEqual({ light: palettes.light.ground, dark: palettes.dark.ground });
   });
 });

@@ -9,6 +9,8 @@ import { saveReport } from '../../reports/report-store';
 import type { SyncResultRow } from '../../sync/entities';
 import { applyVerdicts, claimBatch, enqueue } from '../../sync/outbox';
 import { setActiveSync } from '../../sync/request-sync';
+import { tones } from '../../theme';
+import { colourOf, inBothSchemes } from '../../ui/test-support/scheme';
 import { DailyReportScreen } from '../DailyReportScreen';
 
 // The header title is set through expo-router, which Jest does not load.
@@ -194,6 +196,19 @@ describe('DailyReportScreen (#81)', () => {
 
       await fireEvent(await screen.findByRole('switch', { name: 'Safety incident' }), 'valueChange', true);
       await screen.findByText(/will be flagged to your managers/);
+    });
+
+    it('draws the flag in the light or dark setting of the phone', async () => {
+      await seedSite(db, USER_A);
+      expect(
+        await inBothSchemes(
+          async () => {
+            await show();
+            await fireEvent(await screen.findByRole('switch', { name: 'Safety incident' }), 'valueChange', true);
+          },
+          async () => colourOf(await screen.findByText(/will be flagged to your managers/)),
+        ),
+      ).toEqual({ light: tones.light.attention.text, dark: tones.dark.attention.text });
     });
 
     it('asks for the blocker text when a serious blocker is switched on', async () => {

@@ -10,13 +10,14 @@ import type { DeviceDb } from '../db/device-db';
 import { dayLabel, reportCardStatus } from '../reports/report';
 import { findReport, listUnfinished, type StoredReport } from '../reports/report-store';
 import { istDate, readSites, type MirrorSite } from '../sync/pull';
-import { colors, space } from '../theme';
+import { space } from '../theme';
 import { Card } from '../ui/Card';
 import { EmptyState } from '../ui/EmptyState';
 import { Icon } from '../ui/Icon';
 import { Screen } from '../ui/Screen';
 import { StatusBadge } from '../ui/StatusBadge';
 import { Text } from '../ui/Text';
+import { useTheme } from '../ui/useTheme';
 import { LoadFailed } from './LoadFailed';
 import { ScreenTitle } from './ScreenTitle';
 
@@ -43,6 +44,7 @@ type Load =
 
 export function ReportSitesScreen({ openDb, userId, onOpenReport, now = () => new Date(), pollMs = 3000 }: ReportSitesScreenProps) {
   const { t } = useTranslation();
+  const { colors } = useTheme();
   const [db, setDb] = useState<DeviceDb | null>(null);
   const [load, setLoad] = useState<Load>({ kind: 'loading' });
   const alive = useRef(true);
@@ -153,6 +155,7 @@ export function ReportSitesScreen({ openDb, userId, onOpenReport, now = () => ne
 // A site (or a site and day) with where its report stands. The chip sits under the name, so a long
 // status wraps instead of squeezing the name at 360 dp.
 function ReportRow({ title, status, onPress }: { title: string; status: ReturnType<typeof reportCardStatus>; onPress: () => void }) {
+  const { colors } = useTheme();
   return (
     <Pressable
       accessibilityRole="button"

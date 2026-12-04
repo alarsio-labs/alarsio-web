@@ -82,6 +82,12 @@
     "en": "English",
     "hi": "हिन्दी"
   },
+  "appearance": {
+    "title": "Screen colours",
+    "system": "Same as phone",
+    "light": "Light",
+    "dark": "Dark"
+  },
   "common": {
     "back": "Back",
     "retry": "Try again",
