@@ -3,7 +3,7 @@
 // which read as the site being stuck. The sidebar and top bar (the layout) stay put.
 export default function Loading() {
   return (
-    <div role="status" aria-live="polite" className="max-w-6xl px-[var(--pad)] pt-8">
+    <div role="status" aria-live="polite" className="app-loading max-w-6xl px-[var(--pad)] pt-8">
       <span className="sr-only">Loading…</span>
       <div className="app-loading-bar" aria-hidden="true" />
       <div aria-hidden="true" className="mt-6 space-y-4">

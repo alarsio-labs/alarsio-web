@@ -13,6 +13,7 @@ import { inputClass } from "@/components/form";
 import { Card } from "@/components/app/card";
 import { SiteTabs } from "@/components/app/site-tabs";
 import { DataTable } from "@/components/app/data-table";
+import { Notice } from "@/components/app/notice";
 import { PageHead } from "@/components/app/page-head";
 import { StatusTag } from "@/components/app/status-tag";
 
@@ -77,7 +78,7 @@ export default async function AttendancePage({
   if (f.status === "open" || f.status === "rejected" || f.status === "approved") days = days.eq("status", f.status);
 
   // Membership through Identity's published predicate, not its tables.
-  const [{ data: isMember }, { data: canManage }, { data: siteData }, { data: dayData }, { data: reviewData }, { data: flagData }] = await Promise.all([
+  const [{ data: isMember }, { data: canManage }, { data: siteData, error: siteError }, { data: dayData, error: dayError }, { data: reviewData, error: reviewError }, { data: flagData, error: flagError }] = await Promise.all([
     supabase.rpc("is_org_member", { p_org_id: org }),
     // Reviewing days is a manager's job: a supervisor (who records on the phone) or an
     // accountant (who reads approved days through Wages) goes to their own home instead.
@@ -91,6 +92,8 @@ export default async function AttendancePage({
 
   const sites = rows(siteData, isSiteRow);
   const siteName = new Map(sites.map((s) => [s.id, s.name]));
+  // A failed read must not look like an empty list.
+  const readFailed = Boolean(siteError || dayError || reviewError || flagError);
   const dayRows = rows(dayData, isDayRow);
   const reviewRows = rows(reviewData, isExceptionRow);
   const flagRows = rows(flagData, isExceptionRow);
@@ -137,6 +140,7 @@ export default async function AttendancePage({
         <button type="submit" className="ax-btn ax-btn-secondary">Filter</button>
       </form>
       <p className="ax-empty">Up to 31 days at a time.</p>
+      {readFailed && <Notice kind="error">Attendance could not be fully loaded. Reload the page, and tell the team if this stays.</Notice>}
 
       <Card title="Days" id="at-days">
         <DataTable
@@ -144,7 +148,7 @@ export default async function AttendancePage({
           rows={list}
           rowKey={(r) => r.key}
           minWidth={720}
-          empty="Nothing matches. Widen the dates or choose All."
+          empty={readFailed ? "Attendance could not be loaded." : "Nothing matches. Widen the dates or choose All."}
           columns={[
             {
               key: "site",

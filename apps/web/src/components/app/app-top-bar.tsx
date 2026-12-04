@@ -2,15 +2,17 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import type { OrgLink } from "@/lib/dashboard/links";
 import type { NameState } from "@/app/(app)/account-actions";
+import { AccountDetails } from "./account-details";
 import { NameForm } from "./name-form";
 import { Icon } from "./nav-icon";
 import { PageStrip, SectionTabs } from "./sidebar-nav";
+import { ThemeSwitch } from "./theme-switch";
 
 // The console's top bar (docs/DESIGN.md section 5): the wordmark on a slate bar, the
 // section tabs, the organisation switcher and an account menu, then the pages of the
 // current section. On a phone the tabs move to a bottom bar. The caller passes the
 // sign-out server action, so these stay plain components. The account menu is a native
-// <details>, so it opens without JavaScript.
+// <details>, so it opens without JavaScript; a small client wrapper adds Escape and outside click.
 
 type SignOut = (form: FormData) => void | Promise<void>;
 type UpdateName = (prev: NameState, form: FormData) => Promise<NameState>;
@@ -69,7 +71,7 @@ export function AccountMenu({
 }) {
   const label = name || email;
   return (
-    <details className="cx-account">
+    <AccountDetails>
       <summary className="cx-account-button" aria-label="Account">
         {label ? initial(label) : <Icon name="workers" size={18} />}
       </summary>
@@ -83,9 +85,10 @@ export function AccountMenu({
           </p>
         )}
         {updateName && <NameForm name={name ?? null} action={updateName} />}
+        <ThemeSwitch />
         <SignOutButton signOut={signOut} />
       </div>
-    </details>
+    </AccountDetails>
   );
 }
 

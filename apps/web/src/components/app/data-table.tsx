@@ -23,7 +23,7 @@ export function DataTable<T>({
 }) {
   if (rows.length === 0) return <p className="ax-empty">{empty}</p>;
   return (
-    <div className="ax-table-wrap">
+    <div className="ax-table-wrap" role="region" aria-label={caption} tabIndex={0}>
       <table className="ax-table" style={{ minWidth }}>
         <caption className="sr-only">{caption}</caption>
         <thead>

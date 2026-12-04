@@ -2,6 +2,7 @@ import { Suspense, type ReactNode } from "react";
 import { AddToHomeScreenHint } from "@/components/app/add-to-home-screen-hint";
 import { AppFrame } from "@/components/app/app-frame";
 import { AppTopBar } from "@/components/app/app-top-bar";
+import { THEME_SCRIPT } from "@/lib/app/theme";
 import { toMemberships } from "@/lib/dashboard/memberships";
 import { getAuthUser, getMembershipRows, supabaseServer } from "@/lib/supabase/server";
 import { shownName } from "@/lib/profile-name";
@@ -31,7 +32,9 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   const name = shownName(typeof fullName === "string" ? fullName : null);
 
   return (
-    <div className={`lp app ${anton.variable} ${mono.variable}`}>
+    // The script sets data-theme from the saved choice before first paint; React never owns that attribute.
+    <div className={`lp app ${anton.variable} ${mono.variable}`} suppressHydrationWarning>
+      <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       <Suspense fallback={<AppTopBar email={user?.email} name={name} signOut={signOut} />}>
         <AppFrame memberships={memberships} email={user?.email} name={name} updateName={updateMyName} signOut={signOut} />
       </Suspense>
