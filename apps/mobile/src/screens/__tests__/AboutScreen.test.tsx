@@ -1,5 +1,5 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
-import { Alert, Linking } from 'react-native';
+import { fireEvent, render, screen, within } from '@testing-library/react-native';
+import { Linking } from 'react-native';
 
 import { palettes } from '../../theme';
 import { colourOf, inBothSchemes } from '../../ui/test-support/scheme';
@@ -12,7 +12,6 @@ describe('AboutScreen', () => {
   let open: jest.SpyInstance;
   beforeEach(() => {
     open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
-    jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
   });
   afterEach(() => jest.restoreAllMocks());
 
@@ -33,11 +32,14 @@ describe('AboutScreen', () => {
     expect(open).toHaveBeenCalledWith('https://alarsio.com/privacy');
   });
 
-  it('signs out through the same flow as the header', async () => {
+  it('asks before it signs out, even when nothing is unsent', async () => {
     const signOut = jest.fn(async () => undefined);
     await render(<AboutScreen user={user} appVersion="0.1.0" unsentCounts={counts} signOut={signOut} />);
     await fireEvent.press(screen.getByRole('button', { name: 'Sign out' }));
-    await new Promise((r) => setTimeout(r, 0));
+    expect(await screen.findByText('Sign out?')).toBeTruthy();
+    expect(signOut).not.toHaveBeenCalled();
+
+    await fireEvent.press(within(screen.getByTestId('confirm-dialog')).getByRole('button', { name: 'Sign out' }));
     expect(signOut).toHaveBeenCalledTimes(1);
   });
 
