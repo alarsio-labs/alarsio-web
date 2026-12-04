@@ -1,11 +1,14 @@
 import { Stack } from 'expo-router';
 import { configure, fireEvent, render, screen } from '@testing-library/react-native';
+import * as RN from 'react-native';
+import { StyleSheet, type TextStyle } from 'react-native';
 
 import type { DeviceDb } from '../../db/device-db';
 import { deviceMigrations } from '../../db/migrations';
 import { prepareDeviceDb } from '../../db/prepare-device-db';
 import { openTestDeviceDb } from '../../db/test-support/sqljs-device-db';
 import { runPull, type MirrorSource } from '../../sync/pull';
+import { palettes } from '../../theme';
 import { SiteAdvancesScreen } from '../SiteAdvancesScreen';
 
 // The header title is set through expo-router, which Jest does not load.
@@ -69,6 +72,7 @@ describe('SiteAdvancesScreen (#239)', () => {
 
   const show = async (userId = USER_A, pollMs = 50) =>
     await render(<SiteAdvancesScreen openDb={() => Promise.resolve(db)} userId={userId} siteId={SITE} now={() => NOW} pollMs={pollMs} />);
+
   const press = async (name: string | RegExp) => fireEvent.press(await screen.findByRole('button', { name }));
   const record = async (worker: string, amount: string, note?: string) => {
     await press('Record an advance');
@@ -197,5 +201,22 @@ describe('SiteAdvancesScreen (#239)', () => {
     await render(<SiteAdvancesScreen openDb={() => Promise.reject(new Error('disk full'))} userId={USER_A} siteId={SITE} pollMs={0} />);
     expect(await screen.findByText('Could not read the advances on this phone.')).toBeTruthy();
     expect(screen.queryByText(/disk full/)).toBeNull();
+  });
+
+  it('follows the light or dark setting of the phone', async () => {
+    const spy = jest.spyOn(RN, 'useColorScheme');
+    try {
+      const mutedColor = async (scheme: 'light' | 'dark') => {
+        spy.mockReturnValue(scheme);
+        const view = await show();
+        const color = (StyleSheet.flatten((await screen.findByText(/this month's and last month's advances/)).props.style) as TextStyle).color;
+        view.unmount();
+        return color;
+      };
+      expect(await mutedColor('light')).toBe(palettes.light.muted);
+      expect(await mutedColor('dark')).toBe(palettes.dark.muted);
+    } finally {
+      spy.mockRestore();
+    }
   });
 });

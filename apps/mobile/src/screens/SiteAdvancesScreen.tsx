@@ -17,7 +17,7 @@ import {
 import { loadSiteAdvances, reverseAdvance, saveAdvance, type SiteAdvance } from '../advances/advance-store';
 import type { DeviceDb } from '../db/device-db';
 import { istDate, readSites, readSiteWorkers, type MirrorSite, type RosterWorker } from '../sync/pull';
-import { colors, space, tone } from '../theme';
+import { space } from '../theme';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { EmptyState } from '../ui/EmptyState';
@@ -25,6 +25,7 @@ import { Screen } from '../ui/Screen';
 import { StatusBadge } from '../ui/StatusBadge';
 import { Text } from '../ui/Text';
 import { TextField } from '../ui/TextField';
+import { useTheme } from '../ui/useTheme';
 import { DatePickerField, type OpenDatePicker } from './DatePickerField';
 import { LoadFailed } from './LoadFailed';
 import { ScreenTitle } from './ScreenTitle';
@@ -57,6 +58,7 @@ interface Form {
 
 export function SiteAdvancesScreen({ openDb, userId, siteId, now = () => new Date(), pollMs = 3000, openDatePicker }: SiteAdvancesScreenProps) {
   const { t } = useTranslation();
+  const { colors, tone } = useTheme();
   const [db, setDb] = useState<DeviceDb | null>(null);
   const [load, setLoad] = useState<Load>({ kind: 'loading' });
   const [form, setForm] = useState<Form | null>(null);
