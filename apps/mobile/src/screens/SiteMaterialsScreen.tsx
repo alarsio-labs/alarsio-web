@@ -22,7 +22,7 @@ import { loadSiteMaterials, saveMovement, type SiteMaterial, type SiteMaterials 
 import { loadSiteRequests, saveRequest, type SiteRequest } from '../materials/request-store';
 import { istDate, readSites, type MirrorSite } from '../sync/pull';
 import { ageText } from '../sync/status-text';
-import { colors, space, tone } from '../theme';
+import { space } from '../theme';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { EmptyState } from '../ui/EmptyState';
@@ -30,6 +30,7 @@ import { Screen } from '../ui/Screen';
 import { StatusBadge } from '../ui/StatusBadge';
 import { Text } from '../ui/Text';
 import { TextField } from '../ui/TextField';
+import { useTheme } from '../ui/useTheme';
 import { DatePickerField, type OpenDatePicker } from './DatePickerField';
 import { LoadFailed } from './LoadFailed';
 import { ScreenTitle } from './ScreenTitle';
@@ -80,6 +81,7 @@ function takesBelowZero(material: SiteMaterial, form: Form): boolean {
 
 export function SiteMaterialsScreen({ openDb, userId, siteId, now = () => new Date(), pollMs = 3000, openDatePicker, requestsOn = isOn('MATERIAL_REQUESTS') }: SiteMaterialsScreenProps) {
   const { t } = useTranslation();
+  const { colors, tone } = useTheme();
   const [db, setDb] = useState<DeviceDb | null>(null);
   const [load, setLoad] = useState<Load>({ kind: 'loading' });
   const [form, setForm] = useState<Form | null>(null);
