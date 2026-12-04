@@ -82,6 +82,11 @@ describe('SiteCashScreen (#258)', () => {
     if (note !== undefined) await fireEvent.changeText(screen.getByLabelText('Note (optional)'), note);
   };
 
+  it('shows a skeleton while the phone opens', async () => {
+    await render(<SiteCashScreen openDb={() => new Promise(() => undefined)} userId={USER_A} siteId={SITE} now={() => NOW} pollMs={0} />);
+    expect(screen.getByLabelText('Loading')).toBeTruthy();
+  });
+
   it('opens on the site, titled for it, saying the book is proposed and still empty', async () => {
     await show();
 

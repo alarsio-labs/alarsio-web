@@ -43,6 +43,13 @@
   "home": {
     "noSites": "No sites yet.",
     "noSitesHint": "Pull to refresh, or ask your manager to add you to a site.",
+    "refresh": "Refresh",
+    "summary": {
+      "title": "Today at a glance",
+      "checkedIn_one": "{{done}} of {{count}} site checked in",
+      "checkedIn_other": "{{done}} of {{count}} sites checked in",
+      "marked": "{{marked}} of {{total}} workers marked in the register"
+    },
     "readFailed": "Could not refresh this screen",
     "readFailedHint": "You are seeing what was read last. Your records are safe on this phone.",
     "unfinished_one": "Not finished reports ({{count}})",
@@ -59,12 +66,11 @@
     "report": "Report"
   },
   "account": {
-    "failedTitle": "Sign out failed",
-    "failedBody": "Close the app and open it again, then try once more.",
+    "failed": "Could not sign out. Close the app and open it again, then try once more.",
     "confirmTitle": "Sign out?",
+    "confirmBody": "You will need your email and password to sign in again.",
     "stay": "Stay signed in",
-    "helpLabel": "Help and about",
-    "signOutLabel": "Sign out {{email}}"
+    "helpLabel": "Help and about"
   },
   "useWeb": {
     "onWeb": "Reviews, wages and the overview are on the web at alarsio.com.",
@@ -73,6 +79,7 @@
   },
   "tabs": {
     "today": "Today",
+    "home": "Home",
     "sites": "Sites",
     "reports": "Reports",
     "more": "More"
@@ -87,6 +94,13 @@
     "system": "System",
     "light": "Light",
     "dark": "Dark"
+  },
+  "header": {
+    "account": "Your account"
+  },
+  "offline": {
+    "capture": "No internet. Your work is saved on this phone.",
+    "web": "No internet. Connect to open alarsio.com."
   },
   "common": {
     "back": "Back",

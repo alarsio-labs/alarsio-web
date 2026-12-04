@@ -175,7 +175,15 @@ export function HomeScreen({
       {db.kind === 'failed' && <StartupError detail={db.message} />}
       {readFailed && <ReadFailed onRetry={() => void refresh()} />}
 
-      {userId && today && today.sites.length === 0 && <EmptyState title={t('home.noSites')} hint={t('home.noSitesHint')} />}
+      {userId && today && today.sites.length === 0 && (
+        <EmptyState
+          title={t('home.noSites')}
+          hint={t('home.noSitesHint')}
+          action={{ label: t('home.refresh'), onPress: pullToRefresh }}
+        />
+      )}
+
+      {userId && today && today.sites.length > 0 && <Summary sites={today.sites} />}
 
       {userId &&
         today?.sites.map((row) => (
@@ -203,6 +211,23 @@ export function HomeScreen({
 
       {sync && <SyncPanel status={sync} onSyncNow={syncNow} openRoute={onOpenRoute} />}
     </Screen>
+  );
+}
+
+/** The day in two lines, summed over the sites on the phone. */
+function Summary({ sites }: { sites: TodaySite[] }) {
+  const { t } = useTranslation();
+  const checkedIn = sites.filter((s) => s.checkedIn).length;
+  const marked = sites.reduce((sum, s) => sum + s.register.marked, 0);
+  const total = sites.reduce((sum, s) => sum + s.register.total, 0);
+  return (
+    <Card>
+      <Text variant="heading" bold accessibilityRole="header">
+        {t('home.summary.title')}
+      </Text>
+      <Text>{t('home.summary.checkedIn', { count: sites.length, done: checkedIn })}</Text>
+      {total > 0 && <Text>{t('home.summary.marked', { marked, total })}</Text>}
+    </Card>
   );
 }
 

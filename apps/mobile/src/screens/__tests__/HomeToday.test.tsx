@@ -8,6 +8,7 @@ import type { DeviceDb } from '../../db/device-db';
 import { deviceMigrations } from '../../db/migrations';
 import { prepareDeviceDb } from '../../db/prepare-device-db';
 import { openTestDeviceDb } from '../../db/test-support/sqljs-device-db';
+import i18n from '../../i18n';
 import { saveReport } from '../../reports/report-store';
 import { HomeScreen } from '../HomeScreen';
 
@@ -149,11 +150,44 @@ describe('HomeScreen as Today (A8)', () => {
     expect(onOpenMaterials).toHaveBeenCalledTimes(1);
   });
 
-  it('says what to do when there are no sites', async () => {
+  it('sums the day over the sites: who checked in and how many workers are marked', async () => {
+    await markAllPresent(db, USER, { id: SITE_1, orgId: ORG }, TODAY, NOW);
+    await saveCheckIn(
+      db,
+      USER,
+      { orgId: ORG, siteId: SITE_1, checkIn: { at: '2026-10-20T03:30:00.000Z', lat: 18.52, lng: 73.85, reason: null }, checkOut: null },
+      NOW,
+    );
+    await show();
+
+    expect(await screen.findByText('Today at a glance')).toBeTruthy();
+    expect(screen.getByText('1 of 2 sites checked in')).toBeTruthy();
+    expect(screen.getByText('3 of 3 workers marked in the register')).toBeTruthy();
+  });
+
+  it('says the summary in Hindi', async () => {
+    await act(async () => {
+      await i18n.changeLanguage('hi');
+    });
+    try {
+      await show();
+      expect(await screen.findByText('आज एक नज़र में')).toBeTruthy();
+      expect(screen.getByText('2 में से 0 साइटों पर चेक इन')).toBeTruthy();
+    } finally {
+      await screen.unmount();
+      await act(async () => {
+        await i18n.changeLanguage('en');
+      });
+    }
+  });
+
+  it('says what to do when there are no sites, and offers Refresh', async () => {
     await db.run('delete from mirror_sites');
     await show();
     expect(await screen.findByText('No sites yet.')).toBeTruthy();
     expect(screen.getByText('Pull to refresh, or ask your manager to add you to a site.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Refresh' })).toBeTruthy();
+    expect(screen.queryByText('Today at a glance')).toBeNull();
   });
 
   it("shows nothing of another user's records", async () => {

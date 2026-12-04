@@ -11,16 +11,14 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import type { DeviceDb } from '../db/device-db';
 import { minTarget, space, toneOnDark } from '../theme';
 import { Icon } from '../ui/Icon';
+import { isOnline, type NetState } from '../ui/OfflineBanner';
 import { Text } from '../ui/Text';
 import { useTheme } from '../ui/useTheme';
 import type { SyncStatus } from './engine';
 import { countByStatus } from './outbox';
 import { syncLine } from './status-text';
 
-export interface NetState {
-  isConnected: boolean | null;
-  isInternetReachable: boolean | null;
-}
+export type { NetState };
 
 export interface SyncBarProps {
   openDb: () => Promise<DeviceDb>;
@@ -33,7 +31,6 @@ export interface SyncBarProps {
 }
 
 const EMPTY = { pending: 0, syncing: 0, synced: 0, failed: 0, conflict: 0, rejected: 0 };
-const isOnline = (s: NetState) => s.isConnected === true && s.isInternetReachable !== false;
 
 export function SyncBar({ openDb, userId, onOpen, pollMs = 5000, netInfo = NetInfo }: SyncBarProps) {
   const { t } = useTranslation();

@@ -15,6 +15,7 @@ import { Card } from '../ui/Card';
 import { EmptyState } from '../ui/EmptyState';
 import { Icon } from '../ui/Icon';
 import { Screen } from '../ui/Screen';
+import { Skeleton } from '../ui/Skeleton';
 import { StatusBadge } from '../ui/StatusBadge';
 import { Text } from '../ui/Text';
 import { useTheme } from '../ui/useTheme';
@@ -114,7 +115,7 @@ export function ReportSitesScreen({ openDb, userId, onOpenReport, now = () => ne
   return (
     <Screen>
       <ScreenTitle screen="report_sites" />
-      {load.kind === 'loading' && <Text>{t('common.loading')}</Text>}
+      {load.kind === 'loading' && <Skeleton />}
       {load.kind === 'failed' && <LoadFailed message={t('reportSites.loadFailed')} onRetry={retry} />}
       {load.kind === 'ready' && load.rows.length === 0 && (
         <EmptyState title={t('reportSites.empty')} hint={t('reportSites.emptyHint')} />

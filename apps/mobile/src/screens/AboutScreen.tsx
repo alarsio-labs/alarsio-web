@@ -18,9 +18,9 @@ import { Screen } from '../ui/Screen';
 import { useAppearance, type Appearance } from '../ui/appearance';
 import { Text } from '../ui/Text';
 import { useTheme } from '../ui/useTheme';
-import { useSignOutFlow, type AccountMenuProps } from './AccountMenu';
+import { useSignOutFlow, type SignOutFlowProps } from './use-sign-out-flow';
 
-export interface AboutScreenProps extends AccountMenuProps {
+export interface AboutScreenProps extends SignOutFlowProps {
   appVersion: string;
   /** Opens the tutorial again ("How Alarsio works"). Without it, the link is not shown. */
   onOpenTutorial?: () => void;
@@ -37,7 +37,7 @@ export function AboutScreen({ appVersion, user, unsentCounts, signOut, onOpenTut
   const { t, i18n } = useTranslation();
   const { colors } = useTheme();
   const appearance = useAppearance();
-  const onSignOut = useSignOutFlow({ user, unsentCounts, signOut });
+  const signOutFlow = useSignOutFlow({ user, unsentCounts, signOut });
   const open = (url: string) => void Linking.openURL(url).catch(() => undefined);
 
   return (
@@ -91,7 +91,8 @@ export function AboutScreen({ appVersion, user, unsentCounts, signOut, onOpenTut
 
       <Text variant="small" color={colors.muted}>{t('about.version', { version: appVersion })}</Text>
       <Text variant="small" color={colors.muted}>{t('about.signedInAs', { email: user.email })}</Text>
-      <Button kind="secondary" label={t('common.signOut')} onPress={() => void onSignOut()} />
+      <Button kind="secondary" label={t('common.signOut')} onPress={() => void signOutFlow.start()} />
+      {signOutFlow.dialog}
     </Screen>
   );
 }

@@ -19,6 +19,7 @@ import { space } from '../theme';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { Screen } from '../ui/Screen';
+import { Skeleton } from '../ui/Skeleton';
 import { StatusBadge } from '../ui/StatusBadge';
 import { Text } from '../ui/Text';
 import { useTheme } from '../ui/useTheme';
@@ -183,7 +184,7 @@ export function WorkerMonthScreen({ openDb, userId, siteId, now = () => new Date
 
   return (
     <Screen>
-      {load.kind === 'loading' && <Text color={colors.muted}>{t('common.loading')}</Text>}
+      {load.kind === 'loading' && <Skeleton rows={2} />}
       {load.kind === 'failed' && <LoadFailed message={t('attendance.sitesReadFailed')} onRetry={retry} />}
       {load.kind === 'missing' && <Text>{t('attendance.siteMissing')}</Text>}
 

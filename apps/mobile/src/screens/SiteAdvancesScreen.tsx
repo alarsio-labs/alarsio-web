@@ -22,6 +22,7 @@ import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { EmptyState } from '../ui/EmptyState';
 import { Screen } from '../ui/Screen';
+import { Skeleton } from '../ui/Skeleton';
 import { StatusBadge } from '../ui/StatusBadge';
 import { Text } from '../ui/Text';
 import { TextField } from '../ui/TextField';
@@ -176,7 +177,7 @@ export function SiteAdvancesScreen({ openDb, userId, siteId, now = () => new Dat
 
   return (
     <Screen>
-      {load.kind === 'loading' && <Text>{t('common.loading')}</Text>}
+      {load.kind === 'loading' && <Skeleton rows={2} />}
       {load.kind === 'failed' && <LoadFailed message={t('siteAdvances.loadFailed')} onRetry={retry} />}
       {load.kind === 'missing' && <EmptyState title={t('siteAdvances.missing')} />}
 

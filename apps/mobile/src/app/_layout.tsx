@@ -7,13 +7,7 @@ import { StatusBar } from 'expo-status-bar';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useState } from 'react';
 
-import {
-  accessStore,
-  auth,
-  fetchAccessForUser,
-  signOutKeepingNothingBehind,
-  unsentCounts,
-} from '../auth/app-auth';
+import { accessStore, auth, fetchAccessForUser } from '../auth/app-auth';
 import { SessionUserContext } from '../auth/session-user';
 import { useSession } from '../auth/use-session';
 import { startAppearance } from '../lib/app-appearance';
@@ -24,6 +18,7 @@ import { BrandSplash } from '../screens/BrandSplash';
 import { SignedOutFlow } from '../screens/SignedOutFlow';
 import { StartupError } from '../screens/StartupError';
 import { useBrandFonts } from '../ui/fonts';
+import { ToastProvider } from '../ui/Toast';
 import { useTheme } from '../ui/useTheme';
 
 // Keep the native splash up until the session is known, so there is no white flash.
@@ -96,24 +91,19 @@ export default function RootLayout() {
   // user's records only (ADR-029).
   return (
     <SessionUserContext.Provider value={session.user}>
-      <AccessGate
-        key={session.user.id}
-        user={session.user}
-        fetchAccess={fetchAccessForUser}
-        store={accessStore}
-        unsentCounts={unsentCounts}
-        signOut={signOutKeepingNothingBehind}
-      >
-        <Stack
-          screenOptions={{
-            header: ({ options, back, navigation }) => (
-              <AppHeader title={options.title ?? ''} onBack={back ? navigation.goBack : undefined} />
-            ),
-            contentStyle: { backgroundColor: colors.ground },
-          }}
-        >
-          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        </Stack>
+      <AccessGate key={session.user.id} user={session.user} fetchAccess={fetchAccessForUser} store={accessStore}>
+        <ToastProvider>
+          <Stack
+            screenOptions={{
+              header: ({ options, back, navigation }) => (
+                <AppHeader title={options.title ?? ''} onBack={back ? navigation.goBack : undefined} />
+              ),
+              contentStyle: { backgroundColor: colors.ground },
+            }}
+          >
+            <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+          </Stack>
+        </ToastProvider>
       </AccessGate>
       <StatusBar style="light" />
     </SessionUserContext.Provider>

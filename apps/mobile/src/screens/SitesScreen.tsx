@@ -11,6 +11,7 @@ import { Card } from '../ui/Card';
 import { EmptyState } from '../ui/EmptyState';
 import { ListRow } from '../ui/ListRow';
 import { Screen } from '../ui/Screen';
+import { Skeleton } from '../ui/Skeleton';
 import { Text } from '../ui/Text';
 import { useTheme } from '../ui/useTheme';
 import { LoadFailed } from './LoadFailed';
@@ -67,7 +68,7 @@ export function SitesScreen({ openDb, userId, onOpenCheckIn, onOpenRegister, onO
 
   return (
     <Screen>
-      {load.kind === 'loading' && <Text color={colors.muted}>{t('common.loading')}</Text>}
+      {load.kind === 'loading' && <Skeleton />}
       {load.kind === 'failed' && <LoadFailed message={t('sites.failed')} onRetry={retry} />}
       {load.kind === 'ready' && load.sites.length === 0 && <EmptyState title={t('sites.empty')} hint={t('sites.emptyHint')} />}
       {load.kind === 'ready' &&
