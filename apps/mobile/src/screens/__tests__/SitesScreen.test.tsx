@@ -2,6 +2,8 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import type { DeviceDb } from '../../db/device-db';
 import { readSites, type MirrorSite } from '../../sync/pull';
+import { palettes } from '../../theme';
+import { colourOf, inBothSchemes } from '../../ui/test-support/scheme';
 import { SitesScreen } from '../SitesScreen';
 
 jest.mock('../../sync/pull', () => ({ readSites: jest.fn() }));
@@ -55,5 +57,15 @@ describe('SitesScreen', () => {
     expect(screen.queryByText(/secret/)).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
     expect(await screen.findByText('Baner Tower A')).toBeTruthy();
+  });
+
+  it('follows the light or dark setting of the phone', async () => {
+    jest.mocked(readSites).mockResolvedValue([site()]);
+    expect(
+      await inBothSchemes(
+        () => show(),
+        async () => colourOf(await screen.findByText('Baner, Pune')),
+      ),
+    ).toEqual({ light: palettes.light.muted, dark: palettes.dark.muted });
   });
 });
