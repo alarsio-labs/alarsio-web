@@ -1,19 +1,15 @@
 // The app's button (docs/DESIGN.md section 5): at least 48 dp tall.
 // primary: the one main action on a screen (orange). secondary: a normal action. ghost: a quiet one.
+// While busy it keeps its label and shows a spinner beside it, so the button does not jump.
 
 import { ActivityIndicator, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { colors, primaryTarget, radius, space } from '../theme';
+import { primaryTarget, radius, space } from '../theme';
 import { Icon, type IconName } from './Icon';
 import { Text } from './Text';
+import { useTheme } from './useTheme';
 
 export type ButtonKind = 'primary' | 'secondary' | 'ghost';
-
-const LOOK: Record<ButtonKind, { bg: string; fg: string; border: string }> = {
-  primary: { bg: colors.action, fg: colors.text, border: colors.action },
-  secondary: { bg: colors.card, fg: colors.text, border: colors.field },
-  ghost: { bg: 'transparent', fg: colors.actionText, border: 'transparent' },
-};
 
 export interface ButtonProps {
   label: string;
@@ -39,10 +35,15 @@ export function Button({
   busy = false,
   style,
 }: ButtonProps) {
-  const base = LOOK[kind];
+  const { colors } = useTheme();
+  const ghost = kind === 'ghost';
   const look = disabled
-    ? { bg: kind === 'ghost' ? 'transparent' : colors.disabled, fg: kind === 'ghost' ? colors.muted : colors.white, border: kind === 'ghost' ? 'transparent' : colors.disabled }
-    : base;
+    ? { bg: ghost ? 'transparent' : colors.disabled, fg: ghost ? colors.muted : colors.onDisabled, border: ghost ? 'transparent' : colors.disabled }
+    : {
+        primary: { bg: colors.action, fg: colors.onAction, border: colors.action },
+        secondary: { bg: colors.card, fg: colors.text, border: colors.field },
+        ghost: { bg: 'transparent', fg: colors.actionText, border: 'transparent' },
+      }[kind];
   return (
     <Pressable
       accessibilityRole={accessibilityRole}
@@ -58,16 +59,12 @@ export function Button({
         style,
       ]}
     >
-      {busy ? (
-        <ActivityIndicator color={look.fg} />
-      ) : (
-        <View style={styles.inner}>
-          {icon && <Icon name={icon} color={look.fg} size={20} />}
-          <Text bold color={look.fg} style={styles.label}>
-            {label}
-          </Text>
-        </View>
-      )}
+      <View style={styles.inner}>
+        {busy ? <ActivityIndicator size="small" color={look.fg} /> : icon ? <Icon name={icon} color={look.fg} size={20} /> : null}
+        <Text bold color={look.fg} style={styles.label}>
+          {label}
+        </Text>
+      </View>
     </Pressable>
   );
 }

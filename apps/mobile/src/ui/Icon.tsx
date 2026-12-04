@@ -5,7 +5,7 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import type { ColorValue } from 'react-native';
 
-import { colors } from '../theme';
+import { useTheme } from './useTheme';
 
 const GLYPHS = {
   offline: 'cloud-off-outline',
@@ -31,12 +31,13 @@ const GLYPHS = {
 
 export type IconName = keyof typeof GLYPHS;
 
-export function Icon({ name, size = 20, color = colors.text }: { name: IconName; size?: number; color?: ColorValue }) {
+export function Icon({ name, size = 20, color }: { name: IconName; size?: number; color?: ColorValue }) {
+  const { colors } = useTheme();
   return (
     <MaterialCommunityIcons
       name={GLYPHS[name]}
       size={size}
-      color={color}
+      color={color ?? colors.text}
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     />

@@ -168,4 +168,22 @@ describe('HomeScreen', () => {
     await fireEvent.press(await screen.findByRole('button', { name: 'Sync now' }));
     expect(retryNow).toHaveBeenCalledTimes(1);
   });
+
+  it('says so, and offers a retry, when the phone cannot be read', async () => {
+    const retryNow = jest.fn(() => Promise.resolve({ kind: 'done' as const, batches: 0, records: 0 }));
+    await render(
+      <HomeScreen openDb={openFakeDb} startSync={() => fakeHandle({ retryNow })} userId={USER} config={goodConfig} />,
+    );
+
+    // The empty fake database cannot be read, so the notice shows.
+    expect(await screen.findByText('Could not refresh this screen')).toBeTruthy();
+    expect(screen.getByText(/Your records are safe on this phone/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy();
+  });
+
+  it('shows no read notice before anyone is signed in', async () => {
+    await render(<HomeScreen openDb={openFakeDb} config={goodConfig} />);
+    await settle();
+    expect(screen.queryByText('Could not refresh this screen')).toBeNull();
+  });
 });

@@ -43,6 +43,8 @@
   "home": {
     "noSites": "No sites yet.",
     "noSitesHint": "Pull to refresh, or ask your manager to add you to a site.",
+    "readFailed": "Could not refresh this screen",
+    "readFailedHint": "You are seeing what was read last. Your records are safe on this phone.",
     "unfinished_one": "Not finished reports ({{count}})",
     "unfinished_other": "Not finished reports ({{count}})",
     "unfinishedLabel_one": "Not finished reports: {{count}}",

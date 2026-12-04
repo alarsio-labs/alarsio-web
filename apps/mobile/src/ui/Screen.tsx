@@ -15,7 +15,8 @@ import {
 } from 'react-native';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 
-import { colors, space } from '../theme';
+import { space } from '../theme';
+import { useTheme } from './useTheme';
 
 export interface ScreenProps {
   children: ReactNode;
@@ -30,8 +31,9 @@ export interface ScreenProps {
 const NO_TOP: Edge[] = ['left', 'right', 'bottom'];
 
 export function Screen({ children, scroll = true, edges = NO_TOP, contentStyle, refreshControl }: ScreenProps) {
+  const ground = { backgroundColor: useTheme().colors.ground };
   return (
-    <SafeAreaView edges={edges} style={styles.fill}>
+    <SafeAreaView edges={edges} style={[styles.fill, ground]}>
       <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         {scroll ? (
           <ScrollView
@@ -50,6 +52,6 @@ export function Screen({ children, scroll = true, edges = NO_TOP, contentStyle, 
 }
 
 const styles = StyleSheet.create({
-  fill: { flex: 1, backgroundColor: colors.ground },
+  fill: { flex: 1 },
   content: { padding: space.lg, gap: space.md },
 });
