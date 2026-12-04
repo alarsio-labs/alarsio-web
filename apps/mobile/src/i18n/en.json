@@ -43,6 +43,13 @@
   "home": {
     "noSites": "No sites yet.",
     "noSitesHint": "Pull to refresh, or ask your manager to add you to a site.",
+    "refresh": "Refresh",
+    "summary": {
+      "title": "Today at a glance",
+      "checkedIn_one": "{{done}} of {{count}} site checked in",
+      "checkedIn_other": "{{done}} of {{count}} sites checked in",
+      "marked": "{{marked}} of {{total}} workers marked in the register"
+    },
     "readFailed": "Could not refresh this screen",
     "readFailedHint": "You are seeing what was read last. Your records are safe on this phone.",
     "unfinished_one": "Not finished reports ({{count}})",
