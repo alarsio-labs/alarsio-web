@@ -36,6 +36,7 @@ import { radius, space } from '../theme';
 import { Button } from '../ui/Button';
 import { EmptyState } from '../ui/EmptyState';
 import { Screen } from '../ui/Screen';
+import { Skeleton } from '../ui/Skeleton';
 import { StatusBadge } from '../ui/StatusBadge';
 import { Text } from '../ui/Text';
 import { TextField } from '../ui/TextField';
@@ -289,7 +290,7 @@ export function DailyReportScreen({
     return (
       <Screen>
         <ScreenTitle screen="daily_report" />
-        {load.kind === 'loading' && <Text>{t('common.loading')}</Text>}
+        {load.kind === 'loading' && <Skeleton rows={2} />}
         {load.kind === 'failed' && <LoadFailed message={t('dailyReport.loadFailed')} onRetry={retry} />}
         {load.kind === 'missing' && <EmptyState title={t('dailyReport.missing')} hint={t('dailyReport.missingHint')} />}
       </Screen>

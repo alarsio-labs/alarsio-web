@@ -30,6 +30,7 @@ import { istDate, readSites, type MirrorSite } from '../sync/pull';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { Screen } from '../ui/Screen';
+import { Skeleton } from '../ui/Skeleton';
 import { StatusBadge } from '../ui/StatusBadge';
 import { Text } from '../ui/Text';
 import { TextField } from '../ui/TextField';
@@ -326,7 +327,7 @@ export function SiteAttendanceScreen({
 
   return (
     <Screen>
-      {siteLoad.kind === 'loading' && <Text color={colors.muted}>{t('common.loading')}</Text>}
+      {siteLoad.kind === 'loading' && <Skeleton rows={2} />}
       {siteLoad.kind === 'failed' && <LoadFailed message={t('attendance.sitesReadFailed')} onRetry={retry} />}
       {siteLoad.kind === 'missing' && <Text>{t('attendance.siteMissing')}</Text>}
 
