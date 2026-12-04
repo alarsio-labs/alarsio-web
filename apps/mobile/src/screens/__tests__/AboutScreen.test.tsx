@@ -53,7 +53,7 @@ describe('AboutScreen', () => {
   it('offers System, Light and Dark, and saves the one pressed', async () => {
     const onChangeAppearance = jest.fn();
     await render(<AboutScreen user={user} appVersion="0.1.0" unsentCounts={counts} signOut={jest.fn()} onChangeAppearance={onChangeAppearance} />);
-    expect(screen.getByRole('button', { name: 'Same as phone' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'System' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Light' })).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Dark' }));
     expect(onChangeAppearance).toHaveBeenCalledWith('dark');

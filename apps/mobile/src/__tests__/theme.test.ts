@@ -1,4 +1,4 @@
-import { brand, colors, palettes, tones, toneOnDark, type Scheme } from '../theme';
+import { brand, palettes, tones, toneOnDark, type Scheme } from '../theme';
 
 function channel(v: number): number {
   const c = v / 255;
@@ -61,7 +61,7 @@ describe.each(schemes)('%s theme contrast (WCAG AA, 4.5:1 for normal text)', (sc
 
 describe('theme contrast on the header', () => {
   it.each(Object.entries(toneOnDark))('%s status text reads on the header', (_name, hex) => {
-    expect(contrast(hex, colors.header)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(hex, palettes.light.header)).toBeGreaterThanOrEqual(4.5);
   });
 
   it('brand text reads on the splash and sign-in grounds', () => {

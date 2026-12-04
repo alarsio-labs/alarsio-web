@@ -55,9 +55,6 @@ const dark: Palette = {
 export const palettes = { light, dark } as const;
 export type Scheme = keyof typeof palettes;
 
-/** The light palette. Screens not yet moved to the theme hook import this, so they stay light. */
-export const colors = light;
-
 /** Status chips: `tint` behind, `text` on it. `text` is also the solid fill of a selected register button, with `onSolid` on it. */
 export const tone = {
   ok: { tint: '#DCFCE7', text: '#166534', onSolid: '#FFFFFF' },
@@ -79,7 +76,7 @@ const toneDark: ToneColors = {
 export const tones: { [S in Scheme]: ToneColors } = { light: tone, dark: toneDark };
 
 /** Status colours for text and icons on the slate header (the sync line under the title). */
-export const toneOnDark = { ok: '#86EFAC', wait: '#FCD34D', attention: '#FCA5A5', neutral: colors.headerMuted } as const;
+export const toneOnDark = { ok: '#86EFAC', wait: '#FCD34D', attention: '#FCA5A5', neutral: light.headerMuted } as const;
 
 /** The print brand. Only the splash, the tutorial and Sign in use it (DESIGN.md section 5). */
 export const brand = {
