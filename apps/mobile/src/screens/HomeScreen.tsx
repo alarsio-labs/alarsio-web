@@ -19,7 +19,7 @@ import { syncChip } from '../sync/status-text';
 import { readToday, type TodayData, type TodaySite } from '../today/read-today';
 import { StartupError } from './StartupError';
 import { SyncPanel } from './SyncPanel';
-import { colors, space } from '../theme';
+import { space } from '../theme';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { EmptyState } from '../ui/EmptyState';
@@ -29,6 +29,7 @@ import { Screen } from '../ui/Screen';
 import { StatusBadge } from '../ui/StatusBadge';
 import { Text } from '../ui/Text';
 import { ListRow } from '../ui/ListRow';
+import { useTheme } from '../ui/useTheme';
 
 type DbStatus =
   | { kind: 'opening' }
@@ -80,6 +81,7 @@ export function HomeScreen({
   pollMs = 3000,
 }: HomeScreenProps) {
   const { t } = useTranslation();
+  const { colors } = useTheme();
   const [db, setDb] = useState<DbStatus>({ kind: 'opening' });
   const [opened, setOpened] = useState<DeviceDb | null>(null);
   const [sync, setSync] = useState<SyncStatus | null>(null);
@@ -272,6 +274,7 @@ function CardRow({
   tone?: 'ok' | 'wait' | 'attention';
   onPress: () => void;
 }) {
+  const { colors } = useTheme();
   return (
     <ListRow
       title={label}
