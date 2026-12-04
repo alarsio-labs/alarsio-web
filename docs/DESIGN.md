@@ -21,7 +21,7 @@ wide-tracked mono furniture, 1.5 px ink borders, zero radii, and flat generated 
 
 | Token | Hex | Use | Contrast |
 | :-- | :-- | :-- | :-- |
-| `cream` | `#E7E2D8` | Page ground | — |
+| `cream` | `#E7E2D8` | Page ground. The home page alone uses the whiter `#F7F5F0` (`.lp.hm` in `home.css`) | — |
 | `ink` | `#171717` | All text, borders, buttons | 13.89:1 on cream |
 | `muted` | `#56524C` | Secondary text, captions | 6.01:1 on cream, 7.63:1 on paper |
 | `red` | `#EF493C` | **Marks only on cream**: meters, the active cue border, rules, the wordmark. **Text only on `loam`**. | 4.62:1 on loam; 2.86:1 on cream, so never text there |

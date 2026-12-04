@@ -3,6 +3,8 @@
    scroll-driven where the browser supports it, and off under reduced motion. */
 
 .hm { font-family: var(--font-inter), system-ui, sans-serif; }
+/* The home page ground is a whiter warm neutral. Other public pages keep the landing.css cream. */
+.lp.hm { --cream: #f7f5f0; }
 .hm main { padding-top: 56px; }
 .hm-wrap { max-width: 1200px; margin: 0 auto; padding: 0 var(--pad); }
 .hm-band { padding: clamp(64px, 9vw, 120px) 0; background: var(--cream); scroll-margin-top: 56px; }
