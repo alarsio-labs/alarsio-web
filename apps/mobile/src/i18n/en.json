@@ -89,6 +89,10 @@
     "light": "Light",
     "dark": "Dark"
   },
+  "offline": {
+    "capture": "No internet. Your work is saved on this phone.",
+    "web": "No internet. Connect to open alarsio.com."
+  },
   "common": {
     "back": "Back",
     "retry": "Try again",
