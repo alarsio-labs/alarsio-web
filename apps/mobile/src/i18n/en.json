@@ -95,6 +95,9 @@
     "light": "Light",
     "dark": "Dark"
   },
+  "header": {
+    "account": "Your account"
+  },
   "offline": {
     "capture": "No internet. Your work is saved on this phone.",
     "web": "No internet. Connect to open alarsio.com."

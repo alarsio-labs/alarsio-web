@@ -4,11 +4,13 @@
 
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
+import { Pressable } from 'react-native';
 
 import { useAccess } from '../auth/capture-access-context';
 import { useSessionUser } from '../auth/session-user';
 import { openAppDb } from '../lib/app-db';
 import { SyncBar } from '../sync/SyncBar';
+import { Avatar } from '../ui/Avatar';
 import { OfflineBanner } from '../ui/OfflineBanner';
 import { ScreenHeader } from '../ui/ScreenHeader';
 
@@ -20,6 +22,20 @@ export function AppHeader({ title, onBack, showSync = true }: { title: string; o
     <ScreenHeader
       title={title}
       onBack={onBack}
+      // The tab screens show the account circle; a detail screen has the back arrow instead. More holds the account.
+      right={
+        user && !onBack ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('header.account')}
+            hitSlop={4}
+            onPress={() => router.navigate('/more')}
+            style={{ minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center' }}
+          >
+            <Avatar label={user.email} size={36} />
+          </Pressable>
+        ) : undefined
+      }
       below={
         showSync && user ? (
           <SyncBar openDb={openAppDb} userId={user.id} onOpen={() => router.navigate('/')} />
