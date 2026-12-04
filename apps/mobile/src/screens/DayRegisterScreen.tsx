@@ -29,13 +29,14 @@ import {
 import type { DeviceDb } from '../db/device-db';
 import i18n from '../i18n';
 import { istDate, readSites, type MirrorSite } from '../sync/pull';
-import { colors, minTarget, radius, space, tone } from '../theme';
+import { minTarget, radius, space } from '../theme';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { Screen } from '../ui/Screen';
 import { StatusBadge } from '../ui/StatusBadge';
 import { Text } from '../ui/Text';
 import { TextField } from '../ui/TextField';
+import { useTheme } from '../ui/useTheme';
 import { LoadFailed } from './LoadFailed';
 import { MarkFields } from './MarkFields';
 import { ScreenTitle } from './ScreenTitle';
@@ -98,6 +99,7 @@ const statusOf = (row: RegisterRow): EntryStatus | null =>
 
 export function DayRegisterScreen({ openDb, userId, siteId, now = () => new Date(), pollMs = 3000 }: DayRegisterScreenProps) {
   const { t } = useTranslation();
+  const { colors, tone } = useTheme();
   const today = istDate(now().toISOString());
   const [db, setDb] = useState<DeviceDb | null>(null);
   const [load, setLoad] = useState<Load>({ kind: 'loading' });
@@ -288,7 +290,7 @@ export function DayRegisterScreen({ openDb, userId, siteId, now = () => new Date
           {site.orgId === null && <Text color={tone.attention.text}>{t('register.connectToMark')}</Text>}
 
           {register.locked && (
-            <Card style={styles.notice}>
+            <Card style={{ backgroundColor: tone.wait.tint }}>
               <Text>{t('register.locked')}</Text>
             </Card>
           )}
@@ -347,9 +349,9 @@ export function DayRegisterScreen({ openDb, userId, siteId, now = () => new Date
                           accessibilityLabel={t(q.label, { name: row.worker.name })}
                           accessibilityState={{ selected: on }}
                           onPress={() => void quickMark(row, q.status)}
-                          style={[styles.quick, { borderColor: on ? color : colors.field, backgroundColor: on ? color : colors.white }]}
+                          style={[styles.quick, { borderColor: on ? color : colors.field, backgroundColor: on ? color : colors.card }]}
                         >
-                          <Text bold color={on ? colors.white : colors.text}>
+                          <Text bold color={on ? colors.onStrong : colors.text}>
                             {t(q.short)}
                           </Text>
                         </Pressable>
@@ -410,7 +412,6 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   grow: { flex: 1 },
   counter: { flex: 1, alignItems: 'center', gap: 0, padding: space.md },
-  notice: { backgroundColor: tone.wait.tint },
   quick: {
     flex: 1,
     minWidth: minTarget,

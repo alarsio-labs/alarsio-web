@@ -6,10 +6,11 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { statusLabel } from '../attendance/labels';
 import { ENTRY_STATUSES, type EntryStatus } from '../attendance/register';
-import { colors, minTarget, radius, space } from '../theme';
+import { minTarget, radius, space } from '../theme';
 import { Icon } from '../ui/Icon';
 import { Text } from '../ui/Text';
 import { TextField } from '../ui/TextField';
+import { useTheme } from '../ui/useTheme';
 
 export interface MarkFieldsProps {
   status: EntryStatus;
@@ -22,6 +23,7 @@ export interface MarkFieldsProps {
 
 export function MarkFields({ status, onStatus, overtime, onOvertime, note, onNote }: MarkFieldsProps) {
   const { t } = useTranslation();
+  const { colors } = useTheme();
   return (
     <>
       <View style={styles.row}>
@@ -34,10 +36,10 @@ export function MarkFields({ status, onStatus, overtime, onOvertime, note, onNot
               accessibilityLabel={statusLabel(s)}
               accessibilityState={{ selected: on }}
               onPress={() => onStatus(s)}
-              style={[styles.chip, on && styles.chipOn]}
+              style={[styles.chip, { borderColor: on ? colors.strong : colors.field, backgroundColor: on ? colors.strong : colors.card }]}
             >
-              {on && <Icon name="ok" size={18} color={colors.white} />}
-              <Text bold={on} color={on ? colors.white : colors.text}>
+              {on && <Icon name="ok" size={18} color={colors.onStrong} />}
+              <Text bold={on} color={on ? colors.onStrong : colors.text}>
                 {statusLabel(s)}
               </Text>
             </Pressable>
@@ -73,9 +75,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.lg,
     borderRadius: radius.button,
     borderWidth: 1.5,
-    borderColor: colors.field,
-    backgroundColor: colors.card,
     justifyContent: 'center',
   },
-  chipOn: { backgroundColor: colors.header, borderColor: colors.header },
 });

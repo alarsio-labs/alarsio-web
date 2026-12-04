@@ -27,13 +27,13 @@ import { listVisits, resendWithReason, saveCheckIn, saveCheckOut, type StoredVis
 import type { DeviceDb } from '../db/device-db';
 import i18n from '../i18n';
 import { istDate, readSites, type MirrorSite } from '../sync/pull';
-import { colors, tone } from '../theme';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { Screen } from '../ui/Screen';
 import { StatusBadge } from '../ui/StatusBadge';
 import { Text } from '../ui/Text';
 import { TextField } from '../ui/TextField';
+import { useTheme } from '../ui/useTheme';
 import { LoadFailed } from './LoadFailed';
 import { ScreenTitle } from './ScreenTitle';
 
@@ -106,6 +106,7 @@ export function SiteAttendanceScreen({
   onOpenCash,
 }: SiteAttendanceScreenProps) {
   const { t } = useTranslation();
+  const { colors, tone } = useTheme();
   const [db, setDb] = useState<DeviceDb | null>(null);
   const [siteLoad, setSiteLoad] = useState<SiteLoad>({ kind: 'loading' });
   const [visits, setVisits] = useState<StoredVisit[]>([]);

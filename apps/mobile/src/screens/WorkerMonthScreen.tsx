@@ -15,12 +15,13 @@ import { saveMark } from '../attendance/register-store';
 import type { DeviceDb } from '../db/device-db';
 import i18n from '../i18n';
 import { istDate, readSites, readSiteWorkers, type MirrorSite, type RosterWorker } from '../sync/pull';
-import { colors, space, tone } from '../theme';
+import { space } from '../theme';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { Screen } from '../ui/Screen';
 import { StatusBadge } from '../ui/StatusBadge';
 import { Text } from '../ui/Text';
+import { useTheme } from '../ui/useTheme';
 import { errorText } from './DayRegisterScreen';
 import { LoadFailed } from './LoadFailed';
 import { MarkFields } from './MarkFields';
@@ -55,6 +56,7 @@ function dayText(day: MonthDay): string {
 
 export function WorkerMonthScreen({ openDb, userId, siteId, now = () => new Date(), pollMs = 3000 }: WorkerMonthScreenProps) {
   const { t } = useTranslation();
+  const { colors, tone } = useTheme();
   const thisMonth = istDate(now().toISOString()).slice(0, 7);
   const [db, setDb] = useState<DeviceDb | null>(null);
   const [load, setLoad] = useState<Load>({ kind: 'loading' });

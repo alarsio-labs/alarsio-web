@@ -8,12 +8,13 @@ import { StyleSheet, View } from 'react-native';
 import type { DeviceDb } from '../db/device-db';
 import i18n from '../i18n';
 import { readSites, type MirrorSite } from '../sync/pull';
-import { colors, space, type Tone } from '../theme';
+import { space, type Tone } from '../theme';
 import { EmptyState } from '../ui/EmptyState';
 import { ListRow } from '../ui/ListRow';
 import { Screen } from '../ui/Screen';
 import { StatusBadge } from '../ui/StatusBadge';
 import { Text } from '../ui/Text';
+import { useTheme } from '../ui/useTheme';
 import { LoadFailed } from './LoadFailed';
 import { ScreenTitle } from './ScreenTitle';
 
@@ -44,6 +45,7 @@ function statusLabel(status: string): string {
 
 export function AttendanceSitesScreen({ openDb, userId, onOpenSite }: AttendanceSitesScreenProps) {
   const { t } = useTranslation();
+  const { colors } = useTheme();
   const [load, setLoad] = useState<Load>({ kind: 'loading' });
   // Bumped by Try again, which reads the sites again.
   const [attempt, setAttempt] = useState(0);

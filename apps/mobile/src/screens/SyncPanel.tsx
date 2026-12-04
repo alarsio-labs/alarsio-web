@@ -12,11 +12,12 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import type { SyncStatus } from '../sync/engine';
 import { attentionRoute } from '../sync/attention-route';
 import { entityLabel, pullLine, reasonText, syncLine } from '../sync/status-text';
-import { colors, space, tone } from '../theme';
+import { space } from '../theme';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { ListRow } from '../ui/ListRow';
 import { Text } from '../ui/Text';
+import { useTheme } from '../ui/useTheme';
 
 export interface SyncPanelProps {
   status: SyncStatus;
@@ -27,6 +28,7 @@ export interface SyncPanelProps {
 
 export function SyncPanel({ status, onSyncNow, openRoute }: SyncPanelProps) {
   const { t } = useTranslation();
+  const { colors, tone } = useTheme();
   const needAttention = status.counts.conflict + status.counts.rejected;
   const notListed = Math.max(0, needAttention - status.attention.length);
   const label = status.running ? t('syncPanel.sending') : t('syncPanel.syncNow');

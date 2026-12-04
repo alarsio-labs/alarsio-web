@@ -5,12 +5,14 @@
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
-import { colors, space, tone } from '../theme';
+import { space } from '../theme';
 import { Button } from '../ui/Button';
 import { Text } from '../ui/Text';
+import { useTheme } from '../ui/useTheme';
 
 export function LoadFailed({ message, onRetry }: { message: string; onRetry: () => void }) {
   const { t } = useTranslation();
+  const { colors, tone } = useTheme();
   return (
     <View style={styles.box} accessibilityLiveRegion="polite">
       <Text color={tone.attention.text}>{message}</Text>

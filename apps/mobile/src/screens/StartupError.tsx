@@ -10,19 +10,21 @@ import {
   SUPPORT_WHATSAPP_DISPLAY,
   SUPPORT_WHATSAPP_URL,
 } from '../config/support';
-import { colors, space } from '../theme';
+import { space } from '../theme';
 import { Button } from '../ui/Button';
 import { Text } from '../ui/Text';
+import { useTheme } from '../ui/useTheme';
 
 export function StartupError({ detail, onRetry }: { detail: string; onRetry?: () => void | Promise<void> }) {
   const { t } = useTranslation();
+  const { colors } = useTheme();
   const [showDetails, setShowDetails] = useState(false);
   const open = (url: string) => void Linking.openURL(url).catch(() => undefined);
   const what = onRetry ? t('startup.wentWrong') : t('startup.couldNotStart');
   const contact = t('startup.contact', { email: SUPPORT_EMAIL, whatsapp: SUPPORT_WHATSAPP_DISPLAY });
 
   return (
-    <ScrollView contentContainerStyle={styles.box}>
+    <ScrollView contentContainerStyle={[styles.box, { backgroundColor: colors.ground }]}>
       <Text>{`${what} ${contact}`}</Text>
       {onRetry && (
         <Button label={t('common.retry')} onPress={() => void Promise.resolve(onRetry()).catch(() => undefined)} />
@@ -51,6 +53,6 @@ export function StartupError({ detail, onRetry }: { detail: string; onRetry?: ()
 }
 
 const styles = StyleSheet.create({
-  box: { padding: space.xl, gap: space.md, alignItems: 'stretch', justifyContent: 'center', flexGrow: 1, backgroundColor: colors.ground },
+  box: { padding: space.xl, gap: space.md, alignItems: 'stretch', justifyContent: 'center', flexGrow: 1 },
   details: { gap: space.sm },
 });
