@@ -107,7 +107,7 @@
 .cx-tabs-top li { display: flex; }
 .cx-tab {
   display: flex; align-items: center; gap: 8px; text-decoration: none; font-weight: 700; white-space: nowrap;
-  transition: color 0.15s;
+  transition: color 0.15s, border-color 0.15s;
 }
 .cx-tabs-top .cx-tab { padding: 0 14px; color: var(--header-muted); border-bottom: 3px solid transparent; }
 .cx-tabs-top .cx-tab:hover { color: var(--color-on-header); }
@@ -170,12 +170,25 @@
 .cx-pop .cx-org-avatar { background: var(--header); color: var(--color-on-header); }
 .cx-pop .cx-org-name { max-width: none; }
 
+/* Appearance: three radio buttons drawn as a segmented control. */
+.cx-theme { display: grid; gap: 6px; margin: 0; padding: 8px 10px; border: 0; border-bottom: 1px solid var(--hair); min-width: 0; }
+.cx-theme legend { padding: 0; margin-bottom: 6px; }
+.cx-theme-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+.cx-theme-row label {
+  position: relative; display: flex; align-items: center; justify-content: center; min-height: 44px; border: 1px solid var(--line-strong);
+  border-radius: var(--r-sm); background: var(--paper); color: var(--ink); font-size: 14px; font-weight: 700; cursor: pointer;
+  transition: background-color 0.15s, color 0.15s;
+}
+.cx-theme-row input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.cx-theme-row label:has(input:checked) { background: var(--color-strong); border-color: var(--color-strong); color: var(--color-on-strong); }
+.cx-theme-row label:has(input:focus-visible) { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+
 /* The pages of the current section: a light strip under the bar, scrolling sideways when it must. */
 .cx-strip { background: var(--paper); border-bottom: 1px solid var(--hair); }
 .cx-strip ul { display: flex; gap: 4px; padding: 0 var(--pad); overflow-x: auto; }
 .cx-strip a {
   display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; white-space: nowrap; text-decoration: none;
-  color: var(--muted); border-bottom: 3px solid transparent;
+  color: var(--muted); border-bottom: 3px solid transparent; transition: color 0.15s, border-color 0.15s;
 }
 .cx-strip a:hover { color: var(--ink); }
 .cx-strip a[aria-current="page"] { color: var(--accent-text); font-weight: 700; border-bottom-color: var(--accent); }
@@ -191,7 +204,6 @@
   .cx-tabs-bottom ul { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; }
   .cx-tabs-bottom .cx-tab { flex-direction: column; justify-content: center; gap: 2px; min-height: 56px; padding: 6px 4px; font-size: 14px; font-weight: 400; color: var(--muted); }
   .cx-tabs-bottom .cx-tab[aria-current="page"] { color: var(--accent-text); font-weight: 700; }
-  .app .app-body { padding-bottom: calc(80px + env(safe-area-inset-bottom)); }
 }
 @media (max-width: 420px) { .cx-brand-name { display: none; } }
 
@@ -206,6 +218,7 @@ a.cx-crumb:hover { color: var(--ink); }
 
 /* ---------- Page ---------- */
 .app .app-body { padding-bottom: 64px; }
+@media (max-width: 767px) { .app .app-body { padding-bottom: calc(80px + env(safe-area-inset-bottom)); } }
 .app .app-body > main.mx-auto { margin-inline: 0; padding: 12px var(--pad) 0; }
 .app .app-body > main.max-w-6xl { max-width: calc(1280px + 2 * var(--pad)); }
 .app .app-body > main.max-w-4xl { max-width: calc(896px + 2 * var(--pad)); }
@@ -216,7 +229,7 @@ a.cx-crumb:hover { color: var(--ink); }
 .app main .space-y-4 > :not(:last-child) { margin-bottom: 20px; }
 
 .app-back {
-  display: inline-flex; align-items: center; gap: 6px; min-height: 32px; margin-bottom: 4px;
+  display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin-bottom: 4px;
   font-size: 14px; font-weight: 700; color: var(--faint); text-decoration: none;
 }
 .app-back:hover { color: var(--ink); }
@@ -335,9 +348,10 @@ a.cx-crumb:hover { color: var(--ink); }
 .ax-stat-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .ax-stat-label { display: flex; align-items: center; gap: 8px; font-family: inherit; font-size: 14px; font-weight: 700; letter-spacing: 0; text-transform: none; color: var(--muted); }
 .ax-stat-link {
-  display: inline-grid; place-items: center; width: 32px; height: 32px; flex: none; border-radius: var(--r-sm);
+  position: relative; display: inline-grid; place-items: center; width: 32px; height: 32px; flex: none; border-radius: var(--r-sm);
   background: var(--paper); border: 1px solid var(--hair); color: var(--muted); transition: color 0.15s, background-color 0.15s;
 }
+.ax-stat-link::after { content: ""; position: absolute; inset: -6px; }
 .ax-stat-link:hover { color: var(--ink); background: var(--hover); }
 .ax-stat-value { display: flex; align-items: baseline; gap: 6px; margin-top: 4px; font-size: 28px; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; color: var(--ink); }
 .ax-stat-unit { font-size: 14px; font-weight: 400; color: var(--faint); }
@@ -351,6 +365,7 @@ a.cx-crumb:hover { color: var(--ink); }
 
 /* ---------- Tables ---------- */
 .ax-table-wrap { overflow-x: auto; }
+.ax-table-wrap:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 .ax-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 14px; }
 .ax-table :is(th, td) { padding: 14px 12px; text-align: left; vertical-align: middle; border-bottom: 1px solid var(--hair); line-height: 1.45; }
 .ax-table :is(th, td):first-child { padding-left: 12px; }
@@ -423,6 +438,15 @@ a.cx-crumb:hover { color: var(--ink); }
 @keyframes app-loading { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
 .cx-skel { background: var(--hair); border-radius: var(--r-sm); }
 .cx-skel-card { background: var(--paper); border: 1px solid var(--hair); border-radius: var(--r); }
+/* Short entrances (150-250 ms), only when the person has not asked for less motion. The route
+   loader waits 150 ms so a fast page change never flashes it. */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes cx-in { from { opacity: 0; transform: translateY(-4px); } }
+  @keyframes cx-fade { from { opacity: 0; } }
+  .cx-pop { animation: cx-in 0.18s cubic-bezier(0.22, 1, 0.36, 1) both; }
+  .app .au-notice { animation: cx-fade 0.2s ease-out both; }
+  .app-loading { animation: cx-fade 0.2s ease-out 0.15s both; }
+}
 @media (prefers-reduced-motion: reduce) {
   .app-loading-bar::after { animation: none; width: 100%; opacity: 0.5; }
   .app * { transition: none !important; }

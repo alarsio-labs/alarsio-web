@@ -9,6 +9,12 @@ vi.mock("next/link", () => ({
     h("a", { href: p.href, className: p.className, "aria-current": p["aria-current"] }, p.children)
 }));
 
+// These two use hooks, and the static renderer below runs plain functions only.
+vi.mock("./account-details", () => ({
+  AccountDetails: (p: { children?: ReactNode }) => h("details", { className: "cx-account" }, p.children)
+}));
+vi.mock("./theme-switch", () => ({ ThemeSwitch: () => h("fieldset", { className: "cx-theme" }) }));
+
 const { Button, ButtonLink } = await import("./button");
 const { DataTable } = await import("./data-table");
 const { PageStrip, SectionTabs } = await import("./sidebar-nav");

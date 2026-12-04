@@ -195,7 +195,7 @@ export default async function WagePeriodPage({
         {!table || table.body.length === 0 ? (
           <p className="ax-empty">No lines yet. Press Calculate to read the approved days of this period.</p>
         ) : (
-          <div className="ax-table-wrap">
+          <div className="ax-table-wrap" role="region" aria-label="Wage summary for this period" tabIndex={0}>
             <table className="ax-table" style={{ minWidth: 896 }}>
               <caption className="sr-only">Wage summary for this period</caption>
               <thead>
@@ -238,7 +238,7 @@ export default async function WagePeriodPage({
                 Advances paid on these dates, with cancelled ones taken off. If you already took an advance off with an
                 adjustment, it is counted in both places.
               </p>
-              <div className="ax-table-wrap">
+              <div className="ax-table-wrap" role="region" aria-label="Earned, advances and balance for this period" tabIndex={0}>
                 <table className="ax-table" style={{ minWidth: 560 }}>
                   <caption className="sr-only">Earned, advances and balance for this period</caption>
                   <thead>

@@ -50,7 +50,7 @@ export default async function ReportsPage({
   if (f.flaggedOnly) query = query.eq("flagged", true);
 
   // Membership through Identity's published predicate, not its tables.
-  const [{ data: isMember }, { data: canManage }, { data: siteData }, { data: reportData }] = await Promise.all([
+  const [{ data: isMember }, { data: canManage }, { data: siteData, error: siteError }, { data: reportData, error: reportError }] = await Promise.all([
     supabase.rpc("is_org_member", { p_org_id: org }),
     // A member who cannot manage sites here is a supervisor (an accountant has no Reports
     // tab): their home is this page, and capture is on the phone (DESIGN.md section 4).
@@ -63,6 +63,8 @@ export default async function ReportsPage({
   const sites = rows(siteData, isSiteRow);
   const siteName = new Map(sites.map((s) => [s.id, s.name]));
   const reports = sortReports(rows(reportData, isReportStatusRow));
+  // A failed read must not look like an empty list.
+  const readFailed = Boolean(siteError || reportError);
 
   type Report = (typeof reports)[number];
 
@@ -70,6 +72,7 @@ export default async function ReportsPage({
     <main className="mx-auto grid max-w-6xl gap-6 px-4 py-8 sm:py-10">
       <PageHead eyebrow={`${dayLabel(f.from)} to ${dayLabel(f.to)} · Asia/Kolkata`} title="Daily reports" />
       {f.site && siteName.has(f.site) && <SiteTabs org={org} siteId={f.site} pathname="/reports" />}
+      {readFailed && <Notice kind="error">Reports could not be loaded. Reload the page, and tell the team if this stays.</Notice>}
       {canManage === false && (
         <Notice kind="info">Daily reports are filed from the Alarsio phone app. Here you can read yours and see what a manager said.</Notice>
       )}
@@ -113,7 +116,7 @@ export default async function ReportsPage({
           rows={reports}
           rowKey={(r) => r.id}
           minWidth={760}
-          empty="No reports match."
+          empty={readFailed ? "Reports could not be loaded." : "No reports match."}
           columns={[
             { key: "site", label: "Site", render: (r) => <Link href={`/reports/${r.id}?org=${org}`} className="underline">{siteName.get(r.site_id) ?? "Site"}</Link> },
             { key: "date", label: "Date", render: (r) => dayLabel(r.report_date) },
