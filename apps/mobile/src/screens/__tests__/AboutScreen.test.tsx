@@ -1,6 +1,8 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { Alert, Linking } from 'react-native';
 
+import { palettes } from '../../theme';
+import { colourOf, inBothSchemes } from '../../ui/test-support/scheme';
 import { AboutScreen } from '../AboutScreen';
 
 const user = { id: '0a000000-0000-4000-8000-00000000000a', email: 'a@x.in' };
@@ -37,5 +39,28 @@ describe('AboutScreen', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Sign out' }));
     await new Promise((r) => setTimeout(r, 0));
     expect(signOut).toHaveBeenCalledTimes(1);
+  });
+
+  it('follows the light or dark setting of the phone', async () => {
+    expect(
+      await inBothSchemes(
+        () => render(<AboutScreen user={user} appVersion="0.1.0" unsentCounts={counts} signOut={jest.fn()} />),
+        () => colourOf(screen.getByText('Version 0.1.0')),
+      ),
+    ).toEqual({ light: palettes.light.muted, dark: palettes.dark.muted });
+  });
+
+  it('offers System, Light and Dark, and saves the one pressed', async () => {
+    const onChangeAppearance = jest.fn();
+    await render(<AboutScreen user={user} appVersion="0.1.0" unsentCounts={counts} signOut={jest.fn()} onChangeAppearance={onChangeAppearance} />);
+    expect(screen.getByRole('button', { name: 'Same as phone' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Light' })).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Dark' }));
+    expect(onChangeAppearance).toHaveBeenCalledWith('dark');
+  });
+
+  it('hides the appearance choice when nothing can save it', async () => {
+    await render(<AboutScreen user={user} appVersion="0.1.0" unsentCounts={counts} signOut={jest.fn()} />);
+    expect(screen.queryByRole('button', { name: 'Dark' })).toBeNull();
   });
 });
