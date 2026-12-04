@@ -7,12 +7,12 @@ import { useTranslation } from 'react-i18next';
 
 import type { DeviceDb } from '../db/device-db';
 import { readSites, type MirrorSite } from '../sync/pull';
-import { colors } from '../theme';
 import { Card } from '../ui/Card';
 import { EmptyState } from '../ui/EmptyState';
 import { ListRow } from '../ui/ListRow';
 import { Screen } from '../ui/Screen';
 import { Text } from '../ui/Text';
+import { useTheme } from '../ui/useTheme';
 import { LoadFailed } from './LoadFailed';
 
 export interface SitesScreenProps {
@@ -29,6 +29,7 @@ type Load = { kind: 'loading' } | { kind: 'failed' } | { kind: 'ready'; sites: M
 
 export function SitesScreen({ openDb, userId, onOpenCheckIn, onOpenRegister, onOpenReport, onOpenMaterials }: SitesScreenProps) {
   const { t } = useTranslation();
+  const { colors } = useTheme();
   const [load, setLoad] = useState<Load>({ kind: 'loading' });
   // Bumped by Try again, which reads the sites again.
   const [attempt, setAttempt] = useState(0);
