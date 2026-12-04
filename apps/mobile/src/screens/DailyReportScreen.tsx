@@ -32,13 +32,14 @@ import {
 import { findReport, saveReport, type StoredReport } from '../reports/report-store';
 import { istDate, readSites, type MirrorSite } from '../sync/pull';
 import { syncNowSoon } from '../sync/request-sync';
-import { colors, radius, space, tone } from '../theme';
+import { radius, space } from '../theme';
 import { Button } from '../ui/Button';
 import { EmptyState } from '../ui/EmptyState';
 import { Screen } from '../ui/Screen';
 import { StatusBadge } from '../ui/StatusBadge';
 import { Text } from '../ui/Text';
 import { TextField } from '../ui/TextField';
+import { useTheme } from '../ui/useTheme';
 import { LoadFailed } from './LoadFailed';
 import { ScreenTitle } from './ScreenTitle';
 
@@ -76,6 +77,7 @@ export function DailyReportScreen({
   photos,
 }: DailyReportScreenProps) {
   const { t } = useTranslation();
+  const { colors, tone } = useTheme();
   const [db, setDb] = useState<DeviceDb | null>(null);
   const [load, setLoad] = useState<Load>({ kind: 'loading' });
   const [form, setForm] = useState<ReportFields>(fieldsOf(null));
@@ -369,7 +371,10 @@ export function DailyReportScreen({
       />
 
       {isFlagged(form) && (
-        <View style={styles.flag} accessibilityLiveRegion="polite">
+        <View
+          style={[styles.flag, { borderColor: tone.attention.text, backgroundColor: tone.attention.tint }]}
+          accessibilityLiveRegion="polite"
+        >
           <Text bold color={tone.attention.text}>
             {t('dailyReport.flag', {
               what: flagged.length === 2 ? t('dailyReport.and', { first: flagged[0], second: flagged[1] }) : flagged[0],
@@ -455,9 +460,7 @@ const styles = StyleSheet.create({
   switchLabel: { flex: 1 },
   flag: {
     borderWidth: 2,
-    borderColor: tone.attention.text,
     borderRadius: radius.card,
     padding: space.md,
-    backgroundColor: tone.attention.tint,
   },
 });
