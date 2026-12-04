@@ -84,7 +84,7 @@
   },
   "appearance": {
     "title": "Screen colours",
-    "system": "Same as phone",
+    "system": "System",
     "light": "Light",
     "dark": "Dark"
   },
