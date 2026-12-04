@@ -1,11 +1,13 @@
 import { router, type Href } from 'expo-router';
 
+import { useAccess } from '../../auth/capture-access-context';
 import { useSessionUser } from '../../auth/session-user';
 import { readPublicConfig } from '../../config/public-config';
 import type { DeviceDb } from '../../db/device-db';
 import { openAppDb } from '../../lib/app-db';
 import { getSupabase } from '../../lib/supabase';
 import { HomeScreen } from '../../screens/HomeScreen';
+import { WebHomeScreen } from '../../screens/WebHomeScreen';
 import { expoPhotoFiles, supabasePhotoStorage } from '../../reports/photo-device';
 import { runPhotoUploads } from '../../reports/photo-upload';
 import { startSyncEngine } from '../../sync/engine';
@@ -33,6 +35,9 @@ const startSync = config.ok
 export default function Index() {
   // The user the layout's sign-in gate let through. With none, nothing syncs.
   const user = useSessionUser();
+  const access = useAccess();
+  // Owners and accountants capture nothing on the phone, so no sync starts for them.
+  if (access !== 'capture') return <WebHomeScreen kind={access} />;
   return (
     <HomeScreen
       openDb={openAppDb}

@@ -7,13 +7,7 @@ import { StatusBar } from 'expo-status-bar';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useState } from 'react';
 
-import {
-  accessStore,
-  auth,
-  fetchAccessForUser,
-  signOutKeepingNothingBehind,
-  unsentCounts,
-} from '../auth/app-auth';
+import { accessStore, auth, fetchAccessForUser } from '../auth/app-auth';
 import { SessionUserContext } from '../auth/session-user';
 import { useSession } from '../auth/use-session';
 import { startAppearance } from '../lib/app-appearance';
@@ -96,14 +90,7 @@ export default function RootLayout() {
   // user's records only (ADR-029).
   return (
     <SessionUserContext.Provider value={session.user}>
-      <AccessGate
-        key={session.user.id}
-        user={session.user}
-        fetchAccess={fetchAccessForUser}
-        store={accessStore}
-        unsentCounts={unsentCounts}
-        signOut={signOutKeepingNothingBehind}
-      >
+      <AccessGate key={session.user.id} user={session.user} fetchAccess={fetchAccessForUser} store={accessStore}>
         <Stack
           screenOptions={{
             header: ({ options, back, navigation }) => (
