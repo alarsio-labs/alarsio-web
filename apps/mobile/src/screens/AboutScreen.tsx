@@ -11,11 +11,13 @@ import {
   SUPPORT_WHATSAPP_URL,
 } from '../config/support';
 import type { Language } from '../i18n';
-import { colors, space } from '../theme';
+import { space } from '../theme';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { Screen } from '../ui/Screen';
+import { useAppearance, type Appearance } from '../ui/appearance';
 import { Text } from '../ui/Text';
+import { useTheme } from '../ui/useTheme';
 import { useSignOutFlow, type AccountMenuProps } from './AccountMenu';
 
 export interface AboutScreenProps extends AccountMenuProps {
@@ -24,12 +26,17 @@ export interface AboutScreenProps extends AccountMenuProps {
   onOpenTutorial?: () => void;
   /** Saves the language choice. Without it, the switch is not shown. */
   onChangeLanguage?: (language: Language) => void;
+  /** Saves the appearance choice. Without it, the switch is not shown. */
+  onChangeAppearance?: (appearance: Appearance) => void;
 }
 
 const LANGUAGES: Language[] = ['en', 'hi'];
+const APPEARANCES: Appearance[] = ['system', 'light', 'dark'];
 
-export function AboutScreen({ appVersion, user, unsentCounts, signOut, onOpenTutorial, onChangeLanguage }: AboutScreenProps) {
+export function AboutScreen({ appVersion, user, unsentCounts, signOut, onOpenTutorial, onChangeLanguage, onChangeAppearance }: AboutScreenProps) {
   const { t, i18n } = useTranslation();
+  const { colors } = useTheme();
+  const appearance = useAppearance();
   const onSignOut = useSignOutFlow({ user, unsentCounts, signOut });
   const open = (url: string) => void Linking.openURL(url).catch(() => undefined);
 
@@ -62,6 +69,23 @@ export function AboutScreen({ appVersion, user, unsentCounts, signOut, onOpenTut
               />
             ))}
           </View>
+        </Card>
+      )}
+
+      {onChangeAppearance && (
+        <Card>
+          <Text bold accessibilityRole="header">
+            {t('appearance.title')}
+          </Text>
+          {APPEARANCES.map((choice) => (
+            <Button
+              key={choice}
+              kind={appearance === choice ? 'primary' : 'secondary'}
+              icon={appearance === choice ? 'ok' : undefined}
+              label={t(`appearance.${choice}`)}
+              onPress={() => onChangeAppearance(choice)}
+            />
+          ))}
         </Card>
       )}
 
