@@ -1,6 +1,8 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { Alert, type AlertButton } from 'react-native';
 
+import { palettes } from '../../theme';
+import { colourOf, inBothSchemes } from '../../ui/test-support/scheme';
 import { AccountMenu } from '../AccountMenu';
 
 const user = { id: '0a000000-0000-4000-8000-00000000000a', email: 'a@x.in' };
@@ -59,5 +61,14 @@ describe('AccountMenu', () => {
     await fireEvent.press(screen.getByLabelText('Sign out a@x.in'));
     await flush();
     expect(alert).toHaveBeenCalledWith('Sign out failed', expect.any(String));
+  });
+
+  it('follows the light or dark setting of the phone', async () => {
+    expect(
+      await inBothSchemes(
+        () => render(<AccountMenu user={user} unsentCounts={async () => ({ waiting: 0, needFix: 0 })} signOut={jest.fn()} />),
+        () => colourOf(screen.getByText(user.email)),
+      ),
+    ).toEqual({ light: palettes.light.muted, dark: palettes.dark.muted });
   });
 });
