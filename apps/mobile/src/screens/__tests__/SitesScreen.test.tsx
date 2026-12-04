@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
 import type { DeviceDb } from '../../db/device-db';
 import { readSites, type MirrorSite } from '../../sync/pull';
@@ -35,6 +35,16 @@ describe('SitesScreen', () => {
     await fireEvent.press(screen.getByLabelText('Baner Tower A: Daily report'));
     await fireEvent.press(screen.getByLabelText('Baner Tower A: Materials'));
     for (const fn of Object.values(h)) expect(fn).toHaveBeenCalledWith('s1');
+  });
+
+  it('shows a skeleton while the sites are read, then the sites', async () => {
+    let finish: (sites: MirrorSite[]) => void = () => undefined;
+    jest.mocked(readSites).mockReturnValue(new Promise((resolve) => (finish = resolve)));
+    await show();
+    expect(screen.getByLabelText('Loading')).toBeTruthy();
+    await act(async () => finish([site()]));
+    expect(await screen.findByText('Baner Tower A')).toBeTruthy();
+    expect(screen.queryByLabelText('Loading')).toBeNull();
   });
 
   it('says so when a site needs a refresh', async () => {

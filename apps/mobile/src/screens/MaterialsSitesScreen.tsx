@@ -9,7 +9,7 @@ import { readSites, type MirrorSite } from '../sync/pull';
 import { EmptyState } from '../ui/EmptyState';
 import { ListRow } from '../ui/ListRow';
 import { Screen } from '../ui/Screen';
-import { Text } from '../ui/Text';
+import { Skeleton } from '../ui/Skeleton';
 import { LoadFailed } from './LoadFailed';
 import { ScreenTitle } from './ScreenTitle';
 
@@ -54,7 +54,7 @@ export function MaterialsSitesScreen({ openDb, userId, onOpenSite }: MaterialsSi
   return (
     <Screen>
       <ScreenTitle screen="materials_sites" />
-      {load.kind === 'loading' && <Text>{t('common.loading')}</Text>}
+      {load.kind === 'loading' && <Skeleton />}
       {load.kind === 'failed' && <LoadFailed message={t('materialsSites.loadFailed')} onRetry={retry} />}
       {load.kind === 'ready' && load.sites.length === 0 && (
         <EmptyState title={t('materialsSites.empty')} hint={t('materialsSites.emptyHint')} />
