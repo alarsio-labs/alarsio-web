@@ -7,6 +7,8 @@ import { prepareDeviceDb } from '../../db/prepare-device-db';
 import { openTestDeviceDb } from '../../db/test-support/sqljs-device-db';
 import { saveReport } from '../../reports/report-store';
 import { applyVerdicts, claimBatch } from '../../sync/outbox';
+import { palettes } from '../../theme';
+import { colourOf, inBothSchemes } from '../../ui/test-support/scheme';
 import { ReportSitesScreen } from '../ReportSitesScreen';
 
 // The header title is set through expo-router, which Jest does not load.
@@ -107,5 +109,15 @@ describe('ReportSitesScreen (#81)', () => {
 
     await screen.findByText(/No sites on this phone yet/);
     expect(screen.queryByText('Not finished')).toBeNull();
+  });
+
+  it('follows the light or dark setting of the phone', async () => {
+    await seedSites(db, USER_A);
+    expect(
+      await inBothSchemes(
+        () => show(),
+        async () => colourOf(await screen.findByText(/^Today, /)),
+      ),
+    ).toEqual({ light: palettes.light.muted, dark: palettes.dark.muted });
   });
 });
