@@ -11,7 +11,7 @@ import { Card } from '../ui/Card';
 import { Screen } from '../ui/Screen';
 import { ScreenHeader } from '../ui/ScreenHeader';
 import { Text } from '../ui/Text';
-import { colors } from '../theme';
+import { useTheme } from '../ui/useTheme';
 import { AccountMenu, type AccountMenuProps } from './AccountMenu';
 
 export interface UseWebScreenProps {
@@ -23,8 +23,9 @@ export interface UseWebScreenProps {
 
 export function UseWebScreen({ kind, user, unsentCounts, signOut }: UseWebScreenProps) {
   const { t } = useTranslation();
+  const { colors } = useTheme();
   return (
-    <View style={styles.fill}>
+    <View style={[styles.fill, { backgroundColor: colors.ground }]}>
       <ScreenHeader title="Alarsio" />
       <Screen>
         <Card>
@@ -44,5 +45,5 @@ export function UseWebScreen({ kind, user, unsentCounts, signOut }: UseWebScreen
 }
 
 const styles = StyleSheet.create({
-  fill: { flex: 1, backgroundColor: colors.ground },
+  fill: { flex: 1 },
 });
