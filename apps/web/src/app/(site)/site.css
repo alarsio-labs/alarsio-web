@@ -51,7 +51,10 @@
 .ds-article h3 { font-size: 16px; font-weight: 600; margin: 16px 0 6px; }
 .ds-article p { margin: 0 0 12px; }
 .ds-article ul { margin: 0 0 12px; padding-left: 20px; list-style: disc; }
+.ds-article ol { margin: 0 0 12px; padding-left: 22px; list-style: decimal; }
 .ds-article li { margin: 0 0 6px; }
+/* The Hindi copy under each English block (/delete-account). */
+.da-hi { margin-top: 16px; padding-top: 16px; border-top: 1px dashed var(--hair); font-family: var(--font-devanagari), var(--font-inter), system-ui, sans-serif; }
 .ds-article li::marker { color: var(--muted); }
 .ds-article a { color: var(--red-deep); text-underline-offset: 2px; }
 .ds-article a:hover { color: var(--ink); }
