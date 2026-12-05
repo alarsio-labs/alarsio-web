@@ -87,9 +87,9 @@ do $$ begin
   reset role;
 end $$;
 
--- Non-owner roles change 0 rows on memberships, and the row is read back.
+-- Non-owner roles lack a direct write grant, and the row is read back.
 do $$
-declare n int; r public.app_role; u uuid;
+declare denied boolean; r public.app_role; u uuid;
 begin
   foreach u in array array[
     'b0000000-0000-0000-0000-00000000000b',   -- supervisor
@@ -97,10 +97,11 @@ begin
     'd0000000-0000-0000-0000-00000000000d'    -- accountant
   ]::uuid[] loop
     perform test_as(u);
-    update memberships set role = 'owner' where user_id = u;
-    get diagnostics n = row_count;
+    denied := false;
+    begin update memberships set role = 'owner' where user_id = u;
+    exception when insufficient_privilege then denied := true; end;
     reset role;
-    perform test_assert(n = 0, 'self-promotion changed 0 rows for ' || u);
+    perform test_assert(denied, 'self-promotion is denied for ' || u);
     select role into r from memberships where user_id = u;
     perform test_assert(r <> 'owner', 'role unchanged after self-promotion attempt for ' || u);
   end loop;
@@ -137,24 +138,20 @@ begin
   perform test_assert((select name from organizations where id = 'bbbbbbbb-0000-0000-0000-000000000002') = 'Org B', 'org B name unchanged');
 end $$;
 
--- Owner can manage memberships; role must be one of the four; ids are immutable.
+-- Owners use the Identity RPC for role changes. Direct inserts and edits are denied.
 do $$
-declare n int; blocked boolean := false;
+declare blocked integer := 0;
 begin
   perform test_as('a0000000-0000-0000-0000-00000000000a');
-  insert into memberships (org_id, user_id, role)
-  values ('aaaaaaaa-0000-0000-0000-000000000001', 'f0000000-0000-0000-0000-00000000000f', 'supervisor');
-  update memberships set role = 'accountant'
-   where user_id = 'f0000000-0000-0000-0000-00000000000f';
-  get diagnostics n = row_count;
-  perform test_assert(n = 1, 'owner changed 1 membership');
   begin
-    update memberships set user_id = 'e0000000-0000-0000-0000-00000000000e'
-     where user_id = 'f0000000-0000-0000-0000-00000000000f';
-  exception when insufficient_privilege then blocked := true; end;
-  perform test_assert(blocked, 'user_id column is not updatable');
+    insert into memberships (org_id, user_id, role)
+    values ('aaaaaaaa-0000-0000-0000-000000000001', 'f0000000-0000-0000-0000-00000000000f', 'supervisor');
+  exception when insufficient_privilege then blocked := blocked + 1; end;
+  begin
+    update memberships set role = 'owner' where user_id = 'b0000000-0000-0000-0000-00000000000b';
+  exception when insufficient_privilege then blocked := blocked + 1; end;
+  perform test_assert(blocked = 2, 'owner cannot bypass the membership RPCs');
   reset role;
-  perform test_assert((select role from memberships where user_id = 'f0000000-0000-0000-0000-00000000000f') = 'accountant', 'role change persisted');
 end $$;
 
 do $$

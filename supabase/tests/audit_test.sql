@@ -148,7 +148,8 @@ do $$
 declare before_n bigint; last_id bigint; n int; ids uuid[];
 begin
   select count(*), coalesce(max(id), 0) into before_n, last_id from audit_log;
-  perform test_as('a0000000-0000-0000-0000-00000000000a');           -- alice, owner A
+  -- A privileged fixture exercises the multi-row INSERT and UPDATE triggers.
+  perform set_config('request.jwt.claim.sub', 'a0000000-0000-0000-0000-00000000000a', true);
   insert into memberships (org_id, user_id, role) values
     ('aaaaaaaa-0000-0000-0000-000000000001', 'f0000000-0000-0000-0000-00000000000f', 'supervisor'),
     ('aaaaaaaa-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000009', 'supervisor');
@@ -162,15 +163,12 @@ begin
 
   select count(*) into before_n from audit_log;
   perform test_as('a0000000-0000-0000-0000-00000000000a');
-  update memberships set role = 'accountant'
-   where user_id = 'f0000000-0000-0000-0000-00000000000f';
-  get diagnostics n = row_count;
+  perform public.change_member_role(
+    'aaaaaaaa-0000-0000-0000-000000000001', 'f0000000-0000-0000-0000-00000000000f', 'accountant');
   reset role;
-  perform test_assert(n = 1, 'update changed 1 row');
   perform test_assert((select count(*) from audit_log) = before_n + 1, 'one-row update wrote exactly 1 audit row');
 
   select count(*) into before_n from audit_log;
-  perform test_as('a0000000-0000-0000-0000-00000000000a');
   update memberships set role = 'project_manager'
    where user_id in ('f0000000-0000-0000-0000-00000000000f', '00000000-0000-0000-0000-000000000009');
   get diagnostics n = row_count;
@@ -321,11 +319,12 @@ declare before_n bigint; n int; blocked boolean := false;
 begin
   select count(*) into before_n from audit_log;
 
-  -- Under RLS a blocked UPDATE raises nothing and changes 0 rows.
+  -- The membership grant rejects updates. Other row-level checks hide rows.
   perform test_as('b0000000-0000-0000-0000-00000000000b');           -- bob, supervisor
-  update memberships set role = 'owner' where user_id = 'b0000000-0000-0000-0000-00000000000b';
-  get diagnostics n = row_count;
-  perform test_assert(n = 0, 'supervisor self-promotion changed 0 rows');
+  begin update memberships set role = 'owner' where user_id = 'b0000000-0000-0000-0000-00000000000b';
+  exception when insufficient_privilege then blocked := true; end;
+  perform test_assert(blocked, 'supervisor self-promotion has no direct write grant');
+  blocked := false;
   update profiles set full_name = 'Hacked' where id = 'a0000000-0000-0000-0000-00000000000a';
   get diagnostics n = row_count;
   perform test_assert(n = 0, 'bob changed 0 rows of alice profile');

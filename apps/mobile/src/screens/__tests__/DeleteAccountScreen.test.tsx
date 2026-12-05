@@ -7,7 +7,6 @@ import {
 } from "@testing-library/react-native";
 import { Stack } from "expo-router";
 
-import type { AvatarApi } from "../../auth/avatar";
 import type { DeleteResult } from "../../auth/delete-account";
 import i18n from "../../i18n";
 import { ToastProvider } from "../../ui/Toast";
@@ -43,15 +42,6 @@ const user = {
   id: "0a000000-0000-4000-8000-00000000000a",
   email: "asha.rao@x.in",
 };
-const fakeAvatar = (): AvatarApi => ({
-  getUri: () => null,
-  subscribe: () => () => undefined,
-  load: jest.fn(async () => undefined),
-  refresh: jest.fn(async () => undefined),
-  change: jest.fn(async () => "cancelled" as const),
-  remove: jest.fn(async () => true),
-  clear: jest.fn(),
-});
 
 const show = (props: Partial<DeleteAccountScreenProps> = {}) =>
   render(
@@ -59,7 +49,6 @@ const show = (props: Partial<DeleteAccountScreenProps> = {}) =>
       <DeleteAccountScreen
         user={user}
         unsentCounts={async () => ({ waiting: 0, needFix: 0 })}
-        avatar={fakeAvatar()}
         checkPassword={jest.fn(async () => true)}
         deleteAccount={jest.fn(async (): Promise<DeleteResult> => "deleted")}
         signOut={jest.fn(async () => undefined)}
@@ -125,30 +114,26 @@ describe("DeleteAccountScreen", () => {
     expect(screen.getByText(/2 records waiting to send/)).toBeTruthy();
   });
 
-  it("deletes the photo, then the account, then signs out", async () => {
+  it("checks the password, deletes the account, then signs out", async () => {
     const calls: string[] = [];
-    const avatar = {
-      ...fakeAvatar(),
-      remove: jest.fn(async () => (calls.push("photo"), true)),
-    };
     const deleteAccount = jest.fn(
       async (): Promise<DeleteResult> => (calls.push("account"), "deleted"),
     );
     const signOut = jest.fn(async () => void calls.push("signOut"));
-    const checkPassword = jest.fn(async () => true);
-    await show({ avatar, deleteAccount, signOut, checkPassword });
+    const checkPassword = jest.fn(async () => (calls.push("password"), true));
+    await show({ deleteAccount, signOut, checkPassword });
     await type("secret");
     await press("Delete account");
     expect(deleteAccount).not.toHaveBeenCalled();
     await confirm();
-    expect(checkPassword).toHaveBeenCalledWith(user.email, "secret");
-    expect(calls).toEqual(["photo", "account", "signOut"]);
+    expect(checkPassword).toHaveBeenCalledWith(user, "secret");
+    expect(deleteAccount).toHaveBeenCalledWith(user.id);
+    expect(calls).toEqual(["password", "account", "signOut"]);
   });
 
   it("changes nothing when the password is wrong", async () => {
     const deleteAccount = jest.fn();
-    const avatar = fakeAvatar();
-    await show({ checkPassword: async () => false, deleteAccount, avatar });
+    await show({ checkPassword: async () => false, deleteAccount });
     await type("nope");
     await press("Delete account");
     await confirm();
@@ -158,13 +143,12 @@ describe("DeleteAccountScreen", () => {
       ),
     ).toBeTruthy();
     expect(deleteAccount).not.toHaveBeenCalled();
-    expect(avatar.remove).not.toHaveBeenCalled();
   });
 
   it.each([
     ["soleOwner", "Make another person an owner on the web first."],
     ["rateLimited", "Try again later."],
-    ["failed", "Could not delete. Nothing was changed."],
+    ["failed", "Could not finish deleting your account. Try again."],
   ] as const)(
     "does not sign out when the server says %s",
     async (result, message) => {

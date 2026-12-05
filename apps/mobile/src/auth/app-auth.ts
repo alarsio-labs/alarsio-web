@@ -54,9 +54,13 @@ export const fetchProfileForUser = (userId: string): Promise<Profile> =>
 export const saveProfileForUser = (userId: string, profile: Profile): Promise<Profile> =>
   supabase ? saveProfile(supabase, userId, profile) : Promise.reject(new Error('No configuration'));
 
-export const deleteMyAccount = (): Promise<DeleteResult> => (supabase ? callDeleteMyAccount(supabase) : Promise.resolve('failed'));
+export const deleteMyAccount = (userId: string): Promise<DeleteResult> =>
+  supabase ? callDeleteMyAccount(supabase, () => avatar.remove(userId)) : Promise.resolve('failed');
 
 // Asks the server again; sign-in with the same user changes nothing else.
-export const checkPassword = async (email: string, password: string): Promise<boolean> => (await auth?.signIn(email, password))?.ok === true;
+export const checkPassword = async (user: { id: string; email: string }, password: string): Promise<boolean> => {
+  const result = await auth?.signIn(user.email, password);
+  return result?.ok === true && result.user.id === user.id;
+};
 
 export { AsyncStorage as accessStore };

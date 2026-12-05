@@ -265,7 +265,7 @@ begin
   perform test_assert((select count(*) from public.invites where email in ('gone@x.in', 'late@x.in')) = 4, 'a revoked or expired invite does not block a new one');
 end $$;
 
--- an existing member accepting takes the invited role (BUG-03, ADR-059); the invite is used up.
+-- An invite can only add a new member. The stale invite is retired.
 do $$
 declare tok text; r uuid;
 begin
@@ -276,12 +276,12 @@ begin
   perform test_as('90000000-0000-0000-0000-000000000009');
   r := accept_invite(tok);
   reset role;
-  perform test_assert(r = 'aaaaaaaa-0000-0000-0000-000000000001', 'existing member gets the org id back');
+  perform test_assert(r is null, 'existing member has no new membership');
   perform test_assert(
-    (select role = 'owner' from public.memberships where user_id = '90000000-0000-0000-0000-000000000009'),
-    'an existing member takes the invited role');
+    (select role = 'supervisor' from public.memberships where user_id = '90000000-0000-0000-0000-000000000009'),
+    'an existing member keeps their role');
   perform test_assert(
-    (select accepted_at is not null from public.invites where email = 'gina@x.in'), 'the invite is used up');
+    (select accepted_at is null and revoked_at is not null from public.invites where email = 'gina@x.in'), 'the invite is retired');
 end $$;
 
 -- ------------------------------------------------------------- rate limit
