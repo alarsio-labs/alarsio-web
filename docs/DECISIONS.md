@@ -2569,6 +2569,12 @@ Workforce publishes an invoker boolean for historical assignment checks. Attenda
 
 SQLCipher is required in the pilot Expo SQLite build. A randomly generated key is kept in expo-secure-store. The upgrade exports existing data to a separate encrypted file, verifies the row counts including every outbox state, reopens the encrypted copy and deletes the old SQLite file and sidecars only after verification. Interrupted upgrades keep the original recoverable. Retained photos are encrypted before they leave the capture cache. Failed key reads stop before data is overwritten. Sign-out wipes the device database and retained files after warning about unsent work.
 
+Offline Sync owns the local `device_files` BLOB table. Identity and Daily Reporting use the same encrypted database for retained avatars and report photos. Upgrade verifies each legacy file after copying it and removes the plaintext only then. A persisted wipe marker lets startup finish interrupted sign-out cleanup before opening storage again. Language, theme and first-run preferences remain available.
+
+The Android config plugin installs the secure-window flag before React starts and disables release cleartext. The Expo SDK stays on 57. A scoped pnpm override moves cross-spawn 7.x to 7.1.2 for the Windows build tooling advisories.
+
+The session adapter uses the existing Expo Crypto AES-GCM API with a stable SecureStore key and a fresh nonce for each ciphertext. It upgrades old session records in place without changing their old key until the authenticated ciphertext has been stored.
+
 ---
 
 ## ADR-071 · Minimize audit snapshots and enforce retention deadlines

@@ -12,7 +12,8 @@ The owner accepted the scope and decisions on 5 December 2026. The three PRs lan
 ## PR 2 · Android data and release hardening
 
 - Add SQLCipher to the existing Expo SQLite plugin configuration. Key material lives in SecureStore. Export into an encrypted destination while the old file remains intact. Verify all table counts and outbox contents/states, reopen the destination, and remove the original and sidecars only after verification. Make interrupted migration resumable without replay or data loss.
-- Encrypt retained images, wipe device data after explicit sign-out, and cover retry and shared-device behavior. Apply screen protection to PII screens. Resolve the Expo tooling advisories with compatible patches or scoped overrides. A major SDK change requires a separate explanation.
+- Keep retained images in the encrypted Offline Sync database, with verification before removing legacy originals. Sign-out explicitly warns that unsent records on the device will be lost. Persist wipe intent, end the session, close the database, remove work files and clear the key. An interrupted wipe finishes before the next open. Keep settings that contain no work data.
+- Apply the Android secure-window flag through Expo's native configuration and disable release cleartext. Patch cross-spawn within major 7. A major SDK change requires a separate explanation.
 
 ## PR 3 · Privacy and web hardening
 
