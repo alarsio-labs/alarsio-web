@@ -80,6 +80,17 @@ signed-in user → auth.uid() → RLS policy on the table → named predicate �
 Privileged writes go through narrow `SECURITY DEFINER` functions that check the
 caller themselves. **The service-role key is used nowhere in application code.**
 
+Identity publishes `prepare_my_account_deletion` and `delete_my_account` for the
+phone's verified password flow (ADR-069). Identity calls Audit & Guards'
+restricted `clear_my_staff_access` during the final transaction.
+
+Attendance uses Workforce's `worker_was_rostered` for historical write
+validation. The invoker function reads the caller's visible assignment rows
+and returns only a boolean. Mark-all uses Workforce's
+`active_worker_ids_for_capture` to read only active worker IDs on the requested
+site and date after the capture check. Current roster contact access has a
+separate lookback window (ADR-069).
+
 ## Offline sync
 
 Every field write lands on the device first.

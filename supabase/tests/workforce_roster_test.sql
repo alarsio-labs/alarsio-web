@@ -96,4 +96,33 @@ begin
   perform test_assert(denied, 'anon cannot read worker_roster');
 end $$;
 
+-- Age the closed fixture and leave the transfer to site 2 intact.
+update public.workers set phone = '+91 90000 00002' where code = 'W-002';
+update public.worker_site_assignments
+   set assigned_at = now() - interval '20 days', unassigned_at = now() - interval '10 days'
+ where worker_id = '77000000-0000-0000-0000-000000000002' and unassigned_at is not null;
+do $$ begin
+  perform test_as('b0000000-0000-0000-0000-00000000000b');
+  perform test_assert(not exists (select 1 from public.workers where code = 'W-002'),
+    'a supervisor cannot read a transferred worker outside the roster window');
+  perform test_assert(not exists (select 1 from public.worker_roster where worker_code = 'W-002'),
+    'the invoker roster does not expose the old worker name');
+  perform test_assert(public.worker_was_rostered(
+    'aaaaaaaa-0000-0000-0000-000000000001', '51000000-0000-0000-0000-000000000001',
+    '77000000-0000-0000-0000-000000000002', (now() at time zone 'Asia/Kolkata')::date - 12),
+    'the past-date check needs no contact data');
+  perform test_assert(not public.worker_was_rostered(
+    'bbbbbbbb-0000-0000-0000-000000000002', '51000000-0000-0000-0000-0000000000b1',
+    '77000000-0000-0000-0000-0000000000b1', (now() at time zone 'Asia/Kolkata')::date),
+    'the boolean cannot read another organisation''s assignment');
+  perform test_assert(not exists(select 1 from public.active_worker_ids_for_capture(
+    '51000000-0000-0000-0000-0000000000b1', (now() at time zone 'Asia/Kolkata')::date)),
+    'the capture roster does not list worker IDs at another organisation''s site');
+  reset role;
+  perform test_as('90000000-0000-0000-0000-000000000009');
+  perform test_assert((select phone is not null from public.workers where code = 'W-002'),
+    'the new assigned site still sees the worker');
+  reset role;
+end $$;
+
 rollback;
