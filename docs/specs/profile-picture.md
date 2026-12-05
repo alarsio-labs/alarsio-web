@@ -1,7 +1,7 @@
 # Spec: profile picture
 
-**Status:** Accepted (recommended answers, Ishant to confirm). Decision record: ADR-067.
-**Module:** Identity & Access (Ishant).
+**Status:** Accepted (recommended answers, Manish to confirm). Decision record: ADR-067.
+**Module:** Identity & Access (Manish).
 
 ## What the person sees
 - Profile: the big circle shows the photo if there is one, else initials (the `Avatar` kit component, which gets an optional image).
@@ -27,7 +27,7 @@ One migration: the bucket (limits as above) and four policies (insert, update, d
 ## Tests (when built)
 Phone: pick and compress, upload failure toast, offline disabled state, remove, initials fallback on error, cleared on sign-out; English and Hindi; light and dark; TalkBack reads "Change photo" and "Remove photo". Avatar stays hidden from TalkBack (it is decorative).
 
-## Decided (recommended answers, Ishant to confirm)
+## Decided (recommended answers, Manish to confirm)
 1. Colleagues do not see the picture. A later ADR with a shared-membership policy.
 2. Gallery only, so no new permission.
 3. Deleting an account (ADR-066): the phone deletes its own file first, best effort. A SQL delete on `storage.objects` may leave the file.

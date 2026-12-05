@@ -1,7 +1,7 @@
 # Spec: delete my account, from the phone
 
-**Status:** Accepted (recommended answers, Ishant to confirm). Decision record: ADR-066.
-**Module:** Identity & Access (Ishant). Phone UI only calls the function; it writes no table.
+**Status:** Accepted (recommended answers, Manish to confirm). Decision record: ADR-066.
+**Module:** Identity & Access (Manish). Phone UI only calls the function; it writes no table.
 
 ## Why
 A person can sign in on the phone but cannot leave. The privacy policy and the DPDP Act expect a way out. Google Play may also ask for an in-app path plus a web link for apps with accounts. We have no sign-up in the app (ADR-031), so Play may not require it; check before relying on it.
@@ -42,7 +42,7 @@ Not touched: any ledger, `audit_log`, `workers` (a worker is a person on the ros
 - SQL: sole owner refused and nothing changed; two owners, one leaves; supervisor with open assignments (closed, history kept); second call after deletion gives `28000`; another user's id cannot be passed; rate limit; the deleted user cannot sign in; audit rows still present.
 - Phone: button disabled offline; unsent warning; password wrong; sole-owner message; success signs out; English and Hindi; light and dark; TalkBack reads the destructive button.
 
-## Decided (recommended answers, Ishant to confirm)
+## Decided (recommended answers, Manish to confirm)
 1. Block sign-in by scrambling `auth.users.email` and setting `banned_until`, proved by a SQL test. If the role cannot do it without the service role, stop and return to ADR-066.
 2. Ask for the password again before deleting.
 3. Sole owner: refused. Deleting a whole organisation is out of scope.

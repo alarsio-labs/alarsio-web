@@ -1,7 +1,7 @@
 # Spec: edit my name and phone, from the phone
 
-**Status:** Accepted (recommended answer, Ishant to confirm). Decision record: ADR-068.
-**Module:** Identity & Access (Ishant). The phone updates its own `profiles` row; no new function.
+**Status:** Accepted (recommended answer, Manish to confirm). Decision record: ADR-068.
+**Module:** Identity & Access (Manish). The phone updates its own `profiles` row; no new function.
 
 ## What the person sees
 - Profile shows **Name**, **Phone** (or "Not added") and email, then an **Edit** button. Today it shows the email only.

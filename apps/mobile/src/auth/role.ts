@@ -1,4 +1,4 @@
-// Which app a signed-in user gets. Owner: Identity (Ishant), added for the pilot polish.
+// Which app a signed-in user gets. Owner: Identity (Manish), added for the pilot polish.
 //
 // The phone is the capture app: supervisors and project managers record the
 // site day. Owners and accountants work on the web. The role comes from the

@@ -11,13 +11,13 @@ Status: `⬜ not started` · `🟡 in progress` · `✅ done` · `⛔ blocked`
 
 | # | Module | Owner | Status | What it owns |
 | :-- | :-- | :-- | :-- | :-- |
-| 1 | **Identity & Access** | Ishant | 🟡 | `organizations`, `profiles`, `memberships`, `invites` |
+| 1 | **Identity & Access** | Manish | 🟡 | `organizations`, `profiles`, `memberships`, `invites` |
 | 2 | **Sites** | Manish | 🟡 | `sites`, `site_assignments` |
-| 3 | **Workforce** | Ishant | 🟡 | `workers`, `worker_site_assignments`, `worker_wage_rates` |
+| 3 | **Workforce** | Manish | 🟡 | `workers`, `worker_site_assignments`, `worker_wage_rates` |
 | 4 | **Attendance & Site Presence** | Manish | 🟡 | `site_visits`, `attendance_days`, `attendance_entries`, `attendance_corrections` |
 | 5 | **Daily Reporting** | Anuradha | 🟡 | `daily_reports`, `daily_report_revisions`, `report_photos` |
 | 6 | **Materials & Inventory** | Nikhil | 🟡 | `materials`, `material_transactions` |
-| 7 | **Wage Summaries** | Ishant + Manish | 🟡 | `wage_periods`, `wage_lines`, `wage_line_days`, `wage_adjustments`, `wage_period_reopens` |
+| 7 | **Wage Summaries** | Manish | 🟡 | `wage_periods`, `wage_lines`, `wage_line_days`, `wage_adjustments`, `wage_period_reopens` |
 | 8 | **Offline Sync** | Nikhil | 🟡 | device SQLite outbox, `sync_push` |
 | 9 | **Audit, Retention & Guards** | Anuradha | 🟡 | `audit_log`, `purge_log`, `rate_limit_counters` |
 
@@ -32,7 +32,7 @@ it depends on publish their interface.**
 Everything depends on these. Nothing else starts cleanly until they exist.
 
 - [ ] Monorepo + Turborepo running, CI green on an empty app — *all four*
-- [ ] **Identity & Access** — org, membership, 4 roles, RLS predicates — *Ishant*
+- [ ] **Identity & Access** — org, membership, 4 roles, RLS predicates — *Manish*
 - [ ] **Sites** — sites, geofence, supervisor assignment — *Manish*
 - [x] **Audit, Retention & Guards** — the generic audit trigger — *Anuradha*
 - [x] Mobile app shell + test harness — *Nikhil*
@@ -40,7 +40,7 @@ Everything depends on these. Nothing else starts cleanly until they exist.
 ### Weeks 3–6 · Field capture
 These do not touch each other's tables, so they run in parallel.
 
-- [ ] **Workforce** — workers, wage rates, CSV import — *Ishant*
+- [ ] **Workforce** — workers, wage rates, CSV import — *Manish*
 - [ ] **Attendance & Site Presence** — check-in, geofence, roster, corrections — *Manish*
 - [ ] **Daily Reporting** — report, photos, blockers, safety flag — *Anuradha*
 - [ ] **Materials & Inventory** — stock ledger, balances, alerts — *Nikhil*
@@ -48,7 +48,7 @@ These do not touch each other's tables, so they run in parallel.
 
 ### Weeks 7–8 · Close the loop
 
-- [ ] **Wage Summaries** — approved attendance → wage summary — *Ishant + Manish*
+- [ ] **Wage Summaries** — approved attendance → wage summary — *Manish*
 - [ ] Dashboard and attendance-day approval — *Manish + Anuradha*
 - [ ] CSV exports — *Anuradha*
 - [ ] Hardening, offline test day, pilot readiness — *all four*

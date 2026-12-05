@@ -1,6 +1,6 @@
 # Design — the Alarsio look
 
-**Owner:** Ishant (frontend and UI). This file decides how Alarsio looks. A PR that adds a
+**Owner:** Manish (frontend and UI). This file decides how Alarsio looks. A PR that adds a
 colour, a font size or a component that is not here updates this file in the same PR.
 
 **Direction (v2, 29 Oct 2026): warm print editorial.** A site record is a printed thing:
@@ -58,8 +58,8 @@ Poster lines are sized from their own character count, never a bare `vw`:
 ## 2 · The home page (v2.1, 6 Nov 2026)
 
 **Status:** proposed by Manish on 6 Nov 2026 under the deadline override, after a design review against
-brainwhite.com (navigation and page structure only; none of its content or branding). **Ishant (owner of
-this file) confirms or changes it after 15 Nov.** It replaces the five pinned scroll stages of v2, which
+brainwhite.com (navigation and page structure only; none of its content or branding). **Manish (owner of
+this file) confirms or changes it.** It replaces the five pinned scroll stages of v2, which
 are in git history: they took about 14 desktop screens before any plain content, and the hero had no button.
 
 **What changes from v2, on public pages only** (the sign-in pages and the app console are unchanged):
@@ -270,7 +270,7 @@ area, not centred in it.
 **Superseded on 27 Nov 2026 by section 5** (light body, slate header, orange actions). Kept for history.
 Only the start flow and the splash below still apply.
 
-**Status:** proposed by Manish under the deadline override; **Ishant confirms or changes it after 15 Nov.**
+**Status:** proposed by Manish under the deadline override; **Manish confirms or changes it.**
 It brings the phone app in line with the public site (section 2). Tokens are in `apps/mobile/src/theme.ts`.
 
 - **Ground and cards.** Every screen sits on `cream`; cards are `paper` with a 1 px `hair` border and a

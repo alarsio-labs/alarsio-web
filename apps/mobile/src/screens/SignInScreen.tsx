@@ -1,4 +1,4 @@
-// Sign in on the phone. Owner: Identity (Ishant). Issue #56.
+// Sign in on the phone. Owner: Identity (Manish). Issue #56.
 
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';

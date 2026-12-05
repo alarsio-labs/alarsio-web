@@ -2294,7 +2294,7 @@ the cost — a decision with no downside is usually a decision not yet understoo
 ```
 
 ## ADR-054 · Worker advances: an append-only ledger, written through one function, readable by owner, accountant and the site's supervisor
-**Date:** 2026-11-27 · **Status:** Proposed · **By:** Nikhil (spec #239, option A of #237, PR 1 of Phase 2; review: Ishant for wages, Manish for the roster)
+**Date:** 2026-11-27 · **Status:** Proposed · **By:** Nikhil (spec #239, option A of #237, PR 1 of Phase 2; review: Manish for wages and the roster)
 
 **Context.** A supervisor's paper book records money paid to a worker before pay day. No MVP module records it, and
 Wage Summaries only computes pay from approved attendance (ADR-035). #239 proposes a small module for it. SECURITY.md
@@ -2322,10 +2322,10 @@ and accountants to the web, so the phone is for supervisors, who hand the money 
 
 **Consequence.** The phone screen of #239 (PR 2) can be built for the supervisor. It shows no rate and no pay: the
 balance line that needs `worker_effective_rates` stays with the owner and accountant on the web. Decided by Nikhil on
-2026-11-27 over the web-only option; Ishant (wages) and Manish (roster) to confirm in review.
+2026-11-27 over the web-only option; Manish (wages and roster) to confirm in review.
 
 ## ADR-055 · A new worker gets the next code automatically: a trigger fills `W001`, `W002`, …
-**Date:** 2026-11-28 · **Status:** Proposed · **By:** Manish (bug triage 2026-11; amends ADR-011 W4; owner: Ishant, to confirm in review)
+**Date:** 2026-11-28 · **Status:** Proposed · **By:** Manish (bug triage 2026-11; amends ADR-011 W4; owner: Manish, to confirm in review)
 
 **Context.** ADR-011 W4 made the worker code required and typed by the contractor. In practice people invent codes, mistype them and hit `worker_code_taken`, and the register has no pattern. The code still cannot change after creation.
 
@@ -2339,7 +2339,7 @@ balance line that needs `worker_effective_rates` stays with the owner and accoun
 **Consequence.** No more typed codes or `worker_code_taken` from the form. The list still sorts the code as text (`W10` before `W2`); that is a separate fix. Another open PR may also take ADR-055: renumber at merge.
 
 ## ADR-056 · A worker needs a phone: required in the forms and for a new import row, not by a table check
-**Date:** 2026-11-28 · **Status:** Proposed · **By:** Manish (bug triage 2026-11; amends ADR-011 W5; owner: Ishant, to confirm in review)
+**Date:** 2026-11-28 · **Status:** Proposed · **By:** Manish (bug triage 2026-11; amends ADR-011 W5; owner: Manish, to confirm in review)
 
 **Context.** ADR-011 W5 made the phone optional. A contractor needs it to reach a worker, and the accountant reads it to pay them. `workers.phone` must stay nullable: `anonymize_worker` sets it to null, and old workers have none. A table check would also break 15 other SQL suites that insert workers without a phone.
 
@@ -2385,7 +2385,7 @@ balance line that needs `worker_effective_rates` stays with the owner and accoun
 **Consequences.** The phone screen (PR 2) can be built for the supervisor. An advance counts as cash out automatically, so nobody types it twice. Not here: an opening balance, bank or UPI, receipts, approval of spending, export screens, WhatsApp. The export lists `cash_entries` in paise. PR 2 must not merge before this one is on the server, and neither merges until the team agrees to a tenth module.
 
 ## ADR-059 · Team page: change a role, resend an invite, and never lose the last owner
-**Date:** 2026-11-28 · **Status:** Proposed · **By:** Manish (bug triage 2; BUG-03; amends ADR-019 I6 and ADR-006; owner: Ishant, to confirm in review)
+**Date:** 2026-11-28 · **Status:** Proposed · **By:** Manish (bug triage 2; BUG-03; amends ADR-019 I6 and ADR-006; owner: Manish, to confirm in review)
 
 **Context.** The Team page could invite and revoke, nothing more. An owner could not change a role or resend a link (a second invite for the same email was blocked for 72 hours). "Already a member" and "an invite is open" both came back as `23505`, so the owner could not tell them apart. `accept_invite()` kept an existing member's old role and used up the invite, with no word to anyone (BUG-03). ADR-006 left a last-owner guard out of week 1.
 
@@ -2400,7 +2400,7 @@ balance line that needs `worker_effective_rates` stays with the owner and accoun
 **Consequences.** An owner can fix a wrong role in one click and resend a lost link. Cost: ADR-019 I1 means the link, not the email, decides who joins, so a forwarded link for a higher role now also promotes an existing member, and an existing owner who opens a lower-role link is demoted unless they are the last owner. Revoking stays the protection. The new link replaces the old one, so a resend breaks any copy already shared.
 
 ## ADR-060 · Removing a member: a real delete, with assignments closed and no foreign key to memberships
-**Date:** 2026-11-28 · **Status:** Proposed · **By:** Manish (finishes ADR-059 G6; amends ADR-007 (the assignee is a member) and ADR-006; owners to confirm in review: Ishant for Identity, Manish for the Sites part)
+**Date:** 2026-11-28 · **Status:** Proposed · **By:** Manish (finishes ADR-059 G6; amends ADR-007 (the assignee is a member) and ADR-006; owner to confirm in review: Manish for Identity and the Sites part)
 
 **Context.** An owner could not remove a member. `site_assignments` holds a restrict foreign key to `memberships`, and assignment rows are never deleted (ADR-007), so a member who was ever assigned to a site could never be deleted. Only Identity's own code reads `memberships` (seven predicates, one policy, `org_member_names`, `create_invite`, `accept_invite`, `staff_usage`), so a soft "removed" flag would need every one of them changed, and one missed reader would leave a removed person with access.
 
@@ -2413,7 +2413,7 @@ balance line that needs `worker_effective_rates` stays with the owner and accoun
 **Consequences.** Access ends at once and by construction, with no reader to forget. Costs: the foreign key from assignments to a member is now a check at insert time, not a guarantee for later (clients can only update `unassigned_at`, so `user_id` and `org_id` never change); a removed person's old assignment rows show "Unknown member" in the site history (ADR-046 A3), because `org_member_names` lists current members only; their reports, attendance and audit rows stay, with their user id. A phone that still holds their queued records has them refused by replay-before-permission (ADR-022, ADR-033). The Team page asks for a second click before it removes anyone.
 
 ## ADR-061 · Project managers and accountants see only the sites they are assigned to
-**Date:** 2026-11-29 · **Status:** Proposed · **By:** Manish (amends ADR-007 (who reads a site), ADR-028 S3, ADR-041 and ADR-054; owner to confirm in review: Ishant for Identity, Manish for Sites)
+**Date:** 2026-11-29 · **Status:** Proposed · **By:** Manish (amends ADR-007 (who reads a site), ADR-028 S3, ADR-041 and ADR-054; owner to confirm in review: Manish for Identity and Sites)
 
 **Context.** Only a supervisor was limited to assigned sites. A project manager read, edited, archived and reviewed every site of the organisation, and an accountant's advances and cash reached every site through `can_view_wages`. A contractor with two project managers on different sites could not keep one out of the other's sites.
 
@@ -2429,7 +2429,7 @@ balance line that needs `worker_effective_rates` stays with the owner and accoun
 **Consequences.** An owner decides which sites a project manager or accountant sees, with the same Assign control used for supervisors. Costs: a project manager loses archived sites, as a supervisor already does, because `archive_site` closes assignments, so a report or attendance day still waiting on an archived site can be reviewed only by the owner (owner to confirm); a new project manager sees nothing until assigned; a project manager can no longer create workers' site links on a site they are not on. There is no flag for this: it is row-level security, so the backfill and the SQL tests are the safety net.
 
 ## ADR-062 · A project manager's new site waits for the owner to approve it
-**Date:** 2026-11-29 · **Status:** Proposed · **By:** Manish (amends ADR-007 (a site starts usable) and ADR-061 P4; owner to confirm in review: Manish for Sites, Ishant for Identity)
+**Date:** 2026-11-29 · **Status:** Proposed · **By:** Manish (amends ADR-007 (a site starts usable) and ADR-061 P4; owner to confirm in review: Manish for Sites and Identity)
 
 **Context.** A project manager can create a site and staff it, and nobody senior has looked at it. The owner asked for an approval step. "Approvals engine" is on the not-here list in `ARCHITECTURE.md`, and a general engine (an approvals table, request types, routing) is far more than one yes-or-no on one table needs.
 
@@ -2498,7 +2498,7 @@ balance line that needs `worker_effective_rates` stays with the owner and accoun
 ---
 
 ## ADR-066 · Delete my account: clear the person, keep the records, through one Identity function
-**Date:** 2026-12-05 · **Status:** Accepted · **By:** Manish, taking the recommended answer to every open question (spec: `docs/specs/account-deletion.md`; Ishant for Identity and Anuradha for the audit part to confirm)
+**Date:** 2026-12-05 · **Status:** Accepted · **By:** Manish, taking the recommended answer to every open question (spec: `docs/specs/account-deletion.md`; Manish for Identity and Anuradha for the audit part to confirm)
 
 **Context.** The phone offers no way to leave. Eighteen migrations reference `auth.users(id)` from history columns with no cascade, ledgers are append-only (rule 5), and `audit_log` keeps 3 years (ADR-012). So a real delete of the auth user would either fail or erase who did what. Workforce faced the same with a worker's personal data and chose to clear it and keep the row (ADR-011 W6). ADR-060 already removes a member cleanly and closes their assignments.
 
@@ -2516,7 +2516,7 @@ balance line that needs `worker_effective_rates` stays with the owner and accoun
 ---
 
 ## ADR-067 · Profile picture: a private avatars bucket, one file per user, initials as the fallback
-**Date:** 2026-12-05 · **Status:** Accepted · **By:** Manish, taking the recommended answers: colleagues do not see it, gallery only (spec: `docs/specs/profile-picture.md`; Ishant for Identity to confirm)
+**Date:** 2026-12-05 · **Status:** Accepted · **By:** Manish, taking the recommended answers: colleagues do not see it, gallery only (spec: `docs/specs/profile-picture.md`; Manish for Identity to confirm)
 
 **Context.** Profile shows initials (the `Avatar` kit component). A photo is optional polish, but it adds the first user-owned file that is not a report photo, and a face is personal data (DPDP). ADR-037 and the `report-photos` migration show the pattern: a private bucket, Storage limits, policies that check the path.
 
@@ -2534,7 +2534,7 @@ balance line that needs `worker_effective_rates` stays with the owner and accoun
 ---
 
 ## ADR-068 · Profile name and phone: edit your own row, no new function
-**Date:** 2026-12-05 · **Status:** Accepted · **By:** Manish, taking the recommended answer (spec: `docs/specs/profile-edit.md`; Ishant for Identity to confirm)
+**Date:** 2026-12-05 · **Status:** Accepted · **By:** Manish, taking the recommended answer (spec: `docs/specs/profile-edit.md`; Manish for Identity to confirm)
 
 **Context.** The phone shows the email only. `profiles` has `full_name` with an own-row update grant and no phone. The owner wants a person to edit both.
 

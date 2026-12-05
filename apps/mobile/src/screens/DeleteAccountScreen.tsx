@@ -1,5 +1,5 @@
 // Delete my account (ADR-066): what goes, what stays, the password again, then a last question.
-// Online only, never queued. Owner: Identity (Ishant).
+// Online only, never queued. Owner: Identity (Manish).
 
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';

@@ -1,5 +1,5 @@
 // Settings: screen colours, language, the legal and contact links, the app version, and sign out.
-// Owner: Identity (Ishant).
+// Owner: Identity (Manish).
 
 import { useTranslation } from 'react-i18next';
 import { Linking, StyleSheet, View } from 'react-native';

@@ -1,4 +1,4 @@
-// The profile picture (ADR-067). Owner: Identity (Ishant).
+// The profile picture (ADR-067). Owner: Identity (Manish).
 //
 // One private file per person in the avatars bucket. The phone keeps a copy under the user's id so
 // the header and Profile never wait on a network, and removes it on sign-out (shared phones,
