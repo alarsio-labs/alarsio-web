@@ -2498,7 +2498,7 @@ balance line that needs `worker_effective_rates` stays with the owner and accoun
 ---
 
 ## ADR-066 · Delete my account: clear the person, keep the records, through one Identity function
-**Date:** 2026-12-05 · **Status:** Proposed · **By:** Manish (spec: `docs/specs/account-deletion.md`; owner: Ishant for Identity, to confirm; Anuradha to confirm the audit part; waiting for the decision before any build)
+**Date:** 2026-12-05 · **Status:** Accepted · **By:** Manish, taking the recommended answer to every open question (spec: `docs/specs/account-deletion.md`; Ishant for Identity and Anuradha for the audit part to confirm)
 
 **Context.** The phone offers no way to leave. Eighteen migrations reference `auth.users(id)` from history columns with no cascade, ledgers are append-only (rule 5), and `audit_log` keeps 3 years (ADR-012). So a real delete of the auth user would either fail or erase who did what. Workforce faced the same with a worker's personal data and chose to clear it and keep the row (ADR-011 W6). ADR-060 already removes a member cleanly and closes their assignments.
 
@@ -2509,19 +2509,19 @@ balance line that needs `worker_effective_rates` stays with the owner and accoun
 - D4. **Audit is not touched.** `audit_log.actor_id` has no foreign key, so it keeps the id. Earlier rows may still show the old name until the 3-year floor passes. This is the retention exception already named in ADR-012, pending counsel, not a second path past the guard. The confirm screen and the privacy policy say so.
 - D5. **Rate limit.** A new `enforce_rate_limit` key, `delete_account`, 3 per hour, which needs a migration because the function holds the key list (ADR-012).
 - D6. **Online only, and confirmed.** The button is disabled offline and the call never goes through the outbox. The phone asks for the password again and then a destructive confirm. Unsent records are warned about with the sign-out count; after deletion replay-before-permission refuses them (ADR-022, ADR-033).
-- D7. **Open for the owner:** how SQL blocks sign-in without the service role (`auth.users` email scramble and `banned_until` is the candidate, to check on our Supabase version); password re-entry; web page for the same flow.
+- D7. **Decided (recommended answers).** Sign-in is blocked from SQL by scrambling `auth.users.email` and setting `banned_until`, proved by a SQL test; if the Supabase role cannot do this without the service role, the build stops and comes back here. The password is asked again. A sole owner is refused. The audit exception is named on the confirm screen. A web page `alarsio.com/delete-account` is a separate later PR.
 
 **Consequences.** A person can leave from the phone and no longer has access or a readable name. Costs: their records stay under an id that shows as "Unknown member" (ADR-060); the audit exception above; a sole owner needs one extra step; a Supabase change to `auth.users` could break D2's last step, so it needs a SQL test on each upgrade; unsent phone records are lost if the person ignores the warning.
 
 ---
 
-## ADR-067 · Profile picture: a private avatars bucket, one file per user, initials until decided
-**Date:** 2026-12-05 · **Status:** Proposed · **By:** Manish (spec: `docs/specs/profile-picture.md`; owner: Ishant for Identity, to confirm; waiting for the decision before any build)
+## ADR-067 · Profile picture: a private avatars bucket, one file per user, initials as the fallback
+**Date:** 2026-12-05 · **Status:** Accepted · **By:** Manish, taking the recommended answers: colleagues do not see it, gallery only (spec: `docs/specs/profile-picture.md`; Ishant for Identity to confirm)
 
 **Context.** Profile shows initials (the `Avatar` kit component). A photo is optional polish, but it adds the first user-owned file that is not a report photo, and a face is personal data (DPDP). ADR-037 and the `report-photos` migration show the pattern: a private bucket, Storage limits, policies that check the path.
 
 **Decision (proposed).**
-- A1. **Initials stay** until the owner decides. Nothing is built before that. With no picture, or any read failure, the app shows initials, so offline and low-end phones never wait on an image.
+- A1. **Initials are the fallback.** With no picture, or any read failure, the app shows initials, so offline and low-end phones never wait on an image.
 - A2. **A private bucket `avatars`**, not public, 512 KB limit, `image/jpeg` only. The phone compresses to a 512 px square JPEG with the libraries it already has (`expo-image-picker`, `expo-image-manipulator`, as ADR-037 P1). No new library.
 - A3. **One fixed path per user: `<user_id>/avatar.jpg`.** No column on `profiles`, no table: the app asks for that path and falls back to initials on "not found". A new upload replaces the file. Storage policies, `to authenticated`: insert, update and delete only when the first folder equals `auth.uid()`; select only for the same folder (the person sees their own picture).
 - A4. **Colleagues do not see it yet.** Showing it in the team list needs a select policy through a shared membership and a decision on privacy. That is a later ADR.
@@ -2530,3 +2530,20 @@ balance line that needs `worker_effective_rates` stays with the owner and accoun
 - A7. **Owner: Identity & Access.** It needs one migration (bucket and three policies), a storage test that another user cannot read, write or delete the file, and a FEATURES tick.
 
 **Consequences.** A person can add a photo that only they see, with initials as the fallback everywhere. Costs: one more private bucket to keep safe; a lost network means the old picture or initials; colleagues still see initials until A4 is decided.
+
+---
+
+## ADR-068 · Profile name and phone: edit your own row, no new function
+**Date:** 2026-12-05 · **Status:** Accepted · **By:** Manish, taking the recommended answer (spec: `docs/specs/profile-edit.md`; Ishant for Identity to confirm)
+
+**Context.** The phone shows the email only. `profiles` has `full_name` with an own-row update grant and no phone. The owner wants a person to edit both.
+
+**Decision.**
+- E1. **Owner: Identity & Access.** One migration adds `profiles.phone text null`, with the same check as `workers.phone` (`^[0-9+][0-9 ()-]{5,19}$`), and widens the column grant to `update (full_name, phone)`.
+- E2. **No function.** The `profiles_update` policy already limits a person to their own row, and `profiles_audit` already logs the change. A function would add nothing.
+- E3. **Online only, not in the outbox.** A profile edit is not a site record. The phone disables Edit offline and shows a toast on failure.
+- E4. **Phone is optional, name is required** (1 to 120 characters). Colleagues do not see the phone; the policy still shows each person only their own row.
+- E5. Account deletion (ADR-066) clears `full_name` and sets `phone` to null.
+
+**Consequences.** A person can fix their own name and add a phone. Costs: one nullable column; a name changed here still shows old on past audit rows; no phone verification, so it is a contact note, not an identity proof.
+

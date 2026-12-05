@@ -1,6 +1,6 @@
 # Spec: profile picture
 
-**Status:** Proposed. Initials stay until the owner decides. No build yet. Decision record: ADR-067.
+**Status:** Accepted (recommended answers, Ishant to confirm). Decision record: ADR-067.
 **Module:** Identity & Access (Ishant).
 
 ## What the person sees
@@ -18,7 +18,7 @@
 
 ## What it must not do
 - No public URL. A signed URL, if used, lives for minutes and is never stored.
-- No picture in the team list or on other people's screens (open question 1).
+- No picture in the team list or on other people's screens (decision 1).
 - No face detection, no filters, no upload of the original photo.
 
 ## Database (a proposal, built only after the decision)
@@ -27,7 +27,7 @@ One migration: the bucket (limits as above) and four policies (insert, update, d
 ## Tests (when built)
 Phone: pick and compress, upload failure toast, offline disabled state, remove, initials fallback on error, cleared on sign-out; English and Hindi; light and dark; TalkBack reads "Change photo" and "Remove photo". Avatar stays hidden from TalkBack (it is decorative).
 
-## Open questions for the owner
-1. Should colleagues see the picture (team list, "recorded by")? Recommended no for now: a later ADR with a shared-membership policy.
-2. Camera as well as gallery? Recommended gallery only, so no new permission.
-3. Does deleting an account (ADR-066) remove the file from SQL, or must the phone delete it first? Needs a check on how Storage handles a SQL delete.
+## Decided (recommended answers, Ishant to confirm)
+1. Colleagues do not see the picture. A later ADR with a shared-membership policy.
+2. Gallery only, so no new permission.
+3. Deleting an account (ADR-066): the phone deletes its own file first, best effort. A SQL delete on `storage.objects` may leave the file.
