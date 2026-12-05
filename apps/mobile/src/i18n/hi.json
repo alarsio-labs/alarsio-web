@@ -10,7 +10,15 @@
     "site_materials": "सामग्री",
     "site_advances": "अग्रिम",
     "site_cash": "नकद बही",
-    "help": "मदद"
+    "help": "मदद",
+    "profile": "प्रोफ़ाइल",
+    "settings": "सेटिंग"
+  },
+  "profile": {
+    "email": "ईमेल",
+    "roles": "आपकी भूमिका",
+    "rolesOffline": "अपनी भूमिका देखने के लिए इंटरनेट से जुड़ें।",
+    "resetPassword": "पासवर्ड रीसेट करें"
   },
   "sites": {
     "empty": "इस फ़ोन पर अभी कोई साइट नहीं है।",

@@ -10,7 +10,15 @@
     "site_materials": "Materials",
     "site_advances": "Advances",
     "site_cash": "Cash book",
-    "help": "Help"
+    "help": "Help",
+    "profile": "Profile",
+    "settings": "Settings"
+  },
+  "profile": {
+    "email": "Email",
+    "roles": "Your role",
+    "rolesOffline": "Connect to the internet to see your role.",
+    "resetPassword": "Reset password"
   },
   "sites": {
     "empty": "No sites on this phone yet.",
