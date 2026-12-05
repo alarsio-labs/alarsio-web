@@ -7,7 +7,8 @@ import { StatusBar } from 'expo-status-bar';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useState } from 'react';
 
-import { accessStore, auth, fetchAccessForUser } from '../auth/app-auth';
+import { accessStore, auth, avatar, fetchAccessForUser } from '../auth/app-auth';
+import { AvatarContext } from '../auth/avatar';
 import { SessionUserContext } from '../auth/session-user';
 import { useSession } from '../auth/use-session';
 import { startAppearance } from '../lib/app-appearance';
@@ -93,16 +94,18 @@ export default function RootLayout() {
     <SessionUserContext.Provider value={session.user}>
       <AccessGate key={session.user.id} user={session.user} fetchAccess={fetchAccessForUser} store={accessStore}>
         <ToastProvider>
-          <Stack
-            screenOptions={{
-              header: ({ options, back, navigation }) => (
-                <AppHeader title={options.title ?? ''} onBack={back ? navigation.goBack : undefined} />
-              ),
-              contentStyle: { backgroundColor: colors.ground },
-            }}
-          >
-            <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-          </Stack>
+          <AvatarContext.Provider value={avatar}>
+            <Stack
+              screenOptions={{
+                header: ({ options, back, navigation }) => (
+                  <AppHeader title={options.title ?? ''} onBack={back ? navigation.goBack : undefined} />
+                ),
+                contentStyle: { backgroundColor: colors.ground },
+              }}
+            >
+              <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+            </Stack>
+          </AvatarContext.Provider>
         </ToastProvider>
       </AccessGate>
       <StatusBar style="light" />

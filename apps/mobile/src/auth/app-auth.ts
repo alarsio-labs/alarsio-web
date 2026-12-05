@@ -8,6 +8,8 @@ import { readPublicConfig } from '../config/public-config';
 import { openAppDb } from '../lib/app-db';
 import { AUTH_STORAGE_KEY, authStorage, getSupabase } from '../lib/supabase';
 import { countByStatus } from '../sync/outbox';
+import { createAvatarApi } from './avatar';
+import { expoAvatarFiles, pickAvatar, supabaseAvatarRemote } from './avatar-device';
 import { supabaseAuthClient } from './auth-client';
 import { fetchProfile, saveProfile, type Profile } from './profile';
 import { clearAccessCache, fetchCaptureAccess, fetchRoles, type CaptureAccess } from './role';
@@ -22,9 +24,21 @@ export async function unsentCounts(userId: string) {
   return { waiting: c.pending + c.syncing + c.failed, needFix: c.conflict + c.rejected };
 }
 
-// Sign-out also clears the offline copy of sites, materials and roster, and the cached role.
+// The profile picture: the bucket as the signed-in user, and a copy in the app's folder.
+export const avatar = createAvatarApi(
+  supabase ? supabaseAvatarRemote(supabase) : { signedUrl: async () => null, upload: async () => false, remove: async () => false },
+  expoAvatarFiles,
+  pickAvatar,
+);
+
+// Sign-out also clears the offline copy of sites, materials and roster, the cached role and the picture.
 export const signOutKeepingNothingBehind = () =>
-  auth ? signOutAndClearMirrors(auth.signOut, openAppDb, () => clearAccessCache(AsyncStorage)) : Promise.resolve();
+  auth
+    ? signOutAndClearMirrors(auth.signOut, openAppDb, async () => {
+        avatar.clear();
+        await clearAccessCache(AsyncStorage);
+      })
+    : Promise.resolve();
 
 // The role read goes through the user's own session; RLS decides what comes back.
 export const fetchAccessForUser = (userId: string): Promise<CaptureAccess> =>

@@ -38,7 +38,13 @@
     "editOffline": "Connect to the internet to edit your profile.",
     "profileOffline": "Connect to the internet to see your name and phone.",
     "saved": "Saved",
-    "saveFailed": "Could not save. Nothing was changed."
+    "saveFailed": "Could not save. Nothing was changed.",
+    "changePhoto": "Change photo",
+    "removePhoto": "Remove photo",
+    "photoSaved": "Photo saved",
+    "photoRemoved": "Photo removed",
+    "photoDenied": "Allow photo access in the phone settings to pick a picture.",
+    "photoFailed": "Could not change the photo. Nothing was changed."
   },
   "sites": {
     "empty": "No sites on this phone yet.",

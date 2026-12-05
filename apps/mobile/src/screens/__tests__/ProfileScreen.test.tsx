@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react-n
 import { Stack } from 'expo-router';
 import { Linking } from 'react-native';
 
+import type { AvatarApi } from '../../auth/avatar';
 import i18n from '../../i18n';
 import { palettes } from '../../theme';
 import { contrast } from '../../ui/test-support/contrast';
@@ -20,6 +21,18 @@ const connection = (isConnected: boolean) => ({
 });
 const saved = { fullName: 'Asha Rao', phone: '+91 98765 43210' };
 
+// A fake picture store: `uri` is what the circle shows.
+const fakeAvatar = (over: Partial<AvatarApi> = {}, uri: string | null = null): AvatarApi => ({
+  getUri: () => uri,
+  subscribe: () => () => undefined,
+  load: jest.fn(async () => undefined),
+  refresh: jest.fn(async () => undefined),
+  change: jest.fn(async () => 'cancelled' as const),
+  remove: jest.fn(async () => true),
+  clear: jest.fn(),
+  ...over,
+});
+
 const user = { id: '0a000000-0000-4000-8000-00000000000a', email: 'asha.rao@x.in' };
 const counts = async () => ({ waiting: 0, needFix: 0 });
 
@@ -30,6 +43,7 @@ const show = (props: Partial<ProfileScreenProps> = {}) =>
       fetchRoles={async () => ['supervisor']}
       fetchProfile={async () => saved}
       saveProfile={async (_id, next) => next}
+      avatar={fakeAvatar()}
       netInfo={connection(true)}
       unsentCounts={counts}
       signOut={jest.fn()}
@@ -130,6 +144,44 @@ describe('ProfileScreen', () => {
     await show();
     await fireEvent.press(screen.getByRole('link', { name: 'Reset password' }));
     expect(open).toHaveBeenCalledWith('https://alarsio.com/forgot-password');
+  });
+
+  it('looks for a newer picture when it opens', async () => {
+    const avatar = fakeAvatar();
+    await show({ avatar });
+    expect(avatar.refresh).toHaveBeenCalledWith(user.id);
+  });
+
+  it('shows the picture when there is one, and Remove photo only then', async () => {
+    await show({ avatar: fakeAvatar({}, 'file:///a/avatar.jpg') });
+    expect(screen.getByTestId('avatar-image', { includeHiddenElements: true }).props.source).toEqual({ uri: 'file:///a/avatar.jpg' });
+    expect(screen.getByRole('button', { name: 'Remove photo' })).toBeTruthy();
+  });
+
+  it('shows no Remove photo button without a picture', async () => {
+    await show();
+    expect(screen.getByRole('button', { name: 'Change photo' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Remove photo' })).toBeNull();
+  });
+
+  it('changes the photo, and does nothing when the person cancels', async () => {
+    const change = jest.fn(async () => 'cancelled' as const);
+    await show({ avatar: fakeAvatar({ change }) });
+    await fireEvent.press(screen.getByRole('button', { name: 'Change photo' }));
+    expect(change).toHaveBeenCalledWith(user.id);
+  });
+
+  it('removes the photo', async () => {
+    const remove = jest.fn(async () => true);
+    await show({ avatar: fakeAvatar({ remove }, 'file:///a/avatar.jpg') });
+    await fireEvent.press(screen.getByRole('button', { name: 'Remove photo' }));
+    expect(remove).toHaveBeenCalledWith(user.id);
+  });
+
+  it('turns Change photo and Remove photo off while offline', async () => {
+    await show({ netInfo: connection(false), avatar: fakeAvatar({}, 'file:///a/avatar.jpg') });
+    expect(screen.getByRole('button', { name: 'Change photo' }).props.accessibilityState?.disabled).toBe(true);
+    expect(screen.getByRole('button', { name: 'Remove photo' }).props.accessibilityState?.disabled).toBe(true);
   });
 
   it('asks before it signs out', async () => {

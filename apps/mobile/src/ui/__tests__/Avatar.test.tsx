@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 
 import { palettes } from '../../theme';
@@ -21,6 +21,14 @@ describe('initialsOf', () => {
 });
 
 describe('Avatar', () => {
+  it('shows the picture instead of the initials, and the initials again if it cannot be read', async () => {
+    await render(<Avatar label="Asha Rao" uri="file:///a/avatar.jpg" />);
+    expect(screen.getByTestId('avatar-image', { includeHiddenElements: true }).props.source).toEqual({ uri: 'file:///a/avatar.jpg' });
+    expect(screen.queryByText('AR', { includeHiddenElements: true })).toBeNull();
+    await fireEvent(screen.getByTestId('avatar-image', { includeHiddenElements: true }), 'error');
+    expect(screen.getByText('AR', { includeHiddenElements: true })).toBeTruthy();
+  });
+
   it('shows the initials, hidden from a screen reader', async () => {
     await render(<Avatar label="Asha Rao" />);
     expect(screen.getByText('AR', { includeHiddenElements: true })).toBeTruthy();
