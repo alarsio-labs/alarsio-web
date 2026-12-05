@@ -9,6 +9,7 @@ import { openAppDb } from '../lib/app-db';
 import { AUTH_STORAGE_KEY, authStorage, getSupabase } from '../lib/supabase';
 import { countByStatus } from '../sync/outbox';
 import { supabaseAuthClient } from './auth-client';
+import { fetchProfile, saveProfile, type Profile } from './profile';
 import { clearAccessCache, fetchCaptureAccess, fetchRoles, type CaptureAccess } from './role';
 import { signOutAndClearMirrors } from './sign-out';
 
@@ -31,5 +32,11 @@ export const fetchAccessForUser = (userId: string): Promise<CaptureAccess> =>
 
 export const fetchRolesForUser = (userId: string): Promise<AppRole[]> =>
   supabase ? fetchRoles(supabase, userId) : Promise.reject(new Error('No configuration'));
+
+export const fetchProfileForUser = (userId: string): Promise<Profile> =>
+  supabase ? fetchProfile(supabase, userId) : Promise.reject(new Error('No configuration'));
+
+export const saveProfileForUser = (userId: string, profile: Profile): Promise<Profile> =>
+  supabase ? saveProfile(supabase, userId, profile) : Promise.reject(new Error('No configuration'));
 
 export { AsyncStorage as accessStore };

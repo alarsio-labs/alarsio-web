@@ -25,7 +25,20 @@
     "email": "Email",
     "roles": "Your role",
     "rolesOffline": "Connect to the internet to see your role.",
-    "resetPassword": "Reset password"
+    "resetPassword": "Reset password",
+    "name": "Name",
+    "phone": "Phone",
+    "phoneNone": "Not added",
+    "edit": "Edit name and phone",
+    "save": "Save",
+    "cancel": "Cancel",
+    "name_required": "Enter your name.",
+    "name_tooLong": "The name is too long.",
+    "phone_invalid": "Enter a phone number of 6 to 20 digits. You can use + and spaces.",
+    "editOffline": "Connect to the internet to edit your profile.",
+    "profileOffline": "Connect to the internet to see your name and phone.",
+    "saved": "Saved",
+    "saveFailed": "Could not save. Nothing was changed."
   },
   "sites": {
     "empty": "No sites on this phone yet.",

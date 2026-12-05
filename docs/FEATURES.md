@@ -75,6 +75,8 @@ Each row is a P0 from `docs/PRD.md`. Tick it only when it is merged **and** test
   *ADR-060: `remove_member`, `site_assignments` no longer points at `memberships` (insert-time member check instead), open assignments close when the member row is deleted. Unticked until merged and smoke-tested against the team project.*
 - [x] A project manager and an accountant see only the sites they are assigned to; the owner sees all
   *ADR-061: `has_site_access` and `can_review_site` need an assignment, new `can_manage_site`, a trigger that assigns a project manager to a site they create, advances and cash follow assignment for an accountant, and a backfill that assigns everyone today. Unticked until merged and smoke-tested against the team project.*
+- [ ] A person edits their own name and phone on the phone
+  *ADR-068: `profiles.phone` (same check as `workers.phone`) and `update (full_name, phone)` for the own row; no function. Profile on the phone shows both and an Edit form, online only. Unticked until merged and smoke-tested on a phone, per role.*
 - [x] Four roles enforced by RLS: `owner`, `project_manager`, `supervisor`, `accountant`
 - [x] A supervisor sees only sites assigned to them
 
