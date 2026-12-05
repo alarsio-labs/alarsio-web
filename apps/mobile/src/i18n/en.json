@@ -12,7 +12,8 @@
     "site_cash": "Cash book",
     "help": "Help",
     "profile": "Profile",
-    "settings": "Settings"
+    "settings": "Settings",
+    "delete_account": "Delete account"
   },
   "settings": {
     "legal": "Legal and contact",
@@ -44,7 +45,8 @@
     "photoSaved": "Photo saved",
     "photoRemoved": "Photo removed",
     "photoDenied": "Allow photo access in the phone settings to pick a picture.",
-    "photoFailed": "Could not change the photo. Nothing was changed."
+    "photoFailed": "Could not change the photo. Nothing was changed.",
+    "deleteAccount": "Delete account"
   },
   "sites": {
     "empty": "No sites on this phone yet.",
@@ -746,5 +748,32 @@
       "nov": "November",
       "dec": "December"
     }
+  },
+  "delete": {
+    "intro": "Deleting your account cannot be undone. Read what happens first.",
+    "goesTitle": "What is removed",
+    "goesAccess": "Your access to every company, at once.",
+    "goesSites": "Your open site assignments. They are closed, not erased.",
+    "goesName": "Your name and phone. The name becomes \"Deleted user\".",
+    "goesSignIn": "Your sign-in. Your email is scrambled and the account is blocked.",
+    "goesInvites": "Open invites sent to your email.",
+    "goesPhoto": "Your profile photo.",
+    "staysTitle": "What stays",
+    "staysRecords": "The reports, attendance, cash and material entries you made. They no longer show a name.",
+    "staysAudit": "Audit rows, with your user id, for 3 years. They may still hold your old name until then.",
+    "staysHistory": "Closed site assignments.",
+    "unsentTitle": "Send your records first",
+    "unsentHint": "Records not sent are refused after your account is deleted.",
+    "offline": "Connect to the internet to delete your account.",
+    "password": "Type your password to confirm",
+    "button": "Delete account",
+    "confirmTitle": "Delete your account?",
+    "confirmBody": "This cannot be undone. You will be signed out at once.",
+    "keep": "Keep my account",
+    "wrongPassword": "The password is wrong, or there is no connection. Nothing was changed.",
+    "soleOwner": "Make another person an owner on the web first.",
+    "rateLimited": "Try again later.",
+    "failed": "Could not delete. Nothing was changed.",
+    "done": "Your account was deleted."
   }
 }

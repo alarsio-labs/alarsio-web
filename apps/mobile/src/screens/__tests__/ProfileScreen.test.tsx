@@ -44,6 +44,7 @@ const show = (props: Partial<ProfileScreenProps> = {}) =>
       fetchProfile={async () => saved}
       saveProfile={async (_id, next) => next}
       avatar={fakeAvatar()}
+      onDeleteAccount={jest.fn()}
       netInfo={connection(true)}
       unsentCounts={counts}
       signOut={jest.fn()}
@@ -182,6 +183,16 @@ describe('ProfileScreen', () => {
     await show({ netInfo: connection(false), avatar: fakeAvatar({}, 'file:///a/avatar.jpg') });
     expect(screen.getByRole('button', { name: 'Change photo' }).props.accessibilityState?.disabled).toBe(true);
     expect(screen.getByRole('button', { name: 'Remove photo' }).props.accessibilityState?.disabled).toBe(true);
+  });
+
+  it('opens the delete screen, and turns the button off while offline', async () => {
+    const onDeleteAccount = jest.fn();
+    await show({ onDeleteAccount });
+    await fireEvent.press(screen.getByRole('button', { name: 'Delete account' }));
+    expect(onDeleteAccount).toHaveBeenCalledTimes(1);
+    await screen.unmount();
+    await show({ netInfo: connection(false) });
+    expect(screen.getByRole('button', { name: 'Delete account' }).props.accessibilityState?.disabled).toBe(true);
   });
 
   it('asks before it signs out', async () => {
