@@ -78,7 +78,8 @@ export const FOOTER_COLUMNS: { title: string; links: NavLink[] }[] = [
     title: "Legal",
     links: [
       { href: "/privacy", label: "Privacy Policy" },
-      { href: "/terms", label: "Terms of Service" }
+      { href: "/terms", label: "Terms of Service" },
+      { href: "/delete-account", label: "Delete account" }
     ]
   }
 ];

@@ -49,6 +49,13 @@ describe("the header's entries", () => {
   });
 });
 
+describe("the footer's Legal column", () => {
+  it("links the privacy policy, the terms and the delete-account page", () => {
+    const legal = FOOTER_COLUMNS.find((c) => c.title === "Legal");
+    expect(legal?.links.map((l) => l.href)).toEqual(["/privacy", "/terms", "/delete-account"]);
+  });
+});
+
 describe("the account pages' links", () => {
   it("point at the app download and the contact page, which the header shows elsewhere", () => {
     expect(AUTH_FOOTER_LINKS.map((l) => l.href)).toEqual(["/download", "/contact"]);

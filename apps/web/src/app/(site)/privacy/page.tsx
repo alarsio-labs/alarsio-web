@@ -182,7 +182,7 @@ const sections: DocSection[] = [
         <ul>
           <li>ask for a summary of the personal data we process about you;</li>
           <li>ask us to correct, complete or update it;</li>
-          <li>ask us to erase it, where we no longer need it or you withdraw consent;</li>
+          <li>ask us to erase it, where we no longer need it or you withdraw consent (to delete your own account, see <Link href="/delete-account">Delete your account</Link>);</li>
           <li>withdraw consent you have given, without affecting processing already done;</li>
           <li>nominate another person to exercise your rights in case of death or incapacity;</li>
           <li>raise a grievance with us, and then with the Data Protection Board of India.</li>

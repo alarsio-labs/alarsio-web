@@ -81,6 +81,8 @@ Each row is a P0 from `docs/PRD.md`. Tick it only when it is merged **and** test
   *ADR-067: private `avatars` bucket (512 KB, JPEG), one file at `<user_id>/avatar.jpg`, four policies on the full path, no table or column. Gallery only, online only, a copy kept on the phone and cleared on sign-out, initials as the fallback. Colleagues do not see it. Unticked until merged and smoke-tested on a phone, per role.*
 - [ ] A person deletes their own account from the phone
   *ADR-066: `delete_my_account()` (SECURITY DEFINER, no arguments) ends every membership, closes open assignments, revokes invites to their email, replaces the name with "Deleted user", clears the phone, scrambles the sign-in email and blocks sign-in. The `auth.users` row stays, so ledgers and audit keep their history. A sole owner is refused. The phone asks for the password again, deletes the photo first, is online only and never queued. Unticked until merged, applied to the real project (the `auth.users` update is untested there) and smoke-tested on a phone, per role.*
+- [ ] A public web page, `/delete-account`, explains account deletion in English and Hindi, and how to ask by email
+  *ADR-066, spec item 5. Static: no sign-in, no RPC, no new table. Steps match the phone, lists what is removed and what stays (audit 3 years), the sole-owner rule, and a `mailto:` to `SUPPORT_EMAIL`. Linked from the footer and the privacy page. Email requests are checked by reply to the account's email and done by hand. Unticked until live on alarsio.com.*
 - [x] Four roles enforced by RLS: `owner`, `project_manager`, `supervisor`, `accountant`
 - [x] A supervisor sees only sites assigned to them
 

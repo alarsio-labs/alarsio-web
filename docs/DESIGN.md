@@ -258,8 +258,9 @@ area, not centred in it.
   when the tab is hidden, and draw at most at device pixel ratio 2. Target Lighthouse 90+ on
   mobile.
 - **Phone first.** Check 375 px. No horizontal page scroll; check each poster line too.
-- **Public pages are English only and have no dark mode.** The signed-in app has English and Hindi on the phone and a
-  dark mode (section 5).
+- **Public pages are English only and have no dark mode.** The one exception is `/delete-account`, which shows each
+  part in English then Hindi (Noto Sans Devanagari, loaded on that page only). The signed-in app has English and Hindi
+  on the phone and a dark mode (section 5).
 - **The app's own screens.** Sign in, sign up and check email use these tokens (section 2b).
   Every signed-in page, the dashboard included, uses the app look in section 5 instead.
 
