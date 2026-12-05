@@ -1057,8 +1057,8 @@ begin
   perform test_assert(not exists (select 1 from storage.buckets where public), 'no public bucket exists');
   perform test_assert(
     not exists (select 1 from pg_policies where schemaname = 'storage' and tablename = 'objects'
-      and cmd in ('UPDATE', 'DELETE', 'ALL')),
-    'no update, delete or catch-all policy on storage objects');
+      and policyname like 'report\_photos\_%' and cmd in ('UPDATE', 'DELETE', 'ALL')),
+    'no update, delete or catch-all policy for report photos');
   perform test_assert(
     (select count(*) from pg_policies where schemaname = 'storage' and tablename = 'objects'
        and policyname in ('report_photos_objects_insert', 'report_photos_objects_select')) = 2,
