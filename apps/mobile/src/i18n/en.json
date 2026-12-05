@@ -14,6 +14,13 @@
     "profile": "Profile",
     "settings": "Settings"
   },
+  "settings": {
+    "legal": "Legal and contact",
+    "terms": "Terms of use",
+    "contact": "Contact us",
+    "about": "About Alarsio",
+    "build": "Build {{build}}"
+  },
   "profile": {
     "email": "Email",
     "roles": "Your role",

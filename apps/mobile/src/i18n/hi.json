@@ -14,6 +14,13 @@
     "profile": "प्रोफ़ाइल",
     "settings": "सेटिंग"
   },
+  "settings": {
+    "legal": "कानूनी और संपर्क",
+    "terms": "उपयोग की शर्तें",
+    "contact": "हमसे संपर्क करें",
+    "about": "Alarsio के बारे में",
+    "build": "बिल्ड {{build}}"
+  },
   "profile": {
     "email": "ईमेल",
     "roles": "आपकी भूमिका",
