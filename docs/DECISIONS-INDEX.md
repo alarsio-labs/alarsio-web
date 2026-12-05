@@ -75,3 +75,5 @@ ADR-034 is used twice (Sites web, and Attendance on the phone). Both are listed 
 | ADR-063 | A supervisor requests material; the owner or a project manager decides | Proposed | Materials & Inventory |
 | ADR-064 | The owner asks a question in plain words and gets an answer from their own data | Proposed | Audit, Retention & Guards |
 | ADR-065 | Only the invited email can accept an invite | Accepted | Identity & Access |
+| ADR-066 | Delete my account: clear the person, keep the records, through one Identity function | Proposed | Identity & Access |
+| ADR-067 | Profile picture: a private avatars bucket, one file per user, initials until decided | Proposed | Identity & Access |
