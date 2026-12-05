@@ -10,7 +10,22 @@
     "site_materials": "सामग्री",
     "site_advances": "अग्रिम",
     "site_cash": "नकद बही",
-    "help": "मदद"
+    "help": "मदद",
+    "profile": "प्रोफ़ाइल",
+    "settings": "सेटिंग"
+  },
+  "settings": {
+    "legal": "कानूनी और संपर्क",
+    "terms": "उपयोग की शर्तें",
+    "contact": "हमसे संपर्क करें",
+    "about": "Alarsio के बारे में",
+    "build": "बिल्ड {{build}}"
+  },
+  "profile": {
+    "email": "ईमेल",
+    "roles": "आपकी भूमिका",
+    "rolesOffline": "अपनी भूमिका देखने के लिए इंटरनेट से जुड़ें।",
+    "resetPassword": "पासवर्ड रीसेट करें"
   },
   "sites": {
     "empty": "इस फ़ोन पर अभी कोई साइट नहीं है।",
@@ -37,8 +52,11 @@
     "needHelp": "मदद चाहिए? {{email}} पर लिखें या WhatsApp करें {{whatsapp}}।",
     "howItWorks": "Alarsio कैसे काम करता है",
     "privacy": "गोपनीयता नीति",
-    "version": "संस्करण {{version}}",
-    "signedInAs": "{{email}} के रूप में साइन इन"
+    "version": "संस्करण {{version}}"
+  },
+  "more": {
+    "profileHint": "आपका ईमेल और भूमिका",
+    "settingsHint": "रंग, भाषा, कानूनी जानकारी और संस्करण"
   },
   "home": {
     "noSites": "अभी कोई साइट नहीं है।",
@@ -97,6 +115,12 @@
   },
   "header": {
     "account": "आपका खाता"
+  },
+  "roles": {
+    "owner": "मालिक",
+    "project_manager": "प्रोजेक्ट मैनेजर",
+    "supervisor": "सुपरवाइज़र",
+    "accountant": "अकाउंटेंट"
   },
   "offline": {
     "capture": "इंटरनेट नहीं है। आपका काम इस फ़ोन में सहेजा है।",

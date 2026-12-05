@@ -1,6 +1,7 @@
 // The app's one auth client and the sign-out the header, Help and about, and
 // the "use the web" screen all share. Owner: Identity (#56, ADR-031).
 
+import type { AppRole } from '@alarsio/types';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { readPublicConfig } from '../config/public-config';
@@ -8,7 +9,7 @@ import { openAppDb } from '../lib/app-db';
 import { AUTH_STORAGE_KEY, authStorage, getSupabase } from '../lib/supabase';
 import { countByStatus } from '../sync/outbox';
 import { supabaseAuthClient } from './auth-client';
-import { clearAccessCache, fetchCaptureAccess, type CaptureAccess } from './role';
+import { clearAccessCache, fetchCaptureAccess, fetchRoles, type CaptureAccess } from './role';
 import { signOutAndClearMirrors } from './sign-out';
 
 export const config = readPublicConfig();
@@ -27,5 +28,8 @@ export const signOutKeepingNothingBehind = () =>
 // The role read goes through the user's own session; RLS decides what comes back.
 export const fetchAccessForUser = (userId: string): Promise<CaptureAccess> =>
   supabase ? fetchCaptureAccess(supabase, userId) : Promise.reject(new Error('No configuration'));
+
+export const fetchRolesForUser = (userId: string): Promise<AppRole[]> =>
+  supabase ? fetchRoles(supabase, userId) : Promise.reject(new Error('No configuration'));
 
 export { AsyncStorage as accessStore };

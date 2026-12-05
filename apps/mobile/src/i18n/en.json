@@ -10,7 +10,22 @@
     "site_materials": "Materials",
     "site_advances": "Advances",
     "site_cash": "Cash book",
-    "help": "Help"
+    "help": "Help",
+    "profile": "Profile",
+    "settings": "Settings"
+  },
+  "settings": {
+    "legal": "Legal and contact",
+    "terms": "Terms of use",
+    "contact": "Contact us",
+    "about": "About Alarsio",
+    "build": "Build {{build}}"
+  },
+  "profile": {
+    "email": "Email",
+    "roles": "Your role",
+    "rolesOffline": "Connect to the internet to see your role.",
+    "resetPassword": "Reset password"
   },
   "sites": {
     "empty": "No sites on this phone yet.",
@@ -37,8 +52,11 @@
     "needHelp": "Need help? Write to {{email}} or WhatsApp {{whatsapp}}.",
     "howItWorks": "How Alarsio works",
     "privacy": "Privacy policy",
-    "version": "Version {{version}}",
-    "signedInAs": "Signed in as {{email}}"
+    "version": "Version {{version}}"
+  },
+  "more": {
+    "profileHint": "Your email and role",
+    "settingsHint": "Colours, language, legal and version"
   },
   "home": {
     "noSites": "No sites yet.",
@@ -97,6 +115,12 @@
   },
   "header": {
     "account": "Your account"
+  },
+  "roles": {
+    "owner": "Owner",
+    "project_manager": "Project manager",
+    "supervisor": "Supervisor",
+    "accountant": "Accountant"
   },
   "offline": {
     "capture": "No internet. Your work is saved on this phone.",

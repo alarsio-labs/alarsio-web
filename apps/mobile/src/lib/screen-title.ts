@@ -14,7 +14,9 @@ export type ScreenKey =
   | 'site_materials'
   | 'site_advances'
   | 'site_cash'
-  | 'help';
+  | 'help'
+  | 'profile'
+  | 'settings';
 
 export const MAX_SITE_NAME = 22;
 

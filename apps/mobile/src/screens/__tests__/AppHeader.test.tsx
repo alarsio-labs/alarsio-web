@@ -9,7 +9,7 @@ import { AppHeader } from '../AppHeader';
 
 // The header reads the safe-area insets, which need a native provider.
 jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default);
-jest.mock('expo-router', () => ({ router: { navigate: jest.fn() } }));
+jest.mock('expo-router', () => ({ router: { navigate: jest.fn(), push: jest.fn() } }));
 // The phone reports no connection.
 jest.mock('@react-native-community/netinfo', () => ({
   __esModule: true,
@@ -46,10 +46,10 @@ describe('AppHeader offline line', () => {
 });
 
 describe('AppHeader account circle', () => {
-  it('shows the initials and opens More, where the account is', async () => {
+  it('shows the initials and opens Profile', async () => {
     await show('capture');
     await fireEvent.press(screen.getByRole('button', { name: 'Your account' }));
-    expect(router.navigate).toHaveBeenCalledWith('/more');
+    expect(router.push).toHaveBeenCalledWith('/profile');
     expect(screen.getByText('AR', { includeHiddenElements: true })).toBeTruthy();
   });
 

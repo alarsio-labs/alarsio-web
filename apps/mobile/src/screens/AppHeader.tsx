@@ -22,14 +22,14 @@ export function AppHeader({ title, onBack, showSync = true }: { title: string; o
     <ScreenHeader
       title={title}
       onBack={onBack}
-      // The tab screens show the account circle; a detail screen has the back arrow instead. More holds the account.
+      // The tab screens show the account circle; a detail screen has the back arrow instead. The circle opens Profile.
       right={
         user && !onBack ? (
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={t('header.account')}
             hitSlop={4}
-            onPress={() => router.navigate('/more')}
+            onPress={() => router.push('/profile')}
             style={{ minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center' }}
           >
             <Avatar label={user.email} size={36} />
