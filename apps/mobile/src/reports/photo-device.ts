@@ -5,10 +5,12 @@
 // phone. Expo APIs checked against the SDK 57 docs.
 
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { File, Directory, Paths } from 'expo-file-system';
+import { File } from 'expo-file-system';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 
+import { discardPickerCache, readDeviceFile, removeDeviceFile, reportPhotoId, storeDeviceFile } from '../db/device-files';
+import { openAppDb } from '../lib/app-db';
 import type { PhotoFiles } from './photo-store';
 import type { PhotoStorage, UploadOutcome } from './photo-upload';
 
@@ -28,6 +30,7 @@ export type PickResult =
  * Never throws and never returns the error's text (ADR-029).
  */
 export async function pickAndCompress(source: 'camera' | 'library'): Promise<PickResult> {
+  let pickedUri: string | undefined;
   try {
     const permission =
       source === 'camera'
@@ -41,6 +44,7 @@ export async function pickAndCompress(source: 'camera' | 'library'): Promise<Pic
       source === 'camera' ? await ImagePicker.launchCameraAsync(options) : await ImagePicker.launchImageLibraryAsync(options);
     const asset = picked.canceled ? null : picked.assets?.[0];
     if (!asset) return { kind: 'cancelled' };
+    pickedUri = asset.uri;
 
     const context = ImageManipulator.manipulate(asset.uri);
     // Only the long side is set, so the ratio holds; a small photo is not enlarged.
@@ -52,30 +56,30 @@ export async function pickAndCompress(source: 'camera' | 'library'): Promise<Pic
     return { kind: 'picked', uri: saved.uri };
   } catch {
     return { kind: 'failed' };
+  } finally {
+    if (pickedUri) discardPickerCache(pickedUri);
   }
 }
 
-const FOLDER = 'report-photos';
-
-/** The app's own folder, which the system does not clear (Paths.document). */
 export const expoPhotoFiles: PhotoFiles = {
   async keep(sourceUri, photoId) {
-    const folder = new Directory(Paths.document, FOLDER);
-    folder.create({ idempotent: true, intermediates: true });
     const source = new File(sourceUri);
-    const kept = new File(folder, `${photoId}.jpg`);
-    source.copy(kept);
-    const sizeBytes = kept.size;
-    // The compressed copy in the cache is no longer needed.
-    if (source.exists) source.delete();
-    return { uri: kept.uri, sizeBytes };
+    try {
+      const db = await openAppDb();
+      const bytes = await source.bytes();
+      await storeDeviceFile(db, 'report-photos', photoId, bytes);
+      return { uri: `report-photos/${photoId}.jpg`, sizeBytes: bytes.length };
+    } finally {
+      if (source.exists) source.delete();
+    }
   },
   async read(uri) {
-    return new File(uri).bytes();
+    const bytes = await readDeviceFile(await openAppDb(), 'report-photos', reportPhotoId(uri));
+    if (!bytes) throw new Error('The offline report photo is unavailable.');
+    return bytes;
   },
   async remove(uri) {
-    const file = new File(uri);
-    if (file.exists) file.delete();
+    await removeDeviceFile(await openAppDb(), 'report-photos', reportPhotoId(uri));
   },
 };
 

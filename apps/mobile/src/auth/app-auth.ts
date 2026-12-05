@@ -5,7 +5,7 @@ import type { AppRole } from '@alarsio/types';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { readPublicConfig } from '../config/public-config';
-import { openAppDb } from '../lib/app-db';
+import { openAppDb, recoverAppDbWipe, wipeAppDb } from '../lib/app-db';
 import { AUTH_STORAGE_KEY, authStorage, getSupabase } from '../lib/supabase';
 import { countByStatus } from '../sync/outbox';
 import { createAvatarApi } from './avatar';
@@ -14,10 +14,20 @@ import { supabaseAuthClient } from './auth-client';
 import { callDeleteMyAccount, type DeleteResult } from './delete-account';
 import { fetchProfile, saveProfile, type Profile } from './profile';
 import { clearAccessCache, fetchCaptureAccess, fetchRoles, type CaptureAccess } from './role';
-import { signOutAndClearMirrors } from './sign-out';
 
 export const config = readPublicConfig();
-const supabase = config.ok ? getSupabase(config.config) : undefined;
+let startupWipe: Promise<void> | undefined;
+const finishStartupWipe = () => {
+  startupWipe ??= recoverAppDbWipe(async () => {
+    await authStorage.removeItem(AUTH_STORAGE_KEY);
+    await clearAccessCache(AsyncStorage);
+  }).catch((error: unknown) => {
+    startupWipe = undefined;
+    throw error;
+  });
+  return startupWipe;
+};
+const supabase = config.ok ? getSupabase(config.config, finishStartupWipe) : undefined;
 export const auth = supabase ? supabaseAuthClient(supabase, authStorage, AUTH_STORAGE_KEY) : undefined;
 
 export async function unsentCounts(userId: string) {
@@ -25,19 +35,24 @@ export async function unsentCounts(userId: string) {
   return { waiting: c.pending + c.syncing + c.failed, needFix: c.conflict + c.rejected };
 }
 
-// The profile picture: the bucket as the signed-in user, and a copy in the app's folder.
+// The profile picture: the bucket as the signed-in user, and a copy in encrypted device storage.
+const avatarRemote = supabase ? supabaseAvatarRemote(supabase) : undefined;
 export const avatar = createAvatarApi(
-  supabase ? supabaseAvatarRemote(supabase) : { signedUrl: async () => null, upload: async () => false, remove: async () => false },
+  avatarRemote ?? { signedUrl: async () => null, upload: async () => false, remove: async () => false },
   expoAvatarFiles,
   pickAvatar,
 );
 
-// Sign-out also clears the offline copy of sites, materials and roster, the cached role and the picture.
+// ADR-070: explicit sign-out wipes offline work, photo bytes, and the cached role.
 export const signOutKeepingNothingBehind = () =>
   auth
-    ? signOutAndClearMirrors(auth.signOut, openAppDb, async () => {
-        avatar.clear();
-        await clearAccessCache(AsyncStorage);
+    ? wipeAppDb(async () => {
+        try {
+          await auth.signOut();
+        } finally {
+          avatar.clear();
+          await clearAccessCache(AsyncStorage);
+        }
       })
     : Promise.resolve();
 
@@ -55,7 +70,7 @@ export const saveProfileForUser = (userId: string, profile: Profile): Promise<Pr
   supabase ? saveProfile(supabase, userId, profile) : Promise.reject(new Error('No configuration'));
 
 export const deleteMyAccount = (userId: string): Promise<DeleteResult> =>
-  supabase ? callDeleteMyAccount(supabase, () => avatar.remove(userId)) : Promise.resolve('failed');
+  supabase && avatarRemote ? callDeleteMyAccount(supabase, () => avatarRemote.remove(userId)) : Promise.resolve('failed');
 
 // Asks the server again; sign-in with the same user changes nothing else.
 export const checkPassword = async (user: { id: string; email: string }, password: string): Promise<boolean> => {

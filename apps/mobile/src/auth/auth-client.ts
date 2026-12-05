@@ -121,16 +121,12 @@ export function supabaseAuthClient(supabase: SupabaseClient, store: SessionStore
       // supabase-js returns an error before it removes the stored session, so
       // remove it ourselves: on a shared phone the next person's records must
       // never be saved under this user (ADR-020).
-      let failed = false;
       try {
-        const { error } = await supabase.auth.signOut({ scope: 'local' });
-        failed = error !== null;
+        await supabase.auth.signOut({ scope: 'local' });
       } catch {
-        failed = true;
+        // A failed remote sign-out still ends the local session.
       }
-      if (failed || (await readStoredUser(store, storageKey)) !== null) {
-        await store.removeItem(storageKey);
-      }
+      await store.removeItem(storageKey);
       emit(null);
     },
 

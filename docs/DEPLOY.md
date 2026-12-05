@@ -92,6 +92,13 @@ Invoke-RestMethod -Uri "https://api.supabase.com/v1/projects/$env:SUPABASE_PROJE
 apkanalyzer manifest print ".\alarsio-release.apk"
 ```
 
+The Android pilot needs a new native build with SQLCipher. Use a test phone with
+the previous release and an unsent row with a photo. Upgrade in place, verify that
+the row and photo still sync, and check that Android blocks screenshots. Inspect
+the APK for `android:allowBackup="false"` and `android:usesCleartextTraffic="false"`.
+On a separate offline test row, confirm sign-out, then sign back in and verify
+that the draft, cached profile photo, and session are gone from the device.
+
 ### Storage
 
 - [ ] The `report-photos` bucket exists after the push, is **private**, 10 MB, JPEG/PNG/WebP only

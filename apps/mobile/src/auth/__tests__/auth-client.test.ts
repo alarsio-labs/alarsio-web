@@ -141,8 +141,8 @@ describe('signOut', () => {
     expect(store.data.has(KEY)).toBe(false);
   });
 
-  it('online, leaves removal to supabase-js and reports signed out', async () => {
-    const store = memoryStore();
+  it('online, also clears unreadable session data and reports signed out', async () => {
+    const store = memoryStore({ [KEY]: 'unreadable session' });
     const signOut = jest.fn(async () => ({ error: null }));
     const { supabase } = fakeSupabase({ signOut });
     const client = supabaseAuthClient(supabase, store, KEY);
@@ -150,6 +150,7 @@ describe('signOut', () => {
     client.onChange((u) => seen.push(u));
     await client.signOut();
     expect(signOut).toHaveBeenCalledWith({ scope: 'local' });
+    expect(store.data.has(KEY)).toBe(false);
     expect(seen).toEqual([null]);
   });
 });
@@ -177,9 +178,9 @@ describe('signOutWarning', () => {
 
   it('separates rows that will send from rows that need a fix', () => {
     const text = signOutWarning({ waiting: 3, needFix: 1 }) ?? '';
-    expect(text).toMatch(/^3 records waiting to send\. .*send the next time you sign in here\./);
-    expect(text).toMatch(/1 record need a fix before they can be saved/);
-    expect(signOutWarning({ waiting: 0, needFix: 2 })).not.toMatch(/send the next time/);
+    expect(text).toMatch(/^3 records waiting to send\./);
+    expect(text).toMatch(/1 record needs a fix/);
+    expect(text).toMatch(/Signing out clears these records from this phone/);
   });
 
   it('says so when the count could not be read', () => {

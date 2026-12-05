@@ -107,7 +107,7 @@
   "account": {
     "failed": "Could not sign out. Close the app and open it again, then try once more.",
     "confirmTitle": "Sign out?",
-    "confirmBody": "You will need your email and password to sign in again.",
+    "confirmBody": "Signing out clears offline data from this phone. You will need your email and password to sign in again.",
     "stay": "Stay signed in",
     "helpLabel": "Help and about"
   },
