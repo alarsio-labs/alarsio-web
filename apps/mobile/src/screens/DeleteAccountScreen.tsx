@@ -4,7 +4,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { AvatarApi } from '../auth/avatar';
 import type { SignedInUser } from '../auth/auth-client';
 import type { DeleteResult } from '../auth/delete-account';
 import { signOutWarning, type UnsentCounts } from '../auth/sign-out-warning';
@@ -22,10 +21,9 @@ import { ScreenTitle } from './ScreenTitle';
 export interface DeleteAccountScreenProps {
   user: SignedInUser;
   unsentCounts: (userId: string) => Promise<UnsentCounts>;
-  avatar: AvatarApi;
   /** True when the password is right. */
-  checkPassword: (email: string, password: string) => Promise<boolean>;
-  deleteAccount: () => Promise<DeleteResult>;
+  checkPassword: (user: SignedInUser, password: string) => Promise<boolean>;
+  deleteAccount: (userId: string) => Promise<DeleteResult>;
   signOut: () => Promise<void>;
   netInfo?: NetSource;
 }
@@ -34,7 +32,7 @@ const GOES = ['goesAccess', 'goesSites', 'goesName', 'goesSignIn', 'goesInvites'
 const STAYS = ['staysRecords', 'staysAudit', 'staysHistory'] as const;
 const FAILED = { soleOwner: 'delete.soleOwner', rateLimited: 'delete.rateLimited', failed: 'delete.failed' } as const;
 
-export function DeleteAccountScreen({ user, unsentCounts, avatar, checkPassword, deleteAccount, signOut, netInfo }: DeleteAccountScreenProps) {
+export function DeleteAccountScreen({ user, unsentCounts, checkPassword, deleteAccount, signOut, netInfo }: DeleteAccountScreenProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const toast = useToast();
@@ -58,11 +56,10 @@ export function DeleteAccountScreen({ user, unsentCounts, avatar, checkPassword,
   const confirm = async () => {
     setAsking(false);
     setBusy(true);
+    setPassword('');
     try {
-      if (!(await checkPassword(user.email, password))) return toast(t('delete.wrongPassword'));
-      // The picture goes first: after the account is blocked the phone may not be allowed to remove it. Best effort.
-      await avatar.remove(user.id);
-      const result = await deleteAccount();
+      if (!(await checkPassword(user, password))) return toast(t('delete.wrongPassword'));
+      const result = await deleteAccount(user.id);
       if (result !== 'deleted') return toast(t(FAILED[result]));
       toast(t('delete.done'));
       await signOut();

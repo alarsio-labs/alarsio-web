@@ -2500,6 +2500,8 @@ balance line that needs `worker_effective_rates` stays with the owner and accoun
 ## ADR-066 · Delete my account: clear the person, keep the records, through one Identity function
 **Date:** 2026-12-05 · **Status:** Accepted · **By:** Manish, taking the recommended answer to every open question (spec: `docs/specs/account-deletion.md`; Manish for Identity and Anuradha for the audit part to confirm)
 
+**Owner to confirm:** ADR-069 keeps the opaque principal and ledger history and supersedes the email scrambling and client-only password check below. ADR-071 supersedes the exception for identifying audit snapshots.
+
 **Context.** The phone offers no way to leave. Eighteen migrations reference `auth.users(id)` from history columns with no cascade, ledgers are append-only (rule 5), and `audit_log` keeps 3 years (ADR-012). So a real delete of the auth user would either fail or erase who did what. Workforce faced the same with a worker's personal data and chose to clear it and keep the row (ADR-011 W6). ADR-060 already removes a member cleanly and closes their assignments.
 
 **Decision (proposed).**
@@ -2546,4 +2548,33 @@ balance line that needs `worker_effective_rates` stays with the owner and accoun
 - E5. Account deletion (ADR-066) clears `full_name` and sets `phone` to null.
 
 **Consequences.** A person can fix their own name and add a phone. Costs: one nullable column; a name changed here still shows old on past audit rows; no phone verification, so it is a contact note, not an identity proof.
+
+---
+
+## ADR-069 · Verify account deletion and keep membership changes authoritative
+**Date:** 2026-12-05 · **Status:** Accepted · **Owner to confirm:** Manish · [Spec](specs/security-remediation.md)
+
+The server requires a live Supabase session bound to the caller with a password authentication event from the last five minutes. Repeating a successful deletion consumes the session and fails. Identity checks the sole-owner rule before the app removes the avatar through Storage, then checks ownership and verifies the file is gone before committing account changes. The app reports a retry if Storage fails. Hosted Auth and Storage compatibility require staging verification before deployment.
+
+ADR-066's ledger decision stands. Deletion closes assignments, removes memberships and staff access, and clears phone, email, account metadata, sign-in factors and sessions. Record IDs, amounts and timestamps stay. Outstanding invitations lose their address and ability to grant access. The Privacy and Audit work clears identifying audit snapshot fields and rounds GPS under ADR-071. There is no restricted identifying copy.
+
+Only the named Identity paths may grant membership or change roles. A verified invitation can add a new member. A stale invitation cannot change a current member's role. Role changes and removals revoke outstanding invitations for the same address and organisation. Web recovery requires recent email verification. Ordinary phone logout stays device-local, and explicit dashboard all-device logout reports failures.
+
+Workforce publishes an invoker boolean for historical assignment checks. Attendance can verify that a worker was rostered on a past date using assignment rows under the caller's RLS. Mark-all uses a separate Workforce read for active worker IDs on a date. That read checks capture permission on the specific site before returning any IDs and exposes no contact fields. Neither path needs the current roster's contact access window.
+
+---
+
+## ADR-070 · Encrypt Android SQLite and retained files for the pilot
+**Date:** 2026-12-05 · **Status:** Accepted · **Owner to confirm:** Manish · [Spec](specs/security-remediation.md)
+
+SQLCipher is required in the pilot Expo SQLite build. A randomly generated key is kept in expo-secure-store. The upgrade exports existing data to a separate encrypted file, verifies the row counts including every outbox state, reopens the encrypted copy and deletes the old SQLite file and sidecars only after verification. Interrupted upgrades keep the original recoverable. Retained photos are encrypted before they leave the capture cache. Failed key reads stop before data is overwritten. Sign-out wipes the device database and retained files after warning about unsent work.
+
+---
+
+## ADR-071 · Minimize audit snapshots and enforce retention deadlines
+**Date:** 2026-12-05 · **Status:** Accepted · **Owner to confirm:** Manish and Anuradha · [Spec](specs/security-remediation.md)
+
+Audit, Retention & Guards owns redaction and the purge jobs. Remove names, phone numbers and other direct identifiers from historical and new audit snapshots, and round GPS. Preserve opaque IDs, amounts, timestamps and append-only operational ledgers. No restricted identifying copy is kept. Individual account deletion and organisation closure are separate procedures.
+
+The audit floor is three years. The maximums are 90 days from tenant closure for tenant operational data, 35 days for backups, 30 days for logs and 12 months for enquiries. Device data is wiped at sign-out. The three-year floor applies to minimized audit events and purge evidence, including when an organisation closes. External stores need documented operator ownership and verification before these deadlines are represented as enforced. Each deadline and the operator assignments are owner to confirm.
 

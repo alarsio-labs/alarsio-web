@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { MIN_PASSWORD_LENGTH } from "@/lib/auth/password";
 import Link from "next/link";
 import { signUp } from "../actions";
 import { AuthField, AuthFoot, AuthNotice, AuthScene, AuthTitle } from "@/components/auth/scene";
@@ -33,7 +34,7 @@ export default async function SignUpPage({
         <input type="hidden" name="next" value={next} />
         <AuthField label="Full name" name="full_name" autoComplete="name" required maxLength={120} placeholder="Ravi Deshmukh" />
         <AuthField label="Email" name="email" type="email" autoComplete="email" inputMode="email" required placeholder="you@company.in" />
-        <PasswordField label="Password" name="password" autoComplete="new-password" minLength={8} meter />
+        <PasswordField label="Password" name="password" autoComplete="new-password" minLength={MIN_PASSWORD_LENGTH} meter />
         <label className="sx-check">
           <input type="checkbox" name="terms" required />
           <span>

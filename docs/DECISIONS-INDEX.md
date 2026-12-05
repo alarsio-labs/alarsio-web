@@ -78,3 +78,6 @@ ADR-034 is used twice (Sites web, and Attendance on the phone). Both are listed 
 | ADR-066 | Delete my account: clear the person, keep the records, through one Identity function | Accepted | Identity & Access |
 | ADR-067 | Profile picture: a private avatars bucket, one file per user, initials as the fallback | Accepted | Identity & Access |
 | ADR-068 | Profile name and phone: edit your own row, no new function | Accepted | Identity & Access |
+| ADR-069 | Verify account deletion and keep membership changes authoritative | Accepted | Identity & Access |
+| ADR-070 | Encrypt Android SQLite and retained files for the pilot | Accepted | Offline Sync |
+| ADR-071 | Minimize audit snapshots and enforce retention deadlines | Accepted | Audit, Retention & Guards |

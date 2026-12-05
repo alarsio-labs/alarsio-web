@@ -178,7 +178,7 @@ $$;
 create function public.test_adjust(p_user uuid, p_period uuid, p_worker text, p_amount numeric, p_reason text)
 returns text language sql as $$
   select public.test_try(p_user, format(
-    'insert into public.wage_adjustments (org_id, period_id, worker_id, amount, reason) values (%L, %L, %L, %s, %L)',
+    'insert into public.wage_adjustments (org_id, period_id, worker_id, amount, reason) values (%L, %L, %L, %L, %L)',
     public.test_org('a'), p_period, public.test_w(p_worker), p_amount, p_reason));
 $$;
 
@@ -447,6 +447,8 @@ begin
   perform test_assert(r = '23514', '[5.06a] an adjustment above 10 lakh is refused, got ' || r);
   r := test_adjust(test_u('a05'), test_period_id(), '01', -1000000.01, 'too big');
   perform test_assert(r = '23514', '[5.06b] and so is a recovery above 10 lakh, got ' || r);
+  r := test_adjust(test_u('a05'), test_period_id(), '01', 'NaN'::numeric, 'non-finite');
+  perform test_assert(r = '23514', '[5.06c] the existing adjustment cap also rejects NaN, got ' || r);
   r := test_adjust(test_u('a05'), test_period_id(), '01', 50, '   ');
   perform test_assert(r = '23514', '[5.06] a blank reason is refused, got ' || r);
   r := test_adjust(test_u('a05'), test_period_id(), '01', 50, repeat('x', 501));

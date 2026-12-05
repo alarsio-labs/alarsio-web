@@ -32,7 +32,7 @@ export const EXPORT_TABLES: readonly ExportTable[] = [
     group: "Identity & Access",
     about: "Your own sign-in profile. Other people's profiles are private to them.",
     orgColumn: null,
-    columns: ["id", "full_name", "created_at"]
+    columns: ["id", "full_name", "created_at", "phone"]
   },
   {
     table: "memberships",

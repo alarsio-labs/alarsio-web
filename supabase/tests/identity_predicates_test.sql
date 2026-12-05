@@ -169,16 +169,17 @@ begin
 
   select count(*) into before_n from audit_log where table_name = 'memberships';
   perform test_as('a0000000-0000-0000-0000-00000000000a');           -- alice
-  update memberships set role = 'accountant'
-    where user_id = 'b0000000-0000-0000-0000-00000000000b';
+  perform public.change_member_role(
+    'aaaaaaaa-0000-0000-0000-000000000001', 'b0000000-0000-0000-0000-00000000000b', 'accountant');
   reset role;
   select count(*) into n from audit_log where table_name = 'memberships';
   perform test_assert(n = before_n + 1, 'one audit row for one changed membership');
 
-  -- A blocked write (0 rows changed) leaves no audit row.
+  -- A blocked write leaves no audit row.
   before_n := n;
   perform test_as('b0000000-0000-0000-0000-00000000000b');           -- bob, no longer owner
-  update memberships set role = 'owner' where user_id = 'b0000000-0000-0000-0000-00000000000b';
+  begin update memberships set role = 'owner' where user_id = 'b0000000-0000-0000-0000-00000000000b';
+  exception when insufficient_privilege then null; end;
   reset role;
   select count(*) into n from audit_log where table_name = 'memberships';
   perform test_assert(n = before_n, 'a blocked update leaves no audit row');

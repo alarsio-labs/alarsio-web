@@ -4,9 +4,11 @@
 const MESSAGES = {
   invalid_credentials: "Email or password is wrong.",
   email_not_confirmed: "Confirm your email first. Check your inbox for the link.",
-  weak_password: "Use a password of at least 8 characters.",
+  weak_password: "Use a password of at least 12 characters.",
   password_mismatch: "The two passwords do not match.",
   update_password_failed: "Could not set the new password. Try a different one, or request a new link.",
+  other_sessions_active: "Your password was changed. We could not confirm sign-out on other devices.",
+  sign_out_failed: "Could not confirm sign-out on all devices. Try again.",
   terms_required: "Tick the box to agree to the Terms and Privacy Policy.",
   missing_fields: "Fill in every field.",
   sign_up_failed: "Could not create the account. Try again, or sign in if you already have one.",

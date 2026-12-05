@@ -10,6 +10,8 @@ const sb = vi.hoisted(() => ({
   signIn: { data: { user: null as { id: string } | null }, error: null as AuthError },
   signUp: { error: null as AuthError },
   getUser: { data: { user: null as { id: string } | null } },
+  claims: { sub: "u1", amr: [] as Array<{ method: string; timestamp: number }> },
+  signOutError: null as AuthError,
   updateUser: { error: null as AuthError },
   resend: { error: null as AuthError },
   reset: { error: null as AuthError },
@@ -55,8 +57,9 @@ vi.mock("@/lib/supabase/server", () => ({
       resetPasswordForEmail: async (...args: unknown[]) => (sb.calls.push({ fn: "resetPasswordForEmail", args }), sb.reset),
       resend: async (...args: unknown[]) => (sb.calls.push({ fn: "resend", args }), sb.resend),
       getUser: async () => sb.getUser,
+      getClaims: async () => ({ data: { claims: sb.claims } }),
       updateUser: async (...args: unknown[]) => (sb.calls.push({ fn: "updateUser", args }), sb.updateUser),
-      signOut: async () => (sb.calls.push({ fn: "signOut", args: [] }), { error: null })
+      signOut: async (...args: unknown[]) => (sb.calls.push({ fn: "signOut", args }), { error: sb.signOutError })
     }
   })
 }));
@@ -88,6 +91,8 @@ beforeEach(() => {
   sb.signIn = { data: { user: { id: "u1" } }, error: null };
   sb.signUp = { error: null };
   sb.getUser = { data: { user: { id: "u1" } } };
+  sb.claims = { sub: "u1", amr: [{ method: "otp", timestamp: Math.floor(Date.now() / 1000) }] };
+  sb.signOutError = null;
   sb.updateUser = { error: null };
   sb.resend = { error: null };
   sb.reset = { error: null };
@@ -98,7 +103,7 @@ beforeEach(() => {
 describe("an invite opened before signing up or in", () => {
   const TOKEN = "c".repeat(64);
   const invite = `/invite/${TOKEN}`;
-  const newUser = { full_name: "Vikas Yadav", email: "vikas@example.com", password: "longenough", terms: "on" };
+  const newUser = { full_name: "Vikas Yadav", email: "vikas@example.com", password: "long-passphrase", terms: "on" };
   const member = { email: "vikas@example.com", password: "correct horse" };
   const remembered = () => jar.set.filter((c) => c.name === "alarsio_invite");
 
@@ -159,7 +164,7 @@ describe("signIn", () => {
 });
 
 describe("signUp", () => {
-  const good = { full_name: "Asha Patil", email: "Asha@Example.com", password: "longenough", terms: "on" };
+  const good = { full_name: "Asha Patil", email: "Asha@Example.com", password: "long-passphrase", terms: "on" };
   const redirectTo = () => (called("signUp")[0]?.args[0] as { options: { emailRedirectTo: string } }).options.emailRedirectTo;
 
   it("ignores a next that leaves the site in the verification link", async () => {
@@ -170,6 +175,7 @@ describe("signUp", () => {
   it("refuses missing fields, a short password and an unticked agreement before calling Supabase", async () => {
     expect(await target(() => signUp(form({ ...good, full_name: " " })))).toBe("/sign-up?error=missing_fields");
     expect(await target(() => signUp(form({ ...good, password: "short" })))).toBe("/sign-up?error=weak_password");
+    expect(await target(() => signUp(form({ ...good, password: "elevenChars" })))).toBe("/sign-up?error=weak_password");
     expect(await target(() => signUp(form({ ...good, terms: "" })))).toBe("/sign-up?error=terms_required");
     expect(called("signUp")).toHaveLength(0);
   });
@@ -293,9 +299,11 @@ describe("requestPasswordReset", () => {
 });
 
 describe("updatePassword", () => {
+  const newPassword = { password: "long-passphrase", confirm: "long-passphrase" };
+
   it("refuses a short or mismatched password before calling Supabase", async () => {
     expect(await target(() => updatePassword(form({ password: "short", confirm: "short" })))).toBe("/update-password?error=weak_password");
-    expect(await target(() => updatePassword(form({ password: "longenough", confirm: "different1" })))).toBe(
+    expect(await target(() => updatePassword(form({ ...newPassword, confirm: "different1" })))).toBe(
       "/update-password?error=password_mismatch"
     );
     expect(called("updateUser")).toHaveLength(0);
@@ -303,28 +311,44 @@ describe("updatePassword", () => {
 
   it("sends a visitor with no recovery session back to request a new link", async () => {
     sb.getUser = { data: { user: null } };
-    expect(await target(() => updatePassword(form({ password: "longenough", confirm: "longenough" })))).toBe(
+    expect(await target(() => updatePassword(form(newPassword)))).toBe(
       "/link-expired?for=reset"
     );
     expect(called("updateUser")).toHaveLength(0);
   });
 
+  it.each([
+    { sub: "u1", method: "password", age: 0 },
+    { sub: "u1", method: "otp", age: 901 },
+    { sub: "different-user", method: "otp", age: 0 }
+  ])("refuses non-recovery, stale and mismatched claims ($method, $age, $sub)", async ({ sub, method, age }) => {
+    sb.claims = { sub, amr: [{ method, timestamp: Math.floor(Date.now() / 1000) - age }] };
+    expect(await target(() => updatePassword(form(newPassword)))).toBe("/link-expired?for=reset");
+    expect(called("updateUser")).toHaveLength(0);
+  });
+
   it("shows a failure when Supabase refuses the change", async () => {
     sb.updateUser = { error: { code: "same_password" } };
-    expect(await target(() => updatePassword(form({ password: "longenough", confirm: "longenough" })))).toBe(
+    expect(await target(() => updatePassword(form(newPassword)))).toBe(
       "/update-password?error=update_password_failed"
     );
   });
 
   it("sets the new password and goes to the dashboard", async () => {
-    expect(await target(() => updatePassword(form({ password: "longenough", confirm: "longenough" })))).toBe("/dashboard");
-    expect(called("updateUser")[0]?.args[0]).toEqual({ password: "longenough" });
+    expect(await target(() => updatePassword(form(newPassword)))).toBe("/dashboard");
+    expect(called("updateUser")[0]?.args[0]).toEqual({ password: newPassword.password });
+    expect(called("signOut")[0]?.args[0]).toEqual({ scope: "others" });
   });
 });
 
 describe("signOut", () => {
   it("signs out and goes to sign-in", async () => {
     expect(await target(() => signOut())).toBe("/sign-in");
-    expect(called("signOut")).toHaveLength(1);
+    expect(called("signOut")[0]?.args[0]).toEqual({ scope: "global" });
+  });
+
+  it("reports a failed all-device sign-out", async () => {
+    sb.signOutError = { status: 503 };
+    expect(await target(() => signOut())).toBe("/dashboard?error=sign_out_failed");
   });
 });

@@ -5,7 +5,7 @@ import { supabaseServer } from "@/lib/supabase/server";
 import { ensureProfile } from "@/lib/profile";
 import { safeNextPath } from "@/lib/safe-redirect";
 import { publicEnv } from "@/lib/env";
-import { checkNewPassword } from "@/lib/auth/password";
+import { checkNewPassword, isRecentEmailAuthentication } from "@/lib/auth/password";
 import { rememberInvite } from "@/lib/auth/pending-invite";
 import { rememberSignUpEmail } from "@/lib/auth/pending-email";
 import type { MessageCode } from "@/lib/messages";
@@ -134,15 +134,21 @@ export async function updatePassword(form: FormData) {
 
   const supabase = await supabaseServer();
   const { data } = await supabase.auth.getUser();
-  if (!data.user) redirect("/link-expired?for=reset");
+  const { data: claims } = await supabase.auth.getClaims();
+  if (!data.user || claims?.claims.sub !== data.user.id || !isRecentEmailAuthentication(claims.claims.amr)) {
+    redirect("/link-expired?for=reset");
+  }
 
   const { error } = await supabase.auth.updateUser({ password });
   if (error) back("/update-password", "update_password_failed", "/dashboard");
+  const { error: revocationError } = await supabase.auth.signOut({ scope: "others" });
+  if (revocationError) redirect("/dashboard?error=other_sessions_active");
   redirect("/dashboard");
 }
 
 export async function signOut() {
   const supabase = await supabaseServer();
-  await supabase.auth.signOut();
+  const { error } = await supabase.auth.signOut({ scope: "global" });
+  if (error) redirect("/dashboard?error=sign_out_failed");
   redirect("/sign-in");
 }

@@ -773,7 +773,7 @@
     "wrongPassword": "The password is wrong, or there is no connection. Nothing was changed.",
     "soleOwner": "Make another person an owner on the web first.",
     "rateLimited": "Try again later.",
-    "failed": "Could not delete. Nothing was changed.",
+    "failed": "Could not finish deleting your account. Try again.",
     "done": "Your account was deleted."
   }
 }

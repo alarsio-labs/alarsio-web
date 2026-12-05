@@ -1,5 +1,5 @@
 -- Identity & Access: change_member_role(), resend_invite(), the last-owner guard and
--- accepting an invite as an existing member (BUG-03). ADR-059. Positive and negative.
+-- accepting an invite as an existing member. ADR-059 and ADR-069.
 begin;
 
 -- Org A: alice owner, carol PM, bob supervisor, dave accountant. Org B: eve owner.
@@ -62,12 +62,13 @@ begin
   perform test_assert((select role = 'accountant' from public.memberships where user_id = 'd0000000-0000-0000-0000-00000000000d'),
     'no refused call changed a role');
 
-  -- a direct table update by a non-owner changes nothing (RLS).
+  -- A direct table update by a non-owner is denied.
   perform test_as('c0000000-0000-0000-0000-00000000000c');
-  update public.memberships set role = 'owner' where user_id = 'c0000000-0000-0000-0000-00000000000c';
-  get diagnostics n = row_count;
+  s := null;
+  begin update public.memberships set role = 'owner' where user_id = 'c0000000-0000-0000-0000-00000000000c';
+  exception when insufficient_privilege then s := sqlstate; end;
   reset role;
-  perform test_assert(n = 0, 'a direct self-promotion changed 0 rows');
+  perform test_assert(s = '42501', 'a direct self-promotion has no write grant');
 
   -- a person who is not a member, a missing role, anon.
   perform test_as('a0000000-0000-0000-0000-00000000000a');
@@ -102,7 +103,7 @@ begin
   begin update public.memberships set role = 'accountant' where user_id = 'a0000000-0000-0000-0000-00000000000a';
   exception when others then s := sqlstate; end;
   reset role;
-  perform test_assert(s = 'PT422', 'the only owner cannot demote themselves by direct update, got ' || coalesce(s, 'no error'));
+  perform test_assert(s = '42501', 'owners must use the role RPC, got ' || coalesce(s, 'no error'));
   s := null;
   begin delete from public.memberships where user_id = 'a0000000-0000-0000-0000-00000000000a';
   exception when others then s := sqlstate; end;
@@ -219,11 +220,9 @@ end $$;
 
 -- ----------------------------------------------- accept_invite, existing member
 do $$
-declare tok text; s text; r uuid;
+declare tok text; r uuid;
 begin
-  -- BUG-03: bob is a supervisor in Org A; an invite for project_manager promotes him.
-  -- Only the invited address can accept (ADR-065), and create_invite refuses a current member,
-  -- so the invite goes to an address bob has since moved to (fixture: superuser changes his email).
+  -- Create a pending invite for an address the current member later verifies.
   update public.memberships set role = 'supervisor' where user_id = 'b0000000-0000-0000-0000-00000000000b';
   perform test_as('c0000000-0000-0000-0000-00000000000c');
   tok := create_invite('aaaaaaaa-0000-0000-0000-000000000001', 'someone@x.in', 'project_manager');
@@ -232,27 +231,58 @@ begin
   perform test_as('b0000000-0000-0000-0000-00000000000b');
   r := accept_invite(tok);
   reset role;
-  perform test_assert(r = 'aaaaaaaa-0000-0000-0000-000000000001', 'the existing member gets the org id back');
-  perform test_assert((select role = 'project_manager' from public.memberships where user_id = 'b0000000-0000-0000-0000-00000000000b'),
-    'an existing member takes the invited role');
+  perform test_assert(r is null, 'the stale invite grants no membership');
+  perform test_assert((select role = 'supervisor' from public.memberships where user_id = 'b0000000-0000-0000-0000-00000000000b'),
+    'only the owner role action can change an existing role');
   perform test_assert((select count(*) from public.memberships where user_id = 'b0000000-0000-0000-0000-00000000000b') = 1,
     'still exactly one membership');
 
-  -- the only owner cannot be demoted by accepting a lower invite; the invite stays unused.
+  -- An existing owner also keeps their role, and the pending link is retired.
   perform test_as('c0000000-0000-0000-0000-00000000000c');
   tok := create_invite('aaaaaaaa-0000-0000-0000-000000000001', 'other@x.in', 'supervisor');
   reset role;
   update auth.users set email = 'other@x.in' where id = 'c0000000-0000-0000-0000-00000000000c';
   perform test_as('c0000000-0000-0000-0000-00000000000c');
-  s := null;
-  begin perform accept_invite(tok);
-  exception when others then s := sqlstate; end;
+  r := accept_invite(tok);
   reset role;
-  perform test_assert(s = 'PT422', 'the only owner is not demoted by an invite, got ' || coalesce(s, 'no error'));
+  perform test_assert(r is null, 'a stale invite cannot demote the only owner');
   perform test_assert((select role = 'owner' from public.memberships where user_id = 'c0000000-0000-0000-0000-00000000000c'),
     'carol is still the owner');
-  perform test_assert((select accepted_at is null from public.invites where email = 'other@x.in'),
-    'the refused invite is not used up');
+  perform test_assert((select accepted_at is null and revoked_at is not null from public.invites where email = 'other@x.in'),
+    'the old invite was revoked');
+end $$;
+
+do $$
+declare
+  org_a uuid := 'aaaaaaaa-0000-0000-0000-000000000001';
+  org_b uuid := 'bbbbbbbb-0000-0000-0000-000000000002';
+  carol uuid := 'c0000000-0000-0000-0000-00000000000c';
+  bob uuid := 'b0000000-0000-0000-0000-00000000000b';
+  changed_token text := repeat('b', 64);
+  removed_token text := repeat('c', 64);
+  result uuid;
+begin
+  insert into public.invites (org_id, email, role, token_hash, expires_at, created_by) values
+    (org_a, 'someone@x.in', 'owner', sha256(convert_to(changed_token, 'UTF8')), now() + interval '1 hour', carol),
+    (org_b, 'someone@x.in', 'supervisor', sha256(convert_to('unrelated', 'UTF8')), now() + interval '1 hour', carol);
+  perform test_as(carol);
+  perform public.change_member_role(org_a, bob, 'accountant');
+  reset role;
+  perform test_assert((select revoked_at is not null from public.invites where token_hash = sha256(convert_to(changed_token, 'UTF8'))),
+    'the role change retires its pending invite');
+  perform test_assert((select revoked_at is null from public.invites where org_id = org_b and email = 'someone@x.in'),
+    'the other organisation keeps its invitation');
+
+  insert into public.invites (org_id, email, role, token_hash, expires_at, created_by)
+    values (org_a, 'someone@x.in', 'owner', sha256(convert_to(removed_token, 'UTF8')), now() + interval '1 hour', carol);
+  perform test_as(carol);
+  perform public.remove_member(org_a, bob);
+  reset role;
+  perform test_as(bob);
+  result := public.accept_invite(removed_token);
+  reset role;
+  perform test_assert(result is null and not exists (select 1 from public.memberships where org_id = org_a and user_id = bob),
+    'a pending invite cannot restore a removed member');
 end $$;
 
 rollback;

@@ -484,4 +484,18 @@ begin
     'audit row records the actor and the org');
 end $$;
 
+do $$
+declare rejected integer := 0; bad_rate numeric;
+begin
+  perform test_as('a0000000-0000-0000-0000-00000000000a');
+  foreach bad_rate in array array['NaN'::numeric, 100000.01] loop
+    begin
+      insert into public.worker_wage_rates (org_id, worker_id, rate, effective_from)
+      values ('aaaaaaaa-0000-0000-0000-000000000001', '77000000-0000-0000-0000-000000000002', bad_rate, '2026-09-02');
+    exception when check_violation then rejected := rejected + 1; end;
+  end loop;
+  reset role;
+  perform test_assert(rejected = 2, 'database rejects non-finite and oversized wage rates');
+end $$;
+
 rollback;

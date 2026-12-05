@@ -26,7 +26,8 @@ export async function acceptInvite(form: FormData) {
 export async function signOutForInvite(form: FormData) {
   const token = form.get("token");
   const supabase = await supabaseServer();
-  await supabase.auth.signOut();
+  const { error } = await supabase.auth.signOut({ scope: "local" });
+  if (error) redirect("/sign-in?error=sign_out_failed");
   if (typeof token !== "string" || !/^[0-9a-f]{64}$/.test(token)) redirect("/sign-in");
   redirect(`/sign-in?next=${encodeURIComponent(`/invite/${token}`)}`);
 }
