@@ -1,6 +1,6 @@
 # Spec: delete my account, from the phone
 
-**Status:** Proposed, waiting for the owner's decision. No build yet. Decision record: ADR-066.
+**Status:** Accepted (recommended answers, Ishant to confirm). Decision record: ADR-066.
 **Module:** Identity & Access (Ishant). Phone UI only calls the function; it writes no table.
 
 ## Why
@@ -33,8 +33,8 @@ The `auth.users` row is **not** removed. About 18 migrations point to it from le
 1. `enforce_rate_limit('delete_account', 3, '1 hour')` (a new key; the function holds an allowlist, ADR-012, so this needs a migration).
 2. Delete the caller's `memberships` rows. The last-owner guard and the assignment-closing trigger (ADR-059 G1, ADR-060 R3) already run.
 3. Revoke open `invites` for the caller's email.
-4. `update profiles set full_name = 'Deleted user' where id = auth.uid()` (the table allows 1 to 120 characters; the own-row update grant exists).
-5. Scramble the email and block sign-in in `auth.users`. Statement to confirm on our Supabase version (open question 1).
+4. `update profiles set full_name = 'Deleted user', phone = null where id = auth.uid()` (the table allows 1 to 120 characters; the own-row update grant exists).
+5. Scramble the email and block sign-in in `auth.users` (decision 1). Also set `profiles.phone` to null (ADR-068).
 
 Not touched: any ledger, `audit_log`, `workers` (a worker is a person on the roster, not an account), `sync_push`.
 
@@ -42,9 +42,9 @@ Not touched: any ledger, `audit_log`, `workers` (a worker is a person on the ros
 - SQL: sole owner refused and nothing changed; two owners, one leaves; supervisor with open assignments (closed, history kept); second call after deletion gives `28000`; another user's id cannot be passed; rate limit; the deleted user cannot sign in; audit rows still present.
 - Phone: button disabled offline; unsent warning; password wrong; sole-owner message; success signs out; English and Hindi; light and dark; TalkBack reads the destructive button.
 
-## Open questions for the owner
-1. How to block sign-in from SQL, with no service role (rule 2): scramble `auth.users.email` and set `banned_until`, or another way? Needs a check on our Supabase version.
-2. Ask for the password again before deleting? Recommended yes (a stolen unlocked phone).
-3. Sole owner: refuse (recommended), or delete the whole organisation? The second is a much bigger decision and is out of scope here.
-4. Name the audit exception on the confirm screen and in the privacy policy (recommended), pending counsel (ADR-012).
-5. Web page `alarsio.com/delete-account` with the same steps (needed if Play asks for a link). Web is a separate PR.
+## Decided (recommended answers, Ishant to confirm)
+1. Block sign-in by scrambling `auth.users.email` and setting `banned_until`, proved by a SQL test. If the role cannot do it without the service role, stop and return to ADR-066.
+2. Ask for the password again before deleting.
+3. Sole owner: refused. Deleting a whole organisation is out of scope.
+4. Name the audit exception on the confirm screen and in the privacy policy, pending counsel (ADR-012).
+5. Web page `alarsio.com/delete-account` with the same steps is a separate later PR.
