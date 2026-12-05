@@ -9,6 +9,16 @@ import { colourOf, inBothSchemes } from '../../ui/test-support/scheme';
 import { ProfileScreen, type ProfileScreenProps } from '../ProfileScreen';
 
 jest.mock('expo-router', () => ({ Stack: { Screen: jest.fn(() => null) } }));
+// Not the real NetInfo (a native module); each test passes its own connection through `netInfo`.
+jest.mock('@react-native-community/netinfo', () => ({ __esModule: true, default: { addEventListener: () => () => undefined } }));
+
+const connection = (isConnected: boolean) => ({
+  addEventListener: (listener: (s: { isConnected: boolean; isInternetReachable: boolean }) => void) => {
+    listener({ isConnected, isInternetReachable: isConnected });
+    return () => undefined;
+  },
+});
+const saved = { fullName: 'Asha Rao', phone: '+91 98765 43210' };
 
 const user = { id: '0a000000-0000-4000-8000-00000000000a', email: 'asha.rao@x.in' };
 const counts = async () => ({ waiting: 0, needFix: 0 });
@@ -18,6 +28,9 @@ const show = (props: Partial<ProfileScreenProps> = {}) =>
     <ProfileScreen
       user={user}
       fetchRoles={async () => ['supervisor']}
+      fetchProfile={async () => saved}
+      saveProfile={async (_id, next) => next}
+      netInfo={connection(true)}
       unsentCounts={counts}
       signOut={jest.fn()}
       {...props}
@@ -27,12 +40,66 @@ const show = (props: Partial<ProfileScreenProps> = {}) =>
 describe('ProfileScreen', () => {
   afterEach(() => jest.restoreAllMocks());
 
-  it('shows the initials, the email and the role, and nothing else about the person', async () => {
+  it('shows the initials, the name, the phone, the email and the role', async () => {
     await show();
     expect(screen.getByText('AR', { includeHiddenElements: true })).toBeTruthy();
+    expect(await screen.findByText('Asha Rao')).toBeTruthy();
+    expect(screen.getByText('+91 98765 43210')).toBeTruthy();
     expect(screen.getByText('asha.rao@x.in')).toBeTruthy();
     expect(await screen.findByText('Supervisor')).toBeTruthy();
-    expect(screen.queryByText(/phone|name/i)).toBeNull();
+  });
+
+  it('says "Not added" when there is no phone', async () => {
+    await show({ fetchProfile: async () => ({ fullName: 'Asha Rao', phone: null }) });
+    expect(await screen.findByText('Not added')).toBeTruthy();
+  });
+
+  it('shows the email initials and a note when the name cannot be read, and edit is off', async () => {
+    await show({ fetchProfile: async () => Promise.reject(new Error('offline')) });
+    expect(await screen.findByText('Connect to the internet to see your name and phone.')).toBeTruthy();
+    expect(screen.getByText('AR', { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Edit name and phone' }).props.accessibilityState?.disabled).toBe(true);
+  });
+
+  it('turns Edit off while the phone has no connection', async () => {
+    await show({ netInfo: connection(false) });
+    await screen.findByText('Asha Rao');
+    expect(screen.getByRole('button', { name: 'Edit name and phone' }).props.accessibilityState?.disabled).toBe(true);
+    expect(screen.getByText('Connect to the internet to edit your profile.')).toBeTruthy();
+  });
+
+  it('saves the trimmed name and a blank phone as null, then shows the saved values', async () => {
+    const saveProfile = jest.fn(async (_id: string, next: { fullName: string; phone: string | null }) => next);
+    await show({ saveProfile });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Edit name and phone' }));
+    await fireEvent.changeText(screen.getByLabelText('Name'), '  Asha Rao Sharma ');
+    await fireEvent.changeText(screen.getByLabelText('Phone'), '   ');
+    await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+    expect(saveProfile).toHaveBeenCalledWith(user.id, { fullName: 'Asha Rao Sharma', phone: null });
+    expect(await screen.findByText('Asha Rao Sharma')).toBeTruthy();
+    expect(screen.getByText('Not added')).toBeTruthy();
+  });
+
+  it('refuses an empty name and a bad phone without calling save', async () => {
+    const saveProfile = jest.fn();
+    await show({ saveProfile });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Edit name and phone' }));
+    await fireEvent.changeText(screen.getByLabelText('Name'), '  ');
+    await fireEvent.changeText(screen.getByLabelText('Phone'), 'abc');
+    await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+    expect(screen.getByText('Enter your name.')).toBeTruthy();
+    expect(screen.getByText('Enter a phone number of 6 to 20 digits. You can use + and spaces.')).toBeTruthy();
+    expect(saveProfile).not.toHaveBeenCalled();
+  });
+
+  it('keeps the form open and the old values when the save is refused', async () => {
+    await show({ saveProfile: async () => Promise.reject(new Error('refused')) });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Edit name and phone' }));
+    await fireEvent.changeText(screen.getByLabelText('Name'), 'Someone Else');
+    await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+    expect(screen.getByLabelText('Name').props.value).toBe('Someone Else');
+    await fireEvent.press(screen.getByRole('button', { name: 'Cancel' }));
+    expect(await screen.findByText('Asha Rao')).toBeTruthy();
   });
 
   it('sets the header title', async () => {

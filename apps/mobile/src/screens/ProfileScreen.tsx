@@ -1,35 +1,48 @@
-// Profile: who is signed in, read-only. Name and phone are not shown or edited: no Identity
-// function publishes that yet. Owner: Identity (Ishant).
+// Profile: who is signed in. The person edits their own name and phone here (ADR-068); the email
+// and role are read-only. Owner: Identity (Ishant).
 
 import type { AppRole } from '@alarsio/types';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Linking, StyleSheet, View } from 'react-native';
 
+import type { Profile } from '../auth/profile';
 import { RESET_PASSWORD_URL } from '../config/support';
 import { space } from '../theme';
 import { Avatar } from '../ui/Avatar';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { Screen } from '../ui/Screen';
+import { OfflineBanner, useOnline, type NetSource } from '../ui/OfflineBanner';
 import { Skeleton } from '../ui/Skeleton';
 import { Text } from '../ui/Text';
+import { useToast } from '../ui/Toast';
 import { useTheme } from '../ui/useTheme';
+import { ProfileEditForm } from './ProfileEditForm';
 import { ScreenTitle } from './ScreenTitle';
 import { useSignOutFlow, type SignOutFlowProps } from './use-sign-out-flow';
 
 export interface ProfileScreenProps extends SignOutFlowProps {
   /** The user's roles across every company. Rejects when the read fails, e.g. offline. */
   fetchRoles: (userId: string) => Promise<AppRole[]>;
+  /** The person's name and phone. Rejects when the read fails, e.g. offline. */
+  fetchProfile: (userId: string) => Promise<Profile>;
+  /** Saves the name and phone and gives back the saved row. Rejects when refused. */
+  saveProfile: (userId: string, profile: Profile) => Promise<Profile>;
+  netInfo?: NetSource;
 }
 
 type Roles = AppRole[] | 'loading' | 'failed';
 
-export function ProfileScreen({ user, fetchRoles, unsentCounts, signOut }: ProfileScreenProps) {
+export function ProfileScreen({ user, fetchRoles, fetchProfile, saveProfile, netInfo, unsentCounts, signOut }: ProfileScreenProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const signOutFlow = useSignOutFlow({ user, unsentCounts, signOut });
+  const toast = useToast();
+  const online = useOnline(netInfo);
   const [roles, setRoles] = useState<Roles>('loading');
+  const [profile, setProfile] = useState<Profile | 'loading' | 'failed'>('loading');
+  const [editing, setEditing] = useState(false);
 
   useEffect(() => {
     let live = true;
@@ -42,12 +55,66 @@ export function ProfileScreen({ user, fetchRoles, unsentCounts, signOut }: Profi
     };
   }, [fetchRoles, user.id]);
 
+  useEffect(() => {
+    let live = true;
+    fetchProfile(user.id).then(
+      (found) => live && setProfile(found),
+      () => live && setProfile('failed'),
+    );
+    return () => {
+      live = false;
+    };
+  }, [fetchProfile, user.id]);
+
+  const save = async (next: Profile) => {
+    try {
+      setProfile(await saveProfile(user.id, next));
+      setEditing(false);
+      toast(t('profile.saved'));
+    } catch {
+      toast(t('profile.saveFailed'));
+    }
+  };
+
   return (
     <Screen>
       <ScreenTitle screen="profile" />
       <View style={styles.who}>
-        <Avatar label={user.email} size={96} />
+        <Avatar label={typeof profile === 'object' ? profile.fullName : user.email} size={96} />
       </View>
+
+      <OfflineBanner message={t('profile.editOffline')} netInfo={netInfo} />
+
+      {profile === 'loading' ? (
+        <Skeleton rows={2} />
+      ) : editing && typeof profile === 'object' ? (
+        <ProfileEditForm initial={profile} onSave={save} onCancel={() => setEditing(false)} />
+      ) : (
+        <>
+          <Card>
+            <Text variant="small" color={colors.muted}>{t('profile.name')}</Text>
+            {profile === 'failed' ? (
+              <Text color={colors.muted}>{t('profile.profileOffline')}</Text>
+            ) : (
+              <Text bold>{profile.fullName}</Text>
+            )}
+            {profile !== 'failed' ? (
+              <>
+                <Text variant="small" color={colors.muted}>{t('profile.phone')}</Text>
+                <Text bold={profile.phone !== null} color={profile.phone ? undefined : colors.muted}>
+                  {profile.phone ?? t('profile.phoneNone')}
+                </Text>
+              </>
+            ) : null}
+          </Card>
+          <Button
+            kind="secondary"
+            label={t('profile.edit')}
+            disabled={!online || profile === 'failed'}
+            onPress={() => setEditing(true)}
+          />
+        </>
+      )}
 
       <Card>
         <Text variant="small" color={colors.muted}>{t('profile.email')}</Text>
