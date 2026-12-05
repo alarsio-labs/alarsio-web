@@ -21,12 +21,12 @@ export interface AvatarRemote {
 
 export interface AvatarFiles {
   /** The kept copy, or null. */
-  uri(userId: string): string | null;
+  uri(userId: string): string | null | Promise<string | null>;
   download(url: string, userId: string): Promise<string>;
   keep(userId: string, sourceUri: string): Promise<string>;
   read(uri: string): Promise<Uint8Array>;
-  remove(userId: string): void;
-  clearAll(): void;
+  remove(userId: string): void | Promise<void>;
+  discard(uri: string): void;
 }
 
 export type AvatarPick = () => Promise<{ kind: 'picked'; uri: string } | { kind: 'cancelled' | 'denied' | 'failed' }>;
@@ -41,13 +41,14 @@ export interface AvatarApi {
   refresh(userId: string): Promise<void>;
   change(userId: string): Promise<ChangeResult>;
   remove(userId: string): Promise<boolean>;
-  /** Sign-out: deletes every kept copy and forgets the person. */
+  /** Reset the displayed picture. The sign-out wipes the underlying database. */
   clear(): void;
 }
 
 export function createAvatarApi(remote: AvatarRemote, files: AvatarFiles, pick: AvatarPick): AvatarApi {
   let uri: string | null = null;
   let owner: string | null = null;
+  let generation = 0;
   const loaded = new Set<string>();
   const listeners = new Set<() => void>();
 
@@ -60,14 +61,17 @@ export function createAvatarApi(remote: AvatarRemote, files: AvatarFiles, pick: 
 
   const refresh = async (userId: string) => {
     owner = userId;
+    const started = generation;
+    const current = () => owner === userId && generation === started;
     try {
-      show(userId, files.uri(userId));
+      const kept = await files.uri(userId);
+      if (!current()) return;
+      show(userId, kept);
       const url = await remote.signedUrl(userId);
       // Signed out while waiting: write nothing for the old person.
-      if (!url || owner !== userId) return;
+      if (!url || !current()) return;
       const next = await files.download(url, userId);
-      if (owner === userId) show(userId, next);
-      else files.remove(userId);
+      if (current()) show(userId, next);
     } catch {
       // Offline, refused or unreadable: the kept copy, or the initials, stay.
     }
@@ -86,33 +90,39 @@ export function createAvatarApi(remote: AvatarRemote, files: AvatarFiles, pick: 
     },
     refresh,
     async change(userId) {
+      owner = userId;
+      const started = generation;
+      const current = () => owner === userId && generation === started;
       const picked = await pick();
       if (picked.kind !== 'picked') return picked.kind;
       try {
         // Upload first: a refused upload leaves the old picture as it was.
-        if (!(await remote.upload(userId, await files.read(picked.uri)))) return 'failed';
-        owner = userId;
-        show(userId, await files.keep(userId, picked.uri));
+        const bytes = await files.read(picked.uri);
+        if (!current() || !(await remote.upload(userId, bytes)) || !current()) return 'failed';
+        const kept = await files.keep(userId, picked.uri);
+        if (current()) show(userId, kept);
         return 'changed';
       } catch {
         return 'failed';
+      } finally {
+        try {
+          files.discard(picked.uri);
+        } catch {
+          // Only an app cache file remains, and sign-out clears the capture cache.
+        }
       }
     },
     async remove(userId) {
       if (!(await remote.remove(userId).catch(() => false))) return false;
-      files.remove(userId);
+      await files.remove(userId);
       show(userId, null);
       return true;
     },
     clear() {
+      generation += 1;
       owner = null;
       uri = null;
       loaded.clear();
-      try {
-        files.clearAll();
-      } catch {
-        // Left in place; sign-out must never fail on this (ADR-020).
-      }
       for (const listener of listeners) listener();
     },
   };

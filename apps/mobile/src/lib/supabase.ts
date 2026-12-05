@@ -1,11 +1,7 @@
 // The app's one Supabase client. Owner: Offline Sync (Nikhil) for now; the
 // sign-in screens on top of it are Identity's (#14). Issue #47.
 //
-// Publishable key only. The service-role key never reaches the app. The session
-// is stored encrypted, following the Supabase Expo guide's LargeSecureStore:
-// SecureStore holds a fresh AES-256 key per write (it cannot hold more than
-// 2048 bytes), and AsyncStorage holds the session encrypted with it. Site
-// phones get lost and shared, so a plain-text session is not good enough.
+// SecureStore holds the key, and AsyncStorage holds the authenticated ciphertext.
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
@@ -15,16 +11,32 @@ import * as SecureStore from 'expo-secure-store';
 
 import type { PublicConfig } from '../config/public-config';
 
-class LargeSecureStore {
-  private async encrypt(key: string, value: string): Promise<string> {
-    const encryptionKey = Crypto.getRandomBytes(256 / 8);
-    const cipher = new aesjs.ModeOfOperation.ctr(encryptionKey, new aesjs.Counter(1));
-    const encryptedBytes = cipher.encrypt(aesjs.utils.utf8.toBytes(value));
-    await SecureStore.setItemAsync(key, aesjs.utils.hex.fromBytes(encryptionKey));
-    return aesjs.utils.hex.fromBytes(encryptedBytes);
+const SESSION_FORMAT = 'gcm:';
+const sessionKeyName = (key: string) => `${key}.gcm-key`;
+
+export class LargeSecureStore {
+  private tail: Promise<unknown> = Promise.resolve();
+
+  private serial<T>(operation: () => Promise<T>): Promise<T> {
+    const result = this.tail.then(operation, operation);
+    this.tail = result;
+    return result;
   }
 
-  private async decrypt(key: string, value: string): Promise<string | null> {
+  private async write(key: string, value: string): Promise<void> {
+    const name = sessionKeyName(key);
+    const existing = await SecureStore.getItemAsync(name);
+    const encryptionKey = existing
+      ? await Crypto.AESEncryptionKey.import(existing, 'hex')
+      : await Crypto.AESEncryptionKey.generate();
+    if (!existing) await SecureStore.setItemAsync(name, await encryptionKey.encoded('hex'));
+    const sealed = await Crypto.aesEncryptAsync(Uint8Array.from(aesjs.utils.utf8.toBytes(value)), encryptionKey);
+    await AsyncStorage.setItem(key, SESSION_FORMAT + await sealed.combined('base64'));
+    await SecureStore.deleteItemAsync(key).catch(() => undefined);
+  }
+
+  private async decryptLegacy(key: string, value: string): Promise<string | null> {
+    if (!/^(?:[0-9a-f]{2})+$/i.test(value)) return null;
     const encryptionKeyHex = await SecureStore.getItemAsync(key);
     if (!encryptionKeyHex) return null;
     const cipher = new aesjs.ModeOfOperation.ctr(
@@ -34,20 +46,37 @@ class LargeSecureStore {
     return aesjs.utils.utf8.fromBytes(cipher.decrypt(aesjs.utils.hex.toBytes(value)));
   }
 
-  async getItem(key: string): Promise<string | null> {
-    const encrypted = await AsyncStorage.getItem(key);
-    if (!encrypted) return null;
-    return this.decrypt(key, encrypted);
+  getItem(key: string): Promise<string | null> {
+    return this.serial(async () => {
+      const encrypted = await AsyncStorage.getItem(key);
+      if (!encrypted) return null;
+      if (!encrypted.startsWith(SESSION_FORMAT)) {
+        const value = await this.decryptLegacy(key, encrypted);
+        if (value !== null) await this.write(key, value).catch(() => undefined);
+        return value;
+      }
+      const encodedKey = await SecureStore.getItemAsync(sessionKeyName(key));
+      if (!encodedKey) return null;
+      try {
+        const encryptionKey = await Crypto.AESEncryptionKey.import(encodedKey, 'hex');
+        const sealed = Crypto.AESSealedData.fromCombined(encrypted.slice(SESSION_FORMAT.length));
+        const bytes = await Crypto.aesDecryptAsync(sealed, encryptionKey);
+        return aesjs.utils.utf8.fromBytes(bytes);
+      } catch {
+        return null;
+      }
+    });
   }
 
-  async setItem(key: string, value: string): Promise<void> {
-    const encrypted = await this.encrypt(key, value);
-    await AsyncStorage.setItem(key, encrypted);
+  setItem(key: string, value: string): Promise<void> {
+    return this.serial(() => this.write(key, value));
   }
 
-  async removeItem(key: string): Promise<void> {
-    await AsyncStorage.removeItem(key);
-    await SecureStore.deleteItemAsync(key);
+  removeItem(key: string): Promise<void> {
+    return this.serial(async () => {
+      await AsyncStorage.removeItem(key);
+      await Promise.all([SecureStore.deleteItemAsync(key), SecureStore.deleteItemAsync(sessionKeyName(key))]);
+    });
   }
 }
 
@@ -64,11 +93,18 @@ export const authStorage = new LargeSecureStore();
 let client: SupabaseClient | null = null;
 
 /** The shared client, created on first use from the app's public config. */
-export function getSupabase(config: PublicConfig): SupabaseClient {
+export function getSupabase(config: PublicConfig, beforeSessionRead?: () => Promise<void>): SupabaseClient {
   if (!client) {
     client = createClient(config.supabaseUrl, config.supabasePublishableKey, {
       auth: {
-        storage: authStorage,
+        storage: {
+          async getItem(key: string) {
+            await beforeSessionRead?.();
+            return authStorage.getItem(key);
+          },
+          setItem: (key, value) => authStorage.setItem(key, value),
+          removeItem: (key) => authStorage.removeItem(key),
+        },
         storageKey: AUTH_STORAGE_KEY,
         autoRefreshToken: true,
         persistSession: true,

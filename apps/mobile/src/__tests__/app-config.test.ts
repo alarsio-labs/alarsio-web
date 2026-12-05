@@ -9,6 +9,8 @@ const withArmOnly = require('../../plugins/with-arm-only.js') as {
   (config: Record<string, unknown>): Record<string, unknown>;
   ARCHITECTURES: string;
 };
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const { secureActivity } = require('../../plugins/with-pilot-security.js') as { secureActivity(source: string): string };
 
 const android = appJson.expo.android as {
   permissions: string[];
@@ -51,5 +53,14 @@ describe('Android build settings', () => {
   it('builds for ARM phones only, through the local plugin', () => {
     expect(appJson.expo.plugins).toContain('./plugins/with-arm-only.js');
     expect(withArmOnly.ARCHITECTURES).toBe('armeabi-v7a,arm64-v8a');
+  });
+
+  it('enables SQLCipher and installs the secure window before React starts', () => {
+    expect(appJson.expo.plugins).toContainEqual(['expo-sqlite', { useSQLCipher: true }]);
+    expect(appJson.expo.plugins).toContain('./plugins/with-pilot-security.js');
+    const activity = secureActivity('  override fun onCreate(savedInstanceState: Bundle?) {\n    super.onCreate(null)\n  }');
+    expect(activity).toContain('FLAG_SECURE)\n    super.onCreate(null)');
+    expect(secureActivity(activity)).toBe(activity);
+    expect(() => secureActivity('unsupported Expo template')).toThrow('secure Android window');
   });
 });

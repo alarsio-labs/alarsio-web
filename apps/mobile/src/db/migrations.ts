@@ -374,4 +374,16 @@ export const deviceMigrations: readonly DeviceMigration[] = [
       create index outbox_author_status_seq on outbox (author_id, status, seq);
     `,
   },
+  {
+    version: 17,
+    name: 'encrypted device files',
+    sql: `
+      create table device_files (
+        kind text not null check (kind in ('report-photos', 'avatars')),
+        id text not null check (length(id) = 36),
+        bytes blob not null,
+        primary key (kind, id)
+      );
+    `,
+  },
 ];

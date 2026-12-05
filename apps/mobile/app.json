@@ -39,7 +39,7 @@
     },
     "plugins": [
       "expo-router",
-      "expo-sqlite",
+      ["expo-sqlite", { "useSQLCipher": true }],
       [
         "expo-location",
         {
@@ -65,6 +65,7 @@
       "@react-native-community/datetimepicker",
       "expo-font",
       "./plugins/with-arm-only.js",
+      "./plugins/with-pilot-security.js",
       "expo-localization"
     ],
     "extra": {

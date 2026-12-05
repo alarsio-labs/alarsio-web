@@ -78,7 +78,7 @@ Each row is a P0 from `docs/PRD.md`. Tick it only when it is merged **and** test
 - [ ] A person edits their own name and phone on the phone
   *ADR-068: `profiles.phone` (same check as `workers.phone`) and `update (full_name, phone)` for the own row; no function. Profile on the phone shows both and an Edit form, online only. Unticked until merged and smoke-tested on a phone, per role.*
 - [ ] A person adds, changes and removes their own profile picture on the phone
-  *ADR-067: private `avatars` bucket (512 KB, JPEG), one file at `<user_id>/avatar.jpg`, four policies on the full path, no table or column. Gallery only, online only, a copy kept on the phone and cleared on sign-out, initials as the fallback. Colleagues do not see it. Unticked until merged and smoke-tested on a phone, per role.*
+  *ADR-067: private `avatars` bucket (512 KB, JPEG), one file at `<user_id>/avatar.jpg`, four policies on the full path, no table or column. Gallery only, online only, a copy kept in encrypted device storage and cleared on sign-out, initials as the fallback. Colleagues do not see it. Unticked until merged and smoke-tested on a phone, per role.*
 - [ ] A person deletes their own account from the phone
   *ADR-066 and ADR-069: `delete_my_account()` preserves the Auth UUID and ledger history. It requires a live recent password session, checks that Storage removed the avatar, closes assignments, removes access and revokes sessions while clearing account identifiers. A sole owner is refused. Unticked until staging verifies the hosted Auth and Storage flow and the phone is smoke-tested per role.*
 - [ ] A public web page, `/delete-account`, explains account deletion in English and Hindi, and how to ask by email

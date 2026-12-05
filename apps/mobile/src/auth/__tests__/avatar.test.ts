@@ -17,7 +17,7 @@ function setup(over: { remote?: Partial<AvatarRemote>; files?: Partial<AvatarFil
     keep: jest.fn(async (id, source) => (kept.set(id, `kept:${source}`), `kept:${source}`)),
     read: jest.fn(async () => new Uint8Array([1, 2, 3])),
     remove: jest.fn((id) => void kept.delete(id)),
-    clearAll: jest.fn(() => kept.clear()),
+    discard: jest.fn(),
     ...over.files,
   };
   const pick: AvatarPick = over.pick ?? (async () => ({ kind: 'picked', uri: 'cache:/p.jpg' }));
@@ -106,24 +106,25 @@ describe('avatar', () => {
     expect(heard).not.toHaveBeenCalled();
   });
 
-  it('clears every copy on sign-out, and a late answer for the old person is ignored', async () => {
+  it('forgets the picture on sign-out and ignores late answers', async () => {
     let release: (url: string | null) => void = () => undefined;
     let calls = 0;
     // Only the first look (Asha's) waits; Bina's answers at once.
     const signedUrl = () => (calls++ === 0 ? new Promise<string | null>((resolve) => (release = resolve)) : Promise.resolve(null));
     const slow = setup({ remote: { signedUrl } });
     const loading = slow.api.load(asha);
+    await Promise.resolve(); // the signed URL request is in flight
     slow.api.clear();
     await slow.api.load(bina);
     release('https://x/late');
     await loading;
-    expect(slow.files.clearAll).toHaveBeenCalled();
     expect(slow.files.download).not.toHaveBeenCalled();
     expect(slow.api.getUri()).toBeNull();
   });
 
-  it('never fails sign-out when the copies cannot be deleted', () => {
-    const { api } = setup({ files: { clearAll: () => { throw new Error('locked'); } } });
-    expect(() => api.clear()).not.toThrow();
+  it('discards the temporary cache image when the server refuses upload', async () => {
+    const { api, files } = setup({ remote: { upload: async () => false } });
+    await api.change(asha);
+    expect(files.discard).toHaveBeenCalledWith('cache:/p.jpg');
   });
 });

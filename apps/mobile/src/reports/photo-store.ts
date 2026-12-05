@@ -1,7 +1,7 @@
 // Adds a photo to a report on the phone and reads a report's photos back. Owner:
 // Daily Reporting (Anuradha). Issue #81 PR 2, ADR-037. A photo is two things: its
 // metadata, an outbox record of entity report_photos saved after its report (so
-// the report is sent first), and its file, kept in the app's own folder and
+// the report is sent first), and its file, kept in encrypted device storage and
 // queued in report_photo_files until photo-upload.ts puts it in the bucket. A
 // photo never blocks its report: nothing here touches the report's record.
 
@@ -20,9 +20,9 @@ import {
 import { parsePayload, type Report } from './report';
 import type { StoredReport } from './report-store';
 
-/** The phone's file system, as the photo flow needs it. The app's is expo-file-system (photo-device.ts). */
+/** The device's retained image storage as the photo flow uses it. */
 export interface PhotoFiles {
-  /** Copies a picked, compressed image into the app's own folder under the photo id. */
+  /** Stores a picked, compressed image under the photo id. */
   keep(sourceUri: string, photoId: string): Promise<{ uri: string; sizeBytes: number }>;
   read(uri: string): Promise<Uint8Array>;
   /** Removes a kept file. A file already gone is not an error. */

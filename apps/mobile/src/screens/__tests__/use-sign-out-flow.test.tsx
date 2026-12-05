@@ -36,7 +36,7 @@ describe('useSignOutFlow', () => {
     await show({ signOut });
     await start();
 
-    expect(await screen.findByText('You will need your email and password to sign in again.')).toBeTruthy();
+    expect(await screen.findByText(/Signing out clears offline data from this phone/)).toBeTruthy();
     expect(signOut).not.toHaveBeenCalled();
     await fireEvent.press(dialog().getByRole('button', { name: 'Sign out' }));
     expect(signOut).toHaveBeenCalledTimes(1);
@@ -61,7 +61,7 @@ describe('useSignOutFlow', () => {
     await start();
 
     expect(await screen.findByText(/2 records waiting to send/)).toBeTruthy();
-    expect(screen.getByText(/1 record need a fix/)).toBeTruthy();
+    expect(screen.getByText(/1 record needs a fix/)).toBeTruthy();
     await fireEvent.press(dialog().getByRole('button', { name: 'Sign out' }));
     expect(signOut).toHaveBeenCalledTimes(1);
   });

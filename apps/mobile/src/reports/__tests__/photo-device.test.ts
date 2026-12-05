@@ -1,4 +1,12 @@
 import { supabasePhotoStorage, pickAndCompress, PHOTO_MAX_SIDE, PHOTO_QUALITY, expoPhotoFiles } from '../photo-device';
+import { importLegacyDeviceFiles } from '../../db/device-files';
+import type { DeviceDb } from '../../db/device-db';
+import { deviceMigrations } from '../../db/migrations';
+import { prepareDeviceDb } from '../../db/prepare-device-db';
+import { openTestDeviceDb } from '../../db/test-support/sqljs-device-db';
+
+let mockDb: DeviceDb;
+jest.mock('../../lib/app-db', () => ({ openAppDb: async () => mockDb }));
 
 // The three Expo modules are native; Jest gets small stand-ins that record what was asked.
 const mockPicker = {
@@ -32,7 +40,12 @@ jest.mock('expo-file-system', () => {
     constructor(...parts: (string | { uri: string })[]) {
       this.uri = parts.map((p) => (typeof p === 'string' ? p : p.uri)).join('/');
     }
-    create() {}
+    get exists() {
+      return [...mockFs.files.keys()].some((uri) => uri.startsWith(this.uri + '/'));
+    }
+    list() {
+      return [...mockFs.files.keys()].filter((uri) => uri.startsWith(this.uri + '/')).map((uri) => new File(uri));
+    }
   }
   class File {
     uri: string;
@@ -44,6 +57,9 @@ jest.mock('expo-file-system', () => {
     }
     get size() {
       return mockFs.files.get(this.uri) ?? 0;
+    }
+    get name() {
+      return this.uri.slice(this.uri.lastIndexOf('/') + 1);
     }
     copy(dest: File) {
       mockFs.copies.push(`${this.uri}->${dest.uri}`);
@@ -57,7 +73,7 @@ jest.mock('expo-file-system', () => {
       mockFs.files.delete(this.uri);
     }
   }
-  return { File, Directory, Paths: { document: { uri: 'file:///doc' } } };
+  return { File, Directory, Paths: { document: { uri: 'file:///doc' }, cache: { uri: 'file:///cache' } } };
 });
 
 const USER = '11111111-0000-4000-8000-00000000000a';
@@ -127,25 +143,41 @@ describe('photo device adapters (#81 PR 2)', () => {
   });
 
   describe('expoPhotoFiles', () => {
-    it('copies the picked file into the app folder under the photo id and reports its size', async () => {
+    beforeEach(async () => {
+      mockDb = await openTestDeviceDb();
+      await prepareDeviceDb(mockDb, deviceMigrations);
+    });
+
+    it('stores picked bytes in SQLite and creates no plaintext document copy', async () => {
       mockFs.files.set('file:///cache/out.jpg', 4321);
-      const kept = await expoPhotoFiles.keep('file:///cache/out.jpg', 'abc');
+      const kept = await expoPhotoFiles.keep('file:///cache/out.jpg', USER);
       expect(kept.sizeBytes).toBe(4321);
-      expect(kept.uri).toBe('file:///doc/report-photos/abc.jpg');
-      expect(mockFs.copies).toEqual(['file:///cache/out.jpg->file:///doc/report-photos/abc.jpg']);
+      expect(kept.uri).toBe(`report-photos/${USER}.jpg`);
+      expect(mockFs.copies).toEqual([]);
+      expect((await expoPhotoFiles.read(kept.uri)).length).toBe(4321);
     });
 
     it('removes the compressed cache file after keeping a copy', async () => {
       mockFs.files.set('file:///cache/out.jpg', 10);
-      await expoPhotoFiles.keep('file:///cache/out.jpg', 'abc');
+      await expoPhotoFiles.keep('file:///cache/out.jpg', USER);
       expect(mockFs.deleted).toContain('file:///cache/out.jpg');
     });
 
-    it('reads bytes, and removing a file already gone is not an error', async () => {
-      mockFs.files.set('file:///doc/report-photos/x.jpg', 7);
-      expect((await expoPhotoFiles.read('file:///doc/report-photos/x.jpg')).length).toBe(7);
-      await expoPhotoFiles.remove('file:///doc/report-photos/x.jpg');
-      await expect(expoPhotoFiles.remove('file:///doc/report-photos/x.jpg')).resolves.toBeUndefined();
+    it('keeps legacy outbox paths readable after verified import and removes the plaintext', async () => {
+      const oldUri = `file:///doc/report-photos/${USER}.jpg`;
+      mockFs.files.set(oldUri, 7);
+      await importLegacyDeviceFiles(mockDb);
+      expect(mockFs.deleted).toContain(oldUri);
+      expect((await expoPhotoFiles.read(oldUri)).length).toBe(7);
+      await expoPhotoFiles.remove(oldUri);
+      await expect(expoPhotoFiles.remove(oldUri)).resolves.toBeUndefined();
+    });
+
+    it('preserves the old file if the encrypted destination cannot be verified', async () => {
+      const oldUri = `file:///doc/report-photos/${USER}.jpg`;
+      mockFs.files.set(oldUri, 7);
+      await expect(importLegacyDeviceFiles({ ...mockDb, all: async () => [] })).rejects.toThrow('verified');
+      expect(mockFs.files.has(oldUri)).toBe(true);
     });
   });
 
