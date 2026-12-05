@@ -7,6 +7,7 @@ import { SubmitButton } from "@/components/auth/submit-button";
 import { IconBadge, KeyVisual } from "@/components/auth/visuals";
 import { messageFor } from "@/lib/messages";
 import { supabaseServer } from "@/lib/supabase/server";
+import { isRecentEmailAuthentication, MIN_PASSWORD_LENGTH } from "@/lib/auth/password";
 
 export const metadata: Metadata = { title: "Set a new password" };
 
@@ -19,7 +20,10 @@ export default async function UpdatePasswordPage({
   // nothing to update, so send them to ask for a new link.
   const supabase = await supabaseServer();
   const { data } = await supabase.auth.getUser();
-  if (!data.user) redirect("/link-expired?for=reset");
+  const { data: claims } = await supabase.auth.getClaims();
+  if (!data.user || claims?.claims.sub !== data.user.id || !isRecentEmailAuthentication(claims.claims.amr)) {
+    redirect("/link-expired?for=reset");
+  }
 
   const params = await searchParams;
   const error = messageFor(params.error);
@@ -29,8 +33,8 @@ export default async function UpdatePasswordPage({
       <AuthTitle title="Set a new password" sub={<>For <b>{data.user.email}</b>. You stay signed in after this.</>} />
       {error && <AuthNotice kind="error">{error}</AuthNotice>}
       <form action={updatePassword}>
-        <PasswordField label="New password" name="password" autoComplete="new-password" minLength={8} meter />
-        <PasswordField label="Type it again" name="confirm" autoComplete="new-password" minLength={8} />
+        <PasswordField label="New password" name="password" autoComplete="new-password" minLength={MIN_PASSWORD_LENGTH} meter />
+        <PasswordField label="Type it again" name="confirm" autoComplete="new-password" minLength={MIN_PASSWORD_LENGTH} />
         <SubmitButton label="Save new password" pendingLabel="Saving…" />
       </form>
     </AuthScene>

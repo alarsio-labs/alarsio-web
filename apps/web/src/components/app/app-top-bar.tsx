@@ -48,7 +48,7 @@ export function SignOutButton({ signOut }: { signOut: SignOut }) {
     <form action={signOut} className="cx-signout">
       <button type="submit" className="cx-signout-btn">
         <Icon name="signout" size={16} />
-        Sign out
+        Sign out on all devices
       </button>
     </form>
   );
