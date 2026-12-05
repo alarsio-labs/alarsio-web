@@ -98,6 +98,12 @@
   "header": {
     "account": "Your account"
   },
+  "roles": {
+    "owner": "Owner",
+    "project_manager": "Project manager",
+    "supervisor": "Supervisor",
+    "accountant": "Accountant"
+  },
   "offline": {
     "capture": "No internet. Your work is saved on this phone.",
     "web": "No internet. Connect to open alarsio.com."
