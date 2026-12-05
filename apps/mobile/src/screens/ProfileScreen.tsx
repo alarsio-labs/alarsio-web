@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Linking, StyleSheet, View } from 'react-native';
 
+import { useAvatarUri, type AvatarApi } from '../auth/avatar';
 import type { Profile } from '../auth/profile';
 import { RESET_PASSWORD_URL } from '../config/support';
 import { space } from '../theme';
@@ -29,12 +30,13 @@ export interface ProfileScreenProps extends SignOutFlowProps {
   fetchProfile: (userId: string) => Promise<Profile>;
   /** Saves the name and phone and gives back the saved row. Rejects when refused. */
   saveProfile: (userId: string, profile: Profile) => Promise<Profile>;
+  avatar: AvatarApi;
   netInfo?: NetSource;
 }
 
 type Roles = AppRole[] | 'loading' | 'failed';
 
-export function ProfileScreen({ user, fetchRoles, fetchProfile, saveProfile, netInfo, unsentCounts, signOut }: ProfileScreenProps) {
+export function ProfileScreen({ user, fetchRoles, fetchProfile, saveProfile, avatar, netInfo, unsentCounts, signOut }: ProfileScreenProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const signOutFlow = useSignOutFlow({ user, unsentCounts, signOut });
@@ -43,6 +45,28 @@ export function ProfileScreen({ user, fetchRoles, fetchProfile, saveProfile, net
   const [roles, setRoles] = useState<Roles>('loading');
   const [profile, setProfile] = useState<Profile | 'loading' | 'failed'>('loading');
   const [editing, setEditing] = useState(false);
+  const [photoBusy, setPhotoBusy] = useState(false);
+  const picture = useAvatarUri(avatar);
+
+  useEffect(() => {
+    void avatar.refresh(user.id);
+  }, [avatar, user.id]);
+
+  const changePhoto = async () => {
+    setPhotoBusy(true);
+    const result = await avatar.change(user.id);
+    setPhotoBusy(false);
+    if (result === 'changed') toast(t('profile.photoSaved'));
+    else if (result === 'denied') toast(t('profile.photoDenied'));
+    else if (result === 'failed') toast(t('profile.photoFailed'));
+  };
+
+  const removePhoto = async () => {
+    setPhotoBusy(true);
+    const removed = await avatar.remove(user.id);
+    setPhotoBusy(false);
+    toast(t(removed ? 'profile.photoRemoved' : 'profile.photoFailed'));
+  };
 
   useEffect(() => {
     let live = true;
@@ -80,7 +104,19 @@ export function ProfileScreen({ user, fetchRoles, fetchProfile, saveProfile, net
     <Screen>
       <ScreenTitle screen="profile" />
       <View style={styles.who}>
-        <Avatar label={typeof profile === 'object' ? profile.fullName : user.email} size={96} />
+        <Avatar label={typeof profile === 'object' ? profile.fullName : user.email} size={96} uri={picture} />
+        <View style={styles.photoButtons}>
+          <Button
+            kind="ghost"
+            label={t('profile.changePhoto')}
+            disabled={!online || photoBusy}
+            busy={photoBusy}
+            onPress={() => void changePhoto()}
+          />
+          {picture ? (
+            <Button kind="ghost" label={t('profile.removePhoto')} disabled={!online || photoBusy} onPress={() => void removePhoto()} />
+          ) : null}
+        </View>
       </View>
 
       <OfflineBanner message={t('profile.editOffline')} netInfo={netInfo} />
@@ -147,5 +183,6 @@ export function ProfileScreen({ user, fetchRoles, fetchProfile, saveProfile, net
 }
 
 const styles = StyleSheet.create({
-  who: { alignItems: 'center', paddingVertical: space.md },
+  who: { alignItems: 'center', paddingVertical: space.md, gap: space.sm },
+  photoButtons: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space.sm },
 });

@@ -77,6 +77,8 @@ Each row is a P0 from `docs/PRD.md`. Tick it only when it is merged **and** test
   *ADR-061: `has_site_access` and `can_review_site` need an assignment, new `can_manage_site`, a trigger that assigns a project manager to a site they create, advances and cash follow assignment for an accountant, and a backfill that assigns everyone today. Unticked until merged and smoke-tested against the team project.*
 - [ ] A person edits their own name and phone on the phone
   *ADR-068: `profiles.phone` (same check as `workers.phone`) and `update (full_name, phone)` for the own row; no function. Profile on the phone shows both and an Edit form, online only. Unticked until merged and smoke-tested on a phone, per role.*
+- [ ] A person adds, changes and removes their own profile picture on the phone
+  *ADR-067: private `avatars` bucket (512 KB, JPEG), one file at `<user_id>/avatar.jpg`, four policies on the full path, no table or column. Gallery only, online only, a copy kept on the phone and cleared on sign-out, initials as the fallback. Colleagues do not see it. Unticked until merged and smoke-tested on a phone, per role.*
 - [x] Four roles enforced by RLS: `owner`, `project_manager`, `supervisor`, `accountant`
 - [x] A supervisor sees only sites assigned to them
 
