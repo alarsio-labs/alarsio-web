@@ -1,4 +1,4 @@
-// Delete my account (ADR-066). Owner: Identity (Ishant).
+// Delete my account (ADR-066). Owner: Identity (Manish).
 // One online call. The database function is one transaction, so a refusal changes nothing.
 
 import type { SupabaseClient } from '@supabase/supabase-js';

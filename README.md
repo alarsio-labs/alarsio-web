@@ -34,13 +34,13 @@ The MVP is **nine modules**. Nothing outside this list is in scope.
 
 | # | Module | Owner | What it owns |
 | :-- | :-- | :-- | :-- |
-| 1 | Identity & Access | Ishant Bhoyar | organizations, profiles, memberships, invites |
+| 1 | Identity & Access | Manish Tiwari | organizations, profiles, memberships, invites |
 | 2 | Sites | Manish Tiwari | sites, site assignments |
-| 3 | Workforce | Ishant Bhoyar | workers, worker site assignments, wage rates |
+| 3 | Workforce | Manish Tiwari | workers, worker site assignments, wage rates |
 | 4 | Attendance & Site Presence | Manish Tiwari | site visits, attendance days, entries, corrections |
 | 5 | Daily Reporting | Anuradha Tiwari | daily reports, revisions, report photos |
 | 6 | Materials & Inventory | Nikhil Mehta | materials, material transactions |
-| 7 | Wage Summaries | Ishant Bhoyar + Manish Tiwari | wage periods, lines, adjustments, reopens |
+| 7 | Wage Summaries | Manish Tiwari | wage periods, lines, adjustments, reopens |
 | 8 | Offline Sync | Nikhil Mehta | device outbox, `sync_push` |
 | 9 | Audit, Retention & Guards | Anuradha Tiwari | audit log, purge log, rate limits |
 
@@ -227,11 +227,9 @@ The full architecture and roadmap PDFs are in `docs/reference/`.
 
 | Person | Owns |
 | :-- | :-- |
-| Manish Tiwari | Sites · Attendance & Site Presence |
-| Ishant Bhoyar | Identity & Access · Workforce |
+| Manish Tiwari | Sites · Attendance & Site Presence · Identity & Access · Workforce · Wage Summaries |
 | Nikhil Mehta | Offline Sync · Materials & Inventory |
 | Anuradha Tiwari | Audit, Retention & Guards · Daily Reporting |
-| Ishant Bhoyar + Manish Tiwari | Wage Summaries (paired, week 7) |
 
 ## Licence
 

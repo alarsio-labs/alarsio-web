@@ -1,4 +1,4 @@
-// The signed-in person's own name and phone (ADR-068). Owner: Identity (Ishant).
+// The signed-in person's own name and phone (ADR-068). Owner: Identity (Manish).
 // Read and written straight on `profiles`: RLS limits every query to the person's own row.
 
 import type { SupabaseClient } from '@supabase/supabase-js';

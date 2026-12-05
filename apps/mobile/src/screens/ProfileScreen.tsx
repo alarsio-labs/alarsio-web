@@ -1,5 +1,5 @@
 // Profile: who is signed in. The person edits their own name and phone here (ADR-068); the email
-// and role are read-only. Owner: Identity (Ishant).
+// and role are read-only. Owner: Identity (Manish).
 
 import type { AppRole } from '@alarsio/types';
 import { useEffect, useState } from 'react';

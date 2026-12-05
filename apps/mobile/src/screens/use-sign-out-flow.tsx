@@ -1,5 +1,5 @@
 // Sign-out, asked every time. The dialog also warns about unsent records but never blocks (ADR-020).
-// Owner: Identity (Ishant). Issue #56. Used by the More tab.
+// Owner: Identity (Manish). Issue #56. Used by the More tab.
 
 import { useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';

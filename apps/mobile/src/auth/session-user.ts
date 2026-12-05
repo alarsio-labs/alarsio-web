@@ -1,5 +1,5 @@
 // The signed-in user, handed down from the sign-in gate in _layout.tsx.
-// Owner: Identity (Ishant), added by Offline Sync for #69 (ADR-029).
+// Owner: Identity (Manish), added by Offline Sync for #69 (ADR-029).
 //
 // Screens that show or send a user's records read it from here, so none of
 // them can end up covering every user's records on a shared phone. It is null

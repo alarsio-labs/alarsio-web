@@ -1,5 +1,5 @@
 // Sign-out for the field app: end the session, then take the user's offline
-// copy off the phone. Owner: Identity (Ishant), added by Offline Sync (#49, ADR-023).
+// copy off the phone. Owner: Identity (Manish), added by Offline Sync (#49, ADR-023).
 //
 // The mirrors of sites, materials and roster are already unreadable to the next
 // user, but they stay on disk until cleared, and on a shared phone the previous

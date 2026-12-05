@@ -1,5 +1,5 @@
 // The phone's side of the profile picture (ADR-067): the gallery, the 512 px square JPEG, the
-// kept copy in the app's own folder, and the avatars bucket. Owner: Identity (Ishant).
+// kept copy in the app's own folder, and the avatars bucket. Owner: Identity (Manish).
 // Gallery only, so no camera permission. Expo APIs checked against the SDK 57 type files.
 
 import type { SupabaseClient } from '@supabase/supabase-js';

@@ -1,5 +1,5 @@
 // The More tab: a way to Profile and Settings, and Help (how to reach us, the tutorial).
-// Owner: Identity (Ishant).
+// Owner: Identity (Manish).
 
 import { useTranslation } from 'react-i18next';
 import { Linking, StyleSheet, View } from 'react-native';
