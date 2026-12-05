@@ -52,8 +52,11 @@
     "needHelp": "Need help? Write to {{email}} or WhatsApp {{whatsapp}}.",
     "howItWorks": "How Alarsio works",
     "privacy": "Privacy policy",
-    "version": "Version {{version}}",
-    "signedInAs": "Signed in as {{email}}"
+    "version": "Version {{version}}"
+  },
+  "more": {
+    "profileHint": "Your email and role",
+    "settingsHint": "Colours, language, legal and version"
   },
   "home": {
     "noSites": "No sites yet.",

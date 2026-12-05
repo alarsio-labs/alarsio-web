@@ -52,8 +52,11 @@
     "needHelp": "मदद चाहिए? {{email}} पर लिखें या WhatsApp करें {{whatsapp}}।",
     "howItWorks": "Alarsio कैसे काम करता है",
     "privacy": "गोपनीयता नीति",
-    "version": "संस्करण {{version}}",
-    "signedInAs": "{{email}} के रूप में साइन इन"
+    "version": "संस्करण {{version}}"
+  },
+  "more": {
+    "profileHint": "आपका ईमेल और भूमिका",
+    "settingsHint": "रंग, भाषा, कानूनी जानकारी और संस्करण"
   },
   "home": {
     "noSites": "अभी कोई साइट नहीं है।",
