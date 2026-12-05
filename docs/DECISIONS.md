@@ -2494,3 +2494,39 @@ balance line that needs `worker_effective_rates` stays with the owner and accoun
 - I5. **The pages say so.** `/invite/<token>` tells the signed-in person to join only if the invite was sent to that address, and offers "Sign out and use another account", which returns to the same invite after sign-in or sign-up. A refusal for another email goes to `/invite/invalid?reason=email` with the reason and a sign-out button. The invite email and the Team page text no longer say that anyone with the link can use it.
 
 **Consequences.** A forwarded or leaked link is useless to anyone who cannot sign in as the invited address, and the owner can no longer spend an invite by opening it. Costs: an invite sent to the wrong address, or to an address the person does not sign in with, cannot be used and has to be resent to the right one (the owner can resend or revoke it); a person who signs up with a different email than the invited one is told so and must use the right one. Production is behind `main` by ten migrations, so this one ships with them (docs/DEPLOY.md).
+
+---
+
+## ADR-066 · Delete my account: clear the person, keep the records, through one Identity function
+**Date:** 2026-12-05 · **Status:** Proposed · **By:** Manish (spec: `docs/specs/account-deletion.md`; owner: Ishant for Identity, to confirm; Anuradha to confirm the audit part; waiting for the decision before any build)
+
+**Context.** The phone offers no way to leave. Eighteen migrations reference `auth.users(id)` from history columns with no cascade, ledgers are append-only (rule 5), and `audit_log` keeps 3 years (ADR-012). So a real delete of the auth user would either fail or erase who did what. Workforce faced the same with a worker's personal data and chose to clear it and keep the row (ADR-011 W6). ADR-060 already removes a member cleanly and closes their assignments.
+
+**Decision (proposed).**
+- D1. **Owner: Identity & Access.** One function, `delete_my_account()`, `SECURITY DEFINER`, no arguments, so the caller can only delete themselves. No signed-in user gives `28000`. Every role may call it. It checks the caller itself, uses no service-role key (rule 2), and no client gets a new table grant. The phone only calls it.
+- D2. **Clear, never delete.** In one transaction: delete the caller's `memberships` rows (ADR-060: access ends by RLS at once, assignments close, history stays); revoke open invites for their email; set `profiles.full_name` to a fixed placeholder; block sign-in in `auth.users`. No ledger row is updated or deleted.
+- D3. **The last owner cannot leave.** The guard from ADR-059 G1 raises `PT422` and the whole call rolls back, so nothing is half done. The person must make another owner first. Deleting a whole organisation is not decided here.
+- D4. **Audit is not touched.** `audit_log.actor_id` has no foreign key, so it keeps the id. Earlier rows may still show the old name until the 3-year floor passes. This is the retention exception already named in ADR-012, pending counsel, not a second path past the guard. The confirm screen and the privacy policy say so.
+- D5. **Rate limit.** A new `enforce_rate_limit` key, `delete_account`, 3 per hour, which needs a migration because the function holds the key list (ADR-012).
+- D6. **Online only, and confirmed.** The button is disabled offline and the call never goes through the outbox. The phone asks for the password again and then a destructive confirm. Unsent records are warned about with the sign-out count; after deletion replay-before-permission refuses them (ADR-022, ADR-033).
+- D7. **Open for the owner:** how SQL blocks sign-in without the service role (`auth.users` email scramble and `banned_until` is the candidate, to check on our Supabase version); password re-entry; web page for the same flow.
+
+**Consequences.** A person can leave from the phone and no longer has access or a readable name. Costs: their records stay under an id that shows as "Unknown member" (ADR-060); the audit exception above; a sole owner needs one extra step; a Supabase change to `auth.users` could break D2's last step, so it needs a SQL test on each upgrade; unsent phone records are lost if the person ignores the warning.
+
+---
+
+## ADR-067 · Profile picture: a private avatars bucket, one file per user, initials until decided
+**Date:** 2026-12-05 · **Status:** Proposed · **By:** Manish (spec: `docs/specs/profile-picture.md`; owner: Ishant for Identity, to confirm; waiting for the decision before any build)
+
+**Context.** Profile shows initials (the `Avatar` kit component). A photo is optional polish, but it adds the first user-owned file that is not a report photo, and a face is personal data (DPDP). ADR-037 and the `report-photos` migration show the pattern: a private bucket, Storage limits, policies that check the path.
+
+**Decision (proposed).**
+- A1. **Initials stay** until the owner decides. Nothing is built before that. With no picture, or any read failure, the app shows initials, so offline and low-end phones never wait on an image.
+- A2. **A private bucket `avatars`**, not public, 512 KB limit, `image/jpeg` only. The phone compresses to a 512 px square JPEG with the libraries it already has (`expo-image-picker`, `expo-image-manipulator`, as ADR-037 P1). No new library.
+- A3. **One fixed path per user: `<user_id>/avatar.jpg`.** No column on `profiles`, no table: the app asks for that path and falls back to initials on "not found". A new upload replaces the file. Storage policies, `to authenticated`: insert, update and delete only when the first folder equals `auth.uid()`; select only for the same folder (the person sees their own picture).
+- A4. **Colleagues do not see it yet.** Showing it in the team list needs a select policy through a shared membership and a decision on privacy. That is a later ADR.
+- A5. **Not through the outbox.** The picture is not a record. Upload and remove need a connection and show a toast on failure. The phone keeps the last file on disk under the user's id and clears it on sign-out (ADR-020, shared phones).
+- A6. **Account deletion removes it** (ADR-066): the phone deletes its own file first, best effort, because a SQL delete on `storage.objects` may leave the file behind (open question).
+- A7. **Owner: Identity & Access.** It needs one migration (bucket and three policies), a storage test that another user cannot read, write or delete the file, and a FEATURES tick.
+
+**Consequences.** A person can add a photo that only they see, with initials as the fallback everywhere. Costs: one more private bucket to keep safe; a lost network means the old picture or initials; colleagues still see initials until A4 is decided.
