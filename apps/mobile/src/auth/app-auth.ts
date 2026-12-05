@@ -11,6 +11,7 @@ import { countByStatus } from '../sync/outbox';
 import { createAvatarApi } from './avatar';
 import { expoAvatarFiles, pickAvatar, supabaseAvatarRemote } from './avatar-device';
 import { supabaseAuthClient } from './auth-client';
+import { callDeleteMyAccount, type DeleteResult } from './delete-account';
 import { fetchProfile, saveProfile, type Profile } from './profile';
 import { clearAccessCache, fetchCaptureAccess, fetchRoles, type CaptureAccess } from './role';
 import { signOutAndClearMirrors } from './sign-out';
@@ -52,5 +53,10 @@ export const fetchProfileForUser = (userId: string): Promise<Profile> =>
 
 export const saveProfileForUser = (userId: string, profile: Profile): Promise<Profile> =>
   supabase ? saveProfile(supabase, userId, profile) : Promise.reject(new Error('No configuration'));
+
+export const deleteMyAccount = (): Promise<DeleteResult> => (supabase ? callDeleteMyAccount(supabase) : Promise.resolve('failed'));
+
+// Asks the server again; sign-in with the same user changes nothing else.
+export const checkPassword = async (email: string, password: string): Promise<boolean> => (await auth?.signIn(email, password))?.ok === true;
 
 export { AsyncStorage as accessStore };

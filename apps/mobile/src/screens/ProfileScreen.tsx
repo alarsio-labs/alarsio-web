@@ -31,12 +31,14 @@ export interface ProfileScreenProps extends SignOutFlowProps {
   /** Saves the name and phone and gives back the saved row. Rejects when refused. */
   saveProfile: (userId: string, profile: Profile) => Promise<Profile>;
   avatar: AvatarApi;
+  /** Opens the delete-account screen. */
+  onDeleteAccount: () => void;
   netInfo?: NetSource;
 }
 
 type Roles = AppRole[] | 'loading' | 'failed';
 
-export function ProfileScreen({ user, fetchRoles, fetchProfile, saveProfile, avatar, netInfo, unsentCounts, signOut }: ProfileScreenProps) {
+export function ProfileScreen({ user, fetchRoles, fetchProfile, saveProfile, avatar, onDeleteAccount, netInfo, unsentCounts, signOut }: ProfileScreenProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const signOutFlow = useSignOutFlow({ user, unsentCounts, signOut });
@@ -177,6 +179,7 @@ export function ProfileScreen({ user, fetchRoles, fetchProfile, saveProfile, ava
         onPress={() => void Linking.openURL(RESET_PASSWORD_URL).catch(() => undefined)}
       />
       <Button kind="secondary" label={t('common.signOut')} onPress={() => void signOutFlow.start()} />
+      <Button kind="ghost" label={t('profile.deleteAccount')} disabled={!online} onPress={onDeleteAccount} />
       {signOutFlow.dialog}
     </Screen>
   );

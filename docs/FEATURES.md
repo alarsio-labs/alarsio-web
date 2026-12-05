@@ -79,6 +79,8 @@ Each row is a P0 from `docs/PRD.md`. Tick it only when it is merged **and** test
   *ADR-068: `profiles.phone` (same check as `workers.phone`) and `update (full_name, phone)` for the own row; no function. Profile on the phone shows both and an Edit form, online only. Unticked until merged and smoke-tested on a phone, per role.*
 - [ ] A person adds, changes and removes their own profile picture on the phone
   *ADR-067: private `avatars` bucket (512 KB, JPEG), one file at `<user_id>/avatar.jpg`, four policies on the full path, no table or column. Gallery only, online only, a copy kept on the phone and cleared on sign-out, initials as the fallback. Colleagues do not see it. Unticked until merged and smoke-tested on a phone, per role.*
+- [ ] A person deletes their own account from the phone
+  *ADR-066: `delete_my_account()` (SECURITY DEFINER, no arguments) ends every membership, closes open assignments, revokes invites to their email, replaces the name with "Deleted user", clears the phone, scrambles the sign-in email and blocks sign-in. The `auth.users` row stays, so ledgers and audit keep their history. A sole owner is refused. The phone asks for the password again, deletes the photo first, is online only and never queued. Unticked until merged, applied to the real project (the `auth.users` update is untested there) and smoke-tested on a phone, per role.*
 - [x] Four roles enforced by RLS: `owner`, `project_manager`, `supervisor`, `accountant`
 - [x] A supervisor sees only sites assigned to them
 
