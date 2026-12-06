@@ -1,10 +1,11 @@
-# HANDOFF (6 Dec 2026)
-**Goal:** finish Task01 follow-ups, then Task02 and Task04. Approved by Manish: do jobs 2-4 below, in order, one PR set each.
-**Completed:** Task01 audit `docs/audit/performance-2026-12.md`. Merged: #336, #337, #338. Task03 done (#333-#335). Job 1 Sentry (ADR-072 Accepted) built on `feat/platform-sentry`, PR open.
-**Next step:** job 2 below. Branch from updated `main`. Reviewers Nikhil04-ai, Anuradhatiwari01. No Co-Authored-By lines. Never stage `docs/audit/*` files you did not write.
-2. **Mobile DB spec (M1-M4), spec only:** indexed `site_id` column on outbox, `(author_id, entity, seq)` index, prune rule for `synced` rows, `readToday` N+1 (`today/read-today.ts:32-43`). Write `docs/specs/`; wait for approval.
-3. **Task02 core features:** Google sign-in, push, search/filter/sort, offline/sync, profile/settings. Audit first, plan mode, specs and ADRs before code.
-4. **Task04 UX details:** audit first, scores 1-5, `docs/audit/ux-details-2026-12.md`.
-**Key files:** `docs/audit/performance-2026-12.md`, `docs/DECISIONS.md`, `apps/web/src/lib/crash/`, `apps/mobile/src/lib/crash/`, `AGENTS.md`, `CLAUDE.md`.
-**Commands:** `npx pnpm@9.12.0 turbo run typecheck lint test --filter=web` (or `mobile`); `PREFLIGHT_NO_FEATURE_TICK=1 npx pnpm@9.12.0 preflight` (needs Docker). Mobile tests time out under full parallel load: use `npx jest --maxWorkers=4` in `apps/mobile`.
-**Open (Manish):** apply `20261206120000_perf_indexes.sql` in staging; create the Sentry account (EU, no IP storage), set `NEXT_PUBLIC_SENTRY_DSN` in Vercel and `EXPO_PUBLIC_SENTRY_DSN` in EAS, rebuild the APK; not measured: signed-in Lighthouse, Android bundle, cold start.
+# HANDOFF — 6 Dec 2026
+Goal: post-MVP core features (Task02) and UX details (Task04). All work is local. Nothing is pushed.
+Done (local branches): `feat/mobile-list-search`, `feat/web-list-search` (+ `-more`), `feat/web-profile`, `feat/mobile-change-password`, `feat/identity-google-sign-in` (ADR-074), `feat/identity-push-notifications` (ADR-075) with `feat/reporting-send-back-notifies` stacked on it, `feat/mobile-ux-details`, `docs/features-dec-2026`.
+Not verified: SQL suites (Docker was off). Start Docker Desktop, then `npx pnpm@9.12.0 test:db` (identity_push_tokens, wages, daily_reports_send_back, data_export, audit_coverage).
+Manual setup for Manish: `docs/google-sign-in-setup.md`, `docs/push-notifications-setup.md` (pg_net, Firebase, FCM key in EAS), then rebuild the APK (new native: expo-web-browser, expo-notifications, expo-haptics).
+Handset test: `docs/audit/phone-test-checklist.md` S14.
+Next step: Manish approves pushes and PRs. Order: search, profile, change password, Google, push, send-back (after push), UX, docs last. Fix the ADR number and index rows on merge.
+Ask Nikhil: add a dismiss action to the sync conflict screen (SyncPanel). The screen exists already, so the old audit note is stale. He owns `sync/`.
+Not started: haptics on report submit and check-in, web table keyboard focus, dark-mode ADR (dark mode already exists), web Hindi.
+Do not stage: `docs/audit/*` files from other sessions, `docs/web-check-www-2026-12-03.json`.
+Before each push: `git log origin/main..HEAD` and `git diff origin/main --stat`.
