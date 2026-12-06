@@ -37,21 +37,17 @@ export default async function SitePage({
 
   // Both the id and the organisation in the URL must match, so an id from
   // another organisation finds nothing; RLS would hide it anyway.
-  const { data, error: readError } = await supabase
-    .from("sites")
-    .select("id, name, address, status, latitude, longitude, geofence_radius_m, archived_at, approval_status, rejection_reason")
-    .eq("id", id)
-    .eq("org_id", org)
-    .maybeSingle();
-  // A failed read is not "no such site": say so on the list.
-  if (readError) redirect(`${list}&error=generic`);
-  const site = toSiteRecord(data);
-  if (!site) redirect(list);
-
   // The people on this site: names through Identity's published function (ADR-044),
   // the rows from the table Sites owns. A row that cannot be read is a failure, not a
   // gap; names that cannot be read leave the rows shown as "Unknown member".
-  const [namesResult, rowsResult] = await Promise.all([
+  // All four reads start together; the checks below run once they are back.
+  const [{ data, error: readError }, namesResult, rowsResult, canReview] = await Promise.all([
+    supabase
+      .from("sites")
+      .select("id, name, address, status, latitude, longitude, geofence_radius_m, archived_at, approval_status, rejection_reason")
+      .eq("id", id)
+      .eq("org_id", org)
+      .maybeSingle(),
     supabase.rpc("org_member_names", { p_org_id: org }),
     supabase
       .from("site_assignments")
@@ -61,8 +57,13 @@ export default async function SitePage({
       // Open rows first, then the most recently removed, so the cap drops only old
       // closed history and never an open assignment that still needs its Remove button.
       .order("unassigned_at", { ascending: false, nullsFirst: true })
-      .limit(HISTORY_LIMIT)
+      .limit(HISTORY_LIMIT),
+    showSiteReview(supabase, org)
   ]);
+  // A failed read is not "no such site": say so on the list.
+  if (readError) redirect(`${list}&error=generic`);
+  const site = toSiteRecord(data);
+  if (!site) redirect(list);
   if (rowsResult.error || !Array.isArray(rowsResult.data)) redirect(`${list}&error=generic`);
   const records = rowsResult.data.map(toAssignmentRecord);
   if (records.some((r) => r === null)) redirect(`${list}&error=generic`);
@@ -81,7 +82,6 @@ export default async function SitePage({
   // Behind FLAG_SITE_APPROVAL: an unapproved site shows where it stands and has no tabs to work from.
   const unapproved = isOn("SITE_APPROVAL") && site.approval_status !== "approved";
   const approval = approvalTag(site.approval_status);
-  const canReview = await showSiteReview(supabase, org);
 
   return (
     <main className="mx-auto grid max-w-3xl gap-6 px-4 py-8 sm:py-10">

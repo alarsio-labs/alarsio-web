@@ -57,12 +57,15 @@ export default async function SitesPage({
 
   // The Sites module reads its own table. RLS (has_site_access) shows an owner every
   // site of the organisation, archived ones included, and a project manager only their sites.
-  const { data, error: readError } = await supabase
-    .from("sites")
-    .select("id, name, address, status, latitude, longitude, geofence_radius_m, archived_at, approval_status, rejection_reason")
-    .eq("org_id", org)
-    .order("name")
-    .limit(LIMIT);
+  const [{ data, error: readError }, canReview] = await Promise.all([
+    supabase
+      .from("sites")
+      .select("id, name, address, status, latitude, longitude, geofence_radius_m, archived_at, approval_status, rejection_reason")
+      .eq("org_id", org)
+      .order("name")
+      .limit(LIMIT),
+    showSiteReview(supabase, org)
+  ]);
 
   const raw: unknown[] = Array.isArray(data) ? data : [];
   const all = raw.map(toSiteRecord).filter((s): s is SiteRecord => s !== null);
@@ -70,7 +73,7 @@ export default async function SitesPage({
   const live = all.filter((s) => s.status !== "archived");
   const archived = all.filter((s) => s.status === "archived");
   const gated = isOn("SITE_APPROVAL");
-  const waiting = (await showSiteReview(supabase, org)) ? live.filter((s) => s.approval_status === "pending") : [];
+  const waiting = canReview ? live.filter((s) => s.approval_status === "pending") : [];
 
   const error = messageFor(params.error) ?? (readError ? messageFor("generic") : null);
   const notice = params.archived === "1" ? "Site archived." : params.saved === "1" ? "Saved." : null;

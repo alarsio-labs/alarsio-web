@@ -65,13 +65,13 @@ export default async function WorkersPage({
 
   // Workers on a site come through Workforce's roster view, then the list is cut to their ids.
   // A site the caller cannot see (RLS on site_directory) drops the filter.
-  const { data: siteRow } = siteId
-    ? await supabase.from("site_directory").select("name").eq("id", siteId).eq("org_id", org).maybeSingle()
-    : { data: null };
+  const [{ data: siteRow }, { data: rosterData }] = siteId
+    ? await Promise.all([
+        supabase.from("site_directory").select("name").eq("id", siteId).eq("org_id", org).maybeSingle(),
+        supabase.from("worker_roster").select("worker_id").eq("org_id", org).eq("site_id", siteId).is("unassigned_at", null)
+      ])
+    : [{ data: null }, { data: null }];
   if (siteId && !siteRow) redirect(`/workers?org=${org}`);
-  const { data: rosterData } = siteId
-    ? await supabase.from("worker_roster").select("worker_id").eq("org_id", org).eq("site_id", siteId).is("unassigned_at", null)
-    : { data: null };
   const siteWorkerIds = Array.isArray(rosterData) ? rosterData.map((r) => r.worker_id).filter((v): v is string => typeof v === "string") : null;
 
   let workerList = supabase
