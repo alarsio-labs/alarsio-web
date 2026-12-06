@@ -3,7 +3,7 @@ import { createServerClient } from "@supabase/ssr";
 import { authCookieOptions, configuredOrigin, contentSecurityPolicy, isProduction } from "./lib/http-security";
 
 // #140 added /wages and /export, which redirected only by themselves before.
-export const SIGNED_IN_ONLY = ["/dashboard", "/team", "/reports", "/workers", "/materials", "/sites", "/attendance", "/overview", "/wages", "/advances", "/export", "/staff"];
+export const SIGNED_IN_ONLY = ["/dashboard", "/team", "/reports", "/workers", "/materials", "/sites", "/attendance", "/overview", "/wages", "/advances", "/export", "/staff", "/account"];
 const AUTH_PAGES = ["/sign-in", "/sign-up", "/check-email", "/forgot-password", "/update-password", "/link-expired", "/invite", "/auth"];
 const matches = (path: string, paths: readonly string[]) => paths.some((p) => path === p || path.startsWith(p + "/"));
 
