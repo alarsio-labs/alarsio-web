@@ -134,6 +134,10 @@ export default async function WorkersPage({
               <Field label="Phone">
                 <input name="phone" type="tel" required maxLength={20} placeholder="98765 43210" className={inputClass} />
               </Field>
+              <label className="flex items-start gap-2 text-sm">
+                <input type="checkbox" name="consent_attested" required />
+                The worker agreed to the collection of their name and phone number.
+              </label>
               <button type="submit" className={buttonClass}>Add worker</button>
             </form>
           </Card>

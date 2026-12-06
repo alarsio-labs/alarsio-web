@@ -141,8 +141,8 @@ declare n int; denied int; u uuid;
 begin
   -- owner and PM create workers.
   perform test_as('c0000000-0000-0000-0000-00000000000c');
-  insert into public.workers (org_id, code, full_name, trade, pay_type)
-  values ('aaaaaaaa-0000-0000-0000-000000000001', 'W-100', 'Mohan', 'carpenter', 'daily');
+  insert into public.workers (org_id, code, full_name, trade, pay_type, consent_attested)
+  values ('aaaaaaaa-0000-0000-0000-000000000001', 'W-100', 'Mohan', 'carpenter', 'daily', true);
   reset role;
   perform test_assert(exists (select 1 from public.workers where code = 'W-100'), 'project_manager created a worker');
 
@@ -151,8 +151,8 @@ begin
     denied := 0;
     perform test_as(u);
     begin
-      insert into public.workers (org_id, code, full_name, trade, pay_type)
-      values ('aaaaaaaa-0000-0000-0000-000000000001', 'W-X-' || left(u::text, 2), 'Nope', 'mason', 'daily');
+      insert into public.workers (org_id, code, full_name, trade, pay_type, consent_attested)
+      values ('aaaaaaaa-0000-0000-0000-000000000001', 'W-X-' || left(u::text, 2), 'Nope', 'mason', 'daily', true);
     exception when insufficient_privilege then denied := 1; end;
     reset role;
     perform test_assert(denied = 1, 'non-manager cannot create a worker: ' || u);
@@ -163,8 +163,8 @@ begin
   denied := 0;
   perform test_as('a0000000-0000-0000-0000-00000000000a');
   begin
-    insert into public.workers (org_id, code, full_name, trade, pay_type)
-    values ('bbbbbbbb-0000-0000-0000-000000000002', 'W-A-IN-B', 'Nope', 'mason', 'daily');
+    insert into public.workers (org_id, code, full_name, trade, pay_type, consent_attested)
+    values ('bbbbbbbb-0000-0000-0000-000000000002', 'W-A-IN-B', 'Nope', 'mason', 'daily', true);
   exception when insufficient_privilege then denied := 1; end;
   reset role;
   perform test_assert(denied = 1, 'owner A cannot create a worker in org B');
@@ -172,13 +172,13 @@ begin
   -- constraints: bad pay type, blank trade, duplicate code (any case), same code in another org is fine.
   perform test_as('a0000000-0000-0000-0000-00000000000a');
   denied := 0;
-  begin insert into public.workers (org_id, code, full_name, trade, pay_type) values ('aaaaaaaa-0000-0000-0000-000000000001', 'W-200', 'X', 'mason', 'monthly');
+  begin insert into public.workers (org_id, code, full_name, trade, pay_type, consent_attested) values ('aaaaaaaa-0000-0000-0000-000000000001', 'W-200', 'X', 'mason', 'monthly', true);
   exception when check_violation then denied := denied + 1; end;
-  begin insert into public.workers (org_id, code, full_name, trade, pay_type) values ('aaaaaaaa-0000-0000-0000-000000000001', 'W-201', 'X', '   ', 'daily');
+  begin insert into public.workers (org_id, code, full_name, trade, pay_type, consent_attested) values ('aaaaaaaa-0000-0000-0000-000000000001', 'W-201', 'X', '   ', 'daily', true);
   exception when check_violation then denied := denied + 1; end;
-  begin insert into public.workers (org_id, code, full_name, trade, pay_type) values ('aaaaaaaa-0000-0000-0000-000000000001', 'w-001', 'X', 'mason', 'daily');
+  begin insert into public.workers (org_id, code, full_name, trade, pay_type, consent_attested) values ('aaaaaaaa-0000-0000-0000-000000000001', 'w-001', 'X', 'mason', 'daily', true);
   exception when unique_violation then denied := denied + 1; end;
-  begin insert into public.workers (org_id, code, full_name, trade, pay_type, phone) values ('aaaaaaaa-0000-0000-0000-000000000001', 'W-202', 'X', 'mason', 'daily', 'not a phone');
+  begin insert into public.workers (org_id, code, full_name, trade, pay_type, phone, consent_attested) values ('aaaaaaaa-0000-0000-0000-000000000001', 'W-202', 'X', 'mason', 'daily', 'not a phone', true);
   exception when check_violation then denied := denied + 1; end;
   reset role;
   perform test_assert(denied = 4, 'bad pay type, blank trade, duplicate code and bad phone are rejected');
@@ -408,11 +408,11 @@ begin
   -- A mixed file: one new, one existing (update), one invalid pay type, one blank code, one anonymized.
   perform test_as('a0000000-0000-0000-0000-00000000000a');
   r := import_workers('aaaaaaaa-0000-0000-0000-000000000001', $j$[
-    {"code": "W-300", "full_name": "Anil", "trade": "painter", "pay_type": "daily", "phone": "9000000300"},
-    {"code": "W-002", "full_name": "Sita Devi", "trade": "helper", "pay_type": "hourly"},
-    {"code": "W-301", "full_name": "Bad", "trade": "painter", "pay_type": "monthly", "phone": "9000000301"},
-    {"code": "",      "full_name": "Blank", "trade": "painter", "pay_type": "daily", "phone": "9000000302"},
-    {"code": "W-001", "full_name": "Ravi again", "trade": "mason", "pay_type": "daily"}
+    {"consent_attested":true, "code": "W-300", "full_name": "Anil", "trade": "painter", "pay_type": "daily", "phone": "9000000300"},
+    {"consent_attested":true, "code": "W-002", "full_name": "Sita Devi", "trade": "helper", "pay_type": "hourly"},
+    {"consent_attested":true, "code": "W-301", "full_name": "Bad", "trade": "painter", "pay_type": "monthly", "phone": "9000000301"},
+    {"consent_attested":true, "code": "",      "full_name": "Blank", "trade": "painter", "pay_type": "daily", "phone": "9000000302"},
+    {"consent_attested":true, "code": "W-001", "full_name": "Ravi again", "trade": "mason", "pay_type": "daily"}
   ]$j$);
   reset role;
   perform test_assert(r -> 0 ->> 'result' = 'created',  'new code is created: ' || r::text);
@@ -427,14 +427,14 @@ begin
   -- the same file twice creates no duplicate.
   select count(*) into n from public.workers where org_id = 'aaaaaaaa-0000-0000-0000-000000000001';
   perform test_as('a0000000-0000-0000-0000-00000000000a');
-  r := import_workers('aaaaaaaa-0000-0000-0000-000000000001', '[{"code": "W-300", "full_name": "Anil", "trade": "painter", "pay_type": "daily"}]');
+  r := import_workers('aaaaaaaa-0000-0000-0000-000000000001', '[{"consent_attested":true, "code": "W-300", "full_name": "Anil", "trade": "painter", "pay_type": "daily"}]');
   reset role;
   perform test_assert(r -> 0 ->> 'result' = 'updated', 'a repeated row is an update, not a duplicate');
   perform test_assert((select count(*) from public.workers where org_id = 'aaaaaaaa-0000-0000-0000-000000000001') = n, 'worker count unchanged by the repeat');
 
   -- a code used in another org is a separate worker.
   perform test_as('e0000000-0000-0000-0000-00000000000e');
-  r := import_workers('bbbbbbbb-0000-0000-0000-000000000002', '[{"code": "W-300", "full_name": "Anil B", "trade": "painter", "pay_type": "daily", "phone": "9000000300"}]');
+  r := import_workers('bbbbbbbb-0000-0000-0000-000000000002', '[{"consent_attested":true, "code": "W-300", "full_name": "Anil B", "trade": "painter", "pay_type": "daily", "phone": "9000000300"}]');
   reset role;
   perform test_assert(r -> 0 ->> 'result' = 'created', 'same code in another org is created separately');
   perform test_assert((select full_name from public.workers where code = 'W-300' and org_id = 'aaaaaaaa-0000-0000-0000-000000000001') = 'Anil', 'the org A worker was not touched');

@@ -43,8 +43,8 @@ declare r jsonb;
 begin
   perform test_as('a0000000-0000-0000-0000-00000000000a');
   r := import_workers('aaaaaaaa-0000-0000-0000-000000000001', $j$[
-    {"code": "W-001", "full_name": "Ravi K", "trade": "mason", "pay_type": "hourly"},
-    {"code": "W-002", "full_name": "Sita Devi", "trade": "helper", "pay_type": "hourly"}
+    {"consent_attested":true, "code": "W-001", "full_name": "Ravi K", "trade": "mason", "pay_type": "hourly"},
+    {"consent_attested":true, "code": "W-002", "full_name": "Sita Devi", "trade": "helper", "pay_type": "hourly"}
   ]$j$);
   reset role;
   perform test_assert(r -> 0 ->> 'result' = 'rejected' and r -> 0 ->> 'reason' = 'pay_type_locked', 'import refuses a pay type change once a rate exists: ' || (r -> 0)::text);
@@ -53,7 +53,7 @@ begin
   perform test_assert((select phone from public.workers where code = 'W-002') = '9123456780', 'a row with no phone keeps the stored phone (W12)');
 
   perform test_as('a0000000-0000-0000-0000-00000000000a');
-  r := import_workers('aaaaaaaa-0000-0000-0000-000000000001', '[{"code": "W-002", "full_name": "Sita Devi", "trade": "helper", "pay_type": "hourly", "phone": "9000000000"}]');
+  r := import_workers('aaaaaaaa-0000-0000-0000-000000000001', '[{"consent_attested":true, "code": "W-002", "full_name": "Sita Devi", "trade": "helper", "pay_type": "hourly", "phone": "9000000000"}]');
   reset role;
   perform test_assert((select phone from public.workers where code = 'W-002') = '9000000000', 'a phone in the file still updates it');
 end $$;

@@ -43,6 +43,8 @@ export function statusFilter(raw: unknown): "active" | "inactive" | "" {
 /** Maps a PostgREST error code to one of our message codes. */
 export function workerErrorCode(code: string | undefined): MessageCode {
   switch (code) {
+    case "PT428":
+      return "worker_consent";
     case "23505":
       return "worker_code_taken";
     case "23514":

@@ -10,8 +10,8 @@ values ('aaaaaaaa-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-0000000
 
 select test_as('a0000000-0000-0000-0000-00000000000a');
 
-insert into public.workers (org_id, code, full_name, trade, pay_type, phone)
-select 'aaaaaaaa-0000-0000-0000-000000000001', code, 'Worker ' || code, 'mason', 'daily', '9000000100'
+insert into public.workers (org_id, code, full_name, trade, pay_type, phone, consent_attested)
+select 'aaaaaaaa-0000-0000-0000-000000000001', code, 'Worker ' || code, 'mason', 'daily', '9000000100', true
 from unnest(array['W10', 'W2', 'W002', 'w11', 'W1000', 'W999', 'A-2', 'A-10', 'W' || repeat('9', 39)]) as codes(code);
 
 select test_assert(

@@ -35,7 +35,7 @@ export async function saveWorker(form: FormData) {
   const supabase = await supabaseServer();
   const { data, error } = await supabase
     .from("workers")
-    .update({ ...fields, status })
+    .update({ ...fields, status, consent_attested: form.get("consent_attested") === "on" })
     .eq("id", at.workerId)
     .select("id");
   if (error) back(at, { error: workerErrorCode(error.code) });
