@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 
 // Not yet reviewed by a lawyer: have it checked against the DPDP Act, 2023 before relying on it.
 // Entity, address and Grievance Officer come from lib/site/legal.ts.
-const UPDATED = "14 November 2026";
+const UPDATED = "6 December 2026";
 
 const sections: DocSection[] = [
   {
@@ -41,17 +41,17 @@ const sections: DocSection[] = [
         <h3>Information you give us</h3>
         <ul>
           <li><strong>Account details:</strong> name, email address and password (stored only in hashed form) of each person who uses the Service.</li>
+          <li><strong>Profile details:</strong> the phone number and profile photo you choose to add.</li>
           <li><strong>Company details:</strong> company name, sites, team members and their roles.</li>
-          <li><strong>Worker records:</strong> names, phone numbers, wage rates, attendance, and corrections entered by the Customer.</li>
+          <li><strong>Worker records:</strong> names, phone numbers, wage rates, attendance, and corrections entered by the Customer. We record who confirmed worker consent and when.</li>
           <li><strong>Site records:</strong> daily reports, notes, materials received and used, and photos attached to reports.</li>
           <li><strong>Messages</strong> you send us, for example a support request.</li>
           <li><strong>Demo enquiries:</strong> when you ask for a demo on our website, your name, mobile number, city and number of active sites, and, if you choose to give them, your company name and whether you prefer WhatsApp or a phone call. See <a href="#enquiries">Demo enquiries</a>.</li>
         </ul>
         <h3>Information collected when you use the Service</h3>
         <ul>
-          <li><strong>Location at check-in:</strong> the Android app reads the phone&apos;s location once, when a supervisor taps to check in, to confirm they are at the site. It does not track location in the background.</li>
+          <li><strong>Site check-in and check-out:</strong> the Android app reads the location when a supervisor taps to check in or check out. It records the time, coordinates when available, and whether the phone was outside the site boundary. Audit records keep rounded coordinates. There is no background tracking.</li>
           <li><strong>Photos:</strong> photos are re-encoded when uploaded, which removes embedded camera metadata.</li>
-          <li><strong>Crash and error reports</strong> from the Android app, so we can find and fix faults.</li>
           <li><strong>Technical logs</strong> such as IP address, browser or device type and request times, kept to operate and secure the Service.</li>
         </ul>
       </>
@@ -73,7 +73,7 @@ const sections: DocSection[] = [
         </p>
         <p>
           <strong>Where it goes.</strong> Your enquiry is sent as an email to the Alarsio team through our email
-          provider (Resend). It is not saved in the Alarsio app or its database, and it does not create an account.
+          provider. It is not saved in the Alarsio app or its database, and it does not create an account.
         </p>
         <p>
           <strong>How long we keep it.</strong> In the team inbox and our WhatsApp or call history until the
@@ -115,14 +115,12 @@ const sections: DocSection[] = [
           without them, so they do not need your consent.
         </p>
         <p>
-          <strong>Analytics, only if you accept.</strong> On our public pages (not inside the app) we use Google
-          Analytics to count visits and see which pages are useful. Its cookies, <code>_ga</code> and{" "}
-          <code>_ga_*</code>, are set only after you click Accept on the cookie banner, and last up to two years. We
-          turn off Google signals and advertising features, so this data is not used for ads.
+          <strong>Optional website analytics.</strong> Google Analytics is currently blocked by our site security policy.
+          If it is enabled in future, it will run only on public pages after you accept analytics cookies.
         </p>
         <p>
           You can change your choice at any time with &quot;Cookie settings&quot; at the bottom of any public page. If
-          you reject, we stop Google Analytics and delete its cookies. We do not use advertising cookies.
+          you reject, we delete any analytics cookies. We do not use advertising cookies.
         </p>
       </>
     )
@@ -139,9 +137,8 @@ const sections: DocSection[] = [
         </p>
         <p>
           <strong>Service providers.</strong> We use trusted providers to host the Service and to store data (Vercel and
-          Supabase), to send emails (including demo enquiries, through Resend), to receive app crash reports, and, if you accept analytics cookies, to measure visits to our
-          public pages (Google Analytics). They process data only on our instructions and
-          only to provide their service to us.
+          Supabase) and to send account, invitation and demo enquiry emails through the configured mail provider.
+          The pilot does not send dashboard questions or records to an AI provider.
         </p>
         <p>
           <strong>Legal reasons.</strong> We may disclose information if required by law, or to protect the rights,
@@ -154,12 +151,12 @@ const sections: DocSection[] = [
     id: "retention",
     title: "How long we keep information",
     body: (
-      <p>
-        We keep Customer records for as long as the Customer&apos;s account is active. When a Customer closes its
-        account, we delete its records within a reasonable period, except where we must keep information to meet a
-        legal obligation or resolve a dispute. Demo enquiries are kept for no longer than 12 months after your last
-        message to us. Technical logs are kept for a limited time.
-      </p>
+      <>
+        <p>We keep operational records while the Customer is active. When the Customer closes its account, our retention policy calls for deleting those records within 90 days of closure.</p>
+        <p>We retain minimized audit records for at least three years. They contain record and actor IDs, dates and other audit facts. Names and phone numbers are removed from the snapshots, and location is rounded.</p>
+        <p>Our retention policy sets limits of 35 days for backups, 30 days for technical logs, and 12 months from the last contact for demo enquiries.</p>
+        <p>Signing out of Android clears your offline work, pending records and saved photos from the device. The app warns you about unsent work before it clears it.</p>
+      </>
     )
   },
   {
@@ -167,7 +164,7 @@ const sections: DocSection[] = [
     title: "Security",
     body: (
       <p>
-        Data is encrypted in transit, access is restricted by role, and passwords are stored only in hashed form. No
+        Data is encrypted in transit, the Android pilot encrypts saved offline work and photos, access is restricted by role, and passwords are stored only in hashed form. No
         system is completely secure, but if a breach affects your personal data we will notify the affected Customers
         and the authorities as the law requires.
       </p>
@@ -188,8 +185,7 @@ const sections: DocSection[] = [
           <li>raise a grievance with us, and then with the Data Protection Board of India.</li>
         </ul>
         <p>
-          A Customer&apos;s owner can also download all of the Customer&apos;s data as CSV files at any time. Where we
-          hold data on behalf of a Customer, we will pass your request to that Customer.
+          A Customer&apos;s owner can download a ZIP of the records they are allowed to see, as CSV files. It includes audit event details. Photo files, other people&apos;s private profiles and drafts, invite tokens and audit snapshots are excluded. Where we hold data on behalf of a Customer, we will pass your request to that Customer.
         </p>
       </>
     )

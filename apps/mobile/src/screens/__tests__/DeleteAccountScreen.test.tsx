@@ -78,7 +78,7 @@ describe("DeleteAccountScreen", () => {
     expect(screen.getByText("What is removed")).toBeTruthy();
     expect(screen.getByText("What stays")).toBeTruthy();
     expect(
-      screen.getByText(/Audit rows, with your user id, for 3 years/),
+      screen.getByText(/Audit records with your user ID for at least 3 years/),
     ).toBeTruthy();
     expect(jest.mocked(Stack.Screen).mock.calls.at(-1)![0]).toEqual({
       options: { title: "Delete account" },

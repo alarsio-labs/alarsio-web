@@ -23,7 +23,8 @@ describe("the delete-account page", () => {
   });
 
   it("says what stays: audit rows for 3 years", () => {
-    expect(html).toContain("Audit records for 3 years");
+    expect(html).toContain("Audit records for at least 3 years");
+    expect(html).toContain("no name or phone number in the snapshots");
     expect(html).toContain("3 साल");
   });
 

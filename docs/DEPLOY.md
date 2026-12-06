@@ -182,7 +182,7 @@ eas build --profile pilot --platform android
 | `SMTP_PASSWORD` | Vercel (sensitive) | **no** | web: invite emails |
 | `EMAIL_FROM` | Vercel | **no** | web: invite emails |
 | `ENQUIRY_TO_EMAIL` | Vercel | **no** (server only) | web: inbox that receives `/demo` enquiries, sent through the SMTP settings above (Resend: `smtp.resend.com`, port 465, user `resend`, password = API key, `EMAIL_FROM` on a verified domain). Unset: the form offers WhatsApp and Call instead |
-| `ANTHROPIC_API_KEY` | Vercel (sensitive) | **no** (server only) | web: the owner's "Ask Alarsio" box (ADR-064). Unset: the route answers "not switched on". Each question is a paid call, limited to 20 an hour per owner. Set `NEXT_PUBLIC_FLAG_AI_ASK=1` to show the box (redeploy after a change) |
+| `ANTHROPIC_API_KEY` | Vercel (sensitive) | **no** (server only) | web: reserved for Ask Alarsio (ADR-064). Outbound calls are paused pending the ADR-071 payload review. |
 | `EXPO_PUBLIC_SUPABASE_URL` | EAS environment | yes (inside the APK) | mobile |
 | `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | EAS environment | yes (inside the APK) | mobile |
 | SMTP settings for Auth emails | Supabase dashboard | no | Supabase Auth, not the app |
