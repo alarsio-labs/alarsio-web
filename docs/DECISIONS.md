@@ -2618,6 +2618,24 @@ Never deleted, whatever the age: a visit with no check-out (`findOpenVisit` need
 
 Trade-off: a visit or draft left open for over 90 days stays on the phone until it is finished. Rejected: deleting those too, because it would lose work the supervisor has not finished.
 
+
+---
+
+## ADR-074 · Sign in with Google, linked to the same person by verified email
+**Date:** 2026-12-06 · **Status:** Accepted · **Owner:** Manish · [Audit](audit/core-features-2026-12.md)
+
+Supervisors and owners asked to sign in without typing a password. Use the Supabase Google provider on web and phone. No new table, no new role, no service-role key.
+
+One person is one user. Supabase links a Google sign-in to an existing email account when the email is the same and Google says it is verified, so a person who signed up with a password and later taps Google lands in the same user, with the same memberships. Do not turn on manual linking, and do not accept a Google account whose email is not verified.
+
+Web: "Continue with Google" is a plain link to `/auth/google`, not a form. A form post that answers with a redirect to another site is blocked by `form-action 'self'`. The route starts the sign-in and `/auth/callback` swaps the code for a session, makes the profile row (the Google name fills `profiles.full_name`) and opens `next` (checked by `safeNextPath`). An invite still needs the invited email (ADR-065); a Google account with another email cannot accept it.
+
+Phone: the app opens the Google page in the system browser (`expo-web-browser`), comes back through the `alarsio://auth/callback` link and swaps the code for a session. This is online only; after it the app works offline as before. It adds a native module, so the Android build must be rebuilt.
+
+Setup by hand (Manish): a Google Cloud OAuth client for web (redirect `https://<project>.supabase.co/auth/v1/callback`) and one for Android (package `in.alarsio.app` and the SHA-1), the Google provider turned on in Supabase with that client ID and secret, and the site and `alarsio://auth/callback` links added to the Supabase redirect list. The secret stays in Supabase, never in git.
+
+Rejected: Apple sign-in (no iOS app), phone-number OTP (SMS cost), a custom token exchange (more code to secure).
+
 ## ADR-075 · Push notifications for the field app, sent from the database
 **Date:** 2026-12-06 · **Status:** Accepted · **Owner:** Manish
 

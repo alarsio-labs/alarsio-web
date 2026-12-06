@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { supabaseServer } from "@/lib/supabase/server";
 import { NAME_MESSAGE, parseDisplayName } from "@/lib/profile-name";
+import { saveProfile } from "@/lib/profile-save";
 
 export type NameState = { status: "idle" } | { status: "saved"; name: string } | { status: "error"; message: string };
 
@@ -19,13 +20,7 @@ export async function updateMyName(_prev: NameState, form: FormData): Promise<Na
   } = await supabase.auth.getUser();
   if (!user) return { status: "error", message: NAME_MESSAGE.name_failed };
 
-  const { data, error } = await supabase.from("profiles").update({ full_name: parsed.name }).eq("id", user.id).select("id");
-  if (error) return { status: "error", message: NAME_MESSAGE.name_failed };
-  if (!data || data.length === 0) {
-    // No profile row yet (it is normally made at sign-in): create it with this name.
-    const { error: insertError } = await supabase.from("profiles").insert({ id: user.id, full_name: parsed.name });
-    if (insertError) return { status: "error", message: NAME_MESSAGE.name_failed };
-  }
+  if (!(await saveProfile(supabase, user.id, { full_name: parsed.name }))) return { status: "error", message: NAME_MESSAGE.name_failed };
   revalidatePath("/", "layout");
   return { status: "saved", name: parsed.name };
 }

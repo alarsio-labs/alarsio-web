@@ -3,6 +3,7 @@ import { MIN_PASSWORD_LENGTH } from "@/lib/auth/password";
 import Link from "next/link";
 import { signUp } from "../actions";
 import { AuthField, AuthFoot, AuthNotice, AuthScene, AuthTitle } from "@/components/auth/scene";
+import { GoogleButton } from "@/components/auth/google-button";
 import { PasswordField } from "@/components/auth/password-field";
 import { SubmitButton } from "@/components/auth/submit-button";
 import { PendingLink } from "@/components/auth/pending-link";
@@ -30,6 +31,7 @@ export default async function SignUpPage({
         sub={invited ? "Then you join the team that invited you." : "Create your account first. Next you confirm your email and name your company."}
       />
       {error && <AuthNotice kind="error">{error}</AuthNotice>}
+      <GoogleButton next={next} />
       <form action={signUp}>
         <input type="hidden" name="next" value={next} />
         <AuthField label="Full name" name="full_name" autoComplete="name" required maxLength={120} placeholder="Ravi Deshmukh" />

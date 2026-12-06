@@ -13,7 +13,8 @@
     "help": "Help",
     "profile": "Profile",
     "settings": "Settings",
-    "delete_account": "Delete account"
+    "delete_account": "Delete account",
+    "change_password": "Change password"
   },
   "settings": {
     "legal": "Legal and contact",
@@ -34,7 +35,7 @@
     "email": "Email",
     "roles": "Your role",
     "rolesOffline": "Connect to the internet to see your role.",
-    "resetPassword": "Reset password",
+    "changePassword": "Change password",
     "name": "Name",
     "phone": "Phone",
     "phoneNone": "Not added",
@@ -159,6 +160,10 @@
     "back": "Back",
     "retry": "Try again",
     "loading": "Loading",
+    "search": "Search",
+    "searchWorkers": "Name, code or trade",
+    "searchSites": "Site name or address",
+    "noMatch": "Nothing matches your search.",
     "loadFailedHint": "If it keeps happening, close the app and open it again. Nothing you saved is lost.",
     "help": "Help",
     "signOut": "Sign out"
@@ -254,6 +259,8 @@
     "forgotLabel": "Forgot password? Opens the reset page on alarsio.com",
     "submit": "Sign in",
     "signingIn": "Signing in",
+    "google": "Continue with Google",
+    "googleFailed": "Could not sign in with Google. Check your connection and try again.",
     "newHint": "New to Alarsio? Open the invite link your manager sent you to create your account.",
     "tour": "How Alarsio works"
   },
@@ -783,5 +790,19 @@
     "rateLimited": "Try again later.",
     "failed": "Could not finish deleting your account. Try again.",
     "done": "Your account was deleted."
+  },
+  "changePassword": {
+    "intro": "Choose a new password of 12 or more characters. Your other devices will be signed out.",
+    "offline": "Connect to the internet to change your password.",
+    "current": "Current password",
+    "new": "New password",
+    "again": "New password again",
+    "button": "Change password",
+    "wrongPassword": "The current password is wrong, or there is no connection. Nothing was changed.",
+    "weak": "Use a password of at least 12 characters.",
+    "mismatch": "The two new passwords do not match.",
+    "failed": "Could not change the password. Nothing was changed.",
+    "othersStillSignedIn": "Password changed. We could not sign out your other devices.",
+    "done": "Password changed. Your other devices are signed out."
   }
 }

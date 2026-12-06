@@ -1,0 +1,68 @@
+"use client";
+
+import { useActionState, type ReactNode } from "react";
+import { buttonClass, Field, inputClass, Notice } from "@/components/form";
+import { NAME_MAX } from "@/lib/profile-name";
+import type { AccountState } from "@/lib/profile-account";
+
+type Action = (prev: AccountState, form: FormData) => Promise<AccountState>;
+const IDLE: AccountState = { status: "idle" };
+
+function Form({ action, saved, submit, children }: { action: Action; saved: string; submit: string; children: ReactNode }) {
+  const [state, formAction, pending] = useActionState(action, IDLE);
+  return (
+    <form action={formAction} className="grid max-w-md gap-3">
+      {children}
+      <div role="status">
+        {state.status === "error" && <Notice kind="error">{state.message}</Notice>}
+        {state.status === "saved" && <Notice kind="info">{saved}</Notice>}
+      </div>
+      <button type="submit" disabled={pending} aria-busy={pending || undefined} className={buttonClass}>
+        {pending ? "Please wait…" : submit}
+      </button>
+    </form>
+  );
+}
+
+export function ProfileForm({ name, phone, action }: { name: string; phone: string; action: Action }) {
+  return (
+    <Form action={action} saved="Saved." submit="Save">
+      <Field label="Your name">
+        <input name="full_name" defaultValue={name} required maxLength={NAME_MAX} autoComplete="name" className={inputClass} />
+      </Field>
+      <Field label="Phone (optional)">
+        <input name="phone" type="tel" defaultValue={phone} maxLength={20} autoComplete="tel" placeholder="98765 43210" className={inputClass} />
+      </Field>
+    </Form>
+  );
+}
+
+export function PasswordForm({ action }: { action: Action }) {
+  return (
+    <Form action={action} saved="Password changed. Other devices are signed out." submit="Change password">
+      <Field label="Current password">
+        <input name="current_password" type="password" required autoComplete="current-password" className={inputClass} />
+      </Field>
+      <Field label="New password (12 characters or more)">
+        <input name="new_password" type="password" required minLength={12} autoComplete="new-password" className={inputClass} />
+      </Field>
+      <Field label="New password again">
+        <input name="confirm_password" type="password" required minLength={12} autoComplete="new-password" className={inputClass} />
+      </Field>
+    </Form>
+  );
+}
+
+export function DeleteForm({ action }: { action: Action }) {
+  return (
+    <Form action={action} saved="Your account is deleted." submit="Delete my account">
+      <Field label="Your password">
+        <input name="password" type="password" required autoComplete="current-password" className={inputClass} />
+      </Field>
+      <label className="flex items-start gap-2 text-sm">
+        <input type="checkbox" name="confirm" required />
+        I understand this cannot be undone. My name and phone are removed. Attendance and wage history are kept without my name.
+      </label>
+    </Form>
+  );
+}

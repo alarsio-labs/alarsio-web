@@ -5,7 +5,9 @@ import { UUID } from "@/lib/uuid";
 import { isOn } from "@/lib/flags";
 import { messageFor } from "@/lib/messages";
 import { siteFilter } from "@/lib/sites/filter";
+import { matchesText, searchTerm } from "@/lib/app/search";
 import { buttonClass, inputClass } from "@/components/form";
+import { SearchForm } from "@/components/app/search-form";
 import { Card } from "@/components/app/card";
 import { SiteTabs } from "@/components/app/site-tabs";
 import { DataTable } from "@/components/app/data-table";
@@ -53,6 +55,7 @@ export default async function MaterialsPage({
   const org = params.org;
   if (typeof org !== "string" || !UUID.test(org)) redirect("/dashboard");
   const siteParam = siteFilter(params.site);
+  const q = searchTerm(params.q);
 
   const supabase = await supabaseServer();
   const {
@@ -135,6 +138,8 @@ export default async function MaterialsPage({
   const materialOf = new Map(balances.items.map((b) => [b.material_id, { name: b.name, unit: b.unit }]));
   // The material_alerts view decides what is low or below zero; a row is marked from it.
   const alertOf = new Map(alerts.items.map((a) => [a.material_id, a.alert]));
+  const shownBalances = balances.items.filter((b) => matchesText(q, b.name));
+  const shownMovements = movements.items.filter((m) => matchesText(q, materialOf.get(m.material_id)?.name, m.reason, KIND_TEXT[m.kind]));
   const error = messageFor(params.error);
   const saved = params.saved === "1";
 
@@ -194,17 +199,18 @@ export default async function MaterialsPage({
             <Notice kind="info">This site is archived. You can still change what its materials are called, but no one can record stock on it.</Notice>
           )}
 
-          <Card title={`Materials (${balances.items.length})`} id="ma-materials">
+          <Card title={q ? `Matching materials (${shownBalances.length})` : `Materials (${balances.items.length})`} id="ma-materials">
             <p className="ax-empty mb-3">
               Balances are worked out by the server from what supervisors record. The unit cannot be changed once a material
               exists: add a new material instead.
             </p>
+            <SearchForm hidden={{ org, site: site.id }} q={q} label="Search materials and movements" clearHref={`/materials?org=${org}&site=${site.id}`} />
             <DataTable<BalanceRow>
               caption="Materials at this site"
-              rows={balances.items}
+              rows={shownBalances}
               rowKey={(m) => m.material_id}
               minWidth={720}
-              empty="No materials at this site yet."
+              empty={q ? "No material matches that search." : "No materials at this site yet."}
               columns={[
                 { key: "name", label: "Material", render: (m) => m.name },
                 {
@@ -260,10 +266,10 @@ export default async function MaterialsPage({
           <Card title="Recent movements" id="ma-movements">
             <DataTable<MovementRow>
               caption="Recent stock movements at this site"
-              rows={movements.items}
+              rows={shownMovements}
               rowKey={(m) => m.id}
               minWidth={560}
-              empty="No stock has been recorded at this site yet."
+              empty={q ? "No movement matches that search." : "No stock has been recorded at this site yet."}
               columns={[
                 { key: "date", label: "Date", render: (m) => m.occurred_on },
                 { key: "material", label: "Material", render: (m) => materialOf.get(m.material_id)?.name ?? "Material" },
