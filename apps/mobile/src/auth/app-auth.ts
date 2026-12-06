@@ -3,6 +3,7 @@
 
 import type { AppRole } from '@alarsio/types';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { openAuthSessionAsync } from 'expo-web-browser';
 
 import { readPublicConfig } from '../config/public-config';
 import { openAppDb, recoverAppDbWipe, wipeAppDb } from '../lib/app-db';
@@ -13,6 +14,7 @@ import { expoAvatarFiles, pickAvatar, supabaseAvatarRemote } from './avatar-devi
 import { supabaseAuthClient } from './auth-client';
 import { callChangePassword, type ChangePasswordResult } from './change-password';
 import { callDeleteMyAccount, type DeleteResult } from './delete-account';
+import { signInWithGoogle, type GoogleResult } from './google-sign-in';
 import { fetchProfile, saveProfile, type Profile } from './profile';
 import { clearAccessCache, fetchCaptureAccess, fetchRoles, type CaptureAccess } from './role';
 
@@ -72,6 +74,9 @@ export const saveProfileForUser = (userId: string, profile: Profile): Promise<Pr
 
 export const deleteMyAccount = (userId: string): Promise<DeleteResult> =>
   supabase && avatarRemote ? callDeleteMyAccount(supabase, () => avatarRemote.remove(userId)) : Promise.resolve('failed');
+
+export const signInWithGoogleOnPhone = (): Promise<GoogleResult> =>
+  supabase ? signInWithGoogle(supabase, openAuthSessionAsync) : Promise.resolve('failed');
 
 export const changeMyPassword = (newPassword: string): Promise<ChangePasswordResult> =>
   supabase ? callChangePassword(supabase, newPassword) : Promise.resolve('failed');

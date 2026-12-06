@@ -109,6 +109,8 @@ export function getSupabase(config: PublicConfig, beforeSessionRead?: () => Prom
         autoRefreshToken: true,
         persistSession: true,
         detectSessionInUrl: false,
+        // Google sign-in returns a one-time code, not tokens in the link (ADR-074).
+        flowType: 'pkce',
       },
     });
   }

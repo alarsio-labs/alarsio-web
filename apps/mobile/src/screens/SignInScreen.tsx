@@ -16,6 +16,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import type { SignInResult } from '../auth/auth-client';
+import type { GoogleResult } from '../auth/google-sign-in';
 import { RESET_PASSWORD_URL } from '../config/support';
 import type { Language } from '../i18n';
 import { brand, fonts, lineHeight, maxFontScale, radius, space } from '../theme';
@@ -27,6 +28,8 @@ import { Wordmark } from '../ui/Wordmark';
 
 export interface SignInScreenProps {
   signIn: (email: string, password: string) => Promise<SignInResult>;
+  /** Without it, the Google button is not shown. */
+  signInWithGoogle?: () => Promise<GoogleResult>;
   /** Opens the tutorial again. Without it, the link is not shown. */
   onShowTutorial?: () => void;
   /** Shows the English / हिन्दी switch, so Hindi can be chosen before signing in. */
@@ -35,7 +38,7 @@ export interface SignInScreenProps {
 
 const TITLE_SIZE = 40;
 
-export function SignInScreen({ signIn, onShowTutorial, onChangeLanguage }: SignInScreenProps) {
+export function SignInScreen({ signIn, signInWithGoogle, onShowTutorial, onChangeLanguage }: SignInScreenProps) {
   const { t, i18n } = useTranslation();
   const { scheme, colors, tone } = useTheme();
   const hindi = i18n.language === 'hi';
@@ -47,20 +50,32 @@ export function SignInScreen({ signIn, onShowTutorial, onChangeLanguage }: SignI
   const sending = useRef(false);
   const passwordRef = useRef<TextInput>(null);
 
-  const submit = async () => {
+  const [googleBusy, setGoogleBusy] = useState(false);
+
+  // Both buttons share the lock. On success the session change swaps this screen out.
+  const run = async (work: () => Promise<void>, setWorking: (on: boolean) => void) => {
     if (sending.current) return;
     sending.current = true;
-    setBusy(true);
+    setWorking(true);
     setError(null);
     try {
-      const result = await signIn(email, password);
-      // On success the session change swaps this screen out.
-      if (!result.ok) setError(result.message);
+      await work();
     } finally {
       sending.current = false;
-      setBusy(false);
+      setWorking(false);
     }
   };
+
+  const submit = () =>
+    run(async () => {
+      const result = await signIn(email, password);
+      if (!result.ok) setError(result.message);
+    }, setBusy);
+
+  const google = () =>
+    run(async () => {
+      if ((await signInWithGoogle?.()) === 'failed') setError(t('signIn.googleFailed'));
+    }, setGoogleBusy);
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
@@ -135,6 +150,15 @@ export function SignInScreen({ signIn, onShowTutorial, onChangeLanguage }: SignI
               busy={busy}
               onPress={() => void submit()}
             />
+            {signInWithGoogle && (
+              <Button
+                kind="secondary"
+                label={t('signIn.google')}
+                accessibilityLabel={googleBusy ? t('signIn.signingIn') : t('signIn.google')}
+                busy={googleBusy}
+                onPress={() => void google()}
+              />
+            )}
             <Text variant="small" color={colors.muted}>
               {t('signIn.newHint')}
             </Text>
