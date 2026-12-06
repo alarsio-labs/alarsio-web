@@ -6,6 +6,7 @@ import { sortReports } from "@/lib/reports/order";
 import { UUID, isReportStatusRow, isSiteRow, rows } from "@/lib/reports/rows";
 import { reportTag } from "@/lib/reports/screen";
 import { dayLabel } from "@/lib/app/dates";
+import { matchesText, searchTerm } from "@/lib/app/search";
 import { inputClass } from "@/components/form";
 import { Card } from "@/components/app/card";
 import { SiteTabs } from "@/components/app/site-tabs";
@@ -62,7 +63,8 @@ export default async function ReportsPage({
 
   const sites = rows(siteData, isSiteRow);
   const siteName = new Map(sites.map((s) => [s.id, s.name]));
-  const reports = sortReports(rows(reportData, isReportStatusRow));
+  const q = searchTerm(params.q);
+  const reports = sortReports(rows(reportData, isReportStatusRow)).filter((r) => matchesText(q, siteName.get(r.site_id)));
   // A failed read must not look like an empty list.
   const readFailed = Boolean(siteError || reportError);
 
@@ -103,6 +105,10 @@ export default async function ReportsPage({
           <span className="ax-eyebrow">To</span>
           <input type="date" name="to" defaultValue={f.to} className={inputClass} />
         </label>
+        <label className="au-field-row">
+          <span className="ax-eyebrow">Site name</span>
+          <input type="search" name="q" defaultValue={q} maxLength={40} className={inputClass} />
+        </label>
         <label>
           <input type="checkbox" name="flagged" value="1" defaultChecked={f.flaggedOnly} /> Flagged only
         </label>
@@ -116,7 +122,7 @@ export default async function ReportsPage({
           rows={reports}
           rowKey={(r) => r.id}
           minWidth={760}
-          empty={readFailed ? "Reports could not be loaded." : "No reports match."}
+          empty={readFailed ? "Reports could not be loaded." : q ? "No report matches that site name." : "No reports match."}
           columns={[
             { key: "site", label: "Site", render: (r) => <Link href={`/reports/${r.id}?org=${org}`} className="underline">{siteName.get(r.site_id) ?? "Site"}</Link> },
             { key: "date", label: "Date", render: (r) => dayLabel(r.report_date) },

@@ -67,7 +67,8 @@
       "./plugins/with-arm-only.js",
       "./plugins/with-pilot-security.js",
       "expo-localization",
-      "expo-notifications"
+      "expo-notifications",
+      "expo-web-browser"
     ],
     "extra": {
       "router": {},

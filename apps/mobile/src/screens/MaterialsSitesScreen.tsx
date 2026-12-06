@@ -5,10 +5,12 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { DeviceDb } from '../db/device-db';
+import { useTextFilter } from '../lib/text-filter';
 import { readSites, type MirrorSite } from '../sync/pull';
 import { EmptyState } from '../ui/EmptyState';
 import { ListRow } from '../ui/ListRow';
 import { Screen } from '../ui/Screen';
+import { SearchField } from '../ui/SearchField';
 import { Skeleton } from '../ui/Skeleton';
 import { LoadFailed } from './LoadFailed';
 import { ScreenTitle } from './ScreenTitle';
@@ -22,9 +24,12 @@ export interface MaterialsSitesScreenProps {
 
 type Load = { kind: 'loading' } | { kind: 'failed' } | { kind: 'ready'; sites: MirrorSite[] };
 
+const siteFields = (s: MirrorSite) => [s.name, s.address];
+
 export function MaterialsSitesScreen({ openDb, userId, onOpenSite }: MaterialsSitesScreenProps) {
   const { t } = useTranslation();
   const [load, setLoad] = useState<Load>({ kind: 'loading' });
+  const filter = useTextFilter(load.kind === 'ready' ? load.sites : undefined, siteFields);
   // Bumped by Try again, which reads the sites again.
   const [attempt, setAttempt] = useState(0);
 
@@ -59,8 +64,9 @@ export function MaterialsSitesScreen({ openDb, userId, onOpenSite }: MaterialsSi
       {load.kind === 'ready' && load.sites.length === 0 && (
         <EmptyState title={t('materialsSites.empty')} hint={t('materialsSites.emptyHint')} />
       )}
+      {load.kind === 'ready' && <SearchField filter={filter} placeholder={t('common.searchSites')} />}
       {load.kind === 'ready' &&
-        load.sites.map((site) => (
+        filter.shown.map((site) => (
           <ListRow key={site.id} title={site.name} hint={site.address} onPress={() => onOpenSite(site.id)} />
         ))}
     </Screen>

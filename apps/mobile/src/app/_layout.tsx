@@ -7,7 +7,7 @@ import { StatusBar } from 'expo-status-bar';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useState } from 'react';
 
-import { accessStore, auth, avatar, fetchAccessForUser, registerPushOnPhone } from '../auth/app-auth';
+import { accessStore, auth, avatar, fetchAccessForUser, registerPushOnPhone, signInWithGoogleOnPhone } from '../auth/app-auth';
 import { AvatarContext } from '../auth/avatar';
 import { SessionUserContext } from '../auth/session-user';
 import { useSession } from '../auth/use-session';
@@ -94,7 +94,12 @@ export default function RootLayout() {
   if (session.kind === 'signed_out') {
     return (
       <>
-        <SignedOutFlow signIn={auth.signIn} store={AsyncStorage} onChangeLanguage={changeLanguage} />
+        <SignedOutFlow
+          signIn={auth.signIn}
+          signInWithGoogle={signInWithGoogleOnPhone}
+          store={AsyncStorage}
+          onChangeLanguage={changeLanguage}
+        />
         <StatusBar style="light" />
       </>
     );

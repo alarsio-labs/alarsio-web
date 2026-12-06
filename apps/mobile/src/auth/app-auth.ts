@@ -3,6 +3,7 @@
 
 import type { AppRole } from '@alarsio/types';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { openAuthSessionAsync } from 'expo-web-browser';
 
 import { readPublicConfig } from '../config/public-config';
 import { openAppDb, recoverAppDbWipe, wipeAppDb } from '../lib/app-db';
@@ -11,7 +12,9 @@ import { countByStatus } from '../sync/outbox';
 import { createAvatarApi } from './avatar';
 import { expoAvatarFiles, pickAvatar, supabaseAvatarRemote } from './avatar-device';
 import { supabaseAuthClient } from './auth-client';
+import { callChangePassword, type ChangePasswordResult } from './change-password';
 import { callDeleteMyAccount, type DeleteResult } from './delete-account';
+import { signInWithGoogle, type GoogleResult } from './google-sign-in';
 import { fetchProfile, saveProfile, type Profile } from './profile';
 import { expoPushDevice } from '../notifications/push-device';
 import { pushIsOn, syncPush, turnPushOff, turnPushOn } from '../notifications/push';
@@ -87,6 +90,12 @@ export const setPushOn = async (on: boolean) => {
   await turnPushOff(supabase, AsyncStorage, true);
   return 'off' as const;
 };
+
+export const signInWithGoogleOnPhone = (): Promise<GoogleResult> =>
+  supabase ? signInWithGoogle(supabase, openAuthSessionAsync) : Promise.resolve('failed');
+
+export const changeMyPassword = (newPassword: string): Promise<ChangePasswordResult> =>
+  supabase ? callChangePassword(supabase, newPassword) : Promise.resolve('failed');
 
 // Asks the server again; sign-in with the same user changes nothing else.
 export const checkPassword = async (user: { id: string; email: string }, password: string): Promise<boolean> => {

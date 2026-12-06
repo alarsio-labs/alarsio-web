@@ -83,4 +83,5 @@ ADR-034 is used twice (Sites web, and Attendance on the phone). Both are listed 
 | ADR-071 | Minimize audit snapshots and enforce retention deadlines | Accepted | Audit, Retention & Guards |
 | ADR-072 | Crash reporting: Sentry free plan, no personal data | Accepted | Platform |
 | ADR-073 | Delete old synced rows from the phone outbox | Accepted | Offline Sync |
+| ADR-074 | Sign in with Google, linked to the same person by verified email | Accepted | Identity & Access |
 | ADR-075 | Push notifications for the field app, sent from the database | Accepted | Identity & Access |

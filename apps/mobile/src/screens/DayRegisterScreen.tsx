@@ -28,11 +28,14 @@ import {
 } from '../attendance/register-store';
 import type { DeviceDb } from '../db/device-db';
 import i18n from '../i18n';
-import { istDate, readSites, type MirrorSite } from '../sync/pull';
+import { useTextFilter } from '../lib/text-filter';
+import { istDate, readSites, type MirrorSite, type RosterWorker } from '../sync/pull';
 import { minTarget, radius, space } from '../theme';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
+import { tapSaved } from '../ui/haptics';
 import { Screen } from '../ui/Screen';
+import { SearchField } from '../ui/SearchField';
 import { Skeleton } from '../ui/Skeleton';
 import { StatusBadge } from '../ui/StatusBadge';
 import { Text } from '../ui/Text';
@@ -200,6 +203,7 @@ export function DayRegisterScreen({ openDb, userId, siteId, now = () => new Date
     once(async () => {
       if (!db || !site) return;
       await markAllPresent(db, userId, site, date, now());
+      tapSaved();
       setMessage(null);
       await refresh();
     });
@@ -211,6 +215,7 @@ export function DayRegisterScreen({ openDb, userId, siteId, now = () => new Date
       const kept = row.entry?.mark;
       const hours = kept && next !== 'absent' && kept.overtimeHours > 0 ? String(kept.overtimeHours) : '';
       await saveMark(db, userId, site, date, row.worker.workerId, cleanMark({ status: next, overtime: hours, note: kept?.note ?? '' }), now());
+      tapSaved();
       setMessage(null);
       await refresh();
     });
@@ -226,6 +231,7 @@ export function DayRegisterScreen({ openDb, userId, siteId, now = () => new Date
     });
 
   const register = ready?.register ?? null;
+  const filter = useTextFilter(register?.rows, rowFields);
   const unmarked = register ? register.rows.filter((r) => r.entry === null).length : 0;
   const dayStatus = register?.day ? entryStatusText(register.day.status, register.day.verdictReason) : null;
   const statuses = register ? register.rows.map(statusOf) : [];
@@ -304,7 +310,9 @@ export function DayRegisterScreen({ openDb, userId, siteId, now = () => new Date
           )}
           {register.rows.length === 0 && <Text>{t('register.noWorkers')}</Text>}
 
-          {register.rows.map((row) => {
+          <SearchField filter={filter} placeholder={t('common.searchWorkers')} />
+
+          {filter.shown.map((row) => {
             const id = row.worker.workerId;
             const shown = row.correction ? row.correction.mark : row.entry?.mark ?? null;
             const text = row.correction
@@ -344,7 +352,11 @@ export function DayRegisterScreen({ openDb, userId, siteId, now = () => new Date
                           accessibilityLabel={t(q.label, { name: row.worker.name })}
                           accessibilityState={{ selected: on }}
                           onPress={() => void quickMark(row, q.status)}
-                          style={[styles.quick, { borderColor: on ? color : colors.field, backgroundColor: on ? color : colors.card }]}
+                          style={({ pressed }) => [
+                            styles.quick,
+                            { borderColor: on ? color : colors.field, backgroundColor: on ? color : colors.card },
+                            pressed && styles.quickPressed,
+                          ]}
                         >
                           <Text bold color={on ? colors.onStrong : colors.text}>
                             {t(q.short)}
@@ -403,6 +415,8 @@ export function DayRegisterScreen({ openDb, userId, siteId, now = () => new Date
   );
 }
 
+const rowFields = (r: { worker: RosterWorker }) => [r.worker.name, r.worker.code, r.worker.trade];
+
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   grow: { flex: 1 },
@@ -416,6 +430,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  quickPressed: { opacity: 0.7 },
   change: { flex: 1.6, minWidth: 96, paddingHorizontal: space.sm },
   panel: { gap: space.md },
 });

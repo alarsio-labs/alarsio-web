@@ -74,6 +74,26 @@ describe('SignInScreen', () => {
     open.mockRestore();
   });
 
+  it('shows Continue with Google only when it can run, and says so when it fails', async () => {
+    await render(<SignInScreen signIn={jest.fn()} />);
+    expect(screen.queryByRole('button', { name: 'Continue with Google' })).toBeNull();
+    await screen.unmount();
+
+    const signInWithGoogle = jest.fn(async () => 'failed' as const);
+    await render(<SignInScreen signIn={jest.fn()} signInWithGoogle={signInWithGoogle} />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Continue with Google' }));
+    expect(signInWithGoogle).toHaveBeenCalledTimes(1);
+    expect(await screen.findByText(/Could not sign in with Google/)).toBeTruthy();
+  });
+
+  it('stays quiet when Google sign-in is cancelled', async () => {
+    const signInWithGoogle = jest.fn(async () => 'cancelled' as const);
+    await render(<SignInScreen signIn={jest.fn()} signInWithGoogle={signInWithGoogle} />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Continue with Google' }));
+    expect(signInWithGoogle).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
   it('keeps the title readable on the ground of the light or dark setting of the phone', async () => {
     const signIn = jest.fn((): Promise<SignInResult> => Promise.resolve({ ok: false, message: 'x' }));
     expect(
