@@ -53,6 +53,7 @@ const sections: DocSection[] = [
           <li><strong>Site check-in and check-out:</strong> the Android app reads the location when a supervisor taps to check in or check out. It records the time, coordinates when available, and whether the phone was outside the site boundary. Audit records keep rounded coordinates. There is no background tracking.</li>
           <li><strong>Photos:</strong> photos are re-encoded when uploaded, which removes embedded camera metadata.</li>
           <li><strong>Technical logs</strong> such as IP address, browser or device type and request times, kept to operate and secure the Service.</li>
+          <li><strong>Crash reports:</strong> when the web app or the Android app fails, it sends the error type, a short error message with numbers and email addresses removed, the technical stack trace and the app version to Sentry. It sends no account, name, phone number, location, request or page address, and no device identifier. The Android app sends a report only while the phone is online.</li>
         </ul>
       </>
     )
@@ -97,7 +98,7 @@ const sections: DocSection[] = [
           <li>provide the Service: record attendance, reports and materials, and calculate wages from approved attendance;</li>
           <li>create and secure accounts, sign users in, and send verification and invitation emails;</li>
           <li>respond to support requests and demo enquiries, and tell you about changes to the Service;</li>
-          <li>detect, investigate and prevent errors, misuse and security incidents;</li>
+          <li>detect, investigate and prevent errors, misuse and security incidents, including by reading crash reports;</li>
           <li>comply with legal obligations.</li>
         </ul>
         <p>We do not sell personal data, and we do not use it for advertising or to build marketing profiles.</p>
@@ -137,7 +138,8 @@ const sections: DocSection[] = [
         </p>
         <p>
           <strong>Service providers.</strong> We use trusted providers to host the Service and to store data (Vercel and
-          Supabase) and to send account, invitation and demo enquiry emails through the configured mail provider.
+          Supabase), to receive crash reports (Sentry) and to send account, invitation and demo enquiry emails through
+          the configured mail provider.
           The pilot does not send dashboard questions or records to an AI provider.
         </p>
         <p>

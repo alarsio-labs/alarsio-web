@@ -1,7 +1,21 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { authCookieOptions, configuredOrigin } from "./http-security";
+import { authCookieOptions, configuredOrigin, contentSecurityPolicy } from "./http-security";
 
 afterEach(() => vi.unstubAllEnvs());
+
+describe("crash reporter in the CSP", () => {
+  it("allows only the DSN's ingest host in connect-src", () => {
+    vi.stubEnv("NEXT_PUBLIC_SENTRY_DSN", "https://key@o1.ingest.de.sentry.io/42");
+    expect(contentSecurityPolicy()).toContain("connect-src 'self' https://o1.ingest.de.sentry.io;");
+  });
+
+  it("adds nothing when the DSN is unset, mistyped or not https", () => {
+    for (const dsn of ["", "not a url", "http://key@host.test/1"]) {
+      vi.stubEnv("NEXT_PUBLIC_SENTRY_DSN", dsn);
+      expect(contentSecurityPolicy()).toContain("connect-src 'self';");
+    }
+  });
+});
 
 describe("production transport and sessions", () => {
   it("requires HTTPS and sets server-only auth cookie flags", () => {

@@ -63,6 +63,15 @@ Outbound AI is paused for the pilot under ADR-071. The checklist below applies b
 - [ ] No test makes a real model call: the model is a fake.
 - [ ] Nothing logged holds the question or a row; only an error name and status.
 
+## Crash reporting (ADR-072)
+
+- [ ] The Sentry DSN comes from `NEXT_PUBLIC_SENTRY_DSN` / `EXPO_PUBLIC_SENTRY_DSN` only. Unset means no reporter starts.
+- [ ] No replay, no tracing sample rate, no breadcrumbs, no user id, and `dataCollection` (web) or `sendDefaultPii` (app) stays off.
+- [ ] `beforeSend` copies an allowlist (type, scrubbed message, stack, release). A new field in `scrub.ts` is a privacy change: it needs the scrubber test and a privacy page update.
+- [ ] The app keeps `enableNative: false`, so no event skips the scrubber.
+- [ ] The CSP `connect-src` adds only the DSN's `https` ingest host.
+- [ ] A crash event is never written to the outbox, the audit log or a table.
+
 ## Before approving
 
 Ask yourself: **if this PR were malicious, what could it do?** If the answer is

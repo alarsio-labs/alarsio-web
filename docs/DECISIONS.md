@@ -2592,7 +2592,7 @@ The dashboard uses server-only Supabase auth cookies. Authenticated and authenti
 ---
 
 ## ADR-072 · Crash reporting: Sentry free plan, no personal data
-**Date:** 2026-12-06 · **Status:** Proposed · **Owner to confirm:** Manish and Anuradha · [Audit](audit/performance-2026-12.md)
+**Date:** 2026-12-06 · **Status:** Accepted · **Owner:** Manish and Anuradha · [Audit](audit/performance-2026-12.md)
 
 Today nothing reports a crash. Web has `error.tsx` and the phone has an Expo Router `ErrorBoundary`; both only show a message, so a failure on a supervisor's phone is never seen.
 
@@ -2601,3 +2601,5 @@ Use the Sentry free plan for both apps. This is a new third-party library and a 
 Rules: the DSN is public config in Vercel and EAS environment variables, never in git. `sendDefaultPii` is off, session replay and performance tracing are off. A `beforeSend` hook keeps only the error type, message, stack and app version, and drops request bodies, URLs with query strings, breadcrumbs, user and device identifiers, and any field named like a name, phone or email. No user id is set. Error text that can carry a worker name or phone is cut to its type. Offline: events are sent only when the phone is online and are never queued in the outbox or the audit log. No new table is added.
 
 Rejected: a `client_errors` table, because it is a new table that needs an owner module and its own retention rule (ADR-071); a paid plan.
+
+**As built.** The scrubber is an allowlist: it builds a new event from the type, scrubbed message, stack frames (file, function, line, column, no query string, no source lines, no variables), release and environment, and drops everything else. Events with no exception are dropped. The message has emails and number runs masked, is cut to 200 characters, and is dropped when it looks like a database row detail. Sentry 11 (web) has no `sendDefaultPii`; its `dataCollection` is set to off instead. The app sets `enableNative: false`, so a native crash, which the native layer would send without the scrubber, is not reported. Neither app uploads source maps yet, so minified frames are hard to read until that is added.

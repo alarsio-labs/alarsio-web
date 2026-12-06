@@ -81,4 +81,4 @@ ADR-034 is used twice (Sites web, and Attendance on the phone). Both are listed 
 | ADR-069 | Verify account deletion and keep membership changes authoritative | Accepted | Identity & Access |
 | ADR-070 | Encrypt Android SQLite and retained files for the pilot | Accepted | Offline Sync |
 | ADR-071 | Minimize audit snapshots and enforce retention deadlines | Accepted | Audit, Retention & Guards |
-| ADR-072 | Crash reporting: Sentry free plan, no personal data | Proposed | Platform |
+| ADR-072 | Crash reporting: Sentry free plan, no personal data | Accepted | Platform |

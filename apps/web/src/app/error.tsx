@@ -1,6 +1,8 @@
 "use client";
 
+import * as Sentry from "@sentry/nextjs";
 import Link from "next/link";
+import { useEffect } from "react";
 import { SUPPORT_EMAIL } from "@/lib/site/contact";
 import { PageHero } from "@/components/site/page-hero";
 import { PublicHeader } from "@/components/site/public-frame";
@@ -9,9 +11,12 @@ import "./landing.css";
 import "./home.css";
 import "./(site)/site.css";
 
-// A page threw while rendering. The error is neither logged nor shown here: its message can hold
-// internal detail, and the server already records it. In the About look (docs/DESIGN.md 2b-i).
-export default function ErrorPage({ reset }: { error: Error & { digest?: string }; reset: () => void }) {
+// A page threw while rendering. The error is not shown here: its message can hold internal detail.
+// It goes to the crash reporter, which scrubs it (ADR-072). In the About look (docs/DESIGN.md 2b-i).
+export default function ErrorPage({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
+  useEffect(() => {
+    Sentry.captureException(error);
+  }, [error]);
   return (
     <div className={`lp lp-site ${anton.variable} ${mono.variable}`}>
       <PublicHeader />
