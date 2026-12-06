@@ -4,11 +4,10 @@
 import type { AppRole } from '@alarsio/types';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Linking, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { useAvatarUri, type AvatarApi } from '../auth/avatar';
 import type { Profile } from '../auth/profile';
-import { RESET_PASSWORD_URL } from '../config/support';
 import { space } from '../theme';
 import { Avatar } from '../ui/Avatar';
 import { Button } from '../ui/Button';
@@ -31,6 +30,8 @@ export interface ProfileScreenProps extends SignOutFlowProps {
   /** Saves the name and phone and gives back the saved row. Rejects when refused. */
   saveProfile: (userId: string, profile: Profile) => Promise<Profile>;
   avatar: AvatarApi;
+  /** Opens the change-password screen. */
+  onChangePassword: () => void;
   /** Opens the delete-account screen. */
   onDeleteAccount: () => void;
   netInfo?: NetSource;
@@ -38,7 +39,7 @@ export interface ProfileScreenProps extends SignOutFlowProps {
 
 type Roles = AppRole[] | 'loading' | 'failed';
 
-export function ProfileScreen({ user, fetchRoles, fetchProfile, saveProfile, avatar, onDeleteAccount, netInfo, unsentCounts, signOut }: ProfileScreenProps) {
+export function ProfileScreen({ user, fetchRoles, fetchProfile, saveProfile, avatar, onChangePassword, onDeleteAccount, netInfo, unsentCounts, signOut }: ProfileScreenProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const signOutFlow = useSignOutFlow({ user, unsentCounts, signOut });
@@ -172,12 +173,7 @@ export function ProfileScreen({ user, fetchRoles, fetchProfile, saveProfile, ava
         </Card>
       )}
 
-      <Button
-        kind="secondary"
-        accessibilityRole="link"
-        label={t('profile.resetPassword')}
-        onPress={() => void Linking.openURL(RESET_PASSWORD_URL).catch(() => undefined)}
-      />
+      <Button kind="secondary" label={t('profile.changePassword')} disabled={!online} onPress={onChangePassword} />
       <Button kind="secondary" label={t('common.signOut')} onPress={() => void signOutFlow.start()} />
       <Button kind="ghost" label={t('profile.deleteAccount')} disabled={!online} onPress={onDeleteAccount} />
       {signOutFlow.dialog}

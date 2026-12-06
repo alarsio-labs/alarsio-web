@@ -17,6 +17,7 @@ export type ScreenKey =
   | 'help'
   | 'profile'
   | 'delete_account'
+  | 'change_password'
   | 'settings';
 
 export const MAX_SITE_NAME = 22;

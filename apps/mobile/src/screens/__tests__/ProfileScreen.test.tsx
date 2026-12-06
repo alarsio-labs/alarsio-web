@@ -1,6 +1,5 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import { Stack } from 'expo-router';
-import { Linking } from 'react-native';
 
 import type { AvatarApi } from '../../auth/avatar';
 import i18n from '../../i18n';
@@ -44,6 +43,7 @@ const show = (props: Partial<ProfileScreenProps> = {}) =>
       fetchProfile={async () => saved}
       saveProfile={async (_id, next) => next}
       avatar={fakeAvatar()}
+      onChangePassword={jest.fn()}
       onDeleteAccount={jest.fn()}
       netInfo={connection(true)}
       unsentCounts={counts}
@@ -140,11 +140,14 @@ describe('ProfileScreen', () => {
     expect(screen.queryByText('Supervisor')).toBeNull();
   });
 
-  it('opens the reset-password page in the browser', async () => {
-    const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
-    await show();
-    await fireEvent.press(screen.getByRole('link', { name: 'Reset password' }));
-    expect(open).toHaveBeenCalledWith('https://alarsio.com/forgot-password');
+  it('opens the change-password screen, and turns the button off offline', async () => {
+    const onChangePassword = jest.fn();
+    await show({ onChangePassword });
+    await fireEvent.press(screen.getByRole('button', { name: 'Change password' }));
+    expect(onChangePassword).toHaveBeenCalledTimes(1);
+    await screen.unmount();
+    await show({ netInfo: connection(false) });
+    expect(screen.getByRole('button', { name: 'Change password' }).props.accessibilityState?.disabled).toBe(true);
   });
 
   it('looks for a newer picture when it opens', async () => {
@@ -210,7 +213,7 @@ describe('ProfileScreen', () => {
       await act(() => i18n.changeLanguage('hi'));
       await show();
       expect(await screen.findByText('सुपरवाइज़र')).toBeTruthy();
-      expect(screen.getByRole('link', { name: 'पासवर्ड रीसेट करें' })).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'पासवर्ड बदलें' })).toBeTruthy();
       await screen.unmount();
     } finally {
       await act(() => i18n.changeLanguage('en'));

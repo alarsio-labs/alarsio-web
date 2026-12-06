@@ -15,6 +15,7 @@ export default function ProfileRoute() {
       user={user}
       fetchRoles={fetchRolesForUser}
       avatar={avatar}
+      onChangePassword={() => router.push('/change-password')}
       onDeleteAccount={() => router.push('/delete-account')}
       fetchProfile={fetchProfileForUser}
       saveProfile={saveProfileForUser}
