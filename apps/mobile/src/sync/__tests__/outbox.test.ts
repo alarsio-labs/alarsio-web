@@ -652,6 +652,58 @@ describe('outbox', () => {
       await applyVerdicts(db, [{ ...verdict(1, 'accepted'), entity: 'site_visits' }], T0);
       expect(await listRecords(db, USER_A, 'site_visits')).toHaveLength(1);
     });
+
+    it('matches a site id in any letter case and follows a record that is saved again', async () => {
+      await enqueue(db, visit(1, SITE_A.toUpperCase()), T0);
+      expect(await listRecords(db, USER_A, 'site_visits', { siteId: SITE_A })).toHaveLength(1);
+      expect(await listRecords(db, USER_A, 'site_visits', { siteId: SITE_A.toUpperCase() })).toHaveLength(1);
+
+      await enqueue(db, visit(1, SITE_B), T0);
+      expect(await listRecords(db, USER_A, 'site_visits', { siteId: SITE_A })).toHaveLength(0);
+      expect(await listRecords(db, USER_A, 'site_visits', { siteId: SITE_B })).toHaveLength(1);
+    });
+  });
+
+  describe('migration 18: site column and read indexes', () => {
+    const SITE = '51000000-0000-4000-8000-0000000000aa';
+    const insertOld = (db: DeviceDb, n: number, entity: string, payload: string) =>
+      db.run(
+        `insert into outbox (entity, record_id, author_id, payload, created_at, updated_at)
+         values (?, ?, ?, ?, 'x', 'x')`,
+        [entity, ID(n), USER_A, payload],
+      );
+
+    it('fills site_id for old rows that name a site and leaves the rest null', async () => {
+      const old = await openTestDeviceDb();
+      await prepareDeviceDb(old, deviceMigrations.slice(0, 17));
+      await insertOld(old, 1, 'site_visits', JSON.stringify({ site_id: SITE.toUpperCase() }));
+      await insertOld(old, 2, 'material_transactions', JSON.stringify({ qty: 1 }));
+      await insertOld(old, 3, 'site_visits', JSON.stringify({ site_id: 'not-a-uuid' }));
+
+      await prepareDeviceDb(old, deviceMigrations);
+
+      expect(await old.all('select record_id, site_id from outbox order by seq')).toEqual([
+        { record_id: ID(1), site_id: SITE },
+        { record_id: ID(2), site_id: null },
+        { record_id: ID(3), site_id: null },
+      ]);
+    });
+
+    it('reads by site and by entity through the new indexes', async () => {
+      const plan = async (sql: string, params: string[]) =>
+        (await db.all<{ detail: string }>(`explain query plan ${sql}`, params)).map((r) => r.detail).join(' ');
+
+      expect(
+        await plan('select seq from outbox where author_id = ? and entity = ? and site_id = ? order by seq desc', [
+          USER_A,
+          'site_visits',
+          SITE,
+        ]),
+      ).toContain('outbox_author_entity_site_seq');
+      expect(
+        await plan('select seq from outbox where author_id = ? and entity = ? order by seq desc', [USER_A, 'site_visits']),
+      ).toContain('outbox_author_entity_seq');
+    });
   });
 
   describe('newRecordId', () => {

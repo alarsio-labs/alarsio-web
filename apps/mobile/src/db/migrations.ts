@@ -386,4 +386,15 @@ export const deviceMigrations: readonly DeviceMigration[] = [
       );
     `,
   },
+  {
+    version: 18,
+    name: 'outbox site column and read indexes',
+    sql: `
+      alter table outbox add column site_id text check (site_id is null or length(site_id) = 36);
+      update outbox set site_id = lower(json_extract(payload, '$.site_id'))
+        where length(json_extract(payload, '$.site_id')) = 36;
+      create index outbox_author_entity_site_seq on outbox (author_id, entity, site_id, seq);
+      create index outbox_author_entity_seq on outbox (author_id, entity, seq);
+    `,
+  },
 ];
