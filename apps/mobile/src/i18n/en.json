@@ -151,6 +151,10 @@
     "back": "Back",
     "retry": "Try again",
     "loading": "Loading",
+    "search": "Search",
+    "searchWorkers": "Name, code or trade",
+    "searchSites": "Site name or address",
+    "noMatch": "Nothing matches your search.",
     "loadFailedHint": "If it keeps happening, close the app and open it again. Nothing you saved is lost.",
     "help": "Help",
     "signOut": "Sign out"
