@@ -53,7 +53,7 @@ const sections: DocSection[] = [
           <li><strong>Site check-in and check-out:</strong> the Android app reads the location when a supervisor taps to check in or check out. It records the time, coordinates when available, and whether the phone was outside the site boundary. Audit records keep rounded coordinates. There is no background tracking.</li>
           <li><strong>Photos:</strong> photos are re-encoded when uploaded, which removes embedded camera metadata.</li>
           <li><strong>Technical logs</strong> such as IP address, browser or device type and request times, kept to operate and secure the Service.</li>
-          <li><strong>Crash reports:</strong> when the web app or the Android app fails, it sends the error type, a short error message with numbers and email addresses removed, the technical stack trace and the app version to Sentry. It sends no account, name, phone number, location, request or page address, and no device identifier. The Android app sends a report only while the phone is online.</li>
+          <li><strong>Crash reports:</strong> when the web app or the Android app fails, it sends the error type, a short error message with numbers and email addresses removed, the technical stack trace and the app version to Sentry. It sends no account, name, phone number, GPS location, request or page address, and no device identifier, and Sentry does not store the IP address. Sentry may still work out the approximate city and country from the network connection. The Android app sends a report only while the phone is online.</li>
         </ul>
       </>
     )
