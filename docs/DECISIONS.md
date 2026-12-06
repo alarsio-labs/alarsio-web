@@ -302,8 +302,7 @@ the same supervisor needs the roster to mark attendance.
   phone is done on the worker's page.
 **Consequences.** A supervisor can run attendance without ever seeing pay. Rate
 history is complete, so a wage summary can be reproduced for any past date. Costs:
-`audit_log` records the old row on an update, so an anonymized worker's earlier name
-stays in the log until the retention decision (#19) says how to purge it; the
+ADR-071 removes direct identifiers from audit snapshots. The
 `workers_select` policy tests `can_manage_sites` first because a row being inserted
 is not yet visible to `has_worker_access`; and `import_workers` is not the published
 function the architecture lists as `import_workers(rows)`, so ARCHITECTURE.md gains
@@ -397,10 +396,8 @@ records at least three years.
 - **`purge_log`.** Append-only, no client grant, one row per purge (including one that
   matches nothing), none for a refused purge. It records counts, not purged rows.
   It carries no audit trigger: it is itself a log.
-- **Removing a user or worker** never touches `audit_log`: `actor_id` has no foreign
-  key. An anonymized worker's earlier name stays in `audit_log` until the floor passes;
-  this is the documented retention exception (roadmap), pending counsel review, rather
-  than a second path past the guard.
+- **Removing a user or worker** keeps `audit_log.actor_id` and the event. ADR-071
+  supersedes the original snapshot exception and removes identifying fields from the log.
 
 **Consequences.** Owners can finally see their organisation's history, a stuck phone
 cannot starve its colleagues, and no row younger than three years can be purged by any
@@ -1099,9 +1096,8 @@ until it is added to `tables.ts` or exempted with an ADR, so other modules' PRs 
 module's file; the ZIP is built in memory, fine for 2–20 sites but to be streamed if a
 pilot organisation outgrows it; photo files are not included; the export itself leaves no
 record beyond the rate-limit counter (a `data_exports` table would be a new decision);
-other users' profile names are absent because profiles are self-only; an anonymized
-worker's earlier name and phone are still in `audit_log` until the 3-year floor
-(ADR-012's retention exception), so the export carries them too; the `'` prefix
+other users' profile names are absent because profiles are self-only. Under ADR-071 the
+ZIP exports audit events without their snapshots. The `'` prefix
 changes how a cell such as `-5 bags` reads back; and the route has been tested only with a
 fake reader and the SQL suite, not against a hosted project (#58).
 
@@ -2508,7 +2504,7 @@ balance line that needs `worker_effective_rates` stays with the owner and accoun
 - D1. **Owner: Identity & Access.** One function, `delete_my_account()`, `SECURITY DEFINER`, no arguments, so the caller can only delete themselves. No signed-in user gives `28000`. Every role may call it. It checks the caller itself, uses no service-role key (rule 2), and no client gets a new table grant. The phone only calls it.
 - D2. **Clear, never delete.** In one transaction: delete the caller's `memberships` rows (ADR-060: access ends by RLS at once, assignments close, history stays); revoke open invites for their email; set `profiles.full_name` to a fixed placeholder; block sign-in in `auth.users`. No ledger row is updated or deleted.
 - D3. **The last owner cannot leave.** The guard from ADR-059 G1 raises `PT422` and the whole call rolls back, so nothing is half done. The person must make another owner first. Deleting a whole organisation is not decided here.
-- D4. **Audit is not touched.** `audit_log.actor_id` has no foreign key, so it keeps the id. Earlier rows may still show the old name until the 3-year floor passes. This is the retention exception already named in ADR-012, pending counsel, not a second path past the guard. The confirm screen and the privacy policy say so.
+- D4. **Audit keeps the opaque principal.** `audit_log.actor_id` keeps the id. ADR-071 removes identifying fields from past and future snapshots and rounds GPS. The three-year minimum applies to the minimized records. There is no identifying retention exception. Owner to confirm: Manish.
 - D5. **Rate limit.** A new `enforce_rate_limit` key, `delete_account`, 3 per hour, which needs a migration because the function holds the key list (ADR-012).
 - D6. **Online only, and confirmed.** The button is disabled offline and the call never goes through the outbox. The phone asks for the password again and then a destructive confirm. Unsent records are warned about with the sign-out count; after deletion replay-before-permission refuses them (ADR-022, ADR-033).
 - D7. **Decided (recommended answers).** Sign-in is blocked from SQL by scrambling `auth.users.email` and setting `banned_until`, proved by a SQL test; if the Supabase role cannot do this without the service role, the build stops and comes back here. The password is asked again. A sole owner is refused. The audit exception is named on the confirm screen. A web page `alarsio.com/delete-account` is a separate later PR.
@@ -2583,4 +2579,12 @@ The session adapter uses the existing Expo Crypto AES-GCM API with a stable Secu
 Audit, Retention & Guards owns redaction and the purge jobs. Remove names, phone numbers and other direct identifiers from historical and new audit snapshots, and round GPS. Preserve opaque IDs, amounts, timestamps and append-only operational ledgers. No restricted identifying copy is kept. Individual account deletion and organisation closure are separate procedures.
 
 The audit floor is three years. The maximums are 90 days from tenant closure for tenant operational data, 35 days for backups, 30 days for logs and 12 months for enquiries. Device data is wiped at sign-out. The three-year floor applies to minimized audit events and purge evidence, including when an organisation closes. External stores need documented operator ownership and verification before these deadlines are represented as enforced. Each deadline and the operator assignments are owner to confirm.
+
+Use a positive list of audit facts. Preserve typed identifiers, event and record timestamps, workflow state, flags, and financial and operational quantities. Store relevant coordinates rounded to two decimal places. Discard contact fields, names, free-form notes, and file paths. A transaction rewrites only the historical snapshots, preserves their audit envelope, reinstates the append-only guard, and validates the projection on future writes. The export omits historical snapshots and keeps the audit envelope alongside the existing role-scoped operational CSVs.
+
+The database operator runs scheduled audit expiry through the existing guarded purge. An operator-only closure register records when a tenant closed and when its purge completed. Recording closure revokes invitations and memberships. Tenant expiry becomes eligible after 89 days so the hourly job can meet the 90-day maximum. It removes only the closed organisation's operational records, preserves the minimized audit history, and waits if report objects remain in Storage. The closed-tenant job is the sole ledger deletion path and has no effect on account deletion. Audit, Retention & Guards tracks other stores and collects operator evidence. Storage bytes, hosted backups and external logs or enquiries use their provider's supported controls.
+
+Workforce requires an explicit consent attestation for new workers and changes to names or phone numbers. The database records the authenticated actor and timestamp, with existing worker records left as legacy until consent is recorded. Bulk entry requires the same attestation for each row. Consent withdrawal follows the Workforce anonymisation procedure.
+
+The dashboard uses server-only Supabase auth cookies. Authenticated and authentication pages render with request-specific script nonces. Public pages retain their static rendering. AI provider calls stay disabled pending an owner-approved outbound payload contract and updated provider notice. Existing email delivery uses a patched Nodemailer version and a single canonical recipient address over TLS.
 

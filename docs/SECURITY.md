@@ -48,7 +48,7 @@ upload, or anything a supervisor can reach.
 
 ## Outbound calls (AI, ADR-064)
 
-The owner's question is the one place data leaves the system for a third party.
+Outbound AI is paused for the pilot under ADR-071. The checklist below applies before an approved payload contract allows it to be enabled.
 
 - [ ] The API key is **server only** (`ANTHROPIC_API_KEY`): never `NEXT_PUBLIC_`, never in the
       browser, the app or a log.
