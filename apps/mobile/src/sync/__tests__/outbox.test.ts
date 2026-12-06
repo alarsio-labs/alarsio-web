@@ -631,6 +631,21 @@ describe('outbox', () => {
       expect(rows.map((r) => r.recordId)).toEqual([ID(4), ID(1)]);
     });
 
+    it('keeps one attendance date when asked, across every site', async () => {
+      const mark = (n: number, siteId: string, date: string): NewOutboxEntry => ({
+        entity: 'site_visits',
+        recordId: ID(n),
+        authorId: USER_A,
+        payload: { site_id: siteId, attendance_date: date },
+      });
+      await enqueue(db, mark(1, SITE_A, '2026-11-10'), T0);
+      await enqueue(db, mark(2, SITE_B, '2026-11-10'), T0);
+      await enqueue(db, mark(3, SITE_A, '2026-11-11'), T0);
+
+      const rows = await listRecords(db, USER_A, 'site_visits', { date: '2026-11-10' });
+      expect(rows.map((r) => r.recordId)).toEqual([ID(2), ID(1)]);
+    });
+
     it('carries the status and reason the verdict left', async () => {
       await enqueue(db, visit(1, SITE_A), T0);
       await claimBatch(db, USER_A, T0);

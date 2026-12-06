@@ -39,16 +39,22 @@ const SITE_LIMIT = 400;
 const UNFINISHED_SCAN = 400;
 const UNFINISHED_SHOWN = 10;
 
-async function readReports(db: DeviceDb, userId: string, siteId?: string): Promise<StoredReport[]> {
+/** The phone's reports, and the server's statuses it read alongside them for the same user. */
+async function loadReports(
+  db: DeviceDb,
+  userId: string,
+  siteId?: string,
+): Promise<{ reports: StoredReport[]; mirror: MirrorReportStatus[] }> {
   // Without a user there is nothing: never another user's reports (ADR-020).
-  if (!userId) return [];
+  if (!userId) return { reports: [], mirror: [] };
   const records = await listRecords(db, userId, 'daily_reports', {
     siteId: siteId?.toLowerCase(),
     limit: siteId ? SITE_LIMIT : UNFINISHED_SCAN,
   });
   // One read of the mirror for all of them (#137): site and day name a report.
+  const mirror = await readReportStatuses(db, userId);
   const server = new Map<string, ReportServerView>();
-  for (const s of await readReportStatuses(db, userId)) {
+  for (const s of mirror) {
     server.set(`${s.siteId}|${s.reportDate}`, { status: s.status, reviewNote: s.reviewNote, reviewedAt: s.reviewedAt });
   }
   const reports: StoredReport[] = [];
@@ -65,7 +71,11 @@ async function readReports(db: DeviceDb, userId: string, siteId?: string): Promi
       });
     }
   }
-  return reports;
+  return { reports, mirror };
+}
+
+async function readReports(db: DeviceDb, userId: string, siteId?: string): Promise<StoredReport[]> {
+  return (await loadReports(db, userId, siteId)).reports;
 }
 
 /**
@@ -132,7 +142,10 @@ function isReviewed(r: StoredReport): boolean {
  * a reviewed one. Newest day first, at most ten (D2).
  */
 export async function listUnfinished(db: DeviceDb, userId: string, today: string): Promise<StoredReport[]> {
-  const reports = await readReports(db, userId);
+  return pickUnfinished(await readReports(db, userId), today);
+}
+
+function pickUnfinished(reports: StoredReport[], today: string): StoredReport[] {
   return reports
     .filter(
       (r) =>
@@ -142,6 +155,27 @@ export async function listUnfinished(db: DeviceDb, userId: string, today: string
     )
     .sort((a, b) => (a.report.reportDate < b.report.reportDate ? 1 : a.report.reportDate > b.report.reportDate ? -1 : 0))
     .slice(0, UNFINISHED_SHOWN);
+}
+
+/**
+ * What the Today screen needs, read once for every site: each site's report for `today`
+ * (as `findReport` gives it) and the unfinished earlier ones (as `listUnfinished` gives them).
+ */
+export async function readTodayReports(
+  db: DeviceDb,
+  userId: string,
+  today: string,
+  siteIds: string[],
+): Promise<{ bySite: Map<string, StoredReport | null>; unfinished: StoredReport[] }> {
+  const { reports, mirror } = await loadReports(db, userId);
+  const bySite = new Map<string, StoredReport | null>();
+  for (const id of siteIds) {
+    const site = id.toLowerCase();
+    const own = reports.find((r) => r.report.siteId.toLowerCase() === site && r.report.reportDate === today);
+    const mirrored = own ? undefined : mirror.find((s) => s.siteId === site && s.reportDate === today);
+    bySite.set(id, own ?? (mirrored ? fromMirror(mirrored) : null));
+  }
+  return { bySite, unfinished: pickUnfinished(reports, today) };
 }
 
 /**

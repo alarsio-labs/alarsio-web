@@ -399,7 +399,8 @@ export interface OutboxRecord {
  * (`pruneSynced`, ADR-073), and a restarted app finds its open visit through them.
  * `siteId` (any letter case) keeps the rows saved for that site. `workerId` (any
  * letter case) and `month` (YYYY-MM, checked by the caller) keep one worker's
- * `attendance_date` rows, so a screen parses a few rows, not the whole site.
+ * `attendance_date` rows, so a screen parses a few rows, not the whole site. `date`
+ * (YYYY-MM-DD) keeps the rows of one `attendance_date`.
  * Without an author there is no list: this never falls back to every user's
  * records (ADR-020).
  */
@@ -411,8 +412,9 @@ export async function listRecords(
     siteId,
     workerId,
     month,
+    date,
     limit = 200,
-  }: { siteId?: string; workerId?: string; month?: string; limit?: number } = {},
+  }: { siteId?: string; workerId?: string; month?: string; date?: string; limit?: number } = {},
 ): Promise<OutboxRecord[]> {
   if (!authorId) return [];
   const rows = await db.all<{
@@ -428,6 +430,7 @@ export async function listRecords(
         and (? is null or site_id = ?)
         and (? is null or lower(json_extract(payload, '$.worker_id')) = ?)
         and (? is null or json_extract(payload, '$.attendance_date') like ?)
+        and (? is null or json_extract(payload, '$.attendance_date') = ?)
       order by seq desc
       limit ?`,
     [
@@ -439,6 +442,8 @@ export async function listRecords(
       workerId?.toLowerCase() ?? null,
       month ?? null,
       month ? `${month}-%` : null,
+      date ?? null,
+      date ?? null,
       Math.max(1, limit),
     ],
   );

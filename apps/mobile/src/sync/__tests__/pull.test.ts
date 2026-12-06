@@ -658,9 +658,9 @@ describe('pull (#49)', () => {
 
       expect(result).toEqual({ kind: 'done', sites: 1, materials: 0, roster: 0, approvedDays: 4 });
       expect(await readApprovedDay(db, USER_A, SITE_1, DAY)).toEqual([
-        { workerId: ID('77000000', 1), status: 'present', overtimeHours: 2.5, approvedAt: at },
-        { workerId: ID('77000000', 2), status: 'half_day', overtimeHours: 0.29, approvedAt: at },
-        { workerId: ID('77000000', 3), status: 'leave', overtimeHours: 8, approvedAt: at },
+        { siteId: SITE_1, workerId: ID('77000000', 1), status: 'present', overtimeHours: 2.5, approvedAt: at },
+        { siteId: SITE_1, workerId: ID('77000000', 2), status: 'half_day', overtimeHours: 0.29, approvedAt: at },
+        { siteId: SITE_1, workerId: ID('77000000', 3), status: 'leave', overtimeHours: 8, approvedAt: at },
       ]);
       expect((await readApprovedDay(db, USER_A, SITE_1, '2026-10-19')).map((e) => e.status)).toEqual(['absent']);
       expect(await readApprovedDay(db, USER_A, SITE_1, '2026-10-18')).toEqual([]);
