@@ -15,6 +15,12 @@ export const isProduction = () => process.env.NODE_ENV === "production";
 
 export const authCookieOptions = () => ({ httpOnly: true, secure: isProduction(), sameSite: "lax" as const });
 
+// The crash reporter's ingest host, taken from the DSN. A mistyped DSN adds nothing instead of breaking the site.
+function crashIngestOrigin(): string | undefined {
+  const dsn = process.env.NEXT_PUBLIC_SENTRY_DSN;
+  return dsn && URL.canParse(dsn) && new URL(dsn).protocol === "https:" ? new URL(dsn).origin : undefined;
+}
+
 export function contentSecurityPolicy(nonce?: string): string {
   const origin = configuredOrigin(process.env.NEXT_PUBLIC_SUPABASE_URL)?.origin;
   return [
@@ -24,7 +30,7 @@ export function contentSecurityPolicy(nonce?: string): string {
     `img-src ${["'self'", "data:", "blob:", origin].filter(Boolean).join(" ")}`,
     "media-src 'self'",
     "font-src 'self'",
-    "connect-src 'self'",
+    `connect-src ${["'self'", crashIngestOrigin()].filter(Boolean).join(" ")}`,
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",

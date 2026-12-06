@@ -13,6 +13,7 @@ import { SessionUserContext } from '../auth/session-user';
 import { useSession } from '../auth/use-session';
 import { startAppearance } from '../lib/app-appearance';
 import { changeLanguage, startLanguage } from '../lib/app-language';
+import { initCrashReporting, reportCrash } from '../lib/crash/init';
 import { AccessGate } from '../screens/AccessGate';
 import { AppHeader } from '../screens/AppHeader';
 import { BrandSplash } from '../screens/BrandSplash';
@@ -25,8 +26,13 @@ import { useTheme } from '../ui/useTheme';
 // Keep the native splash up until the session is known, so there is no white flash.
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
+initCrashReporting();
+
 // Expo Router renders this when any screen throws, instead of a red error screen.
 export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  useEffect(() => {
+    reportCrash(error);
+  }, [error]);
   return <StartupError detail={error.message} onRetry={retry} />;
 }
 
