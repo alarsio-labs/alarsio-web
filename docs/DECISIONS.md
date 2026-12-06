@@ -2603,3 +2603,17 @@ Rules: the DSN is public config in Vercel and EAS environment variables, never i
 Rejected: a `client_errors` table, because it is a new table that needs an owner module and its own retention rule (ADR-071); a paid plan.
 
 **As built.** The scrubber is an allowlist: it builds a new event from the type, scrubbed message, stack frames (file, function, line, column, no query string, no source lines, no variables), release and environment, and drops everything else. Events with no exception are dropped. The message has emails and number runs masked, is cut to 200 characters, and is dropped when it looks like a database row detail. Sentry 11 (web) has no `sendDefaultPii`; its `dataCollection` is set to off instead. The app sets `enableNative: false`, so a native crash, which the native layer would send without the scrubber, is not reported. Neither app uploads source maps yet, so minified frames are hard to read until that is added. Sentry adds an approximate city and country from the connection on its own servers, with the IP address stored as null; the scrubber cannot remove it, so the privacy page says so.
+
+
+---
+
+## ADR-073 · Delete old synced rows from the phone outbox
+**Date:** 2026-12-06 · **Status:** Accepted · **Owner:** Manish and Nikhil · [Spec](specs/mobile-db-performance.md)
+
+ADR-016 kept `synced` outbox rows "until a cleanup rule is decided". None was, so the outbox grows for ever and every capture screen reads more rows each month.
+
+Once per app start, next to `recoverInterrupted`, `pruneSynced` deletes rows with `status = 'synced'` and `updated_at` older than 90 days. 90 days is longer than the longest window the month mirror shows (two months, 62 days), so no screen reads a deleted mark. The server keeps every record.
+
+Never deleted, whatever the age: a visit with no check-out (`findOpenVisit` needs it), a draft report (the unfinished list needs it), and a `report_photos` row whose file in `report_photo_files` is still `waiting` (the upload query joins to it). Rows that are `pending`, `syncing`, `failed`, `conflict` or `rejected` are never deleted. A failure in the cleanup does not stop the app from opening.
+
+Trade-off: a visit or draft left open for over 90 days stays on the phone until it is finished. Rejected: deleting those too, because it would lose work the supervisor has not finished.

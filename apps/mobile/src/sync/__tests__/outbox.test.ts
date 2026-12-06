@@ -16,6 +16,7 @@ import {
   getStatus,
   MAX_BATCH,
   newRecordId,
+  pruneSynced,
   recoverInterrupted,
   releaseBatch,
   retryFailedNow,
@@ -661,6 +662,74 @@ describe('outbox', () => {
       await enqueue(db, visit(1, SITE_B), T0);
       expect(await listRecords(db, USER_A, 'site_visits', { siteId: SITE_A })).toHaveLength(0);
       expect(await listRecords(db, USER_A, 'site_visits', { siteId: SITE_B })).toHaveLength(1);
+    });
+  });
+
+  describe('pruneSynced: old synced rows go, rows a screen needs stay (ADR-073)', () => {
+    const daysAgo = (d: number) => new Date(T0.getTime() - d * 86_400_000).toISOString();
+    const put = (n: number, entity: string, status: string, age: number, payload: Record<string, unknown> = {}) =>
+      db.run(
+        `insert into outbox (entity, record_id, author_id, payload, status, created_at, updated_at)
+         values (?, ?, ?, ?, ?, 'x', ?)`,
+        [entity, ID(n), USER_A, JSON.stringify(payload), status, daysAgo(age)],
+      );
+    const left = async () => (await rows(db)).map((r) => r.record_id);
+
+    it('deletes a 91 day synced row and keeps an 89 day one', async () => {
+      await put(1, 'material_transactions', 'synced', 91);
+      await put(2, 'material_transactions', 'synced', 89);
+
+      expect(await pruneSynced(db, T0)).toBe(1);
+      expect(await left()).toEqual([ID(2)]);
+    });
+
+    it('keeps every status that is not synced, whatever the age', async () => {
+      const statuses = ['pending', 'syncing', 'failed', 'conflict', 'rejected'];
+      for (const [i, status] of statuses.entries()) await put(i + 1, 'material_transactions', status, 400);
+
+      expect(await pruneSynced(db, T0)).toBe(0);
+      expect(await left()).toHaveLength(statuses.length);
+    });
+
+    it('keeps an old visit with no check-out and deletes one that has it', async () => {
+      await put(1, 'site_visits', 'synced', 200, { check_out_at: null });
+      await put(2, 'site_visits', 'synced', 200, {});
+      await put(3, 'site_visits', 'synced', 200, { check_out_at: '2026-05-01T10:00:00.000Z' });
+
+      await pruneSynced(db, T0);
+      expect(await left()).toEqual([ID(1), ID(2)]);
+    });
+
+    it('keeps an old draft report and deletes a submitted one', async () => {
+      await put(1, 'daily_reports', 'synced', 200, { status: 'draft' });
+      await put(2, 'daily_reports', 'synced', 200, { status: 'submitted' });
+
+      await pruneSynced(db, T0);
+      expect(await left()).toEqual([ID(1)]);
+    });
+
+    it('keeps a report photo whose file is still waiting and deletes one that was uploaded', async () => {
+      await put(1, 'report_photos', 'synced', 200);
+      await put(2, 'report_photos', 'synced', 200);
+      await put(3, 'report_photos', 'synced', 200);
+      for (const [n, state] of [[1, 'waiting'], [2, 'uploaded']] as const) {
+        await db.run(
+          `insert into report_photo_files (record_id, author_id, report_id, local_uri, storage_path,
+             content_type, size_bytes, state, created_at, updated_at)
+           values (?, ?, ?, 'file:///p.jpg', 'a/b.jpg', 'image/jpeg', 10, ?, 'x', 'x')`,
+          [ID(n), USER_A, ID(9), state],
+        );
+      }
+
+      await pruneSynced(db, T0);
+      expect(await left()).toEqual([ID(1)]);
+    });
+
+    it('deletes nothing the second time', async () => {
+      await put(1, 'material_transactions', 'synced', 120);
+
+      expect(await pruneSynced(db, T0)).toBe(1);
+      expect(await pruneSynced(db, T0)).toBe(0);
     });
   });
 
