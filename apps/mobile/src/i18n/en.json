@@ -13,7 +13,8 @@
     "help": "Help",
     "profile": "Profile",
     "settings": "Settings",
-    "delete_account": "Delete account"
+    "delete_account": "Delete account",
+    "change_password": "Change password"
   },
   "settings": {
     "legal": "Legal and contact",
@@ -26,7 +27,7 @@
     "email": "Email",
     "roles": "Your role",
     "rolesOffline": "Connect to the internet to see your role.",
-    "resetPassword": "Reset password",
+    "changePassword": "Change password",
     "name": "Name",
     "phone": "Phone",
     "phoneNone": "Not added",
@@ -775,5 +776,19 @@
     "rateLimited": "Try again later.",
     "failed": "Could not finish deleting your account. Try again.",
     "done": "Your account was deleted."
+  },
+  "changePassword": {
+    "intro": "Choose a new password of 12 or more characters. Your other devices will be signed out.",
+    "offline": "Connect to the internet to change your password.",
+    "current": "Current password",
+    "new": "New password",
+    "again": "New password again",
+    "button": "Change password",
+    "wrongPassword": "The current password is wrong, or there is no connection. Nothing was changed.",
+    "weak": "Use a password of at least 12 characters.",
+    "mismatch": "The two new passwords do not match.",
+    "failed": "Could not change the password. Nothing was changed.",
+    "othersStillSignedIn": "Password changed. We could not sign out your other devices.",
+    "done": "Password changed. Your other devices are signed out."
   }
 }

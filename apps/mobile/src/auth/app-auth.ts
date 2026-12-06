@@ -11,6 +11,7 @@ import { countByStatus } from '../sync/outbox';
 import { createAvatarApi } from './avatar';
 import { expoAvatarFiles, pickAvatar, supabaseAvatarRemote } from './avatar-device';
 import { supabaseAuthClient } from './auth-client';
+import { callChangePassword, type ChangePasswordResult } from './change-password';
 import { callDeleteMyAccount, type DeleteResult } from './delete-account';
 import { fetchProfile, saveProfile, type Profile } from './profile';
 import { clearAccessCache, fetchCaptureAccess, fetchRoles, type CaptureAccess } from './role';
@@ -71,6 +72,9 @@ export const saveProfileForUser = (userId: string, profile: Profile): Promise<Pr
 
 export const deleteMyAccount = (userId: string): Promise<DeleteResult> =>
   supabase && avatarRemote ? callDeleteMyAccount(supabase, () => avatarRemote.remove(userId)) : Promise.resolve('failed');
+
+export const changeMyPassword = (newPassword: string): Promise<ChangePasswordResult> =>
+  supabase ? callChangePassword(supabase, newPassword) : Promise.resolve('failed');
 
 // Asks the server again; sign-in with the same user changes nothing else.
 export const checkPassword = async (user: { id: string; email: string }, password: string): Promise<boolean> => {
