@@ -62,6 +62,12 @@ export function backoffMs(attempts: number): number {
   return Math.min(BACKOFF_BASE_MS * 2 ** exponent, BACKOFF_MAX_MS);
 }
 
+/** The payload's site as a lower-case uuid, kept in its own column so reads use an index. */
+function siteIdOf(payload: Payload): string | null {
+  const id = payload.site_id;
+  return typeof id === 'string' && UUID.test(id) ? id.toLowerCase() : null;
+}
+
 /**
  * Saves a record to send. A new (entity, record_id) is queued as pending. An
  * existing one takes the new payload and keeps its place in the order. If its
@@ -91,11 +97,12 @@ export async function enqueue(db: DeviceDb, entry: NewOutboxEntry, now: Date = n
   // all the case expressions test the status as it was before this save.
   await db.transaction(async () => {
     await db.run(
-      `insert into outbox (entity, record_id, author_id, payload, created_at, updated_at)
-       values (?, ?, ?, ?, ?, ?)
+      `insert into outbox (entity, record_id, author_id, payload, site_id, created_at, updated_at)
+       values (?, ?, ?, ?, ?, ?, ?)
        on conflict (entity, record_id) do update set
          payload         = excluded.payload,
          author_id       = excluded.author_id,
+         site_id         = excluded.site_id,
          updated_at      = excluded.updated_at,
          dirty           = case when status = 'syncing' then 1 else 0 end,
          reason          = case when status = 'syncing' then reason else null end,
@@ -107,6 +114,7 @@ export async function enqueue(db: DeviceDb, entry: NewOutboxEntry, now: Date = n
         entry.recordId.toLowerCase(),
         entry.authorId.toLowerCase(),
         JSON.stringify(entry.payload),
+        siteIdOf(entry.payload),
         at,
         at,
       ],
@@ -367,7 +375,7 @@ export interface OutboxRecord {
  * One user's records of one entity, newest first, for a capture screen to read
  * back what it saved (#79). `synced` rows are included: they stay until a cleanup
  * rule is decided (ADR-016), and a restarted app finds its open visit through them.
- * `siteId` keeps the rows whose payload names that `site_id`. `workerId` (any
+ * `siteId` (any letter case) keeps the rows saved for that site. `workerId` (any
  * letter case) and `month` (YYYY-MM, checked by the caller) keep one worker's
  * `attendance_date` rows, so a screen parses a few rows, not the whole site.
  * Without an author there is no list: this never falls back to every user's
@@ -395,7 +403,7 @@ export async function listRecords(
   }>(
     `select entity, record_id, payload, status, reason, updated_at from outbox
       where author_id = ? and entity = ?
-        and (? is null or json_extract(payload, '$.site_id') = ?)
+        and (? is null or site_id = ?)
         and (? is null or lower(json_extract(payload, '$.worker_id')) = ?)
         and (? is null or json_extract(payload, '$.attendance_date') like ?)
       order by seq desc
@@ -403,8 +411,8 @@ export async function listRecords(
     [
       authorId.toLowerCase(),
       entity,
-      siteId ?? null,
-      siteId ?? null,
+      siteId?.toLowerCase() ?? null,
+      siteId?.toLowerCase() ?? null,
       workerId?.toLowerCase() ?? null,
       workerId?.toLowerCase() ?? null,
       month ?? null,
