@@ -85,6 +85,10 @@ export function AccountMenu({
           </p>
         )}
         {updateName && <NameForm name={name ?? null} action={updateName} />}
+        <Link href="/account" className="cx-signout-btn">
+          <Icon name="workers" size={16} />
+          My account
+        </Link>
         <ThemeSwitch />
         <SignOutButton signOut={signOut} />
       </div>

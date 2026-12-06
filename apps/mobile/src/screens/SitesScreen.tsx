@@ -6,11 +6,13 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { DeviceDb } from '../db/device-db';
+import { useTextFilter } from '../lib/text-filter';
 import { readSites, type MirrorSite } from '../sync/pull';
 import { Card } from '../ui/Card';
 import { EmptyState } from '../ui/EmptyState';
 import { ListRow } from '../ui/ListRow';
 import { Screen } from '../ui/Screen';
+import { SearchField } from '../ui/SearchField';
 import { Skeleton } from '../ui/Skeleton';
 import { Text } from '../ui/Text';
 import { useTheme } from '../ui/useTheme';
@@ -28,10 +30,13 @@ export interface SitesScreenProps {
 
 type Load = { kind: 'loading' } | { kind: 'failed' } | { kind: 'ready'; sites: MirrorSite[] };
 
+const siteFields = (s: MirrorSite) => [s.name, s.address];
+
 export function SitesScreen({ openDb, userId, onOpenCheckIn, onOpenRegister, onOpenReport, onOpenMaterials }: SitesScreenProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const [load, setLoad] = useState<Load>({ kind: 'loading' });
+  const filter = useTextFilter(load.kind === 'ready' ? load.sites : undefined, siteFields);
   // Bumped by Try again, which reads the sites again.
   const [attempt, setAttempt] = useState(0);
 
@@ -71,8 +76,9 @@ export function SitesScreen({ openDb, userId, onOpenCheckIn, onOpenRegister, onO
       {load.kind === 'loading' && <Skeleton />}
       {load.kind === 'failed' && <LoadFailed message={t('sites.failed')} onRetry={retry} />}
       {load.kind === 'ready' && load.sites.length === 0 && <EmptyState title={t('sites.empty')} hint={t('sites.emptyHint')} />}
+      {load.kind === 'ready' && <SearchField filter={filter} placeholder={t('common.searchSites')} />}
       {load.kind === 'ready' &&
-        load.sites.map((site) => (
+        filter.shown.map((site) => (
           <Card key={site.id}>
             <Text variant="heading" bold accessibilityRole="header">
               {site.name}

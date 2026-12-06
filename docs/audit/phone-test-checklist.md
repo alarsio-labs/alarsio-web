@@ -77,6 +77,19 @@ reviews the report (S11) and builds a wage period from it (S12).
 | 11.1 | Open today's report on the phone | You can see it was **sent back** and the manager's note. *(Known gap #136/#137: the phone may not show this yet. Write what you see.)* | |
 | 11.2 | Edit it, give a reason, resubmit, **Sync now** | It reaches the server as a new revision | |
 
+## S14 · After the Dec 2026 build (needs the new APK and the setup in `docs/google-sign-in-setup.md` and `docs/push-notifications-setup.md`)
+
+| # | Do this | Pass looks like | Result |
+| :-- | :-- | :-- | :-- |
+| 14.1 | Open a list with search (Workers, Sites, Materials) and type part of a name | The list narrows. Clearing the box brings everything back. | |
+| 14.2 | Profile → Change password. Enter a wrong old password, then the right one | Wrong one is refused with a message. The right one changes it. Sign out and sign in with the new one. | |
+| 14.3 | Sign out. Tap **Continue with Google** and pick an account | The browser opens, returns to the app, and you are signed in. Cancelling returns to Sign in with no error. | |
+| 14.4 | Settings → Notifications → turn on. Allow the Android prompt | The toggle shows on. Turning it off shows off. | |
+| 14.5 | With push on, have the test lead send a report back and lock a wage period | A short alert arrives for each. It names no person and no amount. | |
+| 14.6 | Day register: tap P, ½ or A on a worker | The button dims while pressed, the phone gives one short tap, and the mark shows. | |
+| 14.7 | Turn on TalkBack. Move over the P, ½ and A buttons | Each reads the worker name and says selected or not. | |
+| 14.8 | Set system font size to the largest, language to Hindi. Open Today and the register | Nothing is cut off. Long labels wrap. | |
+
 ---
 
 Anything that fails: note the step number, what you expected, what happened, and attach the screenshot.

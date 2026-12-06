@@ -4,10 +4,12 @@ import { getAuthUser, supabaseServer } from "@/lib/supabase/server";
 import { Notice, inputClass } from "@/components/form";
 import { ROLE_LABEL } from "@/lib/dashboard/memberships";
 import { messageFor } from "@/lib/messages";
+import { matchesText, searchTerm } from "@/lib/app/search";
 import { toMemberName, type MemberName } from "@/lib/sites/assignments";
 import { Button } from "@/components/app/button";
 import { Card } from "@/components/app/card";
 import { DataTable } from "@/components/app/data-table";
+import { SearchForm } from "@/components/app/search-form";
 import { PageHead } from "@/components/app/page-head";
 import { StatusTag } from "@/components/app/status-tag";
 import type { StatusTone } from "@/lib/app/status";
@@ -47,6 +49,7 @@ export default async function TeamPage({
   const org = params.org;
   if (typeof org !== "string" || !UUID.test(org)) redirect("/dashboard");
   const actionError = messageFor(params.error);
+  const q = searchTerm(params.q);
 
   const supabase = await supabaseServer();
   const {
@@ -69,14 +72,20 @@ export default async function TeamPage({
   ]);
   if (!orgRow || isOwner !== true) redirect("/dashboard");
 
-  const rows = Array.isArray(invitesResult.data) ? invitesResult.data.filter(isInviteRow) : [];
-  const members = Array.isArray(membersResult.data) ? membersResult.data.map(toMemberName).filter((m) => m !== null) : [];
+  const rows = Array.isArray(invitesResult.data) ? invitesResult.data.filter(isInviteRow).filter((i) => matchesText(q, i.email)) : [];
+  const members = Array.isArray(membersResult.data)
+    ? membersResult.data
+        .map(toMemberName)
+        .filter((m) => m !== null)
+        .filter((m) => matchesText(q, m.full_name, ROLE_LABEL[m.role]))
+    : [];
   const now = Date.now();
 
   return (
     <main className="mx-auto grid max-w-6xl gap-6 px-4 py-8 sm:py-10">
       <PageHead eyebrow={orgRow.name} title="Team" />
       {actionError && <Notice kind="error">{actionError}</Notice>}
+      <SearchForm hidden={{ org }} q={q} label="Search by name, role or email" clearHref={`/team?org=${org}`} />
 
       <div className="ov-columns">
         <div className="grid gap-6">
@@ -89,7 +98,7 @@ export default async function TeamPage({
                 rows={members}
                 rowKey={(m) => m.user_id}
                 minWidth={360}
-                empty="No members yet."
+                empty={q ? "No member matches that search." : "No members yet."}
                 columns={[
                   { key: "name", label: "Name", render: (m) => m.full_name ?? "No name yet" },
                   {
@@ -139,7 +148,7 @@ export default async function TeamPage({
                 rows={rows}
                 rowKey={(i) => i.id}
                 minWidth={520}
-                empty="No invites yet."
+                empty={q ? "No invite matches that search." : "No invites yet."}
                 columns={[
                   { key: "email", label: "Email", render: (i) => <span className="break-all">{i.email}</span> },
                   { key: "role", label: "Role", render: (i) => (isAppRole(i.role) ? ROLE_LABEL[i.role] : i.role) },

@@ -434,13 +434,28 @@ any test). A human has not yet tried it with a real key, so nothing is ticked.*
 
 ---
 
+## After the MVP (Dec 2026)
+
+The MVP is finished. These come from `docs/audit/core-features-2026-12.md`, one small PR each.
+
+- [x] Phone: search box on long lists (day register, worker picker, sites, materials sites); hidden under 6 rows — *Manish*
+- [x] Web: text search on Workers, Materials, Advances, Attendance, Reports (by site name) and Team — *Manish*
+- [x] Web: profile page with phone, change password and delete account — *Manish*
+- [x] Phone: change password inside the app — *Manish*
+- [x] Google sign-in on web and phone, linked by verified email (ADR-074). Needs the Google and Supabase setup in `docs/google-sign-in-setup.md` — *Manish*
+- [x] Push notifications (ADR-075): owners hear when a wage period is locked, authors hear when a report is sent back. Opt out in Settings. Needs `docs/push-notifications-setup.md` — *Manish, with Anuradha for reports*
+- [x] Phone: a short tap and a press state on register marks — *Manish*
+- [ ] Handset check of all of the above: `docs/audit/phone-test-checklist.md` S14 — *Manish*
+
+---
+
 ## Explicitly NOT in the MVP
 
 Do not build these. See `docs/PRD.md` §6.7 for the full list and reasoning.
 
 Approvals engine · Procurement and purchase orders · Projects and BOQ ·
 Property sales and bookings · Financial reporting and P&L · Punch list ·
-Notifications · Statutory registers · Worker self-service login · UPI payments ·
+Notifications beyond the two push events above · Statutory registers · Worker self-service login · UPI payments ·
 WhatsApp/SMS · Accounting integrations
 
 **If an issue asks for one of these, close it and link to this section.**

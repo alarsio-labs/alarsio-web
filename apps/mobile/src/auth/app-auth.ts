@@ -12,6 +12,7 @@ import { countByStatus } from '../sync/outbox';
 import { createAvatarApi } from './avatar';
 import { expoAvatarFiles, pickAvatar, supabaseAvatarRemote } from './avatar-device';
 import { supabaseAuthClient } from './auth-client';
+import { callChangePassword, type ChangePasswordResult } from './change-password';
 import { callDeleteMyAccount, type DeleteResult } from './delete-account';
 import { signInWithGoogle, type GoogleResult } from './google-sign-in';
 import { fetchProfile, saveProfile, type Profile } from './profile';
@@ -76,6 +77,9 @@ export const deleteMyAccount = (userId: string): Promise<DeleteResult> =>
 
 export const signInWithGoogleOnPhone = (): Promise<GoogleResult> =>
   supabase ? signInWithGoogle(supabase, openAuthSessionAsync) : Promise.resolve('failed');
+
+export const changeMyPassword = (newPassword: string): Promise<ChangePasswordResult> =>
+  supabase ? callChangePassword(supabase, newPassword) : Promise.resolve('failed');
 
 // Asks the server again; sign-in with the same user changes nothing else.
 export const checkPassword = async (user: { id: string; email: string }, password: string): Promise<boolean> => {
