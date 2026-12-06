@@ -246,6 +246,8 @@
     "forgotLabel": "Forgot password? Opens the reset page on alarsio.com",
     "submit": "Sign in",
     "signingIn": "Signing in",
+    "google": "Continue with Google",
+    "googleFailed": "Could not sign in with Google. Check your connection and try again.",
     "newHint": "New to Alarsio? Open the invite link your manager sent you to create your account.",
     "tour": "How Alarsio works"
   },

@@ -3,6 +3,7 @@
 
 import type { AppRole } from '@alarsio/types';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { openAuthSessionAsync } from 'expo-web-browser';
 
 import { readPublicConfig } from '../config/public-config';
 import { openAppDb, recoverAppDbWipe, wipeAppDb } from '../lib/app-db';
@@ -12,6 +13,7 @@ import { createAvatarApi } from './avatar';
 import { expoAvatarFiles, pickAvatar, supabaseAvatarRemote } from './avatar-device';
 import { supabaseAuthClient } from './auth-client';
 import { callDeleteMyAccount, type DeleteResult } from './delete-account';
+import { signInWithGoogle, type GoogleResult } from './google-sign-in';
 import { fetchProfile, saveProfile, type Profile } from './profile';
 import { clearAccessCache, fetchCaptureAccess, fetchRoles, type CaptureAccess } from './role';
 
@@ -71,6 +73,9 @@ export const saveProfileForUser = (userId: string, profile: Profile): Promise<Pr
 
 export const deleteMyAccount = (userId: string): Promise<DeleteResult> =>
   supabase && avatarRemote ? callDeleteMyAccount(supabase, () => avatarRemote.remove(userId)) : Promise.resolve('failed');
+
+export const signInWithGoogleOnPhone = (): Promise<GoogleResult> =>
+  supabase ? signInWithGoogle(supabase, openAuthSessionAsync) : Promise.resolve('failed');
 
 // Asks the server again; sign-in with the same user changes nothing else.
 export const checkPassword = async (user: { id: string; email: string }, password: string): Promise<boolean> => {
