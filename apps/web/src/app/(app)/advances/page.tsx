@@ -4,8 +4,10 @@ import { getAuthUser, supabaseServer } from "@/lib/supabase/server";
 import { UUID } from "@/lib/uuid";
 import { messageFor } from "@/lib/messages";
 import { siteFilter } from "@/lib/sites/filter";
+import { matchesText, searchTerm } from "@/lib/app/search";
 import { buttonClass, inputClass } from "@/components/form";
 import { Card } from "@/components/app/card";
+import { SearchForm } from "@/components/app/search-form";
 import { DataTable } from "@/components/app/data-table";
 import { Notice } from "@/components/app/notice";
 import { SitePicker } from "@/components/app/site-picker";
@@ -43,6 +45,7 @@ export default async function AdvancesPage({
   const org = params.org;
   if (typeof org !== "string" || !UUID.test(org)) redirect("/dashboard");
   const siteParam = siteFilter(params.site);
+  const q = searchTerm(params.q);
 
   const supabase = await supabaseServer();
   const {
@@ -90,6 +93,7 @@ export default async function AdvancesPage({
   // An advance is cancelled once, so a row another row points at has no Cancel button.
   const cancelled = new Set(advances.items.flatMap((a) => (a.reverses_id ? [a.reverses_id] : [])));
   const monthTotals = totals.items.filter((t) => workerName.has(t.worker_id) && t.total_paise !== 0);
+  const shownAdvances = advances.items.filter((a) => matchesText(q, workerName.get(a.worker_id), a.note));
   const error = messageFor(params.error);
   const saved = params.saved === "1";
   const today = todayInIndia();
@@ -171,16 +175,17 @@ export default async function AdvancesPage({
             />
           </Card>
 
-          <Card title={`Advances (${advances.items.length})`} id="ad-list">
+          <Card title={q ? `Matching advances (${shownAdvances.length})` : `Advances (${advances.items.length})`} id="ad-list">
             <p className="ax-empty mb-3">
               An advance is never edited or deleted. To fix a mistake, cancel it and record it again.
             </p>
+            <SearchForm hidden={{ org, site: site.id }} q={q} label="Search by worker or note" clearHref={`/advances?org=${org}&site=${site.id}`} />
             <DataTable<AdvanceRow>
               caption="Advances at this site"
-              rows={advances.items}
+              rows={shownAdvances}
               rowKey={(a) => a.id}
               minWidth={720}
-              empty="No advances at this site yet."
+              empty={q ? "No advance matches that search." : "No advances at this site yet."}
               columns={[
                 { key: "date", label: "Paid on", render: (a) => formatDay(a.paid_on) },
                 { key: "worker", label: "Worker", render: (a) => workerName.get(a.worker_id) ?? "Worker" },
