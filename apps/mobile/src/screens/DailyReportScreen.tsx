@@ -43,6 +43,7 @@ import { TextField } from '../ui/TextField';
 import { useTheme } from '../ui/useTheme';
 import { LoadFailed } from './LoadFailed';
 import { ScreenTitle } from './ScreenTitle';
+import { usePoll } from '../lib/use-poll';
 
 export interface DailyReportScreenProps {
   openDb: () => Promise<DeviceDb>;
@@ -181,15 +182,7 @@ export function DailyReportScreen({
     void refresh();
   };
 
-  useEffect(() => {
-    // First read as soon as the database is open, then on a slow tick so a verdict shows.
-    const first = setTimeout(() => void refresh(), 0);
-    const tick = db && pollMs > 0 ? setInterval(() => void refresh(), pollMs) : undefined;
-    return () => {
-      clearTimeout(first);
-      if (tick) clearInterval(tick);
-    };
-  }, [db, refresh, pollMs]);
+  usePoll(refresh, pollMs, Boolean(db));
 
   // After every render, so the handlers below see what is on screen now.
   useEffect(() => {

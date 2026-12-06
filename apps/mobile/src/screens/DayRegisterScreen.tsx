@@ -41,6 +41,7 @@ import { useTheme } from '../ui/useTheme';
 import { LoadFailed } from './LoadFailed';
 import { MarkFields } from './MarkFields';
 import { ScreenTitle } from './ScreenTitle';
+import { usePoll } from '../lib/use-poll';
 
 export interface DayRegisterScreenProps {
   openDb: () => Promise<DeviceDb>;
@@ -158,14 +159,7 @@ export function DayRegisterScreen({ openDb, userId, siteId, now = () => new Date
     void refresh();
   };
 
-  useEffect(() => {
-    const first = setTimeout(() => void refresh(), 0);
-    const tick = db && pollMs > 0 ? setInterval(() => void refresh(), pollMs) : undefined;
-    return () => {
-      clearTimeout(first);
-      if (tick) clearInterval(tick);
-    };
-  }, [db, refresh, pollMs]);
+  usePoll(refresh, pollMs, Boolean(db));
 
   // One tap at a time, so a double tap cannot save twice.
   async function once(work: () => Promise<void>) {

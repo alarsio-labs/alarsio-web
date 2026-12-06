@@ -30,6 +30,7 @@ import { StatusBadge } from '../ui/StatusBadge';
 import { Text } from '../ui/Text';
 import { ListRow } from '../ui/ListRow';
 import { useTheme } from '../ui/useTheme';
+import { usePoll } from '../lib/use-poll';
 
 type DbStatus =
   | { kind: 'opening' }
@@ -144,14 +145,7 @@ export function HomeScreen({
     }
   }, [opened, userId, day]);
 
-  useEffect(() => {
-    const first = setTimeout(() => void refresh(), 0);
-    const tick = opened && pollMs > 0 ? setInterval(() => void refresh(), pollMs) : undefined;
-    return () => {
-      clearTimeout(first);
-      if (tick) clearInterval(tick);
-    };
-  }, [opened, refresh, pollMs]);
+  usePoll(refresh, pollMs, Boolean(opened));
 
   const syncNow = () => void handleRef.current?.retryNow().catch(() => undefined);
   // Pull to refresh spins until the sync try and the re-read both finish.
