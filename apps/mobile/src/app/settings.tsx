@@ -2,7 +2,7 @@
 
 import Constants from 'expo-constants';
 
-import { signOutKeepingNothingBehind, unsentCounts } from '../auth/app-auth';
+import { isPushOn, setPushOn, signOutKeepingNothingBehind, unsentCounts } from '../auth/app-auth';
 import { useSessionUser } from '../auth/session-user';
 import { changeAppearance } from '../lib/app-appearance';
 import { changeLanguage } from '../lib/app-language';
@@ -23,6 +23,7 @@ export default function SettingsRoute() {
       signOut={signOutKeepingNothingBehind}
       onChangeLanguage={changeLanguage}
       onChangeAppearance={changeAppearance}
+      push={{ isOn: isPushOn, setOn: setPushOn }}
     />
   );
 }

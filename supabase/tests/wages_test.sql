@@ -502,6 +502,16 @@ begin
   perform test_assert((select status from public.wage_periods where id = test_period_id()) = 'draft',
     '[6.05] the blocked lock left the period a draft');
 
+  -- ADR-075: the owner has a phone registered, and so has the accountant who locks. The test
+  -- database has no pg_net, so a stand-in records what would be sent to the push service.
+  insert into public.profiles (id, full_name, push_tokens) values
+    (test_u('a01'), 'Owner A', array['ExponentPushToken[owner-phone-aaaaaa]']),
+    (test_u('a05'), 'Accountant A', array['ExponentPushToken[acct-phone-aaaaaaa]']);
+  create schema net;
+  create table net.sent (body jsonb);
+  create function net.http_post(url text, body jsonb) returns bigint language sql as
+    $f$ insert into net.sent values (body) returning 1::bigint $f$;
+
   -- Adding a rate (Workforce, owner/accountant) clears it; lock recalculates first.
   insert into public.worker_wage_rates (org_id, worker_id, rate, effective_from, created_by)
   values (test_org('a'), test_w('05'), 500.00, current_date - 30, test_u('a05'));
@@ -510,12 +520,20 @@ begin
   perform test_assert((select status = 'locked' and locked_by = test_u('a05') and locked_at is not null
                          from public.wage_periods where id = test_period_id()),
     '[6.07] the period is locked, stamped with who and when');
+  perform test_assert((select count(*) from net.sent) = 1
+                  and (select body #>> '{0,to}' from net.sent) = 'ExponentPushToken[owner-phone-aaaaaa]'
+                  and (select jsonb_array_length(body) from net.sent) = 1,
+    '[6.07b] the lock notified the owner only, not the accountant who locked');
+  perform test_assert((select body #>> '{0,data,kind}' from net.sent) = 'wage_locked'
+                  and (select body #>> '{0,body}' from net.sent) !~ '[0-9]',
+    '[6.07c] the notification names its kind and holds no amount or number');
   perform test_assert(test_line(test_u('a05'), '05') = '1.00|500.00|0.00|0.00|800.00|1300.00|0',
     '[6.08] lock recalculated: Mala''s day is now paid at 500, got ' || test_line(test_u('a05'), '05'));
   r := test_lock(test_u('a05'), test_period_id());
   perform test_assert(r = 'ok:1', '[6.09] locking a locked period is a no-op');
   perform test_assert((select locked_by from public.wage_periods where id = test_period_id()) = test_u('a05'),
     '[6.10] the first locker is kept');
+  perform test_assert((select count(*) from net.sent) = 1, '[6.10b] a repeated lock sends nothing');
 
   -- A locked period is frozen for everyone.
   r := test_calc(test_u('a05'), test_period_id());

@@ -7,13 +7,14 @@ import { StatusBar } from 'expo-status-bar';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useState } from 'react';
 
-import { accessStore, auth, avatar, fetchAccessForUser } from '../auth/app-auth';
+import { accessStore, auth, avatar, fetchAccessForUser, registerPushOnPhone } from '../auth/app-auth';
 import { AvatarContext } from '../auth/avatar';
 import { SessionUserContext } from '../auth/session-user';
 import { useSession } from '../auth/use-session';
 import { startAppearance } from '../lib/app-appearance';
 import { changeLanguage, startLanguage } from '../lib/app-language';
 import { initCrashReporting, reportCrash } from '../lib/crash/init';
+import { showPushInForeground } from '../notifications/push-device';
 import { AccessGate } from '../screens/AccessGate';
 import { AppHeader } from '../screens/AppHeader';
 import { BrandSplash } from '../screens/BrandSplash';
@@ -27,6 +28,7 @@ import { useTheme } from '../ui/useTheme';
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
 initCrashReporting();
+showPushInForeground();
 
 // Expo Router renders this when any screen throws, instead of a red error screen.
 export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
@@ -48,6 +50,12 @@ export default function RootLayout() {
     // The saved language and appearance load together, so the first screen is in the right language and colours.
     void Promise.all([startLanguage(), startAppearance()]).then(() => setLanguageReady(true));
   }, []);
+
+  // Each sign-in registers this phone for notifications (ADR-075), unless the person turned them off.
+  const signedInUserId = session.kind === 'signed_in' ? session.user.id : null;
+  useEffect(() => {
+    if (signedInUserId) void registerPushOnPhone();
+  }, [signedInUserId]);
 
   // Hide the native splash once the auth state, the fonts and the saved language and appearance are in,
   // so the brand splash takes over with no flash and in the right language.

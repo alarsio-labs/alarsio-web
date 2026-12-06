@@ -22,6 +22,14 @@
     "about": "About Alarsio",
     "build": "Build {{build}}"
   },
+  "notifications": {
+    "title": "Notifications",
+    "body": "Get a message on this phone when a wage period is locked or a report is sent back.",
+    "turnOn": "Turn on notifications",
+    "turnOff": "Turn off notifications",
+    "denied": "Allow notifications for Alarsio in the phone's settings, then try again.",
+    "failed": "Could not change this now. Check your connection and try again."
+  },
   "profile": {
     "email": "Email",
     "roles": "Your role",
