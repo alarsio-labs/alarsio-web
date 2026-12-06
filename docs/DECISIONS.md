@@ -2629,7 +2629,7 @@ The MVP list called Notifications "not in MVP". That list is closed (Manish, 6 D
 
 **Content.** English and Hindi in one line. No name, amount or site: a lock screen is public.
 
-**First events.** Wage period locked, to the organisation's other owners (Wage Summaries, in this PR). Report sent back, to the report's author (Daily Reporting, a separate PR by its owner). A sync conflict is found on the phone, so it is a local notification, not part of this ADR.
+**First events.** Wage period locked, to the organisation's other owners (Wage Summaries, in this PR). Report sent back, to the report's author (Daily Reporting: a one-call change in its own small PR, for Anuradha to review). A sync conflict is found on the phone, so it is a local notification, not part of this ADR.
 
 **Phone.** `expo-notifications`; one switch in More turns it off for this phone (it unregisters the token). Sign-out unregisters the token first. Needs a new APK and FCM credentials added to EAS by Manish.
 
