@@ -32,6 +32,7 @@ import { istDate, readSites, type MirrorSite } from '../sync/pull';
 import { minTarget, radius, space } from '../theme';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
+import { tapSaved } from '../ui/haptics';
 import { Screen } from '../ui/Screen';
 import { Skeleton } from '../ui/Skeleton';
 import { StatusBadge } from '../ui/StatusBadge';
@@ -200,6 +201,7 @@ export function DayRegisterScreen({ openDb, userId, siteId, now = () => new Date
     once(async () => {
       if (!db || !site) return;
       await markAllPresent(db, userId, site, date, now());
+      tapSaved();
       setMessage(null);
       await refresh();
     });
@@ -211,6 +213,7 @@ export function DayRegisterScreen({ openDb, userId, siteId, now = () => new Date
       const kept = row.entry?.mark;
       const hours = kept && next !== 'absent' && kept.overtimeHours > 0 ? String(kept.overtimeHours) : '';
       await saveMark(db, userId, site, date, row.worker.workerId, cleanMark({ status: next, overtime: hours, note: kept?.note ?? '' }), now());
+      tapSaved();
       setMessage(null);
       await refresh();
     });
@@ -344,7 +347,11 @@ export function DayRegisterScreen({ openDb, userId, siteId, now = () => new Date
                           accessibilityLabel={t(q.label, { name: row.worker.name })}
                           accessibilityState={{ selected: on }}
                           onPress={() => void quickMark(row, q.status)}
-                          style={[styles.quick, { borderColor: on ? color : colors.field, backgroundColor: on ? color : colors.card }]}
+                          style={({ pressed }) => [
+                            styles.quick,
+                            { borderColor: on ? color : colors.field, backgroundColor: on ? color : colors.card },
+                            pressed && styles.quickPressed,
+                          ]}
                         >
                           <Text bold color={on ? colors.onStrong : colors.text}>
                             {t(q.short)}
@@ -416,6 +423,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  quickPressed: { opacity: 0.7 },
   change: { flex: 1.6, minWidth: 96, paddingHorizontal: space.sm },
   panel: { gap: space.md },
 });
