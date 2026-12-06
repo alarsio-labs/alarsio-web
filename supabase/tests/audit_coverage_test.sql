@@ -7,7 +7,8 @@
 -- DELETE FOR EACH ROW, and a uuid id, which write_audit() needs at run time.
 --
 -- Exempt, because they are the logs themselves (ADR-008, ADR-012):
--- audit_log, purge_log, rate_limit_counters. Adding a name here needs an ADR.
+-- audit_log, purge_log, rate_limit_counters, tenant_closures (ADR-071). The staff
+-- allowlist is also exempt (ADR-052). Adding a name here needs an ADR.
 begin;
 
 create function pg_temp.audit_coverage_violations()
@@ -40,7 +41,7 @@ as $$
     join pg_namespace n on n.oid = c.relnamespace
    where n.nspname = 'public'
      and c.relkind in ('r', 'p')
-     and c.relname not in ('audit_log', 'purge_log', 'rate_limit_counters', 'staff_members')
+     and c.relname not in ('audit_log', 'purge_log', 'rate_limit_counters', 'staff_members', 'tenant_closures')
      and c.oid not in (select relid from audited)
   union all
   select format('table public.%I is audited but has no uuid id column', c.relname)
@@ -68,8 +69,8 @@ begin
   perform test_assert(
     (select count(*) from pg_class c join pg_namespace n on n.oid = c.relnamespace
       where n.nspname = 'public' and c.relkind = 'r'
-        and c.relname in ('audit_log', 'purge_log', 'rate_limit_counters', 'staff_members')) = 4,
-    'the four exempt tables exist (three logs, and staff_members, ADR-052)');
+        and c.relname in ('audit_log', 'purge_log', 'rate_limit_counters', 'staff_members', 'tenant_closures')) = 5,
+    'the five operator-only exempt tables exist');
 
   -- And the guard is looking at something: every business table so far.
   perform test_assert(

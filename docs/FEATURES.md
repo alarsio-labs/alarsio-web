@@ -365,6 +365,8 @@ PR 3b), so no row above changes.*
 - [x] Audit log is append-only
 - [x] Removing a user or worker never deletes history
 - [x] Audit log readable by the owner only; retention purge with a 3-year floor, logged in `purge_log`
+- [x] Minimized audit snapshots with coarse GPS and historical redaction. The export includes event metadata.
+- [ ] Tenant closure and retention jobs enabled on the hosted project. Audit, Retention & Guards owns the operator runbook and verifies the deadlines (ADR-071). [Retention runbook](RETENTION.md)
 - [x] Per-user rate limit (`enforce_rate_limit`) for `sync_push` and invites
 - [ ] A customer can export all of their own data
 - [ ] Team-only organisation usage page at `/staff/usage`, counts only, access decided in the database (ADR-052; internal tool, not a customer feature)

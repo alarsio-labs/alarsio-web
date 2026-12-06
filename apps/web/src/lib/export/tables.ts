@@ -253,17 +253,19 @@ export const EXPORT_TABLES: readonly ExportTable[] = [
   {
     table: "audit_log",
     group: "Audit",
-    about: "The change history: who changed which record, when, and the old and new values.",
+    about: "The change history: who changed which record, when, and how.",
     orgColumn: "org_id",
-    columns: ["id", "table_name", "row_id", "operation", "actor_id", "org_id", "old_data", "new_data", "occurred_at"]
+    columns: ["id", "table_name", "row_id", "operation", "actor_id", "org_id", "occurred_at"]
   }
 ];
 
-// Columns the client has no SELECT grant on. Selecting one fails the query.
+// Columns withheld from the ZIP, including secrets the client cannot select.
 export const WITHHELD_COLUMNS: Readonly<Record<string, readonly string[]>> = {
+  audit_log: ["old_data", "new_data"],
+  workers: ["consent_attested", "consent_recorded_at", "consent_recorded_by"],
   invites: ["token_hash"]
 };
 
 // Closed to every client role (ADR-012): RLS on, no policies, no grants.
 // staff_members (ADR-052) is closed the same way, and holds no organisation's data.
-export const EXPORT_EXEMPT: readonly string[] = ["purge_log", "rate_limit_counters", "staff_members"];
+export const EXPORT_EXEMPT: readonly string[] = ["purge_log", "rate_limit_counters", "staff_members", "tenant_closures"];
