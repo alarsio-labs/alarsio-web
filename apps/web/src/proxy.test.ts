@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 
 // The proxy asks Supabase who is signed in; the test decides the answer.
@@ -31,8 +31,23 @@ beforeEach(() => {
   claimsCalls = 0;
 });
 
+afterEach(() => vi.unstubAllEnvs());
+
 // #140: negative cases first.
 describe("proxy", () => {
+  it("sets a fresh script nonce on private and Auth documents while keeping public pages static", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    user = { id: "u1" };
+    const dashboard = await goSignedIn("/dashboard");
+    const signIn = await go("/sign-in");
+    const csp = dashboard.headers.get("Content-Security-Policy") ?? "";
+    const script = csp.match(/script-src [^;]+/)?.[0];
+    expect(script).toMatch(/'nonce-[a-f0-9-]+' 'strict-dynamic'/);
+    expect(script).not.toContain("unsafe-inline");
+    expect(dashboard.headers.get("Cache-Control")).toBe("private, no-store");
+    expect(signIn.headers.get("Content-Security-Policy")).not.toBe(csp);
+    expect((await go("/about")).headers.get("Content-Security-Policy")).toBeNull();
+  });
   it("sends a signed-out visitor on /wages and /export to sign in, keeping where they were going", async () => {
     expect(location(await go("/wages?org=o1"))).toBe("https://alarsio.test/sign-in?next=%2Fwages%3Forg%3Do1");
     expect(location(await go("/export?org=o1"))).toBe("https://alarsio.test/sign-in?next=%2Fexport%3Forg%3Do1");
@@ -73,6 +88,8 @@ describe("proxy", () => {
     user = { id: "u1" };
     expect(location(await goSignedIn("/"))).toBe("https://alarsio.test/dashboard");
     expect(location(await goSignedIn("/about"))).toBeNull();
+    const softNavigation = new NextRequest("https://alarsio.test/", { headers: { cookie: SESSION, rsc: "1" } });
+    expect(location(await proxy(softNavigation))).toBeNull();
   });
 
   it("lets a signed-in user through to /wages and /export", async () => {

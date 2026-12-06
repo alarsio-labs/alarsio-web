@@ -21,7 +21,7 @@ export default function NotFound() {
           <PageHero crumb="Page not found" eyebrow="Error 404" title="Page not found" lede="That address does not exist, or it has moved.">
             <div className="hm-actions">
               <Link href="/" className="lp-pill lp-pill-ink">Home</Link>
-              <Link href="/dashboard" className="lp-pill lp-pill-line">Dashboard</Link>
+              <a href="/dashboard" className="lp-pill lp-pill-line">Dashboard</a>
             </div>
             <p className="hm-section-lede pg-help">
               Still stuck? Write to <ContactLink />.

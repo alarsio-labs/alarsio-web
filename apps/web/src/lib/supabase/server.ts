@@ -3,6 +3,7 @@ import { cache } from "react";
 import { cookies } from "next/headers";
 import { createServerClient } from "@supabase/ssr";
 import { publicEnv } from "@/lib/env";
+import { authCookieOptions } from "@/lib/http-security";
 
 // A Supabase client acting as the signed-in user, from their session cookie.
 // Use one per request; never share it between requests.
@@ -12,6 +13,7 @@ export async function supabaseServer() {
   const cookieStore = await cookies();
   const { url, key } = publicEnv();
   return createServerClient(url, key, {
+    cookieOptions: authCookieOptions(),
     cookies: {
       getAll: () => cookieStore.getAll(),
       setAll: (toSet) => {
