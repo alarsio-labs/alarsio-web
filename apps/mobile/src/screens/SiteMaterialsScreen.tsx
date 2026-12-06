@@ -35,6 +35,7 @@ import { useTheme } from '../ui/useTheme';
 import { DatePickerField, type OpenDatePicker } from './DatePickerField';
 import { LoadFailed } from './LoadFailed';
 import { ScreenTitle } from './ScreenTitle';
+import { usePoll } from '../lib/use-poll';
 
 export interface SiteMaterialsScreenProps {
   openDb: () => Promise<DeviceDb>;
@@ -137,15 +138,7 @@ export function SiteMaterialsScreen({ openDb, userId, siteId, now = () => new Da
     void refresh();
   };
 
-  useEffect(() => {
-    // First read as soon as the database is open, then on a slow tick so a verdict shows.
-    const first = setTimeout(() => void refresh(), 0);
-    const tick = db && pollMs > 0 ? setInterval(() => void refresh(), pollMs) : undefined;
-    return () => {
-      clearTimeout(first);
-      if (tick) clearInterval(tick);
-    };
-  }, [db, refresh, pollMs]);
+  usePoll(refresh, pollMs, Boolean(db));
 
   const data = load.kind === 'ready' ? load.data : null;
   const selected = form && data ? (data.materials.find((m) => m.id === form.materialId) ?? null) : null;

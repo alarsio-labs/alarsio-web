@@ -30,6 +30,7 @@ import { useTheme } from '../ui/useTheme';
 import { DatePickerField, type OpenDatePicker } from './DatePickerField';
 import { LoadFailed } from './LoadFailed';
 import { ScreenTitle } from './ScreenTitle';
+import { usePoll } from '../lib/use-poll';
 
 export interface SiteAdvancesScreenProps {
   openDb: () => Promise<DeviceDb>;
@@ -115,15 +116,7 @@ export function SiteAdvancesScreen({ openDb, userId, siteId, now = () => new Dat
     void refresh();
   };
 
-  useEffect(() => {
-    // First read as soon as the database is open, then on a slow tick so a verdict shows.
-    const first = setTimeout(() => void refresh(), 0);
-    const tick = db && pollMs > 0 ? setInterval(() => void refresh(), pollMs) : undefined;
-    return () => {
-      clearTimeout(first);
-      if (tick) clearInterval(tick);
-    };
-  }, [db, refresh, pollMs]);
+  usePoll(refresh, pollMs, Boolean(db));
 
   // A fixed sentence per failure, never the error's own text (it can name files).
   const errorText = (error: unknown) =>
