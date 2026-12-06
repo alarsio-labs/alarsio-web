@@ -17,8 +17,8 @@ insert into public.audit_log (table_name, row_id, operation, new_data, occurred_
 select 'memberships', gen_random_uuid(), 'INSERT', '{}', now() - interval '4 years'
   from generate_series(1, 4);
 insert into public.audit_log (table_name, row_id, operation, new_data, occurred_at) values
-  ('memberships', gen_random_uuid(), 'INSERT', '{"age":"2y"}', now() - interval '2 years'),
-  ('memberships', gen_random_uuid(), 'INSERT', '{"age":"3y1d"}', now() - interval '3 years 1 day');
+  ('memberships', gen_random_uuid(), 'INSERT', '{"role":"accountant"}', now() - interval '2 years'),
+  ('memberships', gen_random_uuid(), 'INSERT', '{}', now() - interval '3 years 1 day');
 
 -- ------------------------------------------------ AC1 · purge_log is closed
 
@@ -155,7 +155,7 @@ begin
   perform test_assert((select count(*) from audit_log) = n_audit - 5, 'audit_log lost exactly 5 rows');
   perform test_assert(not exists (select 1 from audit_log where occurred_at < now() - interval '3 years'),
     'nothing older than the floor remains');
-  perform test_assert(exists (select 1 from audit_log where new_data ->> 'age' = '2y'),
+  perform test_assert(exists (select 1 from audit_log where occurred_at = now() - interval '2 years'),
     'the row inside the floor survived');
   perform test_assert(exists (select 1 from audit_log where table_name = 'organizations'),
     'recent rows survived');

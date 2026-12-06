@@ -256,7 +256,7 @@ begin
   perform test_assert(a.row_id = 'b0000000-0000-0000-0000-00000000000b', 'profiles row_id is the profile id');
   perform test_assert(a.org_id is null, 'profiles org_id is null');
   perform test_assert(a.actor_id = 'b0000000-0000-0000-0000-00000000000b', 'profiles actor is bob');
-  perform test_assert(a.old_data ->> 'full_name' = 'Bob' and a.new_data ->> 'full_name' = 'Bobby', 'profiles old and new');
+  perform test_assert(not (a.old_data ? 'full_name') and not (a.new_data ? 'full_name'), 'profile names are excluded');
 
   -- organizations: id is the org. Created through create_organization().
   select count(*), coalesce(max(id), 0) into before_n, last_id from audit_log;
@@ -384,8 +384,8 @@ do $$
 declare w uuid; n_before bigint;
 begin
   perform test_as('a0000000-0000-0000-0000-00000000000a');            -- alice, owner A
-  insert into workers (org_id, code, full_name, trade, pay_type)
-  values ('aaaaaaaa-0000-0000-0000-000000000001', 'W-AUD-1', 'Ravi Kumar', 'mason', 'daily')
+  insert into workers (org_id, code, full_name, trade, pay_type, consent_attested)
+  values ('aaaaaaaa-0000-0000-0000-000000000001', 'W-AUD-1', 'Ravi Kumar', 'mason', 'daily', true)
   returning id into w;
   perform anonymize_worker(w);
   reset role;
@@ -396,9 +396,9 @@ begin
   perform test_assert((select count(*) from audit_log where table_name = 'workers' and row_id = w) = 2,
     'the worker has an INSERT and an UPDATE audit row');
   perform test_assert(
-    (select old_data ->> 'full_name' from audit_log
-      where table_name = 'workers' and row_id = w and operation = 'UPDATE') = 'Ravi Kumar',
-    'the earlier name stays in the log until the retention floor (ADR-012)');
+    (select not (old_data ? 'full_name') and not (new_data ? 'full_name') from audit_log
+      where table_name = 'workers' and row_id = w and operation = 'UPDATE'),
+    'worker snapshots exclude names (ADR-071)');
   perform test_assert(
     (select actor_id from audit_log where table_name = 'workers' and row_id = w and operation = 'UPDATE')
       = 'a0000000-0000-0000-0000-00000000000a',
