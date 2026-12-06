@@ -266,6 +266,28 @@ export async function recoverInterrupted(db: DeviceDb, now: Date = new Date()): 
   return changes;
 }
 
+export const SYNCED_KEEP_DAYS = 90;
+
+/**
+ * Run once on app start, next to `recoverInterrupted` (ADR-073). Deletes `synced`
+ * rows not touched for 90 days, so the outbox stops growing for ever. The server
+ * keeps the record. Never deletes a row a screen still needs: a visit with no
+ * check-out, a draft report, or a report photo whose file is still waiting.
+ */
+export async function pruneSynced(db: DeviceDb, now: Date = new Date()): Promise<number> {
+  const cutoff = new Date(now.getTime() - SYNCED_KEEP_DAYS * 86_400_000).toISOString();
+  const { changes } = await db.run(
+    `delete from outbox
+      where status = 'synced' and updated_at < ?
+        and not (entity = 'site_visits' and json_extract(payload, '$.check_out_at') is null)
+        and not (entity = 'daily_reports' and json_extract(payload, '$.status') = 'draft')
+        and not (entity = 'report_photos' and exists (
+              select 1 from report_photo_files f where f.record_id = outbox.record_id and f.state = 'waiting'))`,
+    [cutoff],
+  );
+  return changes;
+}
+
 export async function getStatus(
   db: DeviceDb,
   entity: SyncEntity,
@@ -373,8 +395,8 @@ export interface OutboxRecord {
 
 /**
  * One user's records of one entity, newest first, for a capture screen to read
- * back what it saved (#79). `synced` rows are included: they stay until a cleanup
- * rule is decided (ADR-016), and a restarted app finds its open visit through them.
+ * back what it saved (#79). `synced` rows are included: they stay for 90 days
+ * (`pruneSynced`, ADR-073), and a restarted app finds its open visit through them.
  * `siteId` (any letter case) keeps the rows saved for that site. `workerId` (any
  * letter case) and `month` (YYYY-MM, checked by the caller) keep one worker's
  * `attendance_date` rows, so a screen parses a few rows, not the whole site.

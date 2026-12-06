@@ -6,7 +6,7 @@ import * as SecureStore from 'expo-secure-store';
 import { getRandomBytesAsync } from 'expo-crypto';
 import { File } from 'expo-file-system';
 
-import { recoverInterrupted } from '../sync/outbox';
+import { pruneSynced, recoverInterrupted } from '../sync/outbox';
 import { exportEncryptedDatabase, rawCipherKey, requireCipher } from './cipher-migration';
 import { serialTransactions, type DeviceDb } from './device-db';
 import { importLegacyDeviceFiles, removeLegacyDeviceFiles } from './device-files';
@@ -94,6 +94,8 @@ export async function openDeviceDb(): Promise<OpenDeviceDb> {
     await removeDatabase(LEGACY_DB_NAME);
     await importLegacyDeviceFiles(db);
     await recoverInterrupted(db);
+    // Housekeeping only: a failure here must not stop the app from opening.
+    await pruneSynced(db).catch(() => undefined);
     return db;
   } catch {
     await native.closeAsync();
