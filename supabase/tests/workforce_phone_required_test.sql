@@ -18,12 +18,12 @@ declare r jsonb;
 begin
   perform test_as('a0000000-0000-0000-0000-00000000000a');
   r := import_workers('aaaaaaaa-0000-0000-0000-000000000001', $j$[
-    {"code": "W-100", "full_name": "No key", "trade": "mason", "pay_type": "daily"},
-    {"code": "W-101", "full_name": "Blank", "trade": "mason", "pay_type": "daily", "phone": "   "},
-    {"code": "W-102", "full_name": "Null", "trade": "mason", "pay_type": "daily", "phone": null},
-    {"code": "W-103", "full_name": "Has phone", "trade": "mason", "pay_type": "daily", "phone": "9000000103"},
-    {"full_name": "No code, no phone", "trade": "mason", "pay_type": "daily"},
-    {"code": "", "full_name": "Blank code", "trade": "mason", "pay_type": "daily", "phone": "9000000104"}
+    {"consent_attested":true, "code": "W-100", "full_name": "No key", "trade": "mason", "pay_type": "daily"},
+    {"consent_attested":true, "code": "W-101", "full_name": "Blank", "trade": "mason", "pay_type": "daily", "phone": "   "},
+    {"consent_attested":true, "code": "W-102", "full_name": "Null", "trade": "mason", "pay_type": "daily", "phone": null},
+    {"consent_attested":true, "code": "W-103", "full_name": "Has phone", "trade": "mason", "pay_type": "daily", "phone": "9000000103"},
+    {"consent_attested":true, "full_name": "No code, no phone", "trade": "mason", "pay_type": "daily"},
+    {"consent_attested":true, "code": "", "full_name": "Blank code", "trade": "mason", "pay_type": "daily", "phone": "9000000104"}
   ]$j$);
   reset role;
   perform test_assert(r -> 0 ->> 'reason' = 'phone_required', 'a new worker with no phone key is refused: ' || (r -> 0)::text);
@@ -42,9 +42,9 @@ declare r jsonb;
 begin
   perform test_as('a0000000-0000-0000-0000-00000000000a');
   r := import_workers('aaaaaaaa-0000-0000-0000-000000000001', $j$[
-    {"code": "w-010", "full_name": "Ravi K", "trade": "mason", "pay_type": "daily"},
-    {"code": "W-020", "full_name": "Sita Devi", "trade": "helper", "pay_type": "daily"},
-    {"code": "W-030", "full_name": "Anyone", "trade": "helper", "pay_type": "daily"}
+    {"consent_attested":true, "code": "w-010", "full_name": "Ravi K", "trade": "mason", "pay_type": "daily"},
+    {"consent_attested":true, "code": "W-020", "full_name": "Sita Devi", "trade": "helper", "pay_type": "daily"},
+    {"consent_attested":true, "code": "W-030", "full_name": "Anyone", "trade": "helper", "pay_type": "daily"}
   ]$j$);
   reset role;
   perform test_assert(r -> 0 ->> 'result' = 'updated', 'an existing worker updates with no phone, in any case: ' || (r -> 0)::text);

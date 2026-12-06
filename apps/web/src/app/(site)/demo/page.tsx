@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { PageHero } from "@/components/site/page-hero";
 import { EnquiryForm } from "@/components/site/enquiry-form";
 import { CONTACT_PHONE, CONTACT_WHATSAPP, displayPhone, telHref, whatsAppMessageHref } from "@/lib/site/contact";
@@ -67,7 +66,7 @@ export default function DemoPage() {
           ) : null}
 
           <p className="ef-signup">
-            Rather set it up yourself? <Link href="/sign-up">Start a free pilot</Link>.
+            Rather set it up yourself? <a href="/sign-up">Start a free pilot</a>.
           </p>
         </aside>
       </div>

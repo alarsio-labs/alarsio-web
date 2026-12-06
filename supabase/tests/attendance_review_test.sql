@@ -760,7 +760,7 @@ begin
   perform test_assert(n = 1, '[7.01] a correction insert writes one audit row, found ' || n);
   select * into a from audit_log where id > w;
   perform test_assert(a.table_name = 'attendance_corrections' and a.row_id = test_c(10) and a.operation = 'INSERT'
-                      and a.actor_id = test_u('a03') and a.org_id = test_org('a') and a.new_data ->> 'reason' = 'Sita left',
+                      and a.actor_id = test_u('a03') and a.org_id = test_org('a') and not (a.new_data ? 'reason'),
     '[7.02] it names the table, the row, the proposer and the org');
 
   -- Approving it: one row for the correction, one for the entry, reviewer as actor.

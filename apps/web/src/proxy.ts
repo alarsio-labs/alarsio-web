@@ -1,8 +1,11 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
+import { authCookieOptions, configuredOrigin, contentSecurityPolicy, isProduction } from "./lib/http-security";
 
 // #140 added /wages and /export, which redirected only by themselves before.
-export const SIGNED_IN_ONLY = ["/dashboard", "/team", "/reports", "/workers", "/materials", "/sites", "/attendance", "/overview", "/wages", "/export", "/staff"];
+export const SIGNED_IN_ONLY = ["/dashboard", "/team", "/reports", "/workers", "/materials", "/sites", "/attendance", "/overview", "/wages", "/advances", "/export", "/staff"];
+const AUTH_PAGES = ["/sign-in", "/sign-up", "/check-email", "/forgot-password", "/update-password", "/link-expired", "/invite", "/auth"];
+const matches = (path: string, paths: readonly string[]) => paths.some((p) => path === p || path.startsWith(p + "/"));
 
 // Refreshes the Supabase session cookie on every page request, and sends a
 // signed-out visitor on a signed-in-only page to sign in. This is a
@@ -12,23 +15,41 @@ export async function proxy(request: NextRequest) {
   // The export download is a POST whose form holds the organisation; the
   // route sends a signed-out caller back to that organisation's export page.
   const ownSignIn = path === "/export/download";
-  const signedInOnly = !ownSignIn && SIGNED_IN_ONLY.some((p) => path === p || path.startsWith(p + "/"));
+  const signedInOnly = !ownSignIn && matches(path, SIGNED_IN_ONLY);
+  const nonce = isProduction() && (signedInOnly || matches(path, AUTH_PAGES)) ? crypto.randomUUID() : undefined;
+  const csp = nonce ? contentSecurityPolicy(nonce) : undefined;
+  const next = () => {
+    const headers = new Headers(request.headers);
+    headers.delete("x-csp-nonce");
+    headers.delete("Content-Security-Policy");
+    if (nonce && csp) {
+      headers.set("x-csp-nonce", nonce);
+      headers.set("Content-Security-Policy", csp);
+    }
+    const response = NextResponse.next({ request: { headers } });
+    if (csp) {
+      response.headers.set("Content-Security-Policy", csp);
+      response.headers.set("Cache-Control", "private, no-store");
+    }
+    return response;
+  };
 
   // No Supabase session cookie: nobody is signed in and there is nothing to refresh,
   // so skip the auth client entirely. Most visitors to the public pages take this path.
-  if (!hasSessionCookie(request)) return signedInOnly ? toSignIn(request, path) : NextResponse.next({ request });
+  if (!hasSessionCookie(request)) return signedInOnly ? toSignIn(request, path) : next();
 
-  let response = NextResponse.next({ request });
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  let response = next();
+  const url = configuredOrigin(process.env.NEXT_PUBLIC_SUPABASE_URL)?.origin;
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   if (!url || !key) return response;
 
   const supabase = createServerClient(url, key, {
+    cookieOptions: authCookieOptions(),
     cookies: {
       getAll: () => request.cookies.getAll(),
       setAll: (toSet) => {
         for (const { name, value } of toSet) request.cookies.set(name, value);
-        response = NextResponse.next({ request });
+        response = next();
         for (const { name, value, options } of toSet) response.cookies.set(name, value, options);
       }
     }
@@ -43,7 +64,8 @@ export async function proxy(request: NextRequest) {
 
   // A signed-in visitor on / goes to their dashboard. Done here, not in the page,
   // so the landing page itself reads no cookies and can be served static from the CDN.
-  if (user && path === "/") {
+  // A soft navigation inside a public document keeps that document's CSP.
+  if (user && path === "/" && !request.headers.has("rsc")) {
     const dash = request.nextUrl.clone();
     dash.pathname = "/dashboard";
     dash.search = "";
@@ -52,7 +74,11 @@ export async function proxy(request: NextRequest) {
     for (const c of response.cookies.getAll()) to.cookies.set(c);
     return to;
   }
-  if (!user && signedInOnly) return toSignIn(request, path);
+  if (!user && signedInOnly) {
+    const to = toSignIn(request, path);
+    for (const cookie of response.cookies.getAll()) to.cookies.set(cookie);
+    return to;
+  }
   return response;
 }
 

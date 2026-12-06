@@ -621,7 +621,7 @@ begin
   perform test_assert(a.actor_id = '00000000-0000-0000-0000-000000000a01', '[8.08] actor_id is the owner');
   perform test_assert(a.org_id = '10000000-0000-0000-0000-00000000000a', '[8.09] org_id is the site''s org');
   perform test_assert(a.old_data is null
-                      and a.new_data ->> 'name' = 'Audit new'
+                      and not (a.new_data ? 'name')
                       and a.new_data ->> 'created_by' = '00000000-0000-0000-0000-000000000a01',
     '[8.10] INSERT has no old_data and new_data holds the row, including created_by');
 end $$;
@@ -678,8 +678,8 @@ begin
     '[8.17] the row says sites / UPDATE and row_id is the site id');
   perform test_assert(a.actor_id = '00000000-0000-0000-0000-000000000a01', '[8.18] actor_id is the owner');
   perform test_assert(a.org_id = '10000000-0000-0000-0000-00000000000a', '[8.19] org_id is the site''s org');
-  perform test_assert(a.old_data ->> 'name' = 'Audit new' and a.new_data ->> 'name' = 'Audit renamed',
-    '[8.20] old_data holds the old name and new_data the new one');
+  perform test_assert(not (a.old_data ? 'name') and not (a.new_data ? 'name'),
+    '[8.20] the old and new names are excluded from the event');
 end $$;
 
 -- UPDATE of an assignment (unassign) by the project manager.

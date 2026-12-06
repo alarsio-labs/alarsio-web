@@ -907,7 +907,7 @@ begin
   select * into a from audit_log where id > w;
   perform test_assert(a.operation = 'UPDATE' and a.row_id = eid and a.actor_id = a03
                       and a.old_data ->> 'status' = 'present' and a.new_data ->> 'status' = 'half_day'
-                      and a.new_data ->> 'note' = 'left early',
+                      and not (a.new_data ? 'note'),
     '[8.09] the UPDATE row shows present -> half_day and the note, with the caller as actor');
 
   -- mark_all_present writes through the same triggers: one row per row created.

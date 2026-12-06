@@ -15,7 +15,8 @@ export function parseFlags(env: Record<FlagName, string | undefined>): Record<Fl
 export const flags = parseFlags({
   SITE_APPROVAL: process.env.NEXT_PUBLIC_FLAG_SITE_APPROVAL,
   MATERIAL_REQUESTS: process.env.NEXT_PUBLIC_FLAG_MATERIAL_REQUESTS,
-  AI_ASK: process.env.NEXT_PUBLIC_FLAG_AI_ASK
+  // ADR-071 holds outbound AI until the payload contract is approved.
+  AI_ASK: undefined
 });
 
 export const isOn = (name: FlagName): boolean => flags[name];

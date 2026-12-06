@@ -82,9 +82,10 @@ end $$;
 do $$
 begin
   perform test_assert(
-    exists (select 1 from public.audit_log where table_name = 'profiles'
-      and new_data ->> 'phone' = '+91 98765 43210'),
-    'phone edit is in the audit log');
+    exists (select 1 from public.audit_log where table_name = 'profiles' and operation = 'UPDATE')
+      and not exists (select 1 from public.audit_log where table_name = 'profiles'
+      and (old_data ? 'phone' or new_data ? 'phone')),
+    'phone edit is audited without old or new phone values');
 end $$;
 
 rollback;

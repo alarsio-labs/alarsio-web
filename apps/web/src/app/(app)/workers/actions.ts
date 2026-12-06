@@ -57,15 +57,18 @@ function toResults(data: unknown): ImportResultRow[] {
 // The browser has already read the file; this sends its rows to
 // import_workers() as the signed-in user. RLS and the function's own checks
 // decide what is allowed; nothing here widens that.
-export async function importWorkers(orgId: string, rows: unknown): Promise<ImportOutcome> {
+export async function importWorkers(orgId: string, rows: unknown, consentAttested: boolean): Promise<ImportOutcome> {
   if (!UUID.test(orgId)) return { ok: false, message: "Unknown organisation." };
   if (!Array.isArray(rows) || rows.length === 0) return { ok: false, message: "The file has no workers." };
   if (rows.length > MAX_IMPORT_ROWS) return { ok: false, message: `At most ${MAX_IMPORT_ROWS} workers per file.` };
   const clean = rows.map(cleanRow);
   if (clean.some((r) => r === null)) return { ok: false, message: "The file could not be read." };
+  if (consentAttested !== true) return { ok: false, message: "Confirm that each worker has agreed to the collection of their name and phone number." };
 
   const supabase = await supabaseServer();
-  const { data, error } = await supabase.rpc("import_workers", { p_org_id: orgId, p_rows: clean });
+  const { data, error } = await supabase.rpc("import_workers", {
+    p_org_id: orgId, p_rows: clean.map((row) => ({ ...row, consent_attested: true }))
+  });
   if (error) {
     return {
       ok: false,
@@ -85,13 +88,14 @@ export async function addWorker(form: FormData) {
   if (!UUID.test(orgId)) redirect("/dashboard");
   const fields = workerFields(form);
   if (!fields) backToList(orgId, "worker_invalid");
+  if (form.get("consent_attested") !== "on") backToList(orgId, "worker_consent");
 
   const supabase = await supabaseServer();
   // Plain insert under RLS (workers_insert: can_manage_sites) and the table's
   // own checks. No code is sent: a trigger gives the next one (ADR-055).
   const { data, error } = await supabase
     .from("workers")
-    .insert({ org_id: orgId, ...fields })
+    .insert({ org_id: orgId, ...fields, consent_attested: true })
     .select("id")
     .single();
   if (error || !data) backToList(orgId, workerErrorCode(error?.code));

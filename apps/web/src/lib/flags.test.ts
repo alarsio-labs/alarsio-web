@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { isOn, parseFlags } from "./flags";
 
 const none = { SITE_APPROVAL: undefined, MATERIAL_REQUESTS: undefined, AI_ASK: undefined };
@@ -21,5 +21,15 @@ describe("parseFlags", () => {
 describe("isOn", () => {
   it("is off by default in the test environment", () => {
     expect(isOn("AI_ASK")).toBe(false);
+  });
+
+  it("keeps outbound AI off even when an old deployment flag is set", async () => {
+    vi.stubEnv("NEXT_PUBLIC_FLAG_AI_ASK", "1");
+    vi.resetModules();
+    try {
+      expect((await import("./flags")).isOn("AI_ASK")).toBe(false);
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 });

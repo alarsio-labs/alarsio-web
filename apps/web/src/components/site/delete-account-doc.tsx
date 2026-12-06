@@ -89,7 +89,7 @@ export const deleteAccountSections: DocSection[] = [
           <>
             <ul>
               <li>The reports, attendance, cash and material entries you made. They no longer show your name.</li>
-              <li>Audit records for 3 years, with your user ID. They may keep your old name until then.</li>
+              <li>Audit records for at least 3 years, with your opaque user ID and no name or phone number in the snapshots.</li>
               <li>Site assignments that were already closed.</li>
             </ul>
             <p>Your company needs these records. Deleting your account cannot be undone.</p>
@@ -99,7 +99,7 @@ export const deleteAccountSections: DocSection[] = [
           <>
             <ul>
               <li>आपकी बनाई रिपोर्ट, हाज़िरी, कैश और माल की एंट्री। इन पर अब नाम नहीं दिखेगा।</li>
-              <li>3 साल तक ऑडिट रिकॉर्ड, आपके यूज़र आईडी के साथ। उनमें तब तक पुराना नाम रह सकता है।</li>
+              <li>कम से कम 3 साल तक ऑडिट रिकॉर्ड, आपके यूज़र आईडी के साथ। इनमें आपका नाम या फ़ोन नंबर नहीं रहेगा।</li>
               <li>बंद हो चुकी साइट ज़िम्मेदारियाँ।</li>
             </ul>
             <p>आपकी कंपनी को ये रिकॉर्ड चाहिए। खाता हटाना वापस नहीं हो सकता।</p>

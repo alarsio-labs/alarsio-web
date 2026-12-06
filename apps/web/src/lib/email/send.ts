@@ -1,6 +1,8 @@
 import "server-only";
 import nodemailer from "nodemailer";
 
+const MAILBOX = /^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$/i;
+
 // Sends mail from the organisation's own mailbox over SMTP (ADR-019, I7).
 // Credentials are server-only env vars: never NEXT_PUBLIC_, never in git.
 // Returns false instead of throwing, so a mail failure never loses an invite:
@@ -11,16 +13,22 @@ export async function sendMail(message: { to: string; subject: string; text: str
   const user = process.env.SMTP_USER;
   const pass = process.env.SMTP_PASSWORD;
   const from = process.env.EMAIL_FROM;
-  if (!host || !user || !pass || !from || !Number.isInteger(port)) return false;
+  const to = message.to.trim();
+  if (!host || !user || !pass || !from || !Number.isInteger(port) || port < 1 || port > 65535) return false;
+  if (to.length > 254 || /[\r\n]/.test(message.to) || !MAILBOX.test(to)) return false;
 
   try {
     const transport = nodemailer.createTransport({
       host,
       port,
       secure: port === 465,
+      requireTLS: port !== 465,
+      disableFileAccess: true,
+      disableUrlAccess: true,
+      maxRecipients: 1,
       auth: { user, pass }
     });
-    await transport.sendMail({ from, ...message });
+    await transport.sendMail({ from, to, subject: message.subject, text: message.text, html: message.html });
     return true;
   } catch {
     return false;

@@ -28,4 +28,12 @@ describe('parsePublicConfig', () => {
       parsePublicConfig({ supabaseUrl: '   ', supabasePublishableKey: 'sb_publishable_abc' }),
     ).toEqual({ ok: false, missing: ['EXPO_PUBLIC_SUPABASE_URL'] });
   });
+
+  it('only accepts plaintext for explicitly enabled local development', () => {
+    const configFor = (supabaseUrl: string) => ({ supabaseUrl, supabasePublishableKey: 'fixture-key' });
+    expect(parsePublicConfig(configFor('http://example.test'), true).ok).toBe(false);
+    expect(parsePublicConfig(configFor('http://127.0.0.1:54321')).ok).toBe(false);
+    expect(parsePublicConfig(configFor('http://127.0.0.1:54321'), true).ok).toBe(true);
+    expect(parsePublicConfig(configFor('https://fixture@example.test')).ok).toBe(false);
+  });
 });

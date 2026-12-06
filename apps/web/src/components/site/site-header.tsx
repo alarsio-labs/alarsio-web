@@ -80,7 +80,8 @@ export function SiteHeader({ whatsApp }: { whatsApp?: string | null }) {
         )}
       </nav>
       <div className="lp-head-right">
-        <Link href={CTA.secondary.href} className="lp-pill lp-pill-line lp-head-signin">{CTA.secondary.label}</Link>
+        {/* Auth needs a new document so the browser receives its nonce policy. */}
+        <a href={CTA.secondary.href} className="lp-pill lp-pill-line lp-head-signin">{CTA.secondary.label}</a>
         <Link href={CTA.primary.href} className="lp-pill lp-pill-red">{CTA.primary.label}</Link>
         <button type="button" className="lp-menu-btn" onClick={open} aria-haspopup="dialog" aria-expanded={menuOpen} aria-controls={menuId}>
           <i aria-hidden="true" />
@@ -109,8 +110,8 @@ export function SiteHeader({ whatsApp }: { whatsApp?: string | null }) {
           </nav>
           <div className="lp-menu-foot">
             <Link href={CTA.primary.href} className="lp-pill lp-pill-red" onClick={close}>{CTA.primary.label}</Link>
-            <Link href={CTA.pilot.href} className="lp-pill lp-pill-ghost" onClick={close}>{CTA.pilot.label}</Link>
-            <Link href={CTA.secondary.href} className="lp-pill lp-pill-ghost" onClick={close}>{CTA.secondary.label}</Link>
+            <a href={CTA.pilot.href} className="lp-pill lp-pill-ghost" onClick={close}>{CTA.pilot.label}</a>
+            <a href={CTA.secondary.href} className="lp-pill lp-pill-ghost" onClick={close}>{CTA.secondary.label}</a>
             {whatsApp && (
               <a href={whatsApp} className="lp-pill lp-pill-ghost" target="_blank" rel="noopener noreferrer">WhatsApp us</a>
             )}

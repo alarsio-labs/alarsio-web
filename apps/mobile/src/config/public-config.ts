@@ -13,12 +13,14 @@ export type PublicConfigResult =
 export function parsePublicConfig(values: {
   supabaseUrl: string | undefined;
   supabasePublishableKey: string | undefined;
-}): PublicConfigResult {
+}, allowLocalHttp = false): PublicConfigResult {
   const missing: string[] = [];
   const supabaseUrl = values.supabaseUrl?.trim() ?? '';
   const supabasePublishableKey = values.supabasePublishableKey?.trim() ?? '';
 
-  if (supabaseUrl === '') missing.push('EXPO_PUBLIC_SUPABASE_URL');
+  const secureOrigin = /^https:\/\/[a-z0-9.-]+(?::[0-9]+)?\/?$/i.test(supabaseUrl);
+  const localOrigin = allowLocalHttp && /^http:\/\/(localhost|127\.0\.0\.1|\[::1\])(?::[0-9]+)?\/?$/i.test(supabaseUrl);
+  if (!secureOrigin && !localOrigin) missing.push('EXPO_PUBLIC_SUPABASE_URL');
   if (supabasePublishableKey === '') missing.push('EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY');
 
   if (missing.length > 0) return { ok: false, missing };
@@ -31,5 +33,5 @@ export function readPublicConfig(): PublicConfigResult {
   return parsePublicConfig({
     supabaseUrl: process.env.EXPO_PUBLIC_SUPABASE_URL,
     supabasePublishableKey: process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
-  });
+  }, __DEV__);
 }

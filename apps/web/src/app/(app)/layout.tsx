@@ -1,4 +1,5 @@
 import { Suspense, type ReactNode } from "react";
+import { headers } from "next/headers";
 import { AddToHomeScreenHint } from "@/components/app/add-to-home-screen-hint";
 import { AppFrame } from "@/components/app/app-frame";
 import { AppTopBar } from "@/components/app/app-top-bar";
@@ -18,6 +19,7 @@ import "./console.css";
 // once per request (getMembershipRows, shared with the dashboard), as the signed-in user; each page still checks the user and its role
 // itself, so this layout only draws.
 export default async function AppLayout({ children }: { children: ReactNode }) {
+  const nonce = (await headers()).get("x-csp-nonce") ?? undefined;
   const {
     data: { user }
   } = await getAuthUser();
@@ -34,7 +36,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   return (
     // The script sets data-theme from the saved choice before first paint; React never owns that attribute.
     <div className={`lp app ${anton.variable} ${mono.variable}`} suppressHydrationWarning>
-      <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      <script nonce={nonce} dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       <Suspense fallback={<AppTopBar email={user?.email} name={name} signOut={signOut} />}>
         <AppFrame memberships={memberships} email={user?.email} name={name} updateName={updateMyName} signOut={signOut} />
       </Suspense>

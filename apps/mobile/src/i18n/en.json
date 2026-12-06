@@ -760,7 +760,7 @@
     "goesPhoto": "Your profile photo.",
     "staysTitle": "What stays",
     "staysRecords": "The reports, attendance, cash and material entries you made. They no longer show a name.",
-    "staysAudit": "Audit rows, with your user id, for 3 years. They may still hold your old name until then.",
+    "staysAudit": "Audit records with your user ID for at least 3 years. The snapshots do not keep your name or phone number.",
     "staysHistory": "Closed site assignments.",
     "unsentTitle": "Send your records first",
     "unsentHint": "Records not sent are refused after your account is deleted.",

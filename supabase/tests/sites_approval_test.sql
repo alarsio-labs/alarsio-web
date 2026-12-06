@@ -267,8 +267,8 @@ begin
   perform test_assert(a = 'approved' and r is null, '[6.06] the owner can approve a rejected site, and the reason is cleared');
   select count(*) into n from public.audit_log
    where table_name = 'sites' and row_id = '51000000-0000-0000-0000-000000000003'
-     and old_data ->> 'rejection_reason' = 'Wrong plot';
-  perform test_assert(n >= 1, '[6.07] the audit log still holds the rejection reason');
+     and old_data ->> 'approval_status' = 'rejected' and not (old_data ? 'rejection_reason');
+  perform test_assert(n >= 1, '[6.07] the audit log preserves rejection status and drops free text');
 end $$;
 
 -- ================================================================ 7. archived, and the table's own rules

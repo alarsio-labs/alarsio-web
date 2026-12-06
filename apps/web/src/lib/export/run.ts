@@ -4,7 +4,7 @@
 import { strToU8, zipSync } from "fflate";
 import { toCsv } from "./csv";
 import { buildReadme } from "./guide";
-import { EXPORT_TABLES, WITHHELD_COLUMNS } from "./tables";
+import { EXPORT_TABLES } from "./tables";
 
 // PostgREST's default row cap on a hosted project is 1000; a page never asks
 // for more. A lower cap is safe too: paging stops only on an empty page.
@@ -29,20 +29,8 @@ const NOTES: Readonly<Record<string, string>> = {
   daily_reports: "A draft is visible only to its author, so other users' drafts are not included.",
   report_photos: "Photo files are not included; storage_path names each file in the report-photos bucket.",
   invites: "Invite tokens are never exported.",
-  audit_log: "Invite token hashes are removed from old_data and new_data."
+  audit_log: "Only event identifiers, actor identifiers, operation and occurrence time are included."
 };
-
-// write_audit() stores whole rows (ADR-008), so a column the client may not
-// read on its own table is still inside audit_log's jsonb. Strip it there too.
-function redactAuditRow(row: Record<string, unknown>): Record<string, unknown> {
-  const withheld = typeof row.table_name === "string" ? WITHHELD_COLUMNS[row.table_name] : undefined;
-  if (!withheld) return row;
-  const strip = (data: unknown) => {
-    if (typeof data !== "object" || data === null || Array.isArray(data)) return data;
-    return Object.fromEntries(Object.entries(data).filter(([k]) => !withheld.includes(k)));
-  };
-  return { ...row, old_data: strip(row.old_data), new_data: strip(row.new_data) };
-}
 
 async function readAll(read: PageReader, base: Omit<PageQuery, "afterId" | "limit">) {
   const rows: Record<string, unknown>[] = [];
@@ -72,13 +60,12 @@ export async function runExport(input: {
   // One table at a time: a few hundred rows a page, about twenty tables, and
   // no reason to hold several large tables in memory at once.
   for (const spec of EXPORT_TABLES) {
-    const read = await readAll(input.read, {
+    const rows = await readAll(input.read, {
       table: spec.table,
       columns: spec.columns,
       orgColumn: spec.orgColumn,
       orgId: input.orgId
     });
-    const rows = spec.table === "audit_log" ? read.map(redactAuditRow) : read;
     const file = `${spec.table}.csv`;
     files[file] = strToU8(toCsv(spec.columns, rows));
     manifest.push({

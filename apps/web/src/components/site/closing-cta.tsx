@@ -11,7 +11,7 @@ export function ClosingCta() {
         <p className="hm-cta-body">{CTA.body}</p>
         <div className="hm-actions">
           <Link href={CTA.primary.href} className="lp-pill lp-pill-ink">{CTA.primary.label} →</Link>
-          <Link href={CTA.pilot.href} className="lp-pill lp-pill-line">{CTA.pilot.label}</Link>
+          <a href={CTA.pilot.href} className="lp-pill lp-pill-line">{CTA.pilot.label}</a>
         </div>
         <p className="hm-note">{CTA.note}</p>
       </div>

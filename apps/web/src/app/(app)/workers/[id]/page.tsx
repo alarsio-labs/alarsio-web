@@ -146,6 +146,10 @@ export default async function WorkerPage({
                 <option value="inactive">Inactive (left, kept for history)</option>
               </select>
             </Field>
+            <label className="flex items-start gap-2 text-sm">
+              <input type="checkbox" name="consent_attested" />
+              The worker agreed to the updated name or phone number being recorded.
+            </label>
             <button type="submit" className={buttonClass}>Save</button>
           </form>
         </Card>

@@ -1,0 +1,57 @@
+begin;
+
+insert into auth.users(id, email) values ('a0000000-0000-0000-0000-00000000000a', 'owner@example.test');
+insert into public.organizations(id, name, created_by) values
+  ('aaaaaaaa-0000-0000-0000-000000000001', 'Closed fixture', 'a0000000-0000-0000-0000-00000000000a'),
+  ('bbbbbbbb-0000-0000-0000-000000000002', 'Active fixture', 'a0000000-0000-0000-0000-00000000000a');
+insert into public.memberships(org_id, user_id, role) values
+  ('aaaaaaaa-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-00000000000a', 'owner'),
+  ('bbbbbbbb-0000-0000-0000-000000000002', 'a0000000-0000-0000-0000-00000000000a', 'owner');
+insert into public.sites(id, org_id, name, address, latitude, longitude, created_by) values
+  ('51000000-0000-0000-0000-000000000001', 'aaaaaaaa-0000-0000-0000-000000000001', 'One', 'Fixture one', 25, 77, 'a0000000-0000-0000-0000-00000000000a'),
+  ('51000000-0000-0000-0000-000000000002', 'bbbbbbbb-0000-0000-0000-000000000002', 'Two', 'Fixture two', 25, 77, 'a0000000-0000-0000-0000-00000000000a');
+insert into public.cash_entries(org_id, site_id, entry_date, category, amount_paise, recorded_by) values
+  ('aaaaaaaa-0000-0000-0000-000000000001', '51000000-0000-0000-0000-000000000001', current_date, 'received', 1000, 'a0000000-0000-0000-0000-00000000000a'),
+  ('bbbbbbbb-0000-0000-0000-000000000002', '51000000-0000-0000-0000-000000000002', current_date, 'received', 1500, 'a0000000-0000-0000-0000-00000000000a');
+
+do $$
+declare
+  v_closed uuid := 'aaaaaaaa-0000-0000-0000-000000000001';
+  v_open uuid := 'bbbbbbbb-0000-0000-0000-000000000002';
+  v_user uuid := 'a0000000-0000-0000-0000-00000000000a';
+  v_blocked boolean := false;
+begin
+  perform test_assert(not has_table_privilege('authenticated', 'public.tenant_closures', 'SELECT')
+    and not has_function_privilege('authenticated', 'public.record_tenant_closure(uuid)', 'execute')
+    and not has_function_privilege('authenticated', 'public.purge_closed_tenant(uuid)', 'execute')
+    and not has_function_privilege('anon', 'public.run_tenant_retention()', 'execute'), 'closure is operator-only');
+
+  perform public.record_tenant_closure(v_closed);
+  perform public.record_tenant_closure(v_closed);
+  perform test_as(v_user);
+  perform test_assert(not exists (select 1 from public.organizations where id = v_closed), 'closed tenant access is revoked');
+  perform test_assert(exists (select 1 from public.organizations where id = v_open), 'the other tenant is still visible');
+  reset role;
+  perform set_config('request.jwt.claim.sub', '', true);
+
+  perform test_assert(not public.purge_closed_tenant(v_closed), 'recent closures are not purged early');
+  update public.tenant_closures set closed_at = now() - interval '89 days' where org_id = v_closed;
+  insert into storage.objects(bucket_id, name) values ('report-photos', v_closed::text || '/test.jpg');
+  perform test_assert(public.run_tenant_retention() = 0, 'purge waits for Storage object removal');
+  -- The shim only has metadata. Production object removal uses Storage, not SQL.
+  delete from storage.objects where bucket_id = 'report-photos' and name = v_closed::text || '/test.jpg';
+  perform test_assert(public.run_tenant_retention() = 1, 'eligible tenant purged once');
+  perform test_assert(public.run_tenant_retention() = 0, 'retry is idempotent');
+  perform test_assert(not exists (select 1 from public.organizations where id = v_closed)
+    and not exists (select 1 from public.cash_entries where org_id = v_closed)
+    and exists (select 1 from public.cash_entries where org_id = v_open), 'purge only removed the closed tenant');
+  perform test_assert(exists (select 1 from public.audit_log where org_id = v_closed and table_name = 'cash_entries'
+    and old_data ->> 'amount_paise' = '1000'), 'minimized audit retains the amount');
+  begin
+    delete from public.cash_entries where org_id = v_open;
+  exception when insufficient_privilege then v_blocked := true;
+  end;
+  perform test_assert(v_blocked, 'active ledger remains append-only');
+end $$;
+
+rollback;

@@ -1272,11 +1272,11 @@ begin
        order by id desc limit 1),
     'an edit writes an UPDATE audit row; the transient edit_reason is not kept');
   perform test_assert(
-    (select count(*) = 1 and bool_and(new_data ->> 'reason' = 'Recount' and new_data ->> 'headcount' = '5'
+    (select count(*) = 1 and bool_and(not (new_data ? 'reason') and new_data ->> 'headcount' = '5'
                                       and actor_id = 'b0000000-0000-0000-0000-00000000000b'
                                       and org_id = 'aaaaaaaa-0000-0000-0000-000000000001')
        from public.audit_log where table_name = 'daily_report_revisions' and row_id = v_rev and operation = 'INSERT'),
-    'the revision is audited with its reason and the old values');
+    'the revision retains typed facts and excludes free-form reasons');
 
   -- photo: one INSERT row.
   perform test_as('b0000000-0000-0000-0000-00000000000b');

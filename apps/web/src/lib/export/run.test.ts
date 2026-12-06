@@ -119,7 +119,7 @@ describe("runExport", () => {
     expect(calls).toHaveLength(4);
   });
 
-  it("never exports an invite's token hash, not even from the audit log", async () => {
+  it("exports audit event details without requesting snapshots", async () => {
     const invite = { id: "i1", org_id: ORG, email: "a@x.in", token_hash: "\\xdeadbeef" };
     const { reader } = fakeReader({
       audit_log: [
@@ -131,10 +131,11 @@ describe("runExport", () => {
     const files = unzip(await runExport({ orgId: ORG, userId: OWNER, at: AT, read: reader }));
     const audit = files["audit_log.csv"] ?? "";
     expect(audit).not.toContain("deadbeef");
-    expect(audit).toContain("a@x.in");
-    expect(audit).toContain("revoked_at");
-    // Only the invites rows are redacted; another table's key of the same name is not.
-    expect(audit).toContain("kept");
+    expect(audit).not.toContain("a@x.in");
+    expect(audit).not.toContain("revoked_at");
+    expect(audit).not.toContain("kept");
+    expect(audit).toContain("invites");
+    expect(audit).toContain("UPDATE");
   });
 
   it("writes the manifest: table, file, what it holds, rows, when, who, and a note where rows are held back", async () => {
@@ -153,7 +154,7 @@ describe("runExport", () => {
     expect(note("daily_reports")).toMatch(/drafts/);
     expect(note("report_photos")).toMatch(/files are not included/);
     expect(note("invites")).toMatch(/token/);
-    expect(note("audit_log")).toMatch(/token/);
+    expect(note("audit_log")).toMatch(/event identifiers/);
   });
 
   it("adds a README.txt that explains how to read the files and lists every file", async () => {

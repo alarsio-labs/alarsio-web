@@ -29,6 +29,7 @@ export function ImportPanel({ orgId }: { orgId: string }) {
   const [problems, setProblems] = useState<string[]>([]);
   const [results, setResults] = useState<Result[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [consentAttested, setConsentAttested] = useState(false);
   const [pending, startTransition] = useTransition();
   // A slower read of an earlier file must not replace a newer one.
   const readId = useRef(0);
@@ -43,6 +44,7 @@ export function ImportPanel({ orgId }: { orgId: string }) {
     input.value = "";
     const id = ++readId.current;
     setParsed(null);
+    setConsentAttested(false);
     setProblems([]);
     setResults(null);
     setError(null);
@@ -64,11 +66,11 @@ export function ImportPanel({ orgId }: { orgId: string }) {
   };
 
   const onImport = () => {
-    if (!parsed) return;
+    if (!parsed || !consentAttested) return;
     const { rows, lines } = parsed;
     startTransition(async () => {
       try {
-        const outcome = await importWorkers(orgId, rows);
+        const outcome = await importWorkers(orgId, rows, consentAttested);
         if (outcome.ok) {
           setResults(outcome.results.map((r) => ({ ...r, line: lines[r.row - 1] ?? r.row + 1 })));
           setParsed(null);
@@ -124,7 +126,11 @@ export function ImportPanel({ orgId }: { orgId: string }) {
           {parsed.warnings.map((w) => (
             <Notice key={w} kind="error">{w}</Notice>
           ))}
-          <button type="button" onClick={onImport} disabled={pending} className={buttonClass}>
+          <label className="flex items-start gap-2 text-sm">
+            <input type="checkbox" checked={consentAttested} onChange={(event) => setConsentAttested(event.target.checked)} />
+            Each worker in this file agreed to the collection of their name and phone number.
+          </label>
+          <button type="button" onClick={onImport} disabled={pending || !consentAttested} className={buttonClass}>
             {pending ? "Importing…" : `Import ${parsed.rows.length}`}
           </button>
         </div>

@@ -45,7 +45,7 @@ begin
       join pg_namespace n on n.oid = c.relnamespace
       join pg_attribute a on a.attrelid = c.oid and a.attnum > 0 and not a.attisdropped
      where n.nspname = 'public' and c.relkind in ('r', 'p')
-       and c.relname not in ('purge_log', 'rate_limit_counters', 'staff_members')
+       and c.relname not in ('purge_log', 'rate_limit_counters', 'staff_members', 'tenant_closures')
   loop
     if r.tbl = 'invites' and r.col = 'token_hash' then
       perform test_assert(not has_column_privilege('authenticated', format('public.%I', r.tbl), r.col, 'SELECT'),
@@ -73,7 +73,7 @@ begin
   for r in
     select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
      where n.nspname = 'public' and c.relkind in ('r', 'p')
-       and c.relname not in ('purge_log', 'rate_limit_counters', 'staff_members')
+       and c.relname not in ('purge_log', 'rate_limit_counters', 'staff_members', 'tenant_closures')
      order by 1
   loop
     select string_agg(format('%I', a.attname), ', ' order by a.attnum) into v_cols
@@ -120,7 +120,7 @@ begin
     select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
       join pg_attribute a on a.attrelid = c.oid and a.attname = 'org_id'
      where n.nspname = 'public' and c.relkind = 'r'
-       and c.relname not in ('purge_log', 'rate_limit_counters', 'staff_members')
+       and c.relname not in ('purge_log', 'rate_limit_counters', 'staff_members', 'tenant_closures')
   loop
     execute format('select count(*) from public.%I where org_id <> %L', r.relname,
                    'aaaaaaaa-0000-0000-0000-000000000001') into v_other;
