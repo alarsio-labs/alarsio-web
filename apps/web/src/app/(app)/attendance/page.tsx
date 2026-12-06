@@ -9,6 +9,7 @@ import { FLAG_LABEL } from "@/lib/attendance/labels";
 import { isDayRow, isExceptionRow } from "@/lib/attendance/rows";
 import { dayTag } from "@/lib/attendance/screen";
 import { dayLabel } from "@/lib/app/dates";
+import { matchesText, searchTerm } from "@/lib/app/search";
 import { inputClass } from "@/components/form";
 import { Card } from "@/components/app/card";
 import { SiteTabs } from "@/components/app/site-tabs";
@@ -97,7 +98,10 @@ export default async function AttendancePage({
   const dayRows = rows(dayData, isDayRow);
   const reviewRows = rows(reviewData, isExceptionRow);
   const flagRows = rows(flagData, isExceptionRow);
-  const list = sortRows(filterRows(buildRows(dayRows, [...reviewRows, ...flagRows]), f.status), siteName);
+  const q = searchTerm(params.q);
+  const list = sortRows(filterRows(buildRows(dayRows, [...reviewRows, ...flagRows]), f.status), siteName).filter((r) =>
+    matchesText(q, siteName.get(r.siteId))
+  );
   // Say which cap was hit, and that the oldest rows are the ones cut.
   const capped = [
     dayRows.length === DAY_LIMIT && `${DAY_LIMIT} days`,
@@ -137,6 +141,10 @@ export default async function AttendancePage({
           <span className="ax-eyebrow">To</span>
           <input type="date" name="to" defaultValue={f.to} className={inputClass} />
         </label>
+        <label className="au-field-row">
+          <span className="ax-eyebrow">Site name</span>
+          <input type="search" name="q" defaultValue={q} maxLength={40} className={inputClass} />
+        </label>
         <button type="submit" className="ax-btn ax-btn-secondary">Filter</button>
       </form>
       <p className="ax-empty">Up to 31 days at a time.</p>
@@ -148,7 +156,7 @@ export default async function AttendancePage({
           rows={list}
           rowKey={(r) => r.key}
           minWidth={720}
-          empty={readFailed ? "Attendance could not be loaded." : "Nothing matches. Widen the dates or choose All."}
+          empty={readFailed ? "Attendance could not be loaded." : q ? "No site name matches that search." : "Nothing matches. Widen the dates or choose All."}
           columns={[
             {
               key: "site",
