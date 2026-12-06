@@ -133,6 +133,15 @@ begin
   perform test_assert(test_status(test_r(1)) = 'submitted', '[1.17] the refusal left report 1 submitted');
 end $$;
 
+-- ADR-075: the author has a phone registered. The test database has no pg_net, so a
+-- stand-in records what would be sent to the push service.
+insert into public.profiles (id, full_name, push_tokens) values
+  (public.test_u('a03'), 'Supervisor A', array['ExponentPushToken[author-phone-aaaaa]']);
+create schema net;
+create table net.sent (body jsonb);
+create function net.http_post(url text, body jsonb) returns bigint language sql as
+  $f$ insert into net.sent values (body) returning 1::bigint $f$;
+
 -- ------------------------------------------------- 2 · sending back
 do $$
 declare r text; v record; before bigint;
@@ -156,6 +165,12 @@ begin
                   and (select reviewed_by from public.daily_reports where id = test_r(1)) = test_u('a02'),
     '[2.09] the first reason and sender are kept');
   perform test_assert(test_audit_count(test_r(1)) = before + 1, '[2.10] the no-op wrote no audit row');
+  perform test_assert((select count(*) from net.sent) = 1
+                  and (select body #>> '{0,to}' from net.sent) = 'ExponentPushToken[author-phone-aaaaa]'
+                  and (select body #>> '{0,data,kind}' from net.sent) = 'report_sent_back',
+    '[2.10b] the author was notified once, and the repeated send-back sent nothing');
+  perform test_assert((select body #>> '{0,body}' from net.sent) !~ 'Headcount',
+    '[2.10c] the notification does not carry the reason');
 
   -- The owner cannot send back their own report (1.08), but the project manager can.
   r := test_send_back(test_u('a02'), test_r(4), 'Add the inspector''s name');
