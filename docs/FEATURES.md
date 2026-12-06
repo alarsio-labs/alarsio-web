@@ -434,6 +434,14 @@ any test). A human has not yet tried it with a real key, so nothing is ticked.*
 
 ---
 
+## After the MVP (Dec 2026)
+
+The MVP is finished. These come from `docs/audit/core-features-2026-12.md`, one small PR each.
+
+- [x] Phone: search box on long lists (day register, worker picker, sites, materials sites); hidden under 6 rows — *Manish*
+
+---
+
 ## Explicitly NOT in the MVP
 
 Do not build these. See `docs/PRD.md` §6.7 for the full list and reasoning.

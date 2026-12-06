@@ -14,11 +14,13 @@ import { cleanMark, entryStatusText, type EntryStatus, type Mark } from '../atte
 import { saveMark } from '../attendance/register-store';
 import type { DeviceDb } from '../db/device-db';
 import i18n from '../i18n';
+import { useTextFilter } from '../lib/text-filter';
 import { istDate, readSites, readSiteWorkers, type MirrorSite, type RosterWorker } from '../sync/pull';
 import { space } from '../theme';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { Screen } from '../ui/Screen';
+import { SearchField } from '../ui/SearchField';
 import { Skeleton } from '../ui/Skeleton';
 import { StatusBadge } from '../ui/StatusBadge';
 import { Text } from '../ui/Text';
@@ -45,6 +47,8 @@ type Load =
   | { kind: 'failed' }
   | { kind: 'missing' }
   | { kind: 'ready'; site: MirrorSite; workers: RosterWorker[]; month: WorkerMonth | null };
+
+const workerFields = (w: RosterWorker) => [w.name, w.code, w.trade];
 
 function dayText(day: MonthDay): string {
   const t = i18n.t.bind(i18n);
@@ -151,6 +155,7 @@ export function WorkerMonthScreen({ openDb, userId, siteId, now = () => new Date
   }
 
   const ready = load.kind === 'ready' ? load : null;
+  const filter = useTextFilter(ready?.workers, workerFields);
   const site = ready?.site ?? null;
   const worker = ready?.workers.find((w) => w.workerId === workerId) ?? null;
 
@@ -193,7 +198,8 @@ export function WorkerMonthScreen({ openDb, userId, siteId, now = () => new Date
             <>
               <Text color={colors.muted}>{t('workerMonth.chooseWorker')}</Text>
               {ready!.workers.length === 0 && <Text>{t('workerMonth.noWorkers')}</Text>}
-              {ready!.workers.map((w) => (
+              <SearchField filter={filter} placeholder={t('common.searchWorkers')} />
+              {filter.shown.map((w) => (
                 <Card key={w.workerId}>
                   <Text bold>{w.name}</Text>
                   <Text variant="small" color={colors.muted}>{`${w.code} · ${w.trade}`}</Text>
