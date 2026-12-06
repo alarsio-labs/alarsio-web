@@ -14,8 +14,8 @@ export interface StoredVisit {
   reason: string | null;
 }
 
-/** This user's visits to a site, newest first. A row that is not a visit is skipped. */
-export async function listVisits(db: DeviceDb, userId: string, siteId: string): Promise<StoredVisit[]> {
+/** This user's visits to a site (or to every site), newest first. A row that is not a visit is skipped. */
+export async function listVisits(db: DeviceDb, userId: string, siteId?: string): Promise<StoredVisit[]> {
   const records = await listRecords(db, userId, 'site_visits', { siteId });
   const visits: StoredVisit[] = [];
   for (const r of records) {

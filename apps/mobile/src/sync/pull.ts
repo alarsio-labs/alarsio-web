@@ -95,6 +95,7 @@ const isApprovedStatus = (v: unknown): v is ApprovedStatus =>
 
 /** One worker's entry on an approved day, as the server held it at the last pull (ADR-049). */
 export interface ApprovedEntry {
+  siteId: string;
   workerId: string;
   status: ApprovedStatus;
   /** Paid overtime hours, 0 to 8, at most two decimals. */
@@ -464,18 +465,18 @@ export async function readMaterials(db: DeviceDb, userId: string, siteId?: strin
  * or before the date, and the assignment is open or its unassigned day is on or
  * after it, both ends inclusive. One row per worker, however many assignment rows
  * they hold. The mirror reaches back only a few days, so an older date lists only
- * who is still assigned.
+ * who is still assigned. A null `siteId` lists every site.
  */
-export async function readRosterOn(db: DeviceDb, userId: string, siteId: string, date: string): Promise<RosterWorker[]> {
+export async function readRosterOn(db: DeviceDb, userId: string, siteId: string | null, date: string): Promise<RosterWorker[]> {
   if (!isCalendarDay(date)) throw new Error('date must be YYYY-MM-DD');
   if (!(await ownedBy(db, userId))) return [];
   const rows = await db.all<{ worker_id: string; site_id: string; code: string; name: string; trade: string }>(
     `select worker_id, site_id, min(code) as code, min(name) as name, min(trade) as trade
        from mirror_roster
-      where site_id = ? and assigned_on <= ? and (unassigned_on is null or unassigned_on >= ?)
+      where (? is null or site_id = ?) and assigned_on <= ? and (unassigned_on is null or unassigned_on >= ?)
       group by worker_id, site_id
       order by min(name), worker_id`,
-    [siteId, date, date],
+    [siteId, siteId, date, date],
   );
   return rows.map((r) => ({ workerId: r.worker_id, siteId: r.site_id, code: r.code, name: r.name, trade: r.trade }));
 }
@@ -484,22 +485,24 @@ export async function readRosterOn(db: DeviceDb, userId: string, siteId: string,
  * Who has an entry on an approved day at a site, from the phone's copy of the server's
  * approved days (ADR-049): one row per worker. An empty answer means "not known to be
  * approved", never "open": the day may be approved after the last pull, or be older than
- * the week the mirror reaches. The date is an Asia/Kolkata day.
+ * the week the mirror reaches. The date is an Asia/Kolkata day. A null `siteId` lists every site.
  */
-export async function readApprovedDay(db: DeviceDb, userId: string, siteId: string, date: string): Promise<ApprovedEntry[]> {
+export async function readApprovedDay(db: DeviceDb, userId: string, siteId: string | null, date: string): Promise<ApprovedEntry[]> {
   if (!isCalendarDay(date)) throw new Error('date must be YYYY-MM-DD');
   if (!(await ownedBy(db, userId))) return [];
   const rows = await db.all<{
+    site_id: string;
     worker_id: string;
     status: ApprovedStatus;
     overtime_hundredths: number;
     approved_at: string;
   }>(
-    `select worker_id, status, overtime_hundredths, approved_at from mirror_approved_days
-      where site_id = ? and work_date = ? order by worker_id`,
-    [siteId, date],
+    `select site_id, worker_id, status, overtime_hundredths, approved_at from mirror_approved_days
+      where (? is null or site_id = ?) and work_date = ? order by worker_id`,
+    [siteId, siteId, date],
   );
   return rows.map((r) => ({
+    siteId: r.site_id,
     workerId: r.worker_id,
     status: r.status,
     overtimeHours: r.overtime_hundredths / 100,
