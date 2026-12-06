@@ -34,6 +34,26 @@ describe('SettingsScreen', () => {
     expect(jest.mocked(Stack.Screen).mock.calls.at(-1)![0]).toEqual({ options: { title: 'Settings' } });
   });
 
+  it('shows the Notifications card only when it can run, and flips the switch', async () => {
+    await show();
+    expect(screen.queryByText('Notifications')).toBeNull();
+    await screen.unmount();
+
+    const setOn = jest.fn(async (on: boolean) => (on ? ('on' as const) : ('off' as const)));
+    await show({ push: { isOn: async () => true, setOn } });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Turn off notifications' }));
+    expect(setOn).toHaveBeenCalledWith(false);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Turn on notifications' }));
+    expect(setOn).toHaveBeenLastCalledWith(true);
+  });
+
+  it('says how to allow notifications when the phone refuses', async () => {
+    await show({ push: { isOn: async () => false, setOn: async () => 'denied' } });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Turn on notifications' }));
+    expect(await screen.findByText(/Allow notifications for Alarsio/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Turn on notifications' })).toBeTruthy();
+  });
+
   it('shows the version and the build', async () => {
     await show();
     expect(screen.getByText('Version 0.1.1')).toBeTruthy();

@@ -161,6 +161,8 @@ that is filled by hand in the SQL editor. It is a named exception to rule 4 belo
 Procurement · Projects and BOQ · Property Sales ·
 Financial Reporting · Punch List · Notifications
 
+Push notifications for two events are now in scope (ADR-075): a token list on `profiles`, one private `notify_users()` function. No Notifications module, table or inbox is.
+
 Site approval is now in scope (ADR-062): a status on `sites` and `review_site()`. No approvals engine, table or other approval is.
 
 Material requests are now in scope (ADR-063): one `material_requests` table in Materials and `review_material_request()`. No purchase orders, suppliers, costs or procurement engine are, and approving a request never moves stock.

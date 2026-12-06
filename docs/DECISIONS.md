@@ -2635,3 +2635,20 @@ Phone: the app opens the Google page in the system browser (`expo-web-browser`),
 Setup by hand (Manish): a Google Cloud OAuth client for web (redirect `https://<project>.supabase.co/auth/v1/callback`) and one for Android (package `in.alarsio.app` and the SHA-1), the Google provider turned on in Supabase with that client ID and secret, and the site and `alarsio://auth/callback` links added to the Supabase redirect list. The secret stays in Supabase, never in git.
 
 Rejected: Apple sign-in (no iOS app), phone-number OTP (SMS cost), a custom token exchange (more code to secure).
+
+## ADR-075 · Push notifications for the field app, sent from the database
+**Date:** 2026-12-06 · **Status:** Accepted · **Owner:** Manish
+
+The MVP list called Notifications "not in MVP". That list is closed (Manish, 6 Dec 2026): a supervisor and an owner should hear about the two events that need them. This ADR opens only that, not a Notifications module.
+
+**Tokens.** `profiles.push_tokens text[]` holds up to five Expo push tokens, newest last. A token is a phone, so no new table: the export, audit and RLS rules for `profiles` already cover it. `register_push_token` and `unregister_push_token` are the only writers (the column is not in the update grant). A phone that changes hands moves to the new person. `delete_my_account` clears the list. The audit snapshot already drops text values that are not on its allow-list (ADR-071), and the export withholds the column.
+
+**Sending.** `notify_users(user_ids, title, body, kind)` is private (no client role may run it). Other modules' `SECURITY DEFINER` functions call it, so the rule "change another module's data only through its function" still holds: Identity owns the tokens, the event module owns the event. It posts to Expo's push service with `pg_net` inside the database, so no service-role key and no secret exists anywhere (rule 2). Where `pg_net` is missing it only counts. A failed push never stops the caller's own write.
+
+**Content.** English and Hindi in one line. No name, amount or site: a lock screen is public.
+
+**First events.** Wage period locked, to the organisation's other owners (Wage Summaries, in this PR). Report sent back, to the report's author (Daily Reporting, a separate PR by its owner). A sync conflict is found on the phone, so it is a local notification, not part of this ADR.
+
+**Phone.** `expo-notifications`; one switch in More turns it off for this phone (it unregisters the token). Sign-out unregisters the token first. Needs a new APK and FCM credentials added to EAS by Manish.
+
+**Not done.** Delivery receipts: a dead token stays in the list until the next sign-in on that phone replaces it, and the five-token cap bounds the waste. Rejected: an Edge Function with the service-role key (breaks rule 2), and a `device_push_tokens` table (breaks the export and audit guards for no gain).

@@ -16,6 +16,8 @@ import { callChangePassword, type ChangePasswordResult } from './change-password
 import { callDeleteMyAccount, type DeleteResult } from './delete-account';
 import { signInWithGoogle, type GoogleResult } from './google-sign-in';
 import { fetchProfile, saveProfile, type Profile } from './profile';
+import { expoPushDevice } from '../notifications/push-device';
+import { pushIsOn, syncPush, turnPushOff, turnPushOn } from '../notifications/push';
 import { clearAccessCache, fetchCaptureAccess, fetchRoles, type CaptureAccess } from './role';
 
 export const config = readPublicConfig();
@@ -51,6 +53,8 @@ export const signOutKeepingNothingBehind = () =>
   auth
     ? wipeAppDb(async () => {
         try {
+          // While the session is still valid: the server stops notifying this phone for this person.
+          if (supabase) await turnPushOff(supabase, AsyncStorage, false);
           await auth.signOut();
         } finally {
           avatar.clear();
@@ -74,6 +78,18 @@ export const saveProfileForUser = (userId: string, profile: Profile): Promise<Pr
 
 export const deleteMyAccount = (userId: string): Promise<DeleteResult> =>
   supabase && avatarRemote ? callDeleteMyAccount(supabase, () => avatarRemote.remove(userId)) : Promise.resolve('failed');
+
+// Notifications (ADR-075): on by default, one switch in Settings for this phone.
+export const registerPushOnPhone = () => (supabase ? syncPush(supabase, expoPushDevice, AsyncStorage) : Promise.resolve());
+
+export const isPushOn = () => pushIsOn(AsyncStorage);
+
+export const setPushOn = async (on: boolean) => {
+  if (!supabase) return 'failed' as const;
+  if (on) return turnPushOn(supabase, expoPushDevice, AsyncStorage);
+  await turnPushOff(supabase, AsyncStorage, true);
+  return 'off' as const;
+};
 
 export const signInWithGoogleOnPhone = (): Promise<GoogleResult> =>
   supabase ? signInWithGoogle(supabase, openAuthSessionAsync) : Promise.resolve('failed');

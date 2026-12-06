@@ -263,7 +263,9 @@ export const EXPORT_TABLES: readonly ExportTable[] = [
 export const WITHHELD_COLUMNS: Readonly<Record<string, readonly string[]>> = {
   audit_log: ["old_data", "new_data"],
   workers: ["consent_attested", "consent_recorded_at", "consent_recorded_by"],
-  invites: ["token_hash"]
+  invites: ["token_hash"],
+  // Device tokens (ADR-075): a secret of the phone, no use outside it.
+  profiles: ["push_tokens"]
 };
 
 // Closed to every client role (ADR-012): RLS on, no policies, no grants.

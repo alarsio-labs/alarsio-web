@@ -1,6 +1,7 @@
 // Settings: screen colours, language, the legal and contact links, the app version, and sign out.
 // Owner: Identity (Manish).
 
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Linking, StyleSheet, View } from 'react-native';
 
@@ -22,6 +23,8 @@ export interface SettingsScreenProps extends SignOutFlowProps {
   buildNumber?: string;
   onChangeLanguage: (language: Language) => void;
   onChangeAppearance: (appearance: Appearance) => void;
+  /** Without it, the Notifications card is not shown. */
+  push?: { isOn: () => Promise<boolean>; setOn: (on: boolean) => Promise<'on' | 'off' | 'denied' | 'failed'> };
 }
 
 const LANGUAGES: Language[] = ['en', 'hi'];
@@ -32,11 +35,26 @@ const LINKS = [
   { key: 'settings.contact', url: CONTACT_URL },
 ] as const;
 
-export function SettingsScreen({ appVersion, buildNumber, user, unsentCounts, signOut, onChangeLanguage, onChangeAppearance }: SettingsScreenProps) {
+export function SettingsScreen({ appVersion, buildNumber, user, unsentCounts, signOut, onChangeLanguage, onChangeAppearance, push }: SettingsScreenProps) {
   const { t, i18n } = useTranslation();
-  const { colors } = useTheme();
+  const { colors, tone } = useTheme();
   const appearance = useAppearance();
   const signOutFlow = useSignOutFlow({ user, unsentCounts, signOut });
+  // null until the saved choice is read, so the button never flashes the wrong label.
+  const [pushOn, setPushOn] = useState<boolean | null>(null);
+  const [pushNote, setPushNote] = useState<'denied' | 'failed' | null>(null);
+
+  useEffect(() => {
+    if (push) void push.isOn().then(setPushOn);
+  }, [push]);
+
+  const togglePush = async () => {
+    if (!push || pushOn === null) return;
+    setPushNote(null);
+    const result = await push.setOn(!pushOn);
+    if (result === 'on' || result === 'off') setPushOn(result === 'on');
+    else setPushNote(result);
+  };
 
   return (
     <Screen>
@@ -73,6 +91,27 @@ export function SettingsScreen({ appVersion, buildNumber, user, unsentCounts, si
           ))}
         </View>
       </Card>
+
+      {push && (
+        <Card>
+          <Text bold accessibilityRole="header">
+            {t('notifications.title')}
+          </Text>
+          <Text color={colors.muted}>{t('notifications.body')}</Text>
+          {pushNote && (
+            <Text accessibilityRole="alert" color={tone.attention.text}>
+              {t(pushNote === 'denied' ? 'notifications.denied' : 'notifications.failed')}
+            </Text>
+          )}
+          {pushOn !== null && (
+            <Button
+              kind={pushOn ? 'secondary' : 'primary'}
+              label={t(pushOn ? 'notifications.turnOff' : 'notifications.turnOn')}
+              onPress={() => void togglePush()}
+            />
+          )}
+        </Card>
+      )}
 
       <Card>
         <Text bold accessibilityRole="header">
