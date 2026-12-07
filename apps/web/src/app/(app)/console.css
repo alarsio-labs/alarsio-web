@@ -288,6 +288,9 @@ a.cx-crumb:hover { color: var(--ink); }
 .app .au-input:focus-visible, .app main :is(select, input, textarea):focus-visible {
   outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-focus) 25%, transparent);
 }
+.app .au-input:disabled, .app main :is(select, input, textarea):disabled {
+  background: var(--color-ground); border-color: var(--hair); color: var(--muted); cursor: not-allowed;
+}
 .app .au-input::placeholder { color: var(--color-neutral-500); }
 .app .au-input[aria-invalid="true"] { border-color: var(--red-deep); }
 .app .au-submit { min-height: 48px; font-size: 16px; border-radius: var(--r-md); }

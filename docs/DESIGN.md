@@ -493,6 +493,17 @@ Short and meaningful: 150 to 250 ms, for a screen change, a press, a list insert
 except a loading indicator. Everything is off when the person turns on reduce motion (`prefers-reduced-motion` on the
 web, the system setting on the phone). Saving and syncing show their state at once; no animation delays them.
 
+- **Phone.** `useReducedMotion` and `FadeIn` (`ui/motion.tsx`) are the only motion tools: React Native `Animated`, native
+  driver, no new library. The signed-in stack fades; tabs switch at once. A dialog or an opening form fades in. A list
+  row fades in only if it arrives after the list first showed (`useNewRows`); rows already there never animate. Under
+  reduce motion the stack and dialog use no animation and `FadeIn` shows at once.
+- **Web.** CSS only. An entrance sits inside `prefers-reduced-motion: no-preference`; the `reduce` block in `console.css`
+  stops the loading bar and every transition in `.app`.
+- **Not animated:** the day register list, saving, syncing, and any status change.
+- **States.** A text field has a 2 px `focus` border when focused, an `attention` border on error, and a flat `ground`
+  box with a `border` outline and `muted` text when it cannot be edited. The header back button lights up while pressed.
+  The active tab has the orange pill; orange stays on the main action and the active tab only.
+
 ### Type
 
 - **Latin:** the system font (Roboto on Android, San Francisco on iOS). **Hindi:** Noto Sans Devanagari,
