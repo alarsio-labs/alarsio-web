@@ -120,8 +120,11 @@
 @media (prefers-reduced-motion: reduce) { .lp-drop-btn i { transition: none; } }
 .lp-head-right { display: flex; align-items: center; gap: 8px; margin-left: auto; }
 @media (min-width: 1100px) { .lp-head-right { margin-left: 8px; } }
-.lp-head .lp-head-signin { display: none; }
-@media (min-width: 640px) { .lp-head .lp-head-signin { display: inline-flex; } }
+.lp-head .lp-head-signin, .lp-head .lp-head-lang { display: none; }
+@media (min-width: 640px) { .lp-head .lp-head-signin, .lp-head .lp-head-lang { display: inline-flex; } }
+/* The Hindi/English switch shrinks to a plain word where the seven links leave no room for a pill. */
+@media (min-width: 1100px) and (max-width: 1279px) { .lp-head .lp-pill.lp-head-lang { padding: 0 4px; border-color: transparent; }
+  .lp-head-right { gap: 4px; } }
 
 /* Pill buttons for public pages (v2.1). The square .lp-btn stays for the app and sign-in forms. */
 .lp-pill {

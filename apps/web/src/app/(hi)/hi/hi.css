@@ -1,0 +1,16 @@
+/* The Hindi pages (/hi). Same look as the English pages; the text switches to Noto Sans Devanagari,
+   because Anton and Martian Mono have no Devanagari letters. All caps and wide letter spacing do not
+   apply to Devanagari, so they are turned off. The font is loaded only when one of these pages is open. */
+
+.lp-hi { --font-hi: var(--font-devanagari), "Nirmala UI", "Noto Sans Devanagari", system-ui, sans-serif; font-family: var(--font-hi); }
+.lp-hi .lp-display { font-family: var(--font-hi); font-weight: 800; text-transform: none; letter-spacing: 0; line-height: 1.22; }
+.lp-hi .hm-h1 { font-size: clamp(34px, 4.2vw, 56px); max-width: 22ch; }
+.lp-hi .hm-h2 { font-size: clamp(30px, 4.4vw, 56px); line-height: 1.2; max-width: 22ch; }
+.lp-hi .hm-cta-title { line-height: 1.2; }
+.lp-hi :is(.hm-eyebrow, .hm-note, .hm-caption, .hm-num) { font-family: var(--font-hi); letter-spacing: 0; text-transform: none; }
+.lp-hi :is(.hm-note, .hm-caption) { font-size: 14px; }
+.lp-hi .hm-num { font-size: 14px !important; font-weight: 600; }
+.lp-hi .lp-pill, .lp-hi .hm-faq summary { font-family: var(--font-hi); }
+.lp-hi .hm-lede { line-height: 1.8; }
+.lp-hi .hm-card p { line-height: 1.75; }
+.lp-hi .hm-hero-copy { max-width: 760px; }

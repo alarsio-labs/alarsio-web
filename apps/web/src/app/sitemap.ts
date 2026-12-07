@@ -13,6 +13,10 @@ export const PAGES: Entry[] = [
   { path: "/contact", changeFrequency: "yearly", priority: 0.5, updated: "2026-12-07" },
   { path: "/privacy", changeFrequency: "yearly", priority: 0.3, updated: "2026-12-06" },
   { path: "/terms", changeFrequency: "yearly", priority: 0.3, updated: "2026-12-07" },
+  { path: "/hi", changeFrequency: "monthly", priority: 0.7, updated: "2026-12-07" },
+  { path: "/hi/pricing", changeFrequency: "monthly", priority: 0.6, updated: "2026-12-07" },
+  { path: "/hi/download", changeFrequency: "monthly", priority: 0.6, updated: "2026-12-07" },
+  { path: "/hi/contact", changeFrequency: "yearly", priority: 0.4, updated: "2026-12-07" },
   { path: "/delete-account", changeFrequency: "yearly", priority: 0.3, updated: "2026-11-06" }
 ];
 
