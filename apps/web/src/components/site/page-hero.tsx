@@ -11,6 +11,7 @@ export function PageHero({
   title,
   lede,
   meta,
+  home = { label: "Home", href: "/" },
   children
 }: {
   crumb: string;
@@ -18,6 +19,7 @@ export function PageHero({
   title: string;
   lede?: ReactNode;
   meta?: string;
+  home?: { label: string; href: string };
   children?: ReactNode;
 }) {
   return (
@@ -25,7 +27,7 @@ export function PageHero({
       <div className="hm-wrap">
         <nav aria-label="Breadcrumb">
           <ol className="pg-crumbs">
-            <li><Link href="/">Home</Link></li>
+            <li><Link href={home.href}>{home.label}</Link></li>
             <li aria-hidden="true">/</li>
             <li aria-current="page">{crumb}</li>
           </ol>

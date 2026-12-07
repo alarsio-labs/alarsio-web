@@ -17,7 +17,7 @@ export function PublicHeader() {
   return <SiteHeader whatsApp={whatsAppHref(CONTACT_WHATSAPP)} />;
 }
 
-export function SiteFooter() {
+export function SiteFooter({ hi = false }: { hi?: boolean }) {
   const whatsApp = whatsAppHref(CONTACT_WHATSAPP);
   const call = telHref(CONTACT_PHONE);
   return (
@@ -59,7 +59,7 @@ export function SiteFooter() {
       </div>
       <CookieConsent />
     </footer>
-    <StickyCta />
+    <StickyCta hi={hi} />
     </>
   );
 }
