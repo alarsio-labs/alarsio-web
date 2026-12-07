@@ -5,6 +5,7 @@ import { Modal, StyleSheet, View } from 'react-native';
 
 import { radius, space } from '../theme';
 import { Button } from './Button';
+import { useReducedMotion } from './motion';
 import { Text } from './Text';
 import { useTheme } from './useTheme';
 
@@ -22,8 +23,9 @@ export interface ConfirmDialogProps {
 
 export function ConfirmDialog({ visible, title, message, confirmLabel, cancelLabel, destructive = false, onConfirm, onCancel }: ConfirmDialogProps) {
   const { colors } = useTheme();
+  const reduced = useReducedMotion();
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel} statusBarTranslucent testID="confirm-dialog">
+    <Modal visible={visible} transparent animationType={reduced ? 'none' : 'fade'} onRequestClose={onCancel} statusBarTranslucent testID="confirm-dialog">
       <View style={styles.scrim}>
         <View accessibilityViewIsModal style={[styles.panel, { backgroundColor: colors.raised, borderColor: colors.border }]}>
           <Text variant="heading" bold accessibilityRole="header">

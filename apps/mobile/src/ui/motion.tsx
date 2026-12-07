@@ -20,17 +20,24 @@ export function useReducedMotion(): boolean {
   return reduced;
 }
 
-export function FadeIn({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
+/** Says if a row was added after the list first showed, so only a new row fades in. `ids` is undefined while loading. */
+export function useNewRows(ids: string[] | undefined): (id: string) => boolean {
+  const [first, setFirst] = useState<Set<string> | null>(null);
+  if (first === null && ids) setFirst(new Set(ids));
+  return (id) => first !== null && !first.has(id);
+}
+
+export function FadeIn({ children, style, skip = false }: { children: ReactNode; style?: StyleProp<ViewStyle>; skip?: boolean }) {
   const reduced = useReducedMotion();
-  const [opacity] = useState(() => new Animated.Value(0));
+  const [opacity] = useState(() => new Animated.Value(skip ? 1 : 0));
   useEffect(() => {
-    if (reduced) {
+    if (reduced || skip) {
       opacity.setValue(1);
       return;
     }
     const fade = Animated.timing(opacity, { toValue: 1, duration: 200, useNativeDriver: true });
     fade.start();
     return () => fade.stop();
-  }, [reduced, opacity]);
+  }, [reduced, skip, opacity]);
   return <Animated.View style={[style, { opacity }]}>{children}</Animated.View>;
 }

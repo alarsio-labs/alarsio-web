@@ -28,6 +28,7 @@ export function TextField({ label, error, onFocus, onBlur, ...rest }: TextFieldP
       </Text>
       <TextInput
         accessibilityLabel={label}
+        accessibilityState={{ disabled: locked }}
         placeholderTextColor={colors.field}
         maxFontSizeMultiplier={maxFontScale}
         {...rest}
@@ -44,7 +45,7 @@ export function TextField({ label, error, onFocus, onBlur, ...rest }: TextFieldP
           font,
           {
             backgroundColor: locked ? colors.ground : colors.card,
-            borderColor: error ? tone.attention.text : focused ? colors.focus : colors.field,
+            borderColor: error ? tone.attention.text : locked ? colors.border : focused ? colors.focus : colors.field,
             borderWidth: thick ? 2 : 1,
             paddingHorizontal: thick ? space.md : space.md + 1,
             color: locked ? colors.muted : colors.text,

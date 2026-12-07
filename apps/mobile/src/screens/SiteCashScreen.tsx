@@ -17,6 +17,7 @@ import { space } from '../theme';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { EmptyState } from '../ui/EmptyState';
+import { FadeIn, useNewRows } from '../ui/motion';
 import { Screen } from '../ui/Screen';
 import { Skeleton } from '../ui/Skeleton';
 import { StatusBadge } from '../ui/StatusBadge';
@@ -170,6 +171,7 @@ export function SiteCashScreen({ openDb, userId, siteId, now = () => new Date(),
 
   const ready = load.kind === 'ready' ? load : null;
   const balance = ready?.cash.balance;
+  const isNew = useNewRows(ready?.cash.lines.map((l) => l.recordId));
 
   return (
     <Screen refreshControl={refreshControl}>
@@ -210,53 +212,55 @@ export function SiteCashScreen({ openDb, userId, siteId, now = () => new Date(),
           {form === null && <Button label={t('siteCash.record')} onPress={open} />}
 
           {form && (
-            <Card style={styles.panel}>
-              <Text variant="heading" bold>
-                {t('siteCash.record')}
-              </Text>
-              <Text variant="small" bold color={colors.muted}>
-                {t('siteCash.category')}
-              </Text>
-              {CASH_CATEGORIES.map((category) => (
-                <Button
-                  key={category}
-                  label={t(`siteCash.categories.${category}`)}
-                  kind={form.category === category ? 'primary' : 'secondary'}
-                  icon={form.category === category ? 'ok' : undefined}
-                  onPress={() => patch({ category })}
-                />
-              ))}
-              <TextField
-                label={t('siteCash.amount')}
-                value={form.amount}
-                onChangeText={(amount) => patch({ amount })}
-                keyboardType="decimal-pad"
-                autoCorrect={false}
-              />
-              <TextField
-                label={t('siteCash.noteOptional')}
-                value={form.note}
-                onChangeText={(note) => patch({ note })}
-                maxLength={NOTE_MAX}
-                multiline
-              />
-              <Text variant="small" bold color={colors.muted}>
-                {t('siteCash.date')}
-              </Text>
-              <DatePickerField
-                value={form.entryDate}
-                max={istDate(now().toISOString())}
-                onChange={(entryDate) => patch({ entryDate })}
-                openPicker={openDatePicker}
-              />
-              {message && (
-                <Text color={tone.attention.text} accessibilityLiveRegion="polite">
-                  {message}
+            <FadeIn>
+              <Card style={styles.panel}>
+                <Text variant="heading" bold>
+                  {t('siteCash.record')}
                 </Text>
-              )}
-              <Button label={t('siteCash.save')} onPress={() => void save()} />
-              <Button kind="secondary" label={t('siteCash.cancel')} onPress={close} />
-            </Card>
+                <Text variant="small" bold color={colors.muted}>
+                  {t('siteCash.category')}
+                </Text>
+                {CASH_CATEGORIES.map((category) => (
+                  <Button
+                    key={category}
+                    label={t(`siteCash.categories.${category}`)}
+                    kind={form.category === category ? 'primary' : 'secondary'}
+                    icon={form.category === category ? 'ok' : undefined}
+                    onPress={() => patch({ category })}
+                  />
+                ))}
+                <TextField
+                  label={t('siteCash.amount')}
+                  value={form.amount}
+                  onChangeText={(amount) => patch({ amount })}
+                  keyboardType="decimal-pad"
+                  autoCorrect={false}
+                />
+                <TextField
+                  label={t('siteCash.noteOptional')}
+                  value={form.note}
+                  onChangeText={(note) => patch({ note })}
+                  maxLength={NOTE_MAX}
+                  multiline
+                />
+                <Text variant="small" bold color={colors.muted}>
+                  {t('siteCash.date')}
+                </Text>
+                <DatePickerField
+                  value={form.entryDate}
+                  max={istDate(now().toISOString())}
+                  onChange={(entryDate) => patch({ entryDate })}
+                  openPicker={openDatePicker}
+                />
+                {message && (
+                  <Text color={tone.attention.text} accessibilityLiveRegion="polite">
+                    {message}
+                  </Text>
+                )}
+                <Button label={t('siteCash.save')} onPress={() => void save()} />
+                <Button kind="secondary" label={t('siteCash.cancel')} onPress={close} />
+              </Card>
+            </FadeIn>
           )}
 
           {ready.cash.lines.length === 0 && form === null && <EmptyState title={t('siteCash.empty')} />}
@@ -275,36 +279,38 @@ export function SiteCashScreen({ openDb, userId, siteId, now = () => new Date(),
             const status = advanceStatusText(line.status, line.reason);
             const amount = formatRupees(line.amountPaise);
             return (
-              <Card key={line.recordId}>
-                <Text bold>{t('siteCash.entry', { label: label(line), amount, date: line.entryDate })}</Text>
-                {line.source === 'advance' && (
-                  <Text variant="small" color={colors.muted}>
-                    {t('siteCash.advanceHint')}
-                  </Text>
-                )}
-                {line.reversesId !== null && (
-                  <Text variant="small" color={colors.muted}>
-                    {t('siteCash.cancellation', { amount })}
-                  </Text>
-                )}
-                {line.note !== null && (
-                  <Text variant="small" color={colors.muted}>
-                    {t('siteCash.entryNote', { note: line.note })}
-                  </Text>
-                )}
-                <StatusBadge tone={status.tone} label={status.text} />
-                {line.cancelled && <StatusBadge tone="wait" label={t('siteCash.cancelled')} />}
-                {line.canCancel && confirming !== line.recordId && (
-                  <Button kind="secondary" label={t('siteCash.cancelEntry')} onPress={() => setConfirming(line.recordId)} />
-                )}
-                {line.canCancel && confirming === line.recordId && (
-                  <>
-                    <Text>{t('siteCash.confirmCancel', { amount })}</Text>
-                    <Button label={t('siteCash.confirmYes')} onPress={() => void cancel(line.recordId)} />
-                    <Button kind="secondary" label={t('siteCash.keep')} onPress={() => setConfirming(null)} />
-                  </>
-                )}
-              </Card>
+              <FadeIn key={line.recordId} skip={!isNew(line.recordId)}>
+                <Card>
+                  <Text bold>{t('siteCash.entry', { label: label(line), amount, date: line.entryDate })}</Text>
+                  {line.source === 'advance' && (
+                    <Text variant="small" color={colors.muted}>
+                      {t('siteCash.advanceHint')}
+                    </Text>
+                  )}
+                  {line.reversesId !== null && (
+                    <Text variant="small" color={colors.muted}>
+                      {t('siteCash.cancellation', { amount })}
+                    </Text>
+                  )}
+                  {line.note !== null && (
+                    <Text variant="small" color={colors.muted}>
+                      {t('siteCash.entryNote', { note: line.note })}
+                    </Text>
+                  )}
+                  <StatusBadge tone={status.tone} label={status.text} />
+                  {line.cancelled && <StatusBadge tone="wait" label={t('siteCash.cancelled')} />}
+                  {line.canCancel && confirming !== line.recordId && (
+                    <Button kind="secondary" label={t('siteCash.cancelEntry')} onPress={() => setConfirming(line.recordId)} />
+                  )}
+                  {line.canCancel && confirming === line.recordId && (
+                    <>
+                      <Text>{t('siteCash.confirmCancel', { amount })}</Text>
+                      <Button label={t('siteCash.confirmYes')} onPress={() => void cancel(line.recordId)} />
+                      <Button kind="secondary" label={t('siteCash.keep')} onPress={() => setConfirming(null)} />
+                    </>
+                  )}
+                </Card>
+              </FadeIn>
             );
           })}
         </>

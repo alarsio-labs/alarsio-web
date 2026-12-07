@@ -21,6 +21,7 @@ import { space } from '../theme';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { EmptyState } from '../ui/EmptyState';
+import { FadeIn, useNewRows } from '../ui/motion';
 import { Screen } from '../ui/Screen';
 import { Skeleton } from '../ui/Skeleton';
 import { StatusBadge } from '../ui/StatusBadge';
@@ -169,6 +170,7 @@ export function SiteAdvancesScreen({ openDb, userId, siteId, now = () => new Dat
   const patch = (change: Partial<Form>) => setForm((f) => (f ? { ...f, ...change } : f));
 
   const ready = load.kind === 'ready' ? load : null;
+  const isNew = useNewRows(ready?.advances.map((a) => a.recordId));
 
   return (
     <Screen refreshControl={refreshControl}>
@@ -192,53 +194,55 @@ export function SiteAdvancesScreen({ openDb, userId, siteId, now = () => new Dat
           {ready.workers.length > 0 && form === null && <Button label={t('siteAdvances.record')} onPress={open} />}
 
           {form && (
-            <Card style={styles.panel}>
-              <Text variant="heading" bold>
-                {t('siteAdvances.record')}
-              </Text>
-              <Text variant="small" bold color={colors.muted}>
-                {t('siteAdvances.worker')}
-              </Text>
-              {ready.workers.map((w) => (
-                <Button
-                  key={w.workerId}
-                  label={`${w.name} · ${w.code}`}
-                  kind={form.workerId === w.workerId ? 'primary' : 'secondary'}
-                  icon={form.workerId === w.workerId ? 'ok' : undefined}
-                  onPress={() => patch({ workerId: w.workerId })}
-                />
-              ))}
-              <TextField
-                label={t('siteAdvances.amount')}
-                value={form.amount}
-                onChangeText={(amount) => patch({ amount })}
-                keyboardType="decimal-pad"
-                autoCorrect={false}
-              />
-              <TextField
-                label={t('siteAdvances.noteOptional')}
-                value={form.note}
-                onChangeText={(note) => patch({ note })}
-                maxLength={500}
-                multiline
-              />
-              <Text variant="small" bold color={colors.muted}>
-                {t('siteAdvances.date')}
-              </Text>
-              <DatePickerField
-                value={form.paidOn}
-                max={istDate(now().toISOString())}
-                onChange={(paidOn) => patch({ paidOn })}
-                openPicker={openDatePicker}
-              />
-              {message && (
-                <Text color={tone.attention.text} accessibilityLiveRegion="polite">
-                  {message}
+            <FadeIn>
+              <Card style={styles.panel}>
+                <Text variant="heading" bold>
+                  {t('siteAdvances.record')}
                 </Text>
-              )}
-              <Button label={t('siteAdvances.save')} onPress={() => void save()} />
-              <Button kind="secondary" label={t('siteAdvances.cancel')} onPress={close} />
-            </Card>
+                <Text variant="small" bold color={colors.muted}>
+                  {t('siteAdvances.worker')}
+                </Text>
+                {ready.workers.map((w) => (
+                  <Button
+                    key={w.workerId}
+                    label={`${w.name} · ${w.code}`}
+                    kind={form.workerId === w.workerId ? 'primary' : 'secondary'}
+                    icon={form.workerId === w.workerId ? 'ok' : undefined}
+                    onPress={() => patch({ workerId: w.workerId })}
+                  />
+                ))}
+                <TextField
+                  label={t('siteAdvances.amount')}
+                  value={form.amount}
+                  onChangeText={(amount) => patch({ amount })}
+                  keyboardType="decimal-pad"
+                  autoCorrect={false}
+                />
+                <TextField
+                  label={t('siteAdvances.noteOptional')}
+                  value={form.note}
+                  onChangeText={(note) => patch({ note })}
+                  maxLength={500}
+                  multiline
+                />
+                <Text variant="small" bold color={colors.muted}>
+                  {t('siteAdvances.date')}
+                </Text>
+                <DatePickerField
+                  value={form.paidOn}
+                  max={istDate(now().toISOString())}
+                  onChange={(paidOn) => patch({ paidOn })}
+                  openPicker={openDatePicker}
+                />
+                {message && (
+                  <Text color={tone.attention.text} accessibilityLiveRegion="polite">
+                    {message}
+                  </Text>
+                )}
+                <Button label={t('siteAdvances.save')} onPress={() => void save()} />
+                <Button kind="secondary" label={t('siteAdvances.cancel')} onPress={close} />
+              </Card>
+            </FadeIn>
           )}
 
           {ready.advances.length === 0 && form === null && ready.workers.length > 0 && (
@@ -259,31 +263,33 @@ export function SiteAdvancesScreen({ openDb, userId, siteId, now = () => new Dat
             const status = advanceStatusText(a.status, a.reason);
             const amount = formatRupees(a.amountPaise);
             return (
-              <Card key={a.recordId}>
-                <Text bold>{t('siteAdvances.entry', { amount, worker: a.workerName, date: a.paidOn })}</Text>
-                {a.reversesId !== null && (
-                  <Text variant="small" color={colors.muted}>
-                    {t('siteAdvances.cancellation', { amount })}
-                  </Text>
-                )}
-                {a.note !== null && (
-                  <Text variant="small" color={colors.muted}>
-                    {t('siteAdvances.entryNote', { note: a.note })}
-                  </Text>
-                )}
-                <StatusBadge tone={status.tone} label={status.text} />
-                {a.cancelled && <StatusBadge tone="wait" label={t('siteAdvances.cancelled')} />}
-                {a.canCancel && confirming !== a.recordId && (
-                  <Button kind="secondary" label={t('siteAdvances.cancelAdvance')} onPress={() => setConfirming(a.recordId)} />
-                )}
-                {a.canCancel && confirming === a.recordId && (
-                  <>
-                    <Text>{t('siteAdvances.confirmCancel', { amount })}</Text>
-                    <Button label={t('siteAdvances.confirmYes')} onPress={() => void cancel(a.recordId)} />
-                    <Button kind="secondary" label={t('siteAdvances.keep')} onPress={() => setConfirming(null)} />
-                  </>
-                )}
-              </Card>
+              <FadeIn key={a.recordId} skip={!isNew(a.recordId)}>
+                <Card>
+                  <Text bold>{t('siteAdvances.entry', { amount, worker: a.workerName, date: a.paidOn })}</Text>
+                  {a.reversesId !== null && (
+                    <Text variant="small" color={colors.muted}>
+                      {t('siteAdvances.cancellation', { amount })}
+                    </Text>
+                  )}
+                  {a.note !== null && (
+                    <Text variant="small" color={colors.muted}>
+                      {t('siteAdvances.entryNote', { note: a.note })}
+                    </Text>
+                  )}
+                  <StatusBadge tone={status.tone} label={status.text} />
+                  {a.cancelled && <StatusBadge tone="wait" label={t('siteAdvances.cancelled')} />}
+                  {a.canCancel && confirming !== a.recordId && (
+                    <Button kind="secondary" label={t('siteAdvances.cancelAdvance')} onPress={() => setConfirming(a.recordId)} />
+                  )}
+                  {a.canCancel && confirming === a.recordId && (
+                    <>
+                      <Text>{t('siteAdvances.confirmCancel', { amount })}</Text>
+                      <Button label={t('siteAdvances.confirmYes')} onPress={() => void cancel(a.recordId)} />
+                      <Button kind="secondary" label={t('siteAdvances.keep')} onPress={() => setConfirming(null)} />
+                    </>
+                  )}
+                </Card>
+              </FadeIn>
             );
           })}
         </>
