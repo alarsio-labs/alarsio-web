@@ -10,6 +10,8 @@ import { Card } from "@/components/app/card";
 import { Notice } from "@/components/app/notice";
 import { PageHead } from "@/components/app/page-head";
 import { StatusTag } from "@/components/app/status-tag";
+import { t as tr } from "@/lib/i18n";
+import { getLang } from "@/lib/i18n/server";
 import { addRate, anonymize, assignToSite, saveWorker, unassign } from "./actions";
 
 type Worker = {
@@ -35,7 +37,9 @@ function rows<T>(data: unknown, keys: string[]): T[] {
 
 const rupees = (v: number | string) => `₹${Number(v).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
-export const metadata = { title: "Worker" };
+export async function generateMetadata() {
+  return { title: tr(await getLang(), "wk.worker") };
+}
 
 export default async function WorkerPage({
   params,
@@ -44,6 +48,8 @@ export default async function WorkerPage({
   params: Promise<{ id: string }>;
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  const lang = await getLang();
+  const t = (key: Parameters<typeof tr>[1], vars?: Parameters<typeof tr>[2]) => tr(lang, key, vars);
   const { id } = await params;
   const query = await searchParams;
   const org = query.org;
@@ -108,13 +114,13 @@ export default async function WorkerPage({
   return (
     <main className="mx-auto grid max-w-3xl gap-6 px-4 py-8 sm:py-10">
       <div>
-        <Link href={`/workers?org=${org}`} className="app-back">← Workers</Link>
-        <PageHead eyebrow={`Worker · ${worker.code}`} title={worker.full_name} />
+        <Link href={`/workers?org=${org}`} className="app-back">← {t("link.workers")}</Link>
+        <PageHead eyebrow={t("wk.eyebrow", { code: worker.code })} title={worker.full_name} />
         <p className="at-meta">
           <StatusTag tone={worker.status === "active" && !worker.anonymized_at ? "ink" : "muted"}>
-            {worker.anonymized_at ? "Personal details removed" : worker.status === "active" ? "Active" : "Inactive"}
+            {worker.anonymized_at ? t("wk.detailsRemoved") : worker.status === "active" ? t("wk.active") : t("wk.inactive")}
           </StatusTag>
-          <span>{worker.trade} · {worker.pay_type === "hourly" ? "Hourly" : "Daily"}</span>
+          <span>{worker.trade} · {worker.pay_type === "hourly" ? t("wk.pay.hourly") : t("wk.pay.daily")}</span>
         </p>
       </div>
 
@@ -122,64 +128,64 @@ export default async function WorkerPage({
       {notice && <Notice kind="info">{notice}</Notice>}
 
       {manage && (
-        <Card title="Details" id="wk-details">
+        <Card title={t("wk.details")} id="wk-details">
           <form action={saveWorker} className="max-w-md space-y-3">
             {hidden}
-            <Field label="Name">
+            <Field label={t("ma.name")}>
               <input name="full_name" required maxLength={120} defaultValue={worker.full_name} className={inputClass} />
             </Field>
-            <Field label="Trade">
+            <Field label={t("wk.f.trade")}>
               <input name="trade" required maxLength={60} defaultValue={worker.trade} className={inputClass} />
             </Field>
-            <Field label={rates.length > 0 || canWages !== true ? "Pay type (fixed once a rate exists)" : "Pay type"}>
+            <Field label={rates.length > 0 || canWages !== true ? t("wk.payTypeFixed") : t("wk.f.payType")}>
               <select name="pay_type" defaultValue={worker.pay_type} className={inputClass}>
-                <option value="daily">Daily</option>
-                <option value="hourly">Hourly</option>
+                <option value="daily">{t("wk.pay.daily")}</option>
+                <option value="hourly">{t("wk.pay.hourly")}</option>
               </select>
             </Field>
-            <Field label="Phone">
+            <Field label={t("wk.f.phone")}>
               <input name="phone" type="tel" required maxLength={20} defaultValue={worker.phone ?? ""} className={inputClass} />
             </Field>
-            <Field label="Status">
+            <Field label={t("common.status")}>
               <select name="status" defaultValue={worker.status} className={inputClass}>
-                <option value="active">Active</option>
-                <option value="inactive">Inactive (left, kept for history)</option>
+                <option value="active">{t("wk.active")}</option>
+                <option value="inactive">{t("wk.inactiveLong")}</option>
               </select>
             </Field>
             <label className="flex items-start gap-2 text-sm">
               <input type="checkbox" name="consent_attested" />
-              The worker agreed to the updated name or phone number being recorded.
+              {t("wk.consentUpdate")}
             </label>
-            <button type="submit" className={buttonClass}>Save</button>
+            <button type="submit" className={buttonClass}>{t("common.save")}</button>
           </form>
         </Card>
       )}
 
       {!manage && (
-        <Card title="Details" id="wk-details">
+        <Card title={t("wk.details")} id="wk-details">
           <dl className="db-review">
-            <div><dt className="ax-eyebrow">Code</dt><dd>{worker.code}</dd></div>
-            <div><dt className="ax-eyebrow">Name</dt><dd>{worker.full_name}</dd></div>
-            <div><dt className="ax-eyebrow">Phone</dt><dd>{worker.phone ?? "—"}</dd></div>
-            <div><dt className="ax-eyebrow">Trade</dt><dd>{worker.trade}</dd></div>
-            <div><dt className="ax-eyebrow">Pay type</dt><dd>{worker.pay_type === "hourly" ? "Hourly" : "Daily"}</dd></div>
+            <div><dt className="ax-eyebrow">{t("wk.f.code")}</dt><dd>{worker.code}</dd></div>
+            <div><dt className="ax-eyebrow">{t("ma.name")}</dt><dd>{worker.full_name}</dd></div>
+            <div><dt className="ax-eyebrow">{t("wk.f.phone")}</dt><dd>{worker.phone ?? "—"}</dd></div>
+            <div><dt className="ax-eyebrow">{t("wk.f.trade")}</dt><dd>{worker.trade}</dd></div>
+            <div><dt className="ax-eyebrow">{t("wk.f.payType")}</dt><dd>{worker.pay_type === "hourly" ? t("wk.pay.hourly") : t("wk.pay.daily")}</dd></div>
           </dl>
         </Card>
       )}
 
       {canWages === true && (
-        <Card title="Wage rate" id="wk-rates">
+        <Card title={t("wk.rate")} id="wk-rates">
           <p className="ax-empty">
-            Per {worker.pay_type === "hourly" ? "hour" : "day"}. A new rate starts on its date; earlier rates stay for past wages.
+            {t(worker.pay_type === "hourly" ? "wk.perHour" : "wk.perDay")}
           </p>
           {rates.length === 0 ? (
-            <p className="mt-3 ax-empty">No rate yet.</p>
+            <p className="mt-3 ax-empty">{t("wk.noRate")}</p>
           ) : (
             <ul className="ov-todo mt-3">
               {rates.map((r) => (
                 <li key={r.id}>
                   <span className="font-semibold tabular-nums">{rupees(r.rate)}</span>
-                  <span className="ax-empty">from {formatDay(r.effective_from)}</span>
+                  <span className="ax-empty">{t("wk.fromDay", { day: formatDay(r.effective_from, lang) })}</span>
                 </li>
               ))}
             </ul>
@@ -187,37 +193,37 @@ export default async function WorkerPage({
           {!worker.anonymized_at && (
             <form action={addRate} className="mt-4 flex flex-wrap items-end gap-3">
               {hidden}
-              <Field label="New rate (₹)">
-                <input name="rate" inputMode="decimal" required pattern="\d{1,7}(\.\d{1,2})?" title={`Up to ₹${MAX_RATE.toLocaleString("en-IN")}, two decimals at most`} className={inputClass} />
+              <Field label={t("wk.newRate")}>
+                <input name="rate" inputMode="decimal" required pattern="\d{1,7}(\.\d{1,2})?" title={t("wk.rateTitle", { max: MAX_RATE.toLocaleString("en-IN") })} className={inputClass} />
               </Field>
-              <Field label="Starts on">
+              <Field label={t("wk.startsOn")}>
                 <input name="effective_from" type="date" required min={window.min} max={window.max} className={inputClass} />
               </Field>
-              <Button type="submit">Add rate</Button>
+              <Button type="submit">{t("wk.addRate")}</Button>
             </form>
           )}
         </Card>
       )}
 
       {canManage === true && (
-        <Card title="Sites" id="wk-sites">
+        <Card title={t("ma.sites")} id="wk-sites">
           {roster.length === 0 ? (
-            <p className="ax-empty">Not on any site.</p>
+            <p className="ax-empty">{t("wk.noSites")}</p>
           ) : (
             <ul className="ov-todo">
               {roster.map((r) => (
                 <li key={r.assignment_id}>
                   <span>
-                    {siteName.get(r.site_id) ?? "Site"}{" "}
+                    {siteName.get(r.site_id) ?? t("common.site")}{" "}
                     <span className="ax-empty">
-                      · {formatInstant(r.assigned_at)}{r.unassigned_at ? ` – ${formatInstant(r.unassigned_at)}` : " – now"}
+                      · {formatInstant(r.assigned_at, lang)}{r.unassigned_at ? ` – ${formatInstant(r.unassigned_at, lang)}` : ` – ${t("wk.now")}`}
                     </span>
                   </span>
                   {manage && !r.unassigned_at && (
                     <form action={unassign}>
                       {hidden}
                       <input type="hidden" name="assignment_id" value={r.assignment_id} />
-                      <Button type="submit" variant="secondary" aria-label={`Remove from ${siteName.get(r.site_id) ?? "site"}`}>Remove</Button>
+                      <Button type="submit" variant="secondary" aria-label={t("wk.removeFrom", { site: siteName.get(r.site_id) ?? t("common.site") })}>{t("wk.remove")}</Button>
                     </form>
                   )}
                 </li>
@@ -227,14 +233,14 @@ export default async function WorkerPage({
           {manage && active && assignable.length > 0 && (
             <form action={assignToSite} className="mt-4 flex flex-wrap items-end gap-3">
               {hidden}
-              <Field label="Add to site">
+              <Field label={t("wk.addToSite")}>
                 <select name="site_id" className={inputClass}>
                   {assignable.map((s) => (
                     <option key={s.id} value={s.id}>{s.name}</option>
                   ))}
                 </select>
               </Field>
-              <Button type="submit">Assign</Button>
+              <Button type="submit">{t("wk.assign")}</Button>
             </form>
           )}
         </Card>
@@ -242,18 +248,17 @@ export default async function WorkerPage({
 
       {manage && (
         // A destructive action keeps its confirm step and the ordinary buttons: there is no red button.
-        <Card title="Remove personal details" id="wk-remove">
-          <Notice kind="error">This cannot be undone.</Notice>
+        <Card title={t("wk.erase")} id="wk-remove">
+          <Notice kind="error">{t("wk.irreversible")}</Notice>
           <p className="mt-3">
-            Clears the name and phone, marks the worker inactive and ends their site assignments. Attendance and wage history
-            stay.
+            {t("wk.eraseBody")}
           </p>
           <form action={anonymize} className="mt-3 space-y-3">
             {hidden}
             <label>
-              <input type="checkbox" name="confirm" value="yes" required /> I understand
+              <input type="checkbox" name="confirm" value="yes" required /> {t("wk.understand")}
             </label>
-            <div><Button type="submit" variant="secondary">Remove personal details</Button></div>
+            <div><Button type="submit" variant="secondary">{t("wk.erase")}</Button></div>
           </form>
         </Card>
       )}

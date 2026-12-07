@@ -1,6 +1,8 @@
 import { createElement as h } from "react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { renderStatic } from "@/test-support/render";
+vi.mock("@/components/app/lang-provider", () => import("@/test-support/lang-mock"));
+
 import { ReviewForm } from "./review-form";
 
 const action = async () => {};

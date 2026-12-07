@@ -7,6 +7,8 @@ import { UUID, isReportStatusRow, isSiteRow, rows } from "@/lib/reports/rows";
 import { reportTag } from "@/lib/reports/screen";
 import { dayLabel } from "@/lib/app/dates";
 import { matchesText, searchTerm } from "@/lib/app/search";
+import { t as tr } from "@/lib/i18n";
+import { getLang } from "@/lib/i18n/server";
 import { inputClass } from "@/components/form";
 import { Card } from "@/components/app/card";
 import { SiteTabs } from "@/components/app/site-tabs";
@@ -17,13 +19,17 @@ import { StatusTag } from "@/components/app/status-tag";
 
 const LIMIT = 200;
 
-export const metadata = { title: "Reports" };
+export async function generateMetadata() {
+  return { title: tr(await getLang(), "rp.title") };
+}
 
 export default async function ReportsPage({
   searchParams
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  const lang = await getLang();
+  const t = (key: Parameters<typeof tr>[1], vars?: Parameters<typeof tr>[2]) => tr(lang, key, vars);
   const params = await searchParams;
   const org = params.org;
   if (typeof org !== "string" || !UUID.test(org)) redirect("/dashboard");
@@ -72,70 +78,70 @@ export default async function ReportsPage({
 
   return (
     <main className="mx-auto grid max-w-6xl gap-6 px-4 py-8 sm:py-10">
-      <PageHead eyebrow={`${dayLabel(f.from)} to ${dayLabel(f.to)} · Asia/Kolkata`} title="Daily reports" />
+      <PageHead eyebrow={t("att.eyebrowRange", { from: dayLabel(f.from, lang), to: dayLabel(f.to, lang) })} title={t("rp.title")} />
       {f.site && siteName.has(f.site) && <SiteTabs org={org} siteId={f.site} pathname="/reports" />}
-      {readFailed && <Notice kind="error">Reports could not be loaded. Reload the page, and tell the team if this stays.</Notice>}
+      {readFailed && <Notice kind="error">{t("rp.loadFailed")}</Notice>}
       {canManage === false && (
-        <Notice kind="info">Daily reports are filed from the Alarsio phone app. Here you can read yours and see what a manager said.</Notice>
+        <Notice kind="info">{t("rp.supervisorNote")}</Notice>
       )}
 
       <form method="get" className="at-filters">
         <input type="hidden" name="org" value={org} />
         <label className="au-field-row">
-          <span className="ax-eyebrow">Site</span>
+          <span className="ax-eyebrow">{t("common.site")}</span>
           <select name="site" defaultValue={f.site ?? ""} className={inputClass}>
-            <option value="">All sites</option>
+            <option value="">{t("att.allSites")}</option>
             {sites.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
           </select>
         </label>
         <label className="au-field-row">
-          <span className="ax-eyebrow">Status</span>
+          <span className="ax-eyebrow">{t("common.status")}</span>
           <select name="status" defaultValue={f.status} className={inputClass}>
-            <option value="all">All</option>
-            <option value="submitted">Not reviewed</option>
-            <option value="rejected">Sent back</option>
-            <option value="reviewed">Reviewed</option>
+            <option value="all">{t("common.all")}</option>
+            <option value="submitted">{t("rp.status.submitted")}</option>
+            <option value="rejected">{t("rp.status.rejected")}</option>
+            <option value="reviewed">{t("rp.status.reviewed")}</option>
           </select>
         </label>
         <label className="au-field-row">
-          <span className="ax-eyebrow">From</span>
+          <span className="ax-eyebrow">{t("common.from")}</span>
           <input type="date" name="from" defaultValue={f.from} className={inputClass} />
         </label>
         <label className="au-field-row">
-          <span className="ax-eyebrow">To</span>
+          <span className="ax-eyebrow">{t("common.to")}</span>
           <input type="date" name="to" defaultValue={f.to} className={inputClass} />
         </label>
         <label className="au-field-row">
-          <span className="ax-eyebrow">Site name</span>
+          <span className="ax-eyebrow">{t("att.siteName")}</span>
           <input type="search" name="q" defaultValue={q} maxLength={40} className={inputClass} />
         </label>
         <label>
-          <input type="checkbox" name="flagged" value="1" defaultChecked={f.flaggedOnly} /> Flagged only
+          <input type="checkbox" name="flagged" value="1" defaultChecked={f.flaggedOnly} /> {t("rp.flaggedOnly")}
         </label>
-        <button type="submit" className="ax-btn ax-btn-secondary">Filter</button>
+        <button type="submit" className="ax-btn ax-btn-secondary">{t("att.filter")}</button>
       </form>
-      <p className="ax-empty">Up to 31 days at a time.</p>
+      <p className="ax-empty">{t("att.rangeNote")}</p>
 
-      <Card title="Reports" id="rp-list">
+      <Card title={t("rp.list")} id="rp-list">
         <DataTable<Report>
-          caption="Daily reports"
+          caption={t("rp.title")}
           rows={reports}
           rowKey={(r) => r.id}
           minWidth={760}
-          empty={readFailed ? "Reports could not be loaded." : q ? "No report matches that site name." : "No reports match."}
+          empty={readFailed ? t("rp.empty.failed") : q ? t("rp.empty.search") : t("rp.empty.none")}
           columns={[
-            { key: "site", label: "Site", render: (r) => <Link href={`/reports/${r.id}?org=${org}`} className="underline">{siteName.get(r.site_id) ?? "Site"}</Link> },
-            { key: "date", label: "Date", render: (r) => dayLabel(r.report_date) },
-            { key: "headcount", label: "Headcount", numeric: true, render: (r) => r.headcount ?? "—" },
-            { key: "photos", label: "Photos", numeric: true, render: (r) => r.photo_count },
+            { key: "site", label: t("common.site"), render: (r) => <Link href={`/reports/${r.id}?org=${org}`} className="underline">{siteName.get(r.site_id) ?? t("common.site")}</Link> },
+            { key: "date", label: t("common.date"), render: (r) => dayLabel(r.report_date, lang) },
+            { key: "headcount", label: t("rp.col.headcount"), numeric: true, render: (r) => r.headcount ?? "—" },
+            { key: "photos", label: t("rp.col.photos"), numeric: true, render: (r) => r.photo_count },
             {
               key: "status",
-              label: "Status",
+              label: t("common.status"),
               render: (r) => {
-                const t = reportTag(r.status);
+                const tag = reportTag(r.status);
                 return (
                   <span className="ov-tags">
-                    <StatusTag tone={t.tone}>{t.word}</StatusTag>
+                    <StatusTag tone={tag.tone}>{tag.word}</StatusTag>
                     {r.serious_blocker && <StatusTag tone="attention">Serious blocker</StatusTag>}
                     {r.safety_incident && <StatusTag tone="attention">Safety incident</StatusTag>}
                   </span>
@@ -145,7 +151,7 @@ export default async function ReportsPage({
           ]}
         />
       </Card>
-      {reports.length === LIMIT && <p className="ax-empty">Showing the first {LIMIT}. Narrow the filters to see the rest.</p>}
+      {reports.length === LIMIT && <p className="ax-empty">{t("rp.limit", { n: LIMIT })}</p>}
     </main>
   );
 }

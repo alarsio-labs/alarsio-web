@@ -8,6 +8,8 @@ import { isAlertRow, isApprovedDayRow, isOverviewExceptionRow, isOverviewReportR
 import { buildBoard, sortBoard, type BoardRow } from "@/lib/overview/board";
 import { DAY_WORD, eyebrowFor, needsYou, overviewStatDetails, overviewStats, reportWord } from "@/lib/overview/screen";
 import { isOn } from "@/lib/flags";
+import { siteStatusLabel, t as tr, tn } from "@/lib/i18n";
+import { getLang } from "@/lib/i18n/server";
 import { inputClass } from "@/components/form";
 import { AskCard } from "@/components/app/ask-card";
 import { ButtonLink } from "@/components/app/button";
@@ -27,13 +29,17 @@ const EXCEPTION_LIMIT = 1000;
 const APPROVED_LIMIT = 5000;
 const ALERT_LIMIT = 1000;
 
-export const metadata = { title: "Overview" };
+export async function generateMetadata() {
+  return { title: tr(await getLang(), "link.overview") };
+}
 
 export default async function OverviewPage({
   searchParams
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  const lang = await getLang();
+  const t = (key: Parameters<typeof tr>[1], vars?: Parameters<typeof tr>[2]) => tr(lang, key, vars);
   const params = await searchParams;
   const org = params.org;
   if (typeof org !== "string" || !UUID.test(org)) redirect("/dashboard");
@@ -108,25 +114,25 @@ export default async function OverviewPage({
   const today = istToday(new Date());
   const yesterday = previousDay(today);
   const q = encodeURIComponent(org);
-  const todo = needsYou(board, org, date);
+  const todo = needsYou(board, org, date, lang);
   const capped = [
-    sites.length === SITE_LIMIT && `${SITE_LIMIT} sites`,
-    reports.length === REPORT_LIMIT && `${REPORT_LIMIT} reports`,
-    exceptions.length === EXCEPTION_LIMIT && `${EXCEPTION_LIMIT} exceptions`,
-    approvedDays.length === APPROVED_LIMIT && `${APPROVED_LIMIT} approved attendance entries`,
-    alerts.length === ALERT_LIMIT && `${ALERT_LIMIT} stock alerts`
+    sites.length === SITE_LIMIT && t("ov.cap.sites", { n: SITE_LIMIT }),
+    reports.length === REPORT_LIMIT && t("ov.cap.reports", { n: REPORT_LIMIT }),
+    exceptions.length === EXCEPTION_LIMIT && t("ov.cap.exceptions", { n: EXCEPTION_LIMIT }),
+    approvedDays.length === APPROVED_LIMIT && t("ov.cap.approved", { n: APPROVED_LIMIT }),
+    alerts.length === ALERT_LIMIT && t("ov.cap.alerts", { n: ALERT_LIMIT })
   ].filter((c): c is string => typeof c === "string");
 
   return (
     <main className="mx-auto grid max-w-6xl gap-6 px-4 py-8 sm:py-10">
       <PageHead
-        eyebrow={eyebrowFor(date)}
-        title="Overview"
+        eyebrow={eyebrowFor(date, lang)}
+        title={t("link.overview")}
         aside={
-          <nav className="ax-seg" aria-label="Day">
+          <nav className="ax-seg" aria-label={t("ov.dayNav")}>
             {[
-              { label: "Yesterday", day: yesterday },
-              { label: "Today", day: today }
+              { label: t("common.yesterday"), day: yesterday },
+              { label: t("common.today"), day: today }
             ].map((d) => (
               <a key={d.day} href={`/overview?org=${q}&date=${d.day}`} className="ax-seg-item" aria-current={d.day === date ? "page" : undefined}>
                 {d.label}
@@ -134,97 +140,91 @@ export default async function OverviewPage({
             ))}
           </nav>
         }
-        action={isOwner === true ? <ButtonLink href={`/export?org=${org}`}>Export data</ButtonLink> : undefined}
+        action={isOwner === true ? <ButtonLink href={`/export?org=${org}`}>{t("common.exportData")}</ButtonLink> : undefined}
       />
 
       <form method="get" className="flex flex-wrap items-end gap-3">
         <input type="hidden" name="org" value={org} />
         <label className="au-field-row">
-          <span className="ax-eyebrow">Day</span>
+          <span className="ax-eyebrow">{t("common.day")}</span>
           <input type="date" name="date" defaultValue={date} className={inputClass} />
         </label>
-        <button type="submit" className="ax-btn ax-btn-secondary">Show</button>
+        <button type="submit" className="ax-btn ax-btn-secondary">{t("common.show")}</button>
       </form>
 
       {failed ? (
-        <Notice kind="error">This day could not be loaded. Reload the page; nothing is shown until every part has loaded.</Notice>
+        <Notice kind="error">{t("ov.loadFailed")}</Notice>
       ) : (
         <>
           {todo.length > 0 ? (
-            <Notice kind="error">
-              {todo.length === 1 ? "One thing needs you" : `${todo.length} things need you`} today. Only what has reached the server
-              is shown: a record saved on a phone with no signal appears after it syncs.
-            </Notice>
+            <Notice kind="error">{todo.length === 1 ? t("ov.needs.one") : t("ov.needs.many", { n: todo.length })}</Notice>
           ) : (
-            <Notice kind="info">
-              Nothing needs you today. Only what has reached the server is shown: a record saved on a phone with no signal appears
-              after it syncs.
-            </Notice>
+            <Notice kind="info">{t("ov.needs.none")}</Notice>
           )}
 
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <StatCard
-              label="Active sites"
+              label={t("ov.stat.activeSites")}
               value={stats.activeSites}
               href={`/sites?org=${q}`}
-              foot={`of ${details.allSites} ${details.allSites === 1 ? "site" : "sites"}`}
+              foot={tn(lang, "ov.stat.ofSites", details.allSites)}
               progress={details.activeSites}
             />
             <StatCard
-              label="Headcount reported"
+              label={t("ov.stat.headcount")}
               value={stats.headcountReported}
-              unit="workers"
+              unit={t("ov.stat.workers")}
               href={`/reports?org=${q}`}
-              foot="from reports"
-              footEnd={`${details.reportsFiled.value} of ${details.reportsFiled.max} filed`}
+              foot={t("ov.stat.fromReports")}
+              footEnd={t("ov.stat.filed", { a: details.reportsFiled.value, b: details.reportsFiled.max })}
               progress={details.reportsFiled}
             />
             <StatCard
-              label="To approve"
+              label={t("ov.stat.toApprove")}
               value={stats.toApprove}
               alertAbove0
               href={`/attendance?org=${q}`}
-              foot="waiting for review"
-              footEnd={`${details.daysApproved.value} of ${details.daysApproved.max} days approved`}
+              foot={t("ov.stat.waitingReview")}
+              footEnd={t("ov.stat.daysApproved", { a: details.daysApproved.value, b: details.daysApproved.max })}
               progress={details.daysApproved}
             />
             <StatCard
-              label="Low stock"
+              label={t("ov.stat.lowStock")}
               value={stats.lowStock}
               alertAbove0
-              unit={stats.lowStock === 1 ? "material" : "materials"}
+              unit={tn(lang, "ov.stat.material", stats.lowStock)}
               href={`/materials?org=${q}`}
-              foot="low or below zero"
-              footEnd={`across ${details.lowStockSites} ${details.lowStockSites === 1 ? "site" : "sites"}`}
+              foot={t("ov.stat.lowOrBelow")}
+              footEnd={tn(lang, "ov.stat.acrossSites", details.lowStockSites)}
             />
           </div>
 
           {isOn("AI_ASK") && isOwner === true && <AskCard org={org} />}
 
           <div className="ov-columns">
-            <Card title="Today by site" id="ov-sites">
+            <Card title={t("ov.bySite")} id="ov-sites">
               <DataTable<BoardRow>
-                caption="Today by site"
+                caption={t("ov.bySite")}
                 rows={board}
                 rowKey={(r) => r.siteId}
                 minWidth={560}
-                empty="No sites to show for this day."
+                empty={t("ov.noSites")}
                 columns={[
                   {
                     key: "site",
-                    label: "Site",
+                    label: t("common.site"),
                     render: (r) => (
                       <>
                         {r.siteName}
-                        {r.siteStatus !== "active" && <span className="ov-site-status"> · {r.siteStatus}</span>}
+                        {r.siteStatus !== "active" && <span className="ov-site-status"> · {siteStatusLabel(lang, r.siteStatus)}</span>}
                       </>
                     )
                   },
-                  { key: "headcount", label: "Headcount", numeric: true, render: (r) => r.report?.headcount ?? "—" },
-                  { key: "day", label: "Day status", render: (r) => <StatusTag>{DAY_WORD[r.attendance]}</StatusTag> },
+                  { key: "headcount", label: t("ov.col.headcount"), numeric: true, render: (r) => r.report?.headcount ?? "—" },
+                  { key: "day", label: t("ov.col.dayStatus"), render: (r) => <StatusTag>{DAY_WORD[r.attendance]}</StatusTag> },
                   {
                     key: "report",
-                    label: "Report",
+                    label: t("ov.col.report"),
                     render: (r) => (
                       <span className="ov-tags">
                         <StatusTag>{reportWord(r)}</StatusTag>
@@ -238,25 +238,25 @@ export default async function OverviewPage({
               />
             </Card>
 
-            <Card title="Alerts & tasks" id="ov-todo">
+            <Card title={t("ov.alerts")} id="ov-todo">
               <ul className="ov-alerts">
                 {todo.length === 0 ? (
                   <li className="ov-alert ov-alert-ok">
                     <span className="ov-alert-text">
-                      <span className="ov-alert-title">All clear for this day</span>
-                      <span className="ov-alert-sub">Nothing waiting on a manager</span>
+                      <span className="ov-alert-title">{t("ov.allClear")}</span>
+                      <span className="ov-alert-sub">{t("ov.nothingWaiting")}</span>
                     </span>
                   </li>
                 ) : (
-                  todo.map((t) => {
-                    const [site, ...rest] = t.text.split(" · ");
+                  todo.map((item) => {
+                    const [site, ...rest] = item.text.split(" · ");
                     return (
-                      <li key={t.key} className={`ov-alert ${t.primary ? "ov-alert-act" : "ov-alert-warn"}`}>
+                      <li key={item.key} className={`ov-alert ${item.primary ? "ov-alert-act" : "ov-alert-warn"}`}>
                         <span className="ov-alert-text">
-                          <span className="ov-alert-title">{rest.length > 0 ? rest.join(" · ") : t.text}</span>
+                          <span className="ov-alert-title">{rest.length > 0 ? rest.join(" · ") : item.text}</span>
                           {rest.length > 0 && <span className="ov-alert-sub">{site}</span>}
                         </span>
-                        <ButtonLink href={t.href} variant={t.primary ? "primary" : "secondary"}>{t.action}</ButtonLink>
+                        <ButtonLink href={item.href} variant={item.primary ? "primary" : "secondary"}>{item.action}</ButtonLink>
                       </li>
                     );
                   })
@@ -266,7 +266,7 @@ export default async function OverviewPage({
           </div>
 
           {capped.length > 0 && (
-            <p className="ax-empty">Reached the limit of {capped.join(", ")}; some rows are left out, so this page may undercount.</p>
+            <p className="ax-empty">{t("ov.capped", { list: capped.join(", ") })}</p>
           )}
         </>
       )}

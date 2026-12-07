@@ -20,6 +20,14 @@ describe("dictionaries", () => {
     }
   });
 
+  it("every .one plural key has a matching .other, and the reverse", () => {
+    for (const key of keys) {
+      const base = key.slice(0, -4);
+      if (key.endsWith(".one") && !(`${base}.many` in en)) expect(`${base}.other` in en, key).toBe(true);
+      if (key.endsWith(".other")) expect(`${key.slice(0, -6)}.one` in en, key).toBe(true);
+    }
+  });
+
   it("every status word the chips know has a Hindi word", () => {
     for (const word of KNOWN_STATUS) expect(`status.${word}` in hi, word).toBe(true);
   });

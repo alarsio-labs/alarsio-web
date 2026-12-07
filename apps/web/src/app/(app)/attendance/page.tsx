@@ -5,11 +5,13 @@ import { UUID } from "@/lib/uuid";
 import { isSiteRow, rows } from "@/lib/reports/rows";
 import { parseAttendanceFilters } from "@/lib/attendance/filters";
 import { buildRows, filterRows, sortRows } from "@/lib/attendance/list";
-import { FLAG_LABEL } from "@/lib/attendance/labels";
+import { flagLabel } from "@/lib/attendance/labels";
 import { isDayRow, isExceptionRow } from "@/lib/attendance/rows";
 import { dayTag } from "@/lib/attendance/screen";
 import { dayLabel } from "@/lib/app/dates";
 import { matchesText, searchTerm } from "@/lib/app/search";
+import { t as tr } from "@/lib/i18n";
+import { getLang } from "@/lib/i18n/server";
 import { inputClass } from "@/components/form";
 import { Card } from "@/components/app/card";
 import { SiteTabs } from "@/components/app/site-tabs";
@@ -27,13 +29,17 @@ const DAY_LIMIT = 1000;
 const REVIEW_EXCEPTION_LIMIT = 1000;
 const FLAG_EXCEPTION_LIMIT = 1000;
 
-export const metadata = { title: "Attendance" };
+export async function generateMetadata() {
+  return { title: tr(await getLang(), "att.title") };
+}
 
 export default async function AttendancePage({
   searchParams
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  const lang = await getLang();
+  const t = (key: Parameters<typeof tr>[1], vars?: Parameters<typeof tr>[2]) => tr(lang, key, vars);
   const params = await searchParams;
   const org = params.org;
   if (typeof org !== "string" || !UUID.test(org)) redirect("/dashboard");
@@ -104,86 +110,86 @@ export default async function AttendancePage({
   );
   // Say which cap was hit, and that the oldest rows are the ones cut.
   const capped = [
-    dayRows.length === DAY_LIMIT && `${DAY_LIMIT} days`,
-    reviewRows.length === REVIEW_EXCEPTION_LIMIT && `${REVIEW_EXCEPTION_LIMIT} waiting corrections and sent-back days`,
-    flagRows.length === FLAG_EXCEPTION_LIMIT && `${FLAG_EXCEPTION_LIMIT} geofence and not-closed flags`
+    dayRows.length === DAY_LIMIT && t("att.cap.days", { n: DAY_LIMIT }),
+    reviewRows.length === REVIEW_EXCEPTION_LIMIT && t("att.cap.review", { n: REVIEW_EXCEPTION_LIMIT }),
+    flagRows.length === FLAG_EXCEPTION_LIMIT && t("att.cap.flags", { n: FLAG_EXCEPTION_LIMIT })
   ].filter((c): c is string => typeof c === "string");
 
   return (
     <main className="mx-auto grid max-w-6xl gap-6 px-4 py-8 sm:py-10">
-      <PageHead eyebrow={`${dayLabel(f.from)} to ${dayLabel(f.to)} · Asia/Kolkata`} title="Attendance" />
+      <PageHead eyebrow={t("att.eyebrowRange", { from: dayLabel(f.from, lang), to: dayLabel(f.to, lang) })} title={t("att.title")} />
       {f.site && siteName.has(f.site) && <SiteTabs org={org} siteId={f.site} pathname="/attendance" />}
 
       <form method="get" className="at-filters">
         <input type="hidden" name="org" value={org} />
         <label className="au-field-row">
-          <span className="ax-eyebrow">Site</span>
+          <span className="ax-eyebrow">{t("common.site")}</span>
           <select name="site" defaultValue={f.site ?? ""} className={inputClass}>
-            <option value="">All sites</option>
+            <option value="">{t("att.allSites")}</option>
             {sites.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
           </select>
         </label>
         <label className="au-field-row">
-          <span className="ax-eyebrow">Show</span>
+          <span className="ax-eyebrow">{t("common.show")}</span>
           <select name="status" defaultValue={f.status} className={inputClass}>
-            <option value="needs_review">Needs review</option>
-            <option value="open">Not reviewed</option>
-            <option value="rejected">Rejected</option>
-            <option value="approved">Approved</option>
-            <option value="all">All</option>
+            <option value="needs_review">{t("att.show.needs_review")}</option>
+            <option value="open">{t("att.show.open")}</option>
+            <option value="rejected">{t("att.show.rejected")}</option>
+            <option value="approved">{t("att.show.approved")}</option>
+            <option value="all">{t("common.all")}</option>
           </select>
         </label>
         <label className="au-field-row">
-          <span className="ax-eyebrow">From</span>
+          <span className="ax-eyebrow">{t("common.from")}</span>
           <input type="date" name="from" defaultValue={f.from} className={inputClass} />
         </label>
         <label className="au-field-row">
-          <span className="ax-eyebrow">To</span>
+          <span className="ax-eyebrow">{t("common.to")}</span>
           <input type="date" name="to" defaultValue={f.to} className={inputClass} />
         </label>
         <label className="au-field-row">
-          <span className="ax-eyebrow">Site name</span>
+          <span className="ax-eyebrow">{t("att.siteName")}</span>
           <input type="search" name="q" defaultValue={q} maxLength={40} className={inputClass} />
         </label>
-        <button type="submit" className="ax-btn ax-btn-secondary">Filter</button>
+        <button type="submit" className="ax-btn ax-btn-secondary">{t("att.filter")}</button>
       </form>
-      <p className="ax-empty">Up to 31 days at a time.</p>
-      {readFailed && <Notice kind="error">Attendance could not be fully loaded. Reload the page, and tell the team if this stays.</Notice>}
+      <p className="ax-empty">{t("att.rangeNote")}</p>
+      {readFailed && <Notice kind="error">{t("att.loadPartial")}</Notice>}
 
-      <Card title="Days" id="at-days">
+      <Card title={t("att.days")} id="at-days">
         <DataTable
-          caption="Attendance days"
+          caption={t("att.captionDays")}
           rows={list}
           rowKey={(r) => r.key}
           minWidth={720}
-          empty={readFailed ? "Attendance could not be loaded." : q ? "No site name matches that search." : "Nothing matches. Widen the dates or choose All."}
+          empty={readFailed ? t("att.empty.failed") : q ? t("att.empty.search") : t("att.empty.none")}
           columns={[
             {
               key: "site",
-              label: "Site",
+              label: t("common.site"),
               render: (r) =>
                 r.dayId ? (
-                  <Link href={`/attendance/${r.dayId}?org=${org}`} className="underline">{siteName.get(r.siteId) ?? "Site"}</Link>
+                  <Link href={`/attendance/${r.dayId}?org=${org}`} className="underline">{siteName.get(r.siteId) ?? t("common.site")}</Link>
                 ) : (
-                  siteName.get(r.siteId) ?? "Site"
+                  siteName.get(r.siteId) ?? t("common.site")
                 )
             },
-            { key: "date", label: "Date", render: (r) => dayLabel(r.date) },
-            { key: "day", label: "Day status", render: (r) => <StatusTag>{dayTag(r.dayStatus)}</StatusTag> },
+            { key: "date", label: t("common.date"), render: (r) => dayLabel(r.date, lang) },
+            { key: "day", label: t("att.col.dayStatus"), render: (r) => <StatusTag>{dayTag(r.dayStatus)}</StatusTag> },
             {
               key: "corrections",
-              label: "Corrections",
+              label: t("att.col.corrections"),
               numeric: true,
-              render: (r) => (r.pendingCorrections > 0 ? <StatusTag tone="action">{`${r.pendingCorrections} waiting`}</StatusTag> : "—")
+              render: (r) => (r.pendingCorrections > 0 ? <StatusTag tone="action">{t("att.waiting", { n: r.pendingCorrections })}</StatusTag> : "—")
             },
             {
               key: "flags",
-              label: "Flags",
+              label: t("att.col.flags"),
               render: (r) => {
                 const flags = r.flags.filter((flag) => flag !== "correction_pending");
                 return flags.length === 0 ? "—" : (
                   <span className="ov-tags">
-                    {flags.map((flag) => <StatusTag key={flag} tone="action">{FLAG_LABEL[flag]}</StatusTag>)}
+                    {flags.map((flag) => <StatusTag key={flag} tone="action">{flagLabel(lang, flag)}</StatusTag>)}
                   </span>
                 );
               }
@@ -193,7 +199,7 @@ export default async function AttendancePage({
       </Card>
       {capped.length > 0 && (
         <p className="ax-empty">
-          Showing only the newest {capped.join(", ")}; older ones are left out. Narrow the dates or the site to see them.
+          {t("att.capped", { limits: capped.join(", ") })}
         </p>
       )}
     </main>

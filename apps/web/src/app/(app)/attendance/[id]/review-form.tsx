@@ -1,5 +1,8 @@
+"use client";
+
 import { inputClass } from "@/components/form";
 import { Button } from "@/components/app/button";
+import { useT } from "@/components/app/lang-provider";
 import { MAX_REASON } from "@/lib/attendance/review";
 
 // One decision form. The reason is optional for Approve and needed for Reject; the
@@ -14,6 +17,7 @@ export function ReviewForm({
   fields: Record<string, string>;
   label: string;
 }) {
+  const t = useT();
   return (
     <form action={action} className="mt-3 space-y-3">
       {Object.entries(fields).map(([name, value]) => (
@@ -24,8 +28,8 @@ export function ReviewForm({
         <textarea name="reason" maxLength={MAX_REASON} rows={2} className={inputClass} />
       </label>
       <div className="flex flex-wrap gap-2">
-        <Button type="submit" name="decision" value="approve">Approve</Button>
-        <Button type="submit" name="decision" value="reject" variant="secondary">Reject</Button>
+        <Button type="submit" name="decision" value="approve">{t("common.approve")}</Button>
+        <Button type="submit" name="decision" value="reject" variant="secondary">{t("common.reject")}</Button>
       </div>
     </form>
   );

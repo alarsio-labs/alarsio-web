@@ -4,11 +4,13 @@ import { getAuthUser, supabaseServer } from "@/lib/supabase/server";
 import { UUID } from "@/lib/uuid";
 import { messageFor } from "@/lib/messages";
 import { isSiteRow, rows } from "@/lib/reports/rows";
-import { distanceLine, ENTRY_STATUS_LABEL, EXCEPTION_LABEL, hoursLabel } from "@/lib/attendance/labels";
+import { distanceLine, entryStatusLabel, exceptionLabel, hoursLabel } from "@/lib/attendance/labels";
 import { correctionTag, dayTag, ENTRY_MARK, headcount } from "@/lib/attendance/screen";
 import { eyebrowFor } from "@/lib/app/dates";
 import { canReviewCorrection, canReviewDay, recordedByViewer } from "@/lib/attendance/review";
 import { istStamp } from "@/lib/attendance/time";
+import { t as tr, tn, type Lang } from "@/lib/i18n";
+import { getLang } from "@/lib/i18n/server";
 import {
   isCorrectionRow,
   isDayRow,
@@ -29,17 +31,19 @@ import { ReviewForm } from "./review-form";
 
 const text = (v: string | null) => (v && v.trim() ? v : "–");
 
-function Change({ title, status, hours, note }: { title: string; status: EntryRow["status"]; hours: EntryRow["overtime_hours"]; note: string | null }) {
+function Change({ lang, title, status, hours, note }: { lang: Lang; title: string; status: EntryRow["status"]; hours: EntryRow["overtime_hours"]; note: string | null }) {
   return (
     <div className="at-change">
       <p className="ax-eyebrow">{title}</p>
-      <p>{ENTRY_STATUS_LABEL[status]} · {hoursLabel(hours)}</p>
-      <p className="whitespace-pre-wrap ax-empty">Note: {text(note)}</p>
+      <p>{entryStatusLabel(lang, status)} · {hoursLabel(hours, lang)}</p>
+      <p className="whitespace-pre-wrap ax-empty">{tr(lang, "att.noteLine", { note: text(note) })}</p>
     </div>
   );
 }
 
-export const metadata = { title: "Attendance day" };
+export async function generateMetadata() {
+  return { title: tr(await getLang(), "att.dayTitle") };
+}
 
 export default async function AttendanceDayPage({
   params,
@@ -48,6 +52,8 @@ export default async function AttendanceDayPage({
   params: Promise<{ id: string }>;
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  const lang = await getLang();
+  const t = (key: Parameters<typeof tr>[1], vars?: Parameters<typeof tr>[2]) => tr(lang, key, vars);
   const { id } = await params;
   const query = await searchParams;
   const org = query.org;
@@ -112,7 +118,7 @@ export default async function AttendanceDayPage({
       ? { data: [] }
       : await supabase.from("worker_roster").select("worker_id, name").eq("org_id", org).in("worker_id", workerIds);
   const workerName = new Map(rows(workerData, isWorkerRow).map((w) => [w.worker_id, w.name]));
-  const who = (workerId: string) => workerName.get(workerId) ?? "Worker";
+  const who = (workerId: string) => workerName.get(workerId) ?? t("common.worker");
 
   const mayReview = canReview === true;
   const entryRecorders = entries.map((e) => e.recorded_by);
@@ -130,52 +136,52 @@ export default async function AttendanceDayPage({
   return (
     <main className="mx-auto grid max-w-4xl gap-6 px-4 py-8 sm:py-10">
       <div>
-        <Link href={`/attendance?org=${org}`} className="app-back">← Attendance</Link>
-        <PageHead eyebrow={eyebrowFor(day.attendance_date)} title={site?.name ?? "Site"} />
+        <Link href={`/attendance?org=${org}`} className="app-back">← {t("att.title")}</Link>
+        <PageHead eyebrow={eyebrowFor(day.attendance_date, lang)} title={site?.name ?? t("common.site")} />
         <p className="at-meta">
           <StatusTag>{dayTag(day.status)}</StatusTag>
-          <span>{entries.length} {entries.length === 1 ? "entry" : "entries"}</span>
-          {day.recorded_by === user.id && <span className="ax-empty">Opened by you</span>}
+          <span>{tn(lang, "att.entries", entries.length)}</span>
+          {day.recorded_by === user.id && <span className="ax-empty">{t("att.openedByYou")}</span>}
         </p>
       </div>
 
       <div className="grid grid-cols-2 gap-3">
-        <StatCard label="Present" value={count.present} />
-        <StatCard label="Absent" value={count.absent} />
+        <StatCard label={t("att.entry.present")} value={count.present} />
+        <StatCard label={t("att.entry.absent")} value={count.absent} />
       </div>
 
       {error && <Notice kind="error">{error}</Notice>}
 
       {day.reviewed_at && (
-        <Card title={day.status === "approved" ? "Approved" : "Sent back"} id="at-reviewed">
-          <p className="ax-empty">{istStamp(day.reviewed_at)}</p>
-          <p className="mt-2 whitespace-pre-wrap">{day.review_reason ?? "No note."}</p>
+        <Card title={day.status === "approved" ? t("att.approved") : t("att.sentBack")} id="at-reviewed">
+          <p className="ax-empty">{istStamp(day.reviewed_at, lang)}</p>
+          <p className="mt-2 whitespace-pre-wrap">{day.review_reason ?? t("att.noNote")}</p>
         </Card>
       )}
 
       {showDayReview && (
-        <Card title="Review this day" id="at-review">
-          <p className="ax-empty">Approving sends it to wages. Rejecting sends it back to the supervisor and needs a reason.</p>
-          <ReviewForm action={reviewDay} fields={{ day_id: day.id, org_id: org }} label="Reason (needed to reject, optional to approve)" />
+        <Card title={t("att.reviewThis")} id="at-review">
+          <p className="ax-empty">{t("att.reviewHint")}</p>
+          <ReviewForm action={reviewDay} fields={{ day_id: day.id, org_id: org }} label={t("att.reasonLabel")} />
         </Card>
       )}
       {mayReview && ownDay && (day.status === "open" || day.status === "rejected") && (
-        <Notice kind="info">You recorded this day, so someone else must review it.</Notice>
+        <Notice kind="info">{t("att.ownDay")}</Notice>
       )}
 
       {exceptions.length > 0 && (
-        <Card title="Exceptions" id="at-exceptions">
+        <Card title={t("att.exceptions")} id="at-exceptions">
           <ul className="at-list">
             {exceptions.map((e) => {
-              const distance = distanceLine(e.distance_m, e.reason);
+              const distance = distanceLine(e.distance_m, e.reason, lang);
               return (
                 <li key={`${e.kind}:${e.source_id}`}>
-                  <StatusTag tone="action">{EXCEPTION_LABEL[e.kind]}</StatusTag>
+                  <StatusTag tone="action">{exceptionLabel(lang, e.kind)}</StatusTag>
                   <div className="at-change mt-2">
                     {distance && <p>{distance}</p>}
-                    {e.reason && <p className="whitespace-pre-wrap">Reason: {e.reason}</p>}
-                    {e.kind === "day_rejected" && e.changed_since_review === true && <p>Entries were edited after it was sent back.</p>}
-                    {e.worker_id && <p>Worker: {who(e.worker_id)}</p>}
+                    {e.reason && <p className="whitespace-pre-wrap">{t("att.reasonLine", { reason: e.reason })}</p>}
+                    {e.kind === "day_rejected" && e.changed_since_review === true && <p>{t("att.editedAfter")}</p>}
+                    {e.worker_id && <p>{t("att.workerLine", { name: who(e.worker_id) })}</p>}
                   </div>
                 </li>
               );
@@ -184,30 +190,30 @@ export default async function AttendanceDayPage({
         </Card>
       )}
 
-      <Card title="Entries" id="at-entries">
+      <Card title={t("att.entries")} id="at-entries">
         {/* Scrolls inside its card on a phone with the worker pinned, so the page never scrolls sideways (#138). */}
         <DataTable<EntryRow>
-          caption="Attendance entries"
+          caption={t("att.captionEntries")}
           rows={entries}
           rowKey={(e) => e.id}
           minWidth={560}
-          empty="No entries recorded."
+          empty={t("att.noEntries")}
           columns={[
-            { key: "worker", label: "Worker", render: (e) => who(e.worker_id) },
+            { key: "worker", label: t("common.worker"), render: (e) => who(e.worker_id) },
             {
               key: "status",
-              label: "Status",
-              render: (e) => <StatusTag tone={ENTRY_MARK[e.status].tone}>{`${ENTRY_MARK[e.status].mark} · ${ENTRY_STATUS_LABEL[e.status]}`}</StatusTag>
+              label: t("common.status"),
+              render: (e) => <StatusTag tone={ENTRY_MARK[e.status].tone}>{`${ENTRY_MARK[e.status].mark} · ${entryStatusLabel(lang, e.status)}`}</StatusTag>
             },
-            { key: "overtime", label: "Overtime", numeric: true, render: (e) => hoursLabel(e.overtime_hours) },
-            { key: "note", label: "Note", render: (e) => <span className="whitespace-pre-wrap">{text(e.note)}</span> }
+            { key: "overtime", label: t("att.col.overtime"), numeric: true, render: (e) => hoursLabel(e.overtime_hours, lang) },
+            { key: "note", label: t("att.col.note"), render: (e) => <span className="whitespace-pre-wrap">{text(e.note)}</span> }
           ]}
         />
       </Card>
 
-      <Card title="Corrections" id="at-corrections">
+      <Card title={t("att.corrections")} id="at-corrections">
         {corrections.length === 0 ? (
-          <p className="ax-empty">No corrections.</p>
+          <p className="ax-empty">{t("att.noCorrections")}</p>
         ) : (
           <ol className="at-list">
             {corrections.map((c) => (
@@ -215,17 +221,17 @@ export default async function AttendanceDayPage({
                 <p className="at-meta mt-0">
                   <strong>{who(c.worker_id)}</strong>
                   <StatusTag>{correctionTag(c.review_status)}</StatusTag>
-                  {c.proposed_by === user.id && <span className="ax-empty">Proposed by you</span>}
+                  {c.proposed_by === user.id && <span className="ax-empty">{t("att.proposedByYou")}</span>}
                 </p>
-                <p className="mt-1 ax-empty">Proposed {istStamp(c.created_at)}</p>
+                <p className="mt-1 ax-empty">{t("att.proposedAt", { when: istStamp(c.created_at, lang) })}</p>
                 <div className="at-changes">
-                  <Change title="Before" status={c.old_status} hours={c.old_overtime_hours} note={c.old_note} />
-                  <Change title="Proposed" status={c.new_status} hours={c.new_overtime_hours} note={c.new_note} />
+                  <Change lang={lang} title={t("att.before")} status={c.old_status} hours={c.old_overtime_hours} note={c.old_note} />
+                  <Change lang={lang} title={t("att.proposed")} status={c.new_status} hours={c.new_overtime_hours} note={c.new_note} />
                 </div>
-                <p className="mt-3 whitespace-pre-wrap">Reason: {c.reason}</p>
+                <p className="mt-3 whitespace-pre-wrap">{t("att.reasonLine", { reason: c.reason })}</p>
                 {c.reviewed_at && (
                   <p className="mt-2 ax-empty">
-                    {c.review_status === "approved" ? "Approved" : "Rejected"} {istStamp(c.reviewed_at)}
+                    {t(c.review_status === "approved" ? "att.approvedAt" : "att.rejectedAt", { when: istStamp(c.reviewed_at, lang) })}
                     {c.review_reason && ` · ${c.review_reason}`}
                   </p>
                 )}
@@ -233,11 +239,11 @@ export default async function AttendanceDayPage({
                   <ReviewForm
                     action={reviewCorrection}
                     fields={{ correction_id: c.id, day_id: day.id, org_id: org }}
-                    label="Reason (needed to reject, optional to approve)"
+                    label={t("att.reasonLabel")}
                   />
                 )}
                 {mayReview && c.review_status === "pending" && c.proposed_by === user.id && (
-                  <div className="mt-3"><Notice kind="info">You proposed this correction, so someone else must review it.</Notice></div>
+                  <div className="mt-3"><Notice kind="info">{t("att.ownCorrection")}</Notice></div>
                 )}
               </li>
             ))}
