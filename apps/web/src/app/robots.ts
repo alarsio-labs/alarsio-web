@@ -1,19 +1,17 @@
 import type { MetadataRoute } from "next";
+import { SITE_URL } from "@/lib/site/url";
 
-const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").replace(/\/+$/, "");
+// Paths that need a signed-in user or are part of signing in. Not a lock: access control is RLS
+// and the sign-in check, never this file.
+export const PRIVATE_PATHS = [
+  "/dashboard", "/overview", "/attendance", "/sites", "/materials", "/reports", "/workers", "/wages",
+  "/team", "/export", "/advances", "/staff", "/account", "/sign-in", "/sign-up", "/check-email",
+  "/forgot-password", "/update-password", "/link-expired", "/invite/", "/auth/"
+];
 
-// Crawler hint only. Access control is RLS and the sign-in check, never this file.
 export default function robots(): MetadataRoute.Robots {
   return {
-    rules: {
-      userAgent: "*",
-      allow: "/",
-      disallow: [
-        "/dashboard", "/overview", "/attendance", "/sites", "/materials", "/reports",
-        "/workers", "/wages", "/team", "/export", "/sign-in", "/sign-up", "/check-email",
-        "/invite/", "/auth/"
-      ]
-    },
-    sitemap: `${siteUrl}/sitemap.xml`
+    rules: { userAgent: "*", allow: "/", disallow: PRIVATE_PATHS },
+    sitemap: `${SITE_URL}/sitemap.xml`
   };
 }

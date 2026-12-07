@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/site/seo";
 import Link from "next/link";
 import { ClosingCta } from "@/components/site/closing-cta";
 import { Eyebrow } from "@/components/site/eyebrow";
@@ -6,11 +7,11 @@ import { PageHero } from "@/components/site/page-hero";
 import { REPLY_PROMISE } from "@/lib/site/enquiry";
 import { CONTACT_EMAIL, SUPPORT_EMAIL, CONTACT_PHONE, CONTACT_WHATSAPP, displayPhone, telHref, whatsAppHref } from "@/lib/site/contact";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
+  path: "/contact",
   title: "Contact Us",
-  description: "Contact Alarsio for a pilot on your sites, help with your account, or privacy requests.",
-  alternates: { canonical: "/contact" }
-};
+  description: "Contact Alarsio for a pilot on your sites, help with your account, or privacy requests."
+});
 
 function Mail({ subject, label }: { subject: string; label: string }) {
   if (!CONTACT_EMAIL) return null;

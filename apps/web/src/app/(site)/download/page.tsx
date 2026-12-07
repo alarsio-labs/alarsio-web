@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/site/seo";
 import Link from "next/link";
 import { ClosingCta } from "@/components/site/closing-cta";
 import { Eyebrow } from "@/components/site/eyebrow";
@@ -6,14 +7,16 @@ import { PageHero } from "@/components/site/page-hero";
 import { CONTACT_WHATSAPP, SUPPORT_EMAIL, whatsAppHref } from "@/lib/site/contact";
 import { APK_URL, PILOT_APK, PILOT_APK_URL, apkFacts } from "@/lib/site/download";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
+  path: "/download",
   title: "Download the Android app",
-  description: "Get the Alarsio Android app for supervisors and project managers: attendance, daily reports and materials, even with no signal.",
-  alternates: { canonical: "/download" }
-};
+  description: "Get the Alarsio Android app for supervisors and project managers: attendance, daily reports and materials, even with no signal."
+});
+
+const SIZE_MB = Math.round(PILOT_APK.bytes / 1_000_000);
 
 const STEPS = [
-  { title: "Download the app", body: "Tap the button on your Android phone. The file is about 110 MB, so use Wi-Fi if you can." },
+  { title: "Download the app", body: `Tap the button on your Android phone. The file is about ${SIZE_MB} MB, so use Wi-Fi if you can.` },
   { title: "Allow the install", body: "Android asks whether to allow apps from this source. Allow it once for your browser, then tap Install." },
   { title: "Sign in", body: "Open Alarsio and sign in with the email and password from the invite your owner sent you. Your sites download while you have signal." }
 ];

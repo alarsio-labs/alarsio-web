@@ -1,19 +1,18 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { Inter } from "next/font/google";
+import { SITE_URL } from "@/lib/site/url";
 import "./globals.css";
 
 // Self-hosted at build time by next/font: no request to Google when a page loads.
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
 
-// Canonical origin comes from NEXT_PUBLIC_SITE_URL so the domain is a deploy setting.
-const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").replace(/\/+$/, "");
 const TITLE = "Alarsio · Site records with no signal";
 const DESCRIPTION =
   "Alarsio helps Indian contractors keep attendance, daily reports, materials and wages on site, offline first, on Android and the web.";
 
 export const metadata: Metadata = {
-  metadataBase: new URL(siteUrl),
+  metadataBase: new URL(SITE_URL),
   title: { default: TITLE, template: "%s | Alarsio" },
   description: DESCRIPTION,
   alternates: { canonical: "/" },

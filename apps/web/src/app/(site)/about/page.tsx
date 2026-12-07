@@ -1,16 +1,16 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/site/seo";
 import { ClosingCta } from "@/components/site/closing-cta";
 import { Eyebrow } from "@/components/site/eyebrow";
 import { PageHero } from "@/components/site/page-hero";
 import { MARQUEE } from "@/lib/landing/content";
 import "./about.css";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
+  path: "/about",
   title: "About Us",
-  description:
-    "Alarsio is an offline-first site records app for construction contractors in India: attendance, daily reports, materials and wages.",
-  alternates: { canonical: "/about" }
-};
+  description: "Alarsio is an offline-first site records app for construction contractors in India: attendance, daily reports, materials and wages."
+});
 
 const FEATURES = [
   { title: "Attendance", body: "Supervisors mark attendance on site, even with no signal. Managers approve it before it counts." },

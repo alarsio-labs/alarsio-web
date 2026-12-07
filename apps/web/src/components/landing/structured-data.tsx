@@ -1,6 +1,6 @@
 import { FAQ } from "@/lib/landing/content";
-
-const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").replace(/\/+$/, "");
+import { SOCIAL_LINKS } from "@/lib/site/social";
+import { SITE_URL as siteUrl } from "@/lib/site/url";
 
 // schema.org JSON-LD for the landing page: who publishes the site, what the product
 // is, and the FAQ as questions and answers. Google, Bing, Yandex and AI answer
@@ -14,7 +14,8 @@ const graph = {
       "@id": `${siteUrl}/#org`,
       name: "Alarsio",
       url: siteUrl,
-      logo: `${siteUrl}/icon`
+      logo: `${siteUrl}/icon`,
+      sameAs: SOCIAL_LINKS.map((l) => l.href)
     },
     {
       "@type": "WebSite",
