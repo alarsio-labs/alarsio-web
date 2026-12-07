@@ -14,6 +14,8 @@ vi.mock("./account-details", () => ({
   AccountDetails: (p: { children?: ReactNode }) => h("details", { className: "cx-account" }, p.children)
 }));
 vi.mock("./theme-switch", () => ({ ThemeSwitch: () => h("fieldset", { className: "cx-theme" }) }));
+vi.mock("./language-switch", () => ({ LanguageSwitch: () => h("fieldset", { className: "cx-theme" }) }));
+vi.mock("./lang-provider", () => import("@/test-support/lang-mock"));
 
 const { Button, ButtonLink } = await import("./button");
 const { DataTable } = await import("./data-table");

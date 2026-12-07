@@ -3,13 +3,15 @@ import { headers } from "next/headers";
 import { AddToHomeScreenHint } from "@/components/app/add-to-home-screen-hint";
 import { AppFrame } from "@/components/app/app-frame";
 import { AppTopBar } from "@/components/app/app-top-bar";
+import { LangProvider } from "@/components/app/lang-provider";
 import { THEME_SCRIPT } from "@/lib/app/theme";
+import { getLang } from "@/lib/i18n/server";
 import { toMemberships } from "@/lib/dashboard/memberships";
 import { getAuthUser, getMembershipRows, supabaseServer } from "@/lib/supabase/server";
 import { shownName } from "@/lib/profile-name";
 import { updateMyName } from "./account-actions";
 import { signOut } from "../(auth)/actions";
-import { anton, mono } from "../fonts";
+import { anton, devanagari, mono } from "../fonts";
 import "../landing.css";
 import "../v2-form.css";
 import "./console.css";
@@ -20,6 +22,7 @@ import "./console.css";
 // itself, so this layout only draws.
 export default async function AppLayout({ children }: { children: ReactNode }) {
   const nonce = (await headers()).get("x-csp-nonce") ?? undefined;
+  const lang = await getLang();
   const {
     data: { user }
   } = await getAuthUser();
@@ -35,16 +38,18 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
 
   return (
     // The script sets data-theme from the saved choice before first paint; React never owns that attribute.
-    <div className={`lp app ${anton.variable} ${mono.variable}`} suppressHydrationWarning>
+    <div lang={lang} className={`lp app ${anton.variable} ${mono.variable} ${devanagari.variable}`} suppressHydrationWarning>
       <script nonce={nonce} dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
-      <Suspense fallback={<AppTopBar email={user?.email} name={name} signOut={signOut} />}>
-        <AppFrame memberships={memberships} email={user?.email} name={name} updateName={updateMyName} signOut={signOut} />
-      </Suspense>
-      {/* Each page draws its own <main>; this wrapper is the skip link's target. */}
-      <div id="main" tabIndex={-1} className="app-body">
-        {user ? <AddToHomeScreenHint /> : null}
-        {children}
-      </div>
+      <LangProvider lang={lang}>
+        <Suspense fallback={<AppTopBar email={user?.email} name={name} signOut={signOut} />}>
+          <AppFrame memberships={memberships} email={user?.email} name={name} updateName={updateMyName} signOut={signOut} />
+        </Suspense>
+        {/* Each page draws its own <main>; this wrapper is the skip link's target. */}
+        <div id="main" tabIndex={-1} className="app-body">
+          {user ? <AddToHomeScreenHint /> : null}
+          {children}
+        </div>
+      </LangProvider>
     </div>
   );
 }
