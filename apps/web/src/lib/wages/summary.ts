@@ -105,6 +105,9 @@ export const SUMMARY_COLUMNS = [
   "Days with no rate"
 ] as const;
 
+// The dictionary key of each column above (wg.c.<key>), in the same order, for the screen.
+export const SUMMARY_COLUMN_KEYS = ["code", "name", "payType", "days", "rateFrom", "rateTo", "pay", "otHours", "otPay", "adj", "total", "noRate"] as const;
+
 // Which of the columns above are numbers. The rest are text.
 export const NUMERIC_COLUMNS: ReadonlySet<number> = new Set([3, 4, 5, 6, 7, 8, 9, 10, 11]);
 

@@ -1,3 +1,4 @@
+import { t, tn, type Lang } from "@/lib/i18n";
 import type { AttendanceState, BoardRow } from "./board";
 
 export { eyebrowFor } from "@/lib/app/dates";
@@ -70,36 +71,33 @@ export function reportWord(row: BoardRow): string {
 
 export type NeedsYouItem = { key: string; text: string; action: string; href: string; primary: boolean };
 
-const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
-
 /**
  * "Needs you": one item per thing a manager can act on today, with its one action.
  * A report or day that was sent back waits on its author, and a report not filed
  * waits on the site, so neither is listed here; the table shows both.
  */
-export function needsYou(rows: readonly BoardRow[], org: string, date: string): NeedsYouItem[] {
+export function needsYou(rows: readonly BoardRow[], org: string, date: string, lang: Lang = "en"): NeedsYouItem[] {
   const q = encodeURIComponent(org);
   const out: NeedsYouItem[] = [];
   for (const r of rows) {
     const attendance = `/attendance?org=${q}&site=${encodeURIComponent(r.siteId)}&from=${date}&to=${date}&status=all`;
     if (r.attendance === "awaiting_review") {
-      out.push({ key: `${r.siteId}:day`, text: `${r.siteName} · attendance waiting for approval`, action: "Approve", href: attendance, primary: true });
+      out.push({ key: `${r.siteId}:day`, text: t(lang, "ov.todo.day", { site: r.siteName }), action: t(lang, "common.approve"), href: attendance, primary: true });
     }
     if (r.pendingCorrections > 0) {
-      out.push({ key: `${r.siteId}:corr`, text: `${r.siteName} · ${plural(r.pendingCorrections, "correction")} waiting`, action: "Review", href: attendance, primary: true });
+      out.push({ key: `${r.siteId}:corr`, text: tn(lang, "ov.todo.corr", r.pendingCorrections, { site: r.siteName }), action: t(lang, "common.review"), href: attendance, primary: true });
     }
     if (r.report && r.report.status === "submitted") {
-      const flag = r.report.flagged ? " (flagged)" : "";
-      out.push({ key: `${r.siteId}:report`, text: `${r.siteName} · report waiting for review${flag}`, action: "Review", href: `/reports/${encodeURIComponent(r.report.id)}?org=${q}`, primary: true });
+      out.push({ key: `${r.siteId}:report`, text: t(lang, r.report.flagged ? "ov.todo.reportFlagged" : "ov.todo.report", { site: r.siteName }), action: t(lang, "common.review"), href: `/reports/${encodeURIComponent(r.report.id)}?org=${q}`, primary: true });
     } else if (r.report?.flagged && r.report.status !== "rejected") {
-      out.push({ key: `${r.siteId}:flag`, text: `${r.siteName} · flagged report`, action: "Open", href: `/reports/${encodeURIComponent(r.report.id)}?org=${q}`, primary: false });
+      out.push({ key: `${r.siteId}:flag`, text: t(lang, "ov.todo.flag", { site: r.siteName }), action: t(lang, "common.open"), href: `/reports/${encodeURIComponent(r.report.id)}?org=${q}`, primary: false });
     }
     if (r.geofenceFlags + r.visitsNotClosed > 0) {
-      const parts = [r.geofenceFlags > 0 && plural(r.geofenceFlags, "geofence flag"), r.visitsNotClosed > 0 && `${plural(r.visitsNotClosed, "visit")} not checked out`].filter(Boolean);
-      out.push({ key: `${r.siteId}:visits`, text: `${r.siteName} · ${parts.join(", ")}`, action: "Check", href: attendance, primary: false });
+      const parts = [r.geofenceFlags > 0 && tn(lang, "ov.part.geofence", r.geofenceFlags), r.visitsNotClosed > 0 && tn(lang, "ov.part.visit", r.visitsNotClosed)].filter(Boolean);
+      out.push({ key: `${r.siteId}:visits`, text: t(lang, "ov.todo.visits", { site: r.siteName, parts: parts.join(", ") }), action: t(lang, "common.check"), href: attendance, primary: false });
     }
     if (r.lowStock > 0) {
-      out.push({ key: `${r.siteId}:stock`, text: `${r.siteName} · ${plural(r.lowStock, "material")} low or below zero`, action: "Open", href: `/materials?org=${q}&site=${encodeURIComponent(r.siteId)}`, primary: false });
+      out.push({ key: `${r.siteId}:stock`, text: tn(lang, "ov.todo.stock", r.lowStock, { site: r.siteName }), action: t(lang, "common.open"), href: `/materials?org=${q}&site=${encodeURIComponent(r.siteId)}`, primary: false });
     }
   }
   return out;

@@ -1,3 +1,5 @@
+import type { Lang } from "@/lib/i18n";
+
 // Attendance dates and times are Asia/Kolkata (ADR-021). The server's own time
 // zone is not the viewer's, so every stamp says which zone it is in.
 const ZONE = "Asia/Kolkata";
@@ -9,6 +11,6 @@ export function istToday(now: Date): string {
   return DATE_PARTS.format(now);
 }
 
-export function istStamp(iso: string): string {
-  return `${new Date(iso).toLocaleString("en-IN", { timeZone: ZONE, dateStyle: "medium", timeStyle: "short" })} IST`;
+export function istStamp(iso: string, lang: Lang = "en"): string {
+  return `${new Date(iso).toLocaleString(lang === "hi" ? "hi-IN" : "en-IN", { timeZone: ZONE, dateStyle: "medium", timeStyle: "short" })} IST`;
 }

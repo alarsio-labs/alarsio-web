@@ -1,5 +1,8 @@
+"use client";
+
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { useT } from "./lang-provider";
 import { Icon } from "./nav-icon";
 
 // One number on a working screen (docs/DESIGN.md section 4). With `alertAbove0`, a
@@ -35,6 +38,7 @@ export function StatCard({
   footEnd?: ReactNode;
   progress?: Progress;
 }) {
+  const t = useT();
   const alert = alertAbove0 && value > 0;
   const pct = progressPercent(progress);
   return (
@@ -42,7 +46,7 @@ export function StatCard({
       <div className="ax-stat-top">
         <p className="ax-stat-label">{label}</p>
         {href && (
-          <Link href={href} className="ax-stat-link" aria-label={`Open ${label.toLowerCase()}`}>
+          <Link href={href} className="ax-stat-link" aria-label={t("stat.open", { label: label.toLowerCase() })}>
             <Icon name="arrow-up-right" size={14} />
           </Link>
         )}

@@ -16,7 +16,12 @@ import { StatusTag } from "@/components/app/status-tag";
 import { dayLabel } from "@/lib/app/dates";
 import { readPeriod, readSummaryRows } from "@/lib/wages/read";
 import { formatIst } from "@/lib/wages/time";
-import { formatPaise, formatRupees, summaryTable, NUMERIC_COLUMNS } from "@/lib/wages/summary";
+import { formatPaise, formatRupees, summaryTable, NUMERIC_COLUMNS, SUMMARY_COLUMN_KEYS } from "@/lib/wages/summary";
+import { entryStatusLabel } from "@/lib/attendance/labels";
+import { ENTRY_MARK } from "@/lib/attendance/screen";
+import { t as tr } from "@/lib/i18n";
+import { getLang } from "@/lib/i18n/server";
+
 import { balanceRows } from "@/lib/advances/balance";
 import { toAdvanceRow, type AdvanceRow } from "@/lib/advances/rows";
 import { addAdjustment, calculatePeriod, lockPeriod, reopenPeriod } from "../actions";
@@ -52,7 +57,9 @@ function toChange(v: unknown): Change | null {
   };
 }
 
-export const metadata = { title: "Wage period" };
+export async function generateMetadata() {
+  return { title: tr(await getLang(), "wg.periodTitle") };
+}
 
 // PostgREST stops at 1000 rows without saying so.
 const ADVANCE_CAP = 1000;
@@ -64,6 +71,8 @@ export default async function WagePeriodPage({
   params: Promise<{ period: string }>;
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  const lang = await getLang();
+  const t = (key: Parameters<typeof tr>[1], vars?: Parameters<typeof tr>[2]) => tr(lang, key, vars);
   const { period: periodId } = await params;
   const query = await searchParams;
   const org = query.org;
@@ -133,41 +142,41 @@ export default async function WagePeriodPage({
   const noRate = (fullSummary?.rows ?? []).filter((r) => r.no_rate_days > 0);
   const exportBase = `/wages/${periodId}/export?org=${org}`;
 
+  const state = (s: string | null) => (s === null ? t("wg.noneLower") : s in ENTRY_MARK ? entryStatusLabel(lang, s as keyof typeof ENTRY_MARK) : s);
   const num = (i: number) => (NUMERIC_COLUMNS.has(i) ? "ax-num" : undefined);
 
   return (
     <main className="mx-auto grid max-w-6xl gap-6 px-4 py-8 sm:py-10">
       <div>
-        <Link href={`/wages?org=${org}${siteQs}`} className="app-back">← Wage periods</Link>
+        <Link href={`/wages?org=${org}${siteQs}`} className="app-back">← {t("wg.captionPeriods")}</Link>
         <PageHead
-          eyebrow={period.period_type === "month" ? "Monthly wage period" : "Weekly wage period"}
-          title={`${dayLabel(period.start_date)} to ${dayLabel(period.end_date)}`}
+          eyebrow={t(period.period_type === "month" ? "wg.eyebrow.month" : "wg.eyebrow.week")}
+          title={t("wg.range", { from: dayLabel(period.start_date, lang), to: dayLabel(period.end_date, lang) })}
         />
         <p className="at-meta">
-          <StatusTag tone={locked ? "ink" : "muted"}>{locked ? "Locked" : "Draft"}</StatusTag>
+          <StatusTag tone={locked ? "ink" : "muted"}>{locked ? t("wg.locked") : t("wg.draft")}</StatusTag>
           <span>
-            Approved attendance only.{" "}
-            {period.calculated_at ? `Calculated ${formatIst(period.calculated_at) ?? "at an unknown time"} IST.` : "Not calculated yet."}
+            {t("wg.approvedAtt")}{" "}
+            {period.calculated_at ? t("wg.calculated", { when: formatIst(period.calculated_at, lang) ?? t("wg.unknownTime") }) : t("wg.notCalculated")}
           </span>
         </p>
       </div>
 
-      {sites.length > 0 && <SitePicker org={org} sites={sites} value={siteId} allLabel="All sites" />}
+      {sites.length > 0 && <SitePicker org={org} sites={sites} value={siteId} allLabel={t("att.allSites")} />}
       {siteId && <SiteTabs org={org} siteId={siteId} pathname={`/wages/${periodId}`} />}
       {siteRow && (
         <Notice kind="info">
-          Workers with approved days on {siteRow.name}. Amounts are for the whole period, across all sites.{" "}
-          <Link href={`/wages/${periodId}?org=${org}`} className="underline">Show all sites</Link>
+          {t("wg.siteNote", { site: siteRow.name })}{" "}
+          <Link href={`/wages/${periodId}?org=${org}`} className="underline">{t("wg.showAllSites")}</Link>
         </Notice>
       )}
       {error && <Notice kind="error">{error}</Notice>}
-      {saved && !error && <Notice kind="info">Saved.</Notice>}
-      {summary && summary.dropped > 0 && <Notice kind="error">Some rows could not be shown. Reload, and tell the team if this stays.</Notice>}
-      {!summary && <Notice kind="error">The summary could not be read. Reload and try again.</Notice>}
+      {saved && !error && <Notice kind="info">{t("form.saved")}</Notice>}
+      {summary && summary.dropped > 0 && <Notice kind="error">{t("wg.rowsDropped")}</Notice>}
+      {!summary && <Notice kind="error">{t("wg.summaryFail")}</Notice>}
       {noRate.length > 0 && (
         <Notice kind="error">
-          No rate for payable days: {noRate.map((r) => r.worker_code).join(", ")}. A rate is added on the worker&apos;s page. The
-          period cannot be locked until every payable day has one.
+          {t("wg.noRateNotice", { codes: noRate.map((r) => r.worker_code).join(", ") })}
         </Notice>
       )}
 
@@ -176,31 +185,31 @@ export default async function WagePeriodPage({
           <form action={calculatePeriod}>
             <input type="hidden" name="org_id" value={org} />
             <input type="hidden" name="period_id" value={periodId} />
-            <Button type="submit" variant="secondary">Calculate</Button>
+            <Button type="submit" variant="secondary">{t("wg.calculate")}</Button>
           </form>
         )}
         {!locked && (
           <form action={lockPeriod}>
             <input type="hidden" name="org_id" value={org} />
             <input type="hidden" name="period_id" value={periodId} />
-            <Button type="submit">Lock period</Button>
+            <Button type="submit">{t("wg.lock")}</Button>
           </form>
         )}
         {/* File downloads, not pages: plain links, so nothing prefetches them. */}
-        <a href={`${exportBase}&format=csv`} className={buttonClasses("secondary")}>Download CSV</a>
-        <a href={`${exportBase}&format=xlsx`} className={buttonClasses("secondary")}>Download Excel</a>
+        <a href={`${exportBase}&format=csv`} className={buttonClasses("secondary")}>{t("wg.csv")}</a>
+        <a href={`${exportBase}&format=xlsx`} className={buttonClasses("secondary")}>{t("wg.xlsx")}</a>
       </div>
 
-      <Card title="Summary" id="wg-summary">
+      <Card title={t("wg.summary")} id="wg-summary">
         {!table || table.body.length === 0 ? (
-          <p className="ax-empty">No lines yet. Press Calculate to read the approved days of this period.</p>
+          <p className="ax-empty">{t("wg.summaryEmpty")}</p>
         ) : (
-          <div className="ax-table-wrap" role="region" aria-label="Wage summary for this period" tabIndex={0}>
+          <div className="ax-table-wrap" role="region" aria-label={t("wg.summaryLabel")} tabIndex={0}>
             <table className="ax-table" style={{ minWidth: 896 }}>
-              <caption className="sr-only">Wage summary for this period</caption>
+              <caption className="sr-only">{t("wg.summaryLabel")}</caption>
               <thead>
                 <tr>
-                  {table.header.map((h, i) => <th key={h} scope="col" className={num(i)}>{h}</th>)}
+                  {table.header.map((h, i) => <th key={h} scope="col" className={num(i)}>{t(`wg.c.${SUMMARY_COLUMN_KEYS[i]!}`)}</th>)}
                 </tr>
               </thead>
               <tbody>
@@ -208,7 +217,7 @@ export default async function WagePeriodPage({
                   <tr key={summary?.rows[r]?.worker_id ?? r}>
                     {cells.map((c, i) => {
                       const content =
-                        i === 4 && c === "" && (summary?.rows[r]?.no_rate_days ?? 0) > 0 ? <StatusTag tone="action">No rate</StatusTag> : c;
+                        i === 4 && c === "" && (summary?.rows[r]?.no_rate_days ?? 0) > 0 ? <StatusTag tone="action">No rate</StatusTag> : i === 2 ? t(c === "hourly" ? "wk.pay.hourly" : "wk.pay.daily") : c;
                       return i === 0 ? (
                         <th key={i} scope="row" className={num(i)}>{content}</th>
                       ) : (
@@ -219,7 +228,7 @@ export default async function WagePeriodPage({
                 ))}
                 <tr className="font-semibold">
                   {table.totals.map((c, i) =>
-                    i === 0 ? <th key={i} scope="row" className={num(i)}>{c}</th> : <td key={i} className={num(i)}>{c}</td>
+                    i === 0 ? <th key={i} scope="row" className={num(i)}>{t("wg.c.total")}</th> : <td key={i} className={num(i)}>{c}</td>
                   )}
                 </tr>
               </tbody>
@@ -229,24 +238,23 @@ export default async function WagePeriodPage({
       </Card>
 
       {balance && balance.rows.length > 0 && (
-        <Card title="Advances and balance" id="wg-balance">
+        <Card title={t("wg.adv")} id="wg-balance">
           {advancesCut ? (
-            <p className="ax-empty">The advances could not be read in full, so the balance is not shown. Reload and try again.</p>
+            <p className="ax-empty">{t("wg.advCut")}</p>
           ) : (
             <>
               <p className="ax-empty">
-                Advances paid on these dates, with cancelled ones taken off. If you already took an advance off with an
-                adjustment, it is counted in both places.
+                {t("wg.advHint")}
               </p>
-              <div className="ax-table-wrap" role="region" aria-label="Earned, advances and balance for this period" tabIndex={0}>
+              <div className="ax-table-wrap" role="region" aria-label={t("wg.advLabel")} tabIndex={0}>
                 <table className="ax-table" style={{ minWidth: 560 }}>
-                  <caption className="sr-only">Earned, advances and balance for this period</caption>
+                  <caption className="sr-only">{t("wg.advLabel")}</caption>
                   <thead>
                     <tr>
-                      <th scope="col">Worker</th>
-                      <th scope="col" className="ax-num">Earned</th>
-                      <th scope="col" className="ax-num">Advances</th>
-                      <th scope="col" className="ax-num">Left</th>
+                      <th scope="col">{t("common.worker")}</th>
+                      <th scope="col" className="ax-num">{t("wg.col.earned")}</th>
+                      <th scope="col" className="ax-num">{t("wg.col.advances")}</th>
+                      <th scope="col" className="ax-num">{t("wg.col.left")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -259,7 +267,7 @@ export default async function WagePeriodPage({
                       </tr>
                     ))}
                     <tr className="font-semibold">
-                      <th scope="row">Total</th>
+                      <th scope="row">{t("wg.c.total")}</th>
                       <td className="ax-num">{formatPaise(balance.rows.reduce((s, b) => s + b.earned_paise, 0))}</td>
                       <td className="ax-num">{formatPaise(balance.rows.reduce((s, b) => s + b.advance_paise, 0))}</td>
                       <td className="ax-num">{formatPaise(balance.rows.reduce((s, b) => s + b.left_paise, 0))}</td>
@@ -268,7 +276,7 @@ export default async function WagePeriodPage({
                 </table>
               </div>
               {balance.otherPaise !== 0 && (
-                <p className="ax-empty">Advances to workers with no line in this period: {formatPaise(balance.otherPaise)}.</p>
+                <p className="ax-empty">{t("wg.advOther", { amount: formatPaise(balance.otherPaise) })}</p>
               )}
             </>
           )}
@@ -276,58 +284,56 @@ export default async function WagePeriodPage({
       )}
 
       {!locked && summary && summary.rows.length > 0 && (
-        <Card title="Add an adjustment" id="wg-adjust">
+        <Card title={t("wg.adjust")} id="wg-adjust">
           <p className="ax-empty">
-            A paid leave day, a bonus, or a difference from a correction after a lock. It is a new row with a
-            reason; it is never edited later.
+            {t("wg.adjustHint")}
           </p>
           <form action={addAdjustment} className="mt-3 max-w-lg space-y-4">
             <input type="hidden" name="org_id" value={org} />
             <input type="hidden" name="period_id" value={periodId} />
-            <Field label="Worker">
+            <Field label={t("common.worker")}>
               <select name="worker_id" required className={inputClass}>
                 {summary.rows.map((r) => (
                   <option key={r.worker_id} value={r.worker_id}>{r.worker_code} {r.worker_name ?? ""}</option>
                 ))}
               </select>
             </Field>
-            <Field label="Amount in rupees (negative recovers)">
+            <Field label={t("wg.amount")}>
               <input name="amount" inputMode="decimal" required className={inputClass} />
             </Field>
-            <Field label="Reason">
+            <Field label={t("common.reason")}>
               <input name="reason" required maxLength={500} className={inputClass} />
             </Field>
-            <button type="submit" className={buttonClass}>Add adjustment</button>
+            <button type="submit" className={buttonClass}>{t("wg.addAdjust")}</button>
           </form>
         </Card>
       )}
 
       {locked && (
-        <Card title="Attendance changed after the lock" id="wg-changes">
+        <Card title={t("wg.changed")} id="wg-changes">
           {changesMayBeCut && (
             <div className="mb-3">
               <Notice kind="error">
-                This list shows the first 1000 changes and may be incomplete. Ask the owner to reopen the period and recalculate it.
+                {t("wg.cut")}
               </Notice>
             </div>
           )}
           {changes.length === 0 ? (
-            <p className="ax-empty">Attendance still matches what this period was locked with.</p>
+            <p className="ax-empty">{t("wg.matches")}</p>
           ) : (
             <>
               <p className="ax-empty">
-                A locked period never changes by itself. Pay a difference as an adjustment in the next open period, or ask the
-                owner to reopen this one.
+                {t("wg.changedHint")}
               </p>
               <ul className="ov-todo mt-3">
                 {changes.map((c) => (
                   <li key={`${c.worker_id}-${c.work_date}-${c.change}`}>
                     <span>
-                      {names.get(c.worker_id) ?? "Worker"} · {dayLabel(c.work_date)} ·{" "}
-                      {c.change === "approved_after_lock" ? "approved after the lock" : "corrected"}
+                      {names.get(c.worker_id) ?? t("common.worker")} · {dayLabel(c.work_date, lang)} ·{" "}
+                      {c.change === "approved_after_lock" ? t("wg.approvedAfter") : t("wg.corrected")}
                     </span>
                     <span className="tabular-nums">
-                      {c.snapshot_status ?? "none"} {c.snapshot_overtime_hours ?? ""} → {c.current_status ?? "none"}{" "}
+                      {state(c.snapshot_status)} {c.snapshot_overtime_hours ?? ""} → {state(c.current_status)}{" "}
                       {c.current_overtime_hours ?? ""} · {formatRupees(c.amount_difference)}
                     </span>
                   </li>
@@ -339,15 +345,15 @@ export default async function WagePeriodPage({
       )}
 
       {locked && isOwner === true && (
-        <Card title="Reopen this period" id="wg-reopen">
-          <p className="ax-empty">Only the owner can reopen a locked period. The reason is kept.</p>
+        <Card title={t("wg.reopen")} id="wg-reopen">
+          <p className="ax-empty">{t("wg.reopenHint")}</p>
           <form action={reopenPeriod} className="mt-3 max-w-lg space-y-4">
             <input type="hidden" name="org_id" value={org} />
             <input type="hidden" name="period_id" value={periodId} />
-            <Field label="Reason">
+            <Field label={t("common.reason")}>
               <input name="reason" required maxLength={500} className={inputClass} />
             </Field>
-            <button type="submit" className={buttonClass}>Reopen period</button>
+            <button type="submit" className={buttonClass}>{t("wg.reopenBtn")}</button>
           </form>
         </Card>
       )}

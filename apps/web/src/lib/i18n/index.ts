@@ -24,6 +24,18 @@ export function t(lang: Lang, key: Key, vars?: Vars): string {
   return vars ? text.replace(/\{(\w+)\}/g, (match, name: string) => (name in vars ? String(vars[name]) : match)) : text;
 }
 
+type PluralBase = { [K in Key]: K extends `${infer B}.one` ? B : never }[Key];
+
+/** A counted phrase: `<base>.one` for 1, `<base>.other` for the rest. `{n}` is the count. */
+export const tn = (lang: Lang, base: PluralBase, n: number, vars?: Vars): string =>
+  t(lang, `${base}.${n === 1 ? "one" : "other"}` as Key, { n, ...vars });
+
+/** A site's status word (planned, active, ...) in `lang`; an unknown one is shown as it is. */
+export const siteStatusLabel = (lang: Lang, status: string): string => {
+  const key = `siteStatus.${status}`;
+  return key in en ? t(lang, key as Key) : status;
+};
+
 /**
  * A status chip word. English keeps the caller's own wording; Hindi looks the word up and
  * keeps the English word when it has no translation yet.

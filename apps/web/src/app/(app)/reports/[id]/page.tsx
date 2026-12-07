@@ -12,14 +12,16 @@ import { PageHead } from "@/components/app/page-head";
 import { StatusTag } from "@/components/app/status-tag";
 import { eyebrowFor } from "@/lib/app/dates";
 import { reportTag } from "@/lib/reports/screen";
+import { t as tr, type Lang } from "@/lib/i18n";
+import { getLang } from "@/lib/i18n/server";
 import { reviewReport, sendBackReport } from "./actions";
 
 const PHOTO_URL_SECONDS = 300;
 
 // The server's own time zone is not the viewer's, so say which one this is.
 // Days are UTC throughout (ADR-025 W4).
-const stamp = (iso: string) =>
-  `${new Date(iso).toLocaleString("en-IN", { timeZone: "UTC", dateStyle: "medium", timeStyle: "short" })} UTC`;
+const stamp = (iso: string, lang: Lang) =>
+  `${new Date(iso).toLocaleString(lang === "hi" ? "hi-IN" : "en-IN", { timeZone: "UTC", dateStyle: "medium", timeStyle: "short" })} UTC`;
 
 function Block({ title, text }: { title: string; text: string | null }) {
   return (
@@ -30,7 +32,9 @@ function Block({ title, text }: { title: string; text: string | null }) {
   );
 }
 
-export const metadata = { title: "Daily report" };
+export async function generateMetadata() {
+  return { title: tr(await getLang(), "rp.dayTitle") };
+}
 
 export default async function ReportPage({
   params,
@@ -39,6 +43,8 @@ export default async function ReportPage({
   params: Promise<{ id: string }>;
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  const lang = await getLang();
+  const t = (key: Parameters<typeof tr>[1], vars?: Parameters<typeof tr>[2]) => tr(lang, key, vars);
   const { id } = await params;
   const query = await searchParams;
   const org = query.org;
@@ -103,71 +109,71 @@ export default async function ReportPage({
   return (
     <main className="mx-auto grid max-w-4xl gap-6 px-4 py-8 sm:py-10">
       <div>
-        <Link href={`/reports?org=${org}`} className="app-back">← Daily reports</Link>
-        <PageHead eyebrow={eyebrowFor(report.report_date)} title={site?.name ?? "Site"} />
+        <Link href={`/reports?org=${org}`} className="app-back">← {t("rp.title")}</Link>
+        <PageHead eyebrow={eyebrowFor(report.report_date, lang)} title={site?.name ?? t("common.site")} />
         <p className="at-meta">
           <StatusTag tone={tag.tone}>{tag.word}</StatusTag>
           {report.serious_blocker && <StatusTag tone="attention">Serious blocker</StatusTag>}
           {report.safety_incident && <StatusTag tone="attention">Safety incident</StatusTag>}
-          <span>{report.headcount ?? "–"} workers</span>
-          {report.author_id === user.id && <span className="ax-empty">Filed by you</span>}
+          <span>{t("rp.workers", { n: report.headcount ?? "–" })}</span>
+          {report.author_id === user.id && <span className="ax-empty">{t("rp.filedByYou")}</span>}
         </p>
       </div>
 
       {error && <Notice kind="error">{error}</Notice>}
 
-      <Card title="Report" id="rp-report">
-        <Block title="Work done" text={report.work_done} />
-        <Block title="Blockers" text={report.blockers} />
-        <Block title="Next-day plan" text={report.next_day_plan} />
+      <Card title={t("rp.report")} id="rp-report">
+        <Block title={t("rp.workDone")} text={report.work_done} />
+        <Block title={t("rp.blockers")} text={report.blockers} />
+        <Block title={t("rp.nextPlan")} text={report.next_day_plan} />
       </Card>
 
       {report.reviewed_at && (
-        <Card title={report.status === "rejected" ? "Sent back" : "Review"} id="rp-reviewed">
-          <p className="ax-empty">{stamp(report.reviewed_at)}</p>
-          <p className="mt-2 whitespace-pre-wrap">{report.review_note ?? "No note."}</p>
+        <Card title={report.status === "rejected" ? t("rp.status.rejected") : t("rp.review")} id="rp-reviewed">
+          <p className="ax-empty">{stamp(report.reviewed_at, lang)}</p>
+          <p className="mt-2 whitespace-pre-wrap">{report.review_note ?? t("att.noNote")}</p>
           {report.status === "rejected" && report.author_id === user.id && (
-            <div className="mt-3"><Notice kind="info">Fix the report on your phone and give a reason to send it again.</Notice></div>
+            <div className="mt-3"><Notice kind="info">{t("rp.fixOnPhone")}</Notice></div>
           )}
         </Card>
       )}
 
       {showReview && (
-        <Card title="Review" id="rp-review">
+        <Card title={t("rp.review")} id="rp-review">
           <form action={reviewReport} className="space-y-3">
             <input type="hidden" name="report_id" value={report.id} />
             <input type="hidden" name="org_id" value={org} />
             <label className="au-field-row">
-              <span className="ax-eyebrow">Review note (optional)</span>
+              <span className="ax-eyebrow">{t("rp.reviewNote")}</span>
               <textarea name="note" maxLength={MAX_REVIEW_NOTE} rows={3} className={inputClass} />
             </label>
-            <Button type="submit">Mark reviewed</Button>
+            <Button type="submit">{t("rp.markReviewed")}</Button>
           </form>
 
           <form action={sendBackReport} className="mt-6 space-y-3 border-t border-neutral-200 pt-6">
             <input type="hidden" name="report_id" value={report.id} />
             <input type="hidden" name="org_id" value={org} />
             <label className="au-field-row">
-              <span className="ax-eyebrow">Reason to send it back (required)</span>
+              <span className="ax-eyebrow">{t("rp.sendBackReason")}</span>
               <textarea name="reason" required maxLength={MAX_SEND_BACK_REASON} rows={3} className={inputClass} />
             </label>
-            <p className="ax-empty">The author sees this reason, fixes the report and sends it again with a reason of their own.</p>
-            <Button type="submit" variant="secondary">Send back</Button>
+            <p className="ax-empty">{t("rp.sendBackHint")}</p>
+            <Button type="submit" variant="secondary">{t("rp.sendBack")}</Button>
           </form>
         </Card>
       )}
 
-      <Card title="Photos" id="rp-photos">
+      <Card title={t("rp.photos")} id="rp-photos">
         {signed.length === 0 ? (
-          <p className="ax-empty">No photos.</p>
+          <p className="ax-empty">{t("rp.noPhotos")}</p>
         ) : (
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             {signed.map((p) => (
               <li key={p.id}>
                 {p.url ? (
-                  <img src={p.url} alt={p.caption ?? "Report photo"} className="w-full border border-neutral-200" />
+                  <img src={p.url} alt={p.caption ?? t("rp.photoAlt")} className="w-full border border-neutral-200" />
                 ) : (
-                  <div className="border border-dashed border-neutral-300 p-6 ax-empty">Uploading from the phone</div>
+                  <div className="border border-dashed border-neutral-300 p-6 ax-empty">{t("rp.uploading")}</div>
                 )}
                 {p.caption && <p className="mt-1 ax-empty">{p.caption}</p>}
               </li>
@@ -176,25 +182,27 @@ export default async function ReportPage({
         )}
       </Card>
 
-      <Card title="History" id="rp-history">
+      <Card title={t("rp.history")} id="rp-history">
         {revisions.length === 0 ? (
-          <p className="ax-empty">Never edited after it was submitted.</p>
+          <p className="ax-empty">{t("rp.noHistory")}</p>
         ) : (
           <ol className="at-list">
             {revisions.map((r) => (
               <li key={r.id}>
-                <p className="font-semibold">Edit {r.revision_no} · {stamp(r.edited_at)}</p>
+                <p className="font-semibold">{t("rp.edit", { n: r.revision_no, when: stamp(r.edited_at, lang) })}</p>
                 {r.sent_back_reason && (
                   <p className="mt-1 ax-empty">
-                    Answers the send-back{r.sent_back_at && ` of ${stamp(r.sent_back_at)}`}: {r.sent_back_reason}
+                    {r.sent_back_at
+                      ? t("rp.answersOf", { when: stamp(r.sent_back_at, lang), reason: r.sent_back_reason })
+                      : t("rp.answers", { reason: r.sent_back_reason })}
                   </p>
                 )}
-                <p className="mt-1 ax-empty">Reason: {r.reason}</p>
-                <p className="mt-3 ax-eyebrow">Before this edit</p>
-                <p className="mt-1">{r.headcount ?? "–"} workers{r.serious_blocker && " · serious blocker"}{r.safety_incident && " · safety incident"}</p>
-                <Block title="Work done" text={r.work_done} />
-                <Block title="Blockers" text={r.blockers} />
-                <Block title="Next-day plan" text={r.next_day_plan} />
+                <p className="mt-1 ax-empty">{t("att.reasonLine", { reason: r.reason })}</p>
+                <p className="mt-3 ax-eyebrow">{t("rp.beforeEdit")}</p>
+                <p className="mt-1">{t("rp.workers", { n: r.headcount ?? "–" })}{r.serious_blocker && ` · ${t("rp.seriousLower")}`}{r.safety_incident && ` · ${t("rp.safetyLower")}`}</p>
+                <Block title={t("rp.workDone")} text={r.work_done} />
+                <Block title={t("rp.blockers")} text={r.blockers} />
+                <Block title={t("rp.nextPlan")} text={r.next_day_plan} />
               </li>
             ))}
           </ol>

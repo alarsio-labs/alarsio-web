@@ -6,6 +6,8 @@ import { isOn } from "@/lib/flags";
 import { messageFor } from "@/lib/messages";
 import { siteFilter } from "@/lib/sites/filter";
 import { matchesText, searchTerm } from "@/lib/app/search";
+import { siteStatusLabel, t as tr } from "@/lib/i18n";
+import { getLang } from "@/lib/i18n/server";
 import { buttonClass, inputClass } from "@/components/form";
 import { SearchForm } from "@/components/app/search-form";
 import { Card } from "@/components/app/card";
@@ -33,8 +35,6 @@ import { Requests } from "./requests";
 const LIMIT = 500;
 const MOVEMENT_LIMIT = 100;
 
-const KIND_TEXT = { opening: "Opening balance", receipt: "Received", usage: "Used", adjustment: "Adjustment" } as const;
-
 // Both ask for action, so both are red-deep tags (lib/app/status.ts).
 const ALERT_TEXT = { negative: "Below zero", low: "Low stock" } as const;
 
@@ -44,13 +44,17 @@ function many<T>(data: unknown, convert: (v: unknown) => T | null): { items: T[]
   return { items, dropped: data.length - items.length };
 }
 
-export const metadata = { title: "Materials" };
+export async function generateMetadata() {
+  return { title: tr(await getLang(), "link.materials") };
+}
 
 export default async function MaterialsPage({
   searchParams
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  const lang = await getLang();
+  const t = (key: Parameters<typeof tr>[1], vars?: Parameters<typeof tr>[2]) => tr(lang, key, vars);
   const params = await searchParams;
   const org = params.org;
   if (typeof org !== "string" || !UUID.test(org)) redirect("/dashboard");
@@ -139,83 +143,82 @@ export default async function MaterialsPage({
   // The material_alerts view decides what is low or below zero; a row is marked from it.
   const alertOf = new Map(alerts.items.map((a) => [a.material_id, a.alert]));
   const shownBalances = balances.items.filter((b) => matchesText(q, b.name));
-  const shownMovements = movements.items.filter((m) => matchesText(q, materialOf.get(m.material_id)?.name, m.reason, KIND_TEXT[m.kind]));
+  const shownMovements = movements.items.filter((m) => matchesText(q, materialOf.get(m.material_id)?.name, m.reason, t(`ma.kind.${m.kind}`)));
   const error = messageFor(params.error);
   const saved = params.saved === "1";
 
   return (
     <main className="mx-auto grid max-w-6xl gap-6 px-4 py-8 sm:py-10">
       <div>
-        {site && <Link href={`/materials?org=${org}`} className="app-back">← All sites</Link>}
-        <PageHead eyebrow={site ? `Materials · ${orgRow.name}` : orgRow.name} title={site ? site.name : "Materials"} />
+        {site && <Link href={`/materials?org=${org}`} className="app-back">← {t("att.allSites")}</Link>}
+        <PageHead eyebrow={site ? t("ma.eyebrowSite", { org: orgRow.name }) : orgRow.name} title={site ? site.name : t("link.materials")} />
       </div>
       {site && <SiteTabs org={org} siteId={site.id} pathname="/materials" />}
 
       {error && <Notice kind="error">{error}</Notice>}
-      {saved && !error && <Notice kind="info">Saved.</Notice>}
+      {saved && !error && <Notice kind="info">{t("form.saved")}</Notice>}
       {(balances.dropped > 0 || alerts.dropped > 0 || requests.dropped > 0 || movements.dropped > 0) && (
-        <Notice kind="error">Some materials could not be shown. Reload, and tell the team if this stays.</Notice>
+        <Notice kind="error">{t("ma.dropped")}</Notice>
       )}
 
-      <Card title={site ? "Needs attention" : "Needs attention, all sites"} id="ma-alerts">
+      <Card title={site ? t("ma.alerts.site") : t("ma.alerts.all")} id="ma-alerts">
         <DataTable<AlertRow>
-          caption="Materials that need attention"
+          caption={t("ma.alerts.caption")}
           rows={alerts.items}
           rowKey={(a) => a.material_id}
           minWidth={site ? 420 : 560}
-          empty="Nothing is low or below zero."
+          empty={t("ma.alerts.empty")}
           columns={[
-            { key: "name", label: "Material", render: (a) => a.name },
+            { key: "name", label: t("ma.col.material"), render: (a) => a.name },
             ...(site
               ? []
               : [{
                   key: "site",
-                  label: "Site",
-                  render: (a: AlertRow) => <Link href={`/materials?org=${org}&site=${a.site_id}`} className="underline">{siteName.get(a.site_id) ?? "Site"}</Link>
+                  label: t("common.site"),
+                  render: (a: AlertRow) => <Link href={`/materials?org=${org}&site=${a.site_id}`} className="underline">{siteName.get(a.site_id) ?? t("common.site")}</Link>
                 }]),
-            { key: "balance", label: "Balance", numeric: true, render: (a) => `${formatQty(a.balance)} ${a.unit}` },
-            { key: "state", label: "State", render: (a) => <StatusTag tone="action">{ALERT_TEXT[a.alert]}</StatusTag> }
+            { key: "balance", label: t("ma.col.balance"), numeric: true, render: (a) => `${formatQty(a.balance)} ${a.unit}` },
+            { key: "state", label: t("ma.col.state"), render: (a) => <StatusTag tone="action">{ALERT_TEXT[a.alert]}</StatusTag> }
           ]}
         />
       </Card>
 
       {!site ? (
-        <Card title="Sites" id="ma-sites">
+        <Card title={t("ma.sites")} id="ma-sites">
           <DataTable
-            caption="Sites"
+            caption={t("ma.sites")}
             rows={sites}
             rowKey={(s) => s.id}
             minWidth={360}
-            empty="No sites yet."
+            empty={t("ma.noSites")}
             columns={[
-              { key: "name", label: "Site", render: (s) => <Link href={`/materials?org=${org}&site=${s.id}`} className="underline">{s.name}</Link> },
-              { key: "status", label: "Status", render: (s) => <StatusTag tone={s.status === "active" || s.status === "completed" ? "ink" : "muted"}>{s.status}</StatusTag> }
+              { key: "name", label: t("common.site"), render: (s) => <Link href={`/materials?org=${org}&site=${s.id}`} className="underline">{s.name}</Link> },
+              { key: "status", label: t("common.status"), render: (s) => <StatusTag tone={s.status === "active" || s.status === "completed" ? "ink" : "muted"}>{siteStatusLabel(lang, s.status)}</StatusTag> }
             ]}
           />
         </Card>
       ) : (
         <>
           {site.status === "archived" && (
-            <Notice kind="info">This site is archived. You can still change what its materials are called, but no one can record stock on it.</Notice>
+            <Notice kind="info">{t("ma.archived")}</Notice>
           )}
 
-          <Card title={q ? `Matching materials (${shownBalances.length})` : `Materials (${balances.items.length})`} id="ma-materials">
+          <Card title={q ? t("ma.matching", { n: shownBalances.length }) : t("ma.materialsN", { n: balances.items.length })} id="ma-materials">
             <p className="ax-empty mb-3">
-              Balances are worked out by the server from what supervisors record. The unit cannot be changed once a material
-              exists: add a new material instead.
+              {t("ma.balancesHint")}
             </p>
-            <SearchForm hidden={{ org, site: site.id }} q={q} label="Search materials and movements" clearHref={`/materials?org=${org}&site=${site.id}`} />
+            <SearchForm hidden={{ org, site: site.id }} q={q} label={t("ma.search")} clearHref={`/materials?org=${org}&site=${site.id}`} />
             <DataTable<BalanceRow>
-              caption="Materials at this site"
+              caption={t("ma.caption.materials")}
               rows={shownBalances}
               rowKey={(m) => m.material_id}
               minWidth={720}
-              empty={q ? "No material matches that search." : "No materials at this site yet."}
+              empty={q ? t("ma.empty.search") : t("ma.empty.none")}
               columns={[
-                { key: "name", label: "Material", render: (m) => m.name },
+                { key: "name", label: t("ma.col.material"), render: (m) => m.name },
                 {
                   key: "balance",
-                  label: "Balance",
+                  label: t("ma.col.balance"),
                   numeric: true,
                   render: (m) => {
                     const state = alertOf.get(m.material_id) ?? "ok";
@@ -227,92 +230,92 @@ export default async function MaterialsPage({
                     );
                   }
                 },
-                { key: "low", label: "Low at", numeric: true, render: (m) => (m.low_stock_threshold === null ? "No alert" : `${formatQty(m.low_stock_threshold)} ${m.unit}`) },
-                { key: "last", label: "Last movement", render: (m) => m.last_movement_on ?? "None yet" },
+                { key: "low", label: t("ma.col.low"), numeric: true, render: (m) => (m.low_stock_threshold === null ? t("ma.noAlert") : `${formatQty(m.low_stock_threshold)} ${m.unit}`) },
+                { key: "last", label: t("ma.col.last"), render: (m) => m.last_movement_on ?? t("ma.noneYet") },
                 {
                   key: "edit",
-                  label: "Edit",
+                  label: t("ma.col.edit"),
                   render: (m) => (
                     <details>
-                      <summary className="ax-btn ax-btn-secondary ax-btn-sm list-none">Edit</summary>
+                      <summary className="ax-btn ax-btn-secondary ax-btn-sm list-none">{t("ma.col.edit")}</summary>
                       <form action={updateMaterial} className="mt-2 grid min-w-56 gap-2">
                         <input type="hidden" name="org_id" value={org} />
                         <input type="hidden" name="site_id" value={m.site_id} />
                         <input type="hidden" name="material_id" value={m.material_id} />
                         <label className="au-field-row">
-                          <span className="ax-eyebrow">Name</span>
+                          <span className="ax-eyebrow">{t("ma.name")}</span>
                           <input name="name" defaultValue={m.name} required maxLength={120} className={inputClass} />
                         </label>
                         <label className="au-field-row">
-                          <span className="ax-eyebrow">Low-stock level ({m.unit})</span>
+                          <span className="ax-eyebrow">{t("ma.lowLevel", { unit: m.unit })}</span>
                           <input
                             name="threshold"
                             defaultValue={m.low_stock_threshold === null ? "" : String(m.low_stock_threshold)}
                             inputMode="decimal"
-                            placeholder="No alert"
+                            placeholder={t("ma.noAlert")}
                             className={inputClass}
                           />
                         </label>
-                        <button type="submit" className={buttonClass}>Save</button>
+                        <button type="submit" className={buttonClass}>{t("common.save")}</button>
                       </form>
                     </details>
                   )
                 }
               ]}
             />
-            {balances.items.length >= LIMIT && <p className="mt-2 ax-empty">Showing the first {LIMIT} materials.</p>}
+            {balances.items.length >= LIMIT && <p className="mt-2 ax-empty">{t("ma.limitMaterials", { n: LIMIT })}</p>}
           </Card>
 
-          <Card title="Recent movements" id="ma-movements">
+          <Card title={t("ma.movements")} id="ma-movements">
             <DataTable<MovementRow>
-              caption="Recent stock movements at this site"
+              caption={t("ma.caption.movements")}
               rows={shownMovements}
               rowKey={(m) => m.id}
               minWidth={560}
-              empty={q ? "No movement matches that search." : "No stock has been recorded at this site yet."}
+              empty={q ? t("ma.empty.moveSearch") : t("ma.empty.move")}
               columns={[
-                { key: "date", label: "Date", render: (m) => m.occurred_on },
-                { key: "material", label: "Material", render: (m) => materialOf.get(m.material_id)?.name ?? "Material" },
-                { key: "kind", label: "Type", render: (m) => KIND_TEXT[m.kind] },
+                { key: "date", label: t("common.date"), render: (m) => m.occurred_on },
+                { key: "material", label: t("ma.col.material"), render: (m) => materialOf.get(m.material_id)?.name ?? t("ma.col.material") },
+                { key: "kind", label: t("ma.col.type"), render: (m) => t(`ma.kind.${m.kind}`) },
                 {
                   key: "qty",
-                  label: "Change",
+                  label: t("ma.col.change"),
                   numeric: true,
                   render: (m) => {
                     const delta = movementDelta(m);
                     return `${delta > 0 ? "+" : ""}${formatQty(delta)} ${materialOf.get(m.material_id)?.unit ?? ""}`.trim();
                   }
                 },
-                { key: "reason", label: "Reason", render: (m) => m.reason ?? "" }
+                { key: "reason", label: t("ma.col.reason"), render: (m) => m.reason ?? "" }
               ]}
             />
-            {movements.items.length >= MOVEMENT_LIMIT && <p className="mt-2 ax-empty">Showing the latest {MOVEMENT_LIMIT} movements.</p>}
+            {movements.items.length >= MOVEMENT_LIMIT && <p className="mt-2 ax-empty">{t("ma.limitMoves", { n: MOVEMENT_LIMIT })}</p>}
           </Card>
 
           {requestSite && (
-            <Requests org={org} siteId={site.id} rows={requests.items} materials={materialOf} canReview={canReview === true} />
+            <Requests lang={lang} org={org} siteId={site.id} rows={requests.items} materials={materialOf} canReview={canReview === true} />
           )}
 
-          <Card title="Add a material" id="ma-add">
+          <Card title={t("ma.add")} id="ma-add">
             <form action={createMaterial} className="grid max-w-md gap-3">
               <input type="hidden" name="org_id" value={org} />
               <input type="hidden" name="site_id" value={site.id} />
               <label className="au-field-row">
-                <span className="ax-eyebrow">Name</span>
+                <span className="ax-eyebrow">{t("ma.name")}</span>
                 <input name="name" required maxLength={120} className={inputClass} />
               </label>
               <label className="au-field-row">
-                <span className="ax-eyebrow">Unit</span>
+                <span className="ax-eyebrow">{t("ma.unit")}</span>
                 <select name="unit" required defaultValue="" className={inputClass}>
-                  <option value="" disabled>Choose a unit</option>
-                  {MATERIAL_UNITS.map((u) => <option key={u} value={u}>{unitLabel(u)}</option>)}
+                  <option value="" disabled>{t("ma.chooseUnit")}</option>
+                  {MATERIAL_UNITS.map((u) => <option key={u} value={u}>{unitLabel(u, lang)}</option>)}
                 </select>
               </label>
               <label className="au-field-row">
-                <span className="ax-eyebrow">Low-stock level (optional)</span>
-                <input name="threshold" inputMode="decimal" placeholder="No alert" className={inputClass} />
+                <span className="ax-eyebrow">{t("ma.lowOptional")}</span>
+                <input name="threshold" inputMode="decimal" placeholder={t("ma.noAlert")} className={inputClass} />
               </label>
-              <button type="submit" className={buttonClass}>Add material</button>
+              <button type="submit" className={buttonClass}>{t("ma.addBtn")}</button>
             </form>
           </Card>
         </>

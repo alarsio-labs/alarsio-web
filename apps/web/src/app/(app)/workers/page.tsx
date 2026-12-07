@@ -4,6 +4,8 @@ import { getAuthUser, supabaseServer } from "@/lib/supabase/server";
 import { messageFor } from "@/lib/messages";
 import { UUID } from "@/lib/uuid";
 import { searchTerm } from "@/lib/app/search";
+import { t as tr } from "@/lib/i18n";
+import { getLang } from "@/lib/i18n/server";
 import { statusFilter } from "@/lib/workers/form";
 import { siteFilter } from "@/lib/sites/filter";
 import { SiteTabs } from "@/components/app/site-tabs";
@@ -40,13 +42,17 @@ function isWorkerRow(r: unknown): r is WorkerRow {
   );
 }
 
-export const metadata = { title: "Workers" };
+export async function generateMetadata() {
+  return { title: tr(await getLang(), "link.workers") };
+}
 
 export default async function WorkersPage({
   searchParams
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  const lang = await getLang();
+  const t = (key: Parameters<typeof tr>[1], vars?: Parameters<typeof tr>[2]) => tr(lang, key, vars);
   const params = await searchParams;
   const org = params.org;
   if (typeof org !== "string" || !UUID.test(org)) redirect("/dashboard");
@@ -103,12 +109,12 @@ export default async function WorkersPage({
 
   return (
     <main className="mx-auto grid max-w-6xl gap-6 px-4 py-8 sm:py-10">
-      <PageHead eyebrow={siteRow ? `${orgRow.name} · ${siteRow.name}` : orgRow.name} title="Workers" />
+      <PageHead eyebrow={siteRow ? `${orgRow.name} · ${siteRow.name}` : orgRow.name} title={t("link.workers")} />
       {siteId && (
         <>
           <SiteTabs org={org} siteId={siteId} pathname="/workers" />
           <p className="ax-empty">
-            Workers on {siteRow?.name}. <Link href={`/workers?org=${org}`} className="underline">Show all workers</Link>
+            {t("wk.onSite", { site: siteRow?.name ?? "" })} <Link href={`/workers?org=${org}`} className="underline">{t("wk.showAll")}</Link>
           </p>
         </>
       )}
@@ -117,75 +123,75 @@ export default async function WorkersPage({
 
       {canManage === true && (
         <div className="ov-columns">
-          <Card title="Add a worker" id="wk-add">
+          <Card title={t("wk.add")} id="wk-add">
             <form action={addWorker} className="space-y-3">
               <input type="hidden" name="org_id" value={org} />
-              <Field label="Name">
+              <Field label={t("ma.name")}>
                 <input name="full_name" required maxLength={120} className={inputClass} />
               </Field>
-              <Field label="Trade">
-                <input name="trade" required maxLength={60} placeholder="mason, helper, carpenter…" className={inputClass} />
+              <Field label={t("wk.f.trade")}>
+                <input name="trade" required maxLength={60} placeholder={t("wk.tradeHint")} className={inputClass} />
               </Field>
-              <Field label="Pay type">
+              <Field label={t("wk.f.payType")}>
                 <select name="pay_type" defaultValue="daily" className={inputClass}>
-                  <option value="daily">Daily</option>
-                  <option value="hourly">Hourly</option>
+                  <option value="daily">{t("wk.pay.daily")}</option>
+                  <option value="hourly">{t("wk.pay.hourly")}</option>
                 </select>
               </Field>
-              <Field label="Phone">
+              <Field label={t("wk.f.phone")}>
                 <input name="phone" type="tel" required maxLength={20} placeholder="98765 43210" className={inputClass} />
               </Field>
               <label className="flex items-start gap-2 text-sm">
                 <input type="checkbox" name="consent_attested" required />
-                The worker agreed to the collection of their name and phone number.
+                {t("wk.consent")}
               </label>
-              <button type="submit" className={buttonClass}>Add worker</button>
+              <button type="submit" className={buttonClass}>{t("wk.addBtn")}</button>
             </form>
           </Card>
-          <Card title="Import from a file" id="wk-import">
+          <Card title={t("wk.import")} id="wk-import">
             <ImportPanel orgId={org} />
           </Card>
         </div>
       )}
 
-      <Card title={filtered ? `Matching workers (${total})` : `Workers (${total})`} id="wk-list">
+      <Card title={filtered ? t("wk.matching", { n: total }) : t("wk.count", { n: total })} id="wk-list">
         <form action="/workers" className="mb-4 flex flex-wrap items-end gap-3">
           <input type="hidden" name="org" value={org} />
           {siteId && <input type="hidden" name="site" value={siteId} />}
-          <Field label="Search by name, code or trade">
+          <Field label={t("wk.searchBy")}>
             <input name="q" type="search" defaultValue={q} maxLength={40} className={inputClass} />
           </Field>
-          <Field label="Status">
+          <Field label={t("common.status")}>
             <select name="status" defaultValue={status} className={inputClass}>
-              <option value="">All</option>
-              <option value="active">Active</option>
-              <option value="inactive">Inactive</option>
+              <option value="">{t("common.all")}</option>
+              <option value="active">{t("wk.active")}</option>
+              <option value="inactive">{t("wk.inactive")}</option>
             </select>
           </Field>
-          <button type="submit" className={buttonClass}>Search</button>
-          {filtered && <ButtonLink href={`/workers?org=${org}${siteId ? `&site=${siteId}` : ""}`} variant="secondary">Clear</ButtonLink>}
+          <button type="submit" className={buttonClass}>{t("common.search")}</button>
+          {filtered && <ButtonLink href={`/workers?org=${org}${siteId ? `&site=${siteId}` : ""}`} variant="secondary">{t("wk.clear")}</ButtonLink>}
         </form>
         <DataTable<WorkerRow>
-          caption="Workers"
+          caption={t("link.workers")}
           rows={rows}
           rowKey={(w) => w.id}
           minWidth={600}
-          empty={filtered ? "No worker matches that search." : "No workers yet."}
+          empty={filtered ? t("wk.empty.search") : t("wk.empty.none")}
           columns={[
-            { key: "code", label: "Code", render: (w) => w.code },
-            { key: "name", label: "Name", render: (w) => <Link href={`/workers/${w.id}?org=${org}`} className="underline">{w.full_name}</Link> },
-            { key: "trade", label: "Trade", render: (w) => w.trade },
-            { key: "pay", label: "Pay", render: (w) => (w.pay_type === "hourly" ? "Hourly" : "Daily") },
+            { key: "code", label: t("wk.f.code"), render: (w) => w.code },
+            { key: "name", label: t("ma.name"), render: (w) => <Link href={`/workers/${w.id}?org=${org}`} className="underline">{w.full_name}</Link> },
+            { key: "trade", label: t("wk.f.trade"), render: (w) => w.trade },
+            { key: "pay", label: t("wk.col.pay"), render: (w) => (w.pay_type === "hourly" ? t("wk.pay.hourly") : t("wk.pay.daily")) },
             // An old worker with no phone is asked for one on the next edit; an anonymized one never has it.
-            { key: "phone", label: "Phone", render: (w) => w.phone ?? (w.status === "active" ? <StatusTag tone="attention">Missing</StatusTag> : "—") },
-            { key: "status", label: "Status", render: (w) => <StatusTag tone={w.status === "active" && !w.anonymized_at ? "ink" : "muted"}>{w.anonymized_at ? "Removed" : w.status === "active" ? "Active" : "Inactive"}</StatusTag> }
+            { key: "phone", label: t("wk.f.phone"), render: (w) => w.phone ?? (w.status === "active" ? <StatusTag tone="attention">{t("wk.missing")}</StatusTag> : "—") },
+            { key: "status", label: t("common.status"), render: (w) => <StatusTag tone={w.status === "active" && !w.anonymized_at ? "ink" : "muted"}>{w.anonymized_at ? t("wk.removed") : w.status === "active" ? t("wk.active") : t("wk.inactive")}</StatusTag> }
           ]}
         />
         {pages > 1 && (
-          <nav className="mt-4 flex flex-wrap items-center gap-3" aria-label="Pages">
-            {pageNo > 1 && <ButtonLink href={`/workers?org=${org}${qs}&page=${pageNo - 1}`} variant="secondary">← Previous</ButtonLink>}
-            <span className="ax-empty">Page {pageNo} of {pages}</span>
-            {pageNo < pages && <ButtonLink href={`/workers?org=${org}${qs}&page=${pageNo + 1}`} variant="secondary">Next →</ButtonLink>}
+          <nav className="mt-4 flex flex-wrap items-center gap-3" aria-label={t("wk.pages")}>
+            {pageNo > 1 && <ButtonLink href={`/workers?org=${org}${qs}&page=${pageNo - 1}`} variant="secondary">{t("wk.prev")}</ButtonLink>}
+            <span className="ax-empty">{t("wk.pageOf", { n: pageNo, total: pages })}</span>
+            {pageNo < pages && <ButtonLink href={`/workers?org=${org}${qs}&page=${pageNo + 1}`} variant="secondary">{t("wk.next")}</ButtonLink>}
           </nav>
         )}
       </Card>
