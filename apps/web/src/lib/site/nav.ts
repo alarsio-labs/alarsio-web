@@ -28,6 +28,17 @@ export const HEADER_ITEMS: (NavLink | NavGroup)[] = [
   { href: "/contact", label: "Contact" }
 ];
 
+/** The Hindi pages' header and menu: only the pages that exist in Hindi (lib/site/locale.ts). */
+export const HI_HEADER_ITEMS: NavLink[] = [
+  { href: "/hi#features", label: "फ़ीचर" },
+  { href: "/hi#how", label: "कैसे काम करता है" },
+  { href: "/hi/pricing", label: "क़ीमत" },
+  { href: "/hi/download", label: "ऐप डाउनलोड" },
+  { href: "/hi/contact", label: "संपर्क" }
+];
+
+export const HI_MENU_LINKS: NavLink[] = [...HI_HEADER_ITEMS, { href: "/demo", label: "डेमो बुक करें" }];
+
 /**
  * The small links under the sign-in, sign-up and other account pages, which have no site header or
  * footer: a visitor who lands there can still find the app and a way to reach us.
