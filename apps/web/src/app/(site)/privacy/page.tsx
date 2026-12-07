@@ -1,14 +1,15 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/site/seo";
 import Link from "next/link";
 import { ContactLink, LegalDoc, type DocSection } from "@/components/site/doc";
 import { PageHero } from "@/components/site/page-hero";
 import { GRIEVANCE_TIME, LEGAL } from "@/lib/site/legal";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
+  path: "/privacy",
   title: "Privacy Policy",
-  description: "How Alarsio collects, uses, shares and protects personal data, and the rights you have over it.",
-  alternates: { canonical: "/privacy" }
-};
+  description: "How Alarsio collects, uses, shares and protects personal data, and the rights you have over it."
+});
 
 // Not yet reviewed by a lawyer: have it checked against the DPDP Act, 2023 before relying on it.
 // Entity, address and Grievance Officer come from lib/site/legal.ts.

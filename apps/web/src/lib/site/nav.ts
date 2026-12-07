@@ -62,7 +62,6 @@ export const FOOTER_COLUMNS: { title: string; links: NavLink[] }[] = [
     title: "Get started",
     links: [
       { href: "/demo", label: "Book a demo" },
-      { href: "/sign-up", label: "Start free pilot" },
       { href: "/download", label: "Download app" },
       { href: "/sign-in", label: "Sign in" }
     ]

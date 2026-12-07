@@ -1,15 +1,15 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/site/seo";
 import { PageHero } from "@/components/site/page-hero";
 import { EnquiryForm } from "@/components/site/enquiry-form";
 import { CONTACT_PHONE, CONTACT_WHATSAPP, displayPhone, telHref, whatsAppMessageHref } from "@/lib/site/contact";
 import { REPLY_PROMISE, WHATSAPP_HELLO } from "@/lib/site/enquiry";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
+  path: "/demo",
   title: "Book a Demo",
-  description:
-    "Tell us about your sites and we'll show you Alarsio on a short call. Attendance, daily reports, materials and wages for contractors running 2 to 20 sites.",
-  alternates: { canonical: "/demo" }
-};
+  description: "Tell us about your sites and we'll show you Alarsio on a short call. Attendance, daily reports, materials and wages for contractors running 2 to 20 sites."
+});
 
 const NEXT_STEPS = [
   { title: `We reply within ${REPLY_PROMISE.within}`, body: "On WhatsApp or by phone, any day of the week." },
@@ -66,7 +66,7 @@ export default function DemoPage() {
           ) : null}
 
           <p className="ef-signup">
-            Rather set it up yourself? <a href="/sign-up">Start a free pilot</a>.
+            We create each company&apos;s account with you after the demo. Already have one? <a href="/sign-in">Sign in</a>.
           </p>
         </aside>
       </div>

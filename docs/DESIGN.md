@@ -71,8 +71,9 @@ are unchanged.
 
 Sections, top to bottom (`app/page.tsx`, words in `lib/landing/content.ts`, styles in `app/home.css`):
 
-1. **Hero** (cream): eyebrow, an Anton H1 that says what the product does, a lede, **Start free pilot** and
-   **Download Android app**, "Free during the pilot · No card needed". Beside it the two screen mocks.
+1. **Hero** (cream): eyebrow, an Anton H1 that says what the product does, a lede, **Book a demo** and
+   **Download Android app**, "Free during the pilot · No card needed". There is no public sign-up link: owners
+   are approved by hand after a demo call (7 Dec 2026); "Sign in" is for existing users. Beside it the two screen mocks.
    The H1 is 64 px at most with a line height of 1.02, balanced so it takes four or five lines, not seven.
    The phone mock sits below the dashboard's four stat cards and its table title, so no figure or heading is
    covered, and the dashboard's status column is wide enough for "Needs approval".
@@ -93,7 +94,7 @@ Sections, top to bottom (`app/page.tsx`, words in `lib/landing/content.ts`, styl
    week. Data is generated in `lib/landing/sample-site.ts`, fixed, and captioned "Sample site, sample data".
 8. **Your data** (loam): four guarantees, each true in the schema today.
 9. **FAQ** `#faq` (cream): eight `<details>` rows beside a short heading and a Contact link.
-10. **Closing CTA** (red): ink pill and line pill. Then the site footer.
+10. **Closing CTA** (red): ink pill (Book a demo) and line pill (Download Android app). Then the site footer.
 
 **Screen mocks** (`components/landing/screen-mocks.tsx`): the phone Today screen and the web Overview drawn
 in HTML and CSS with the apps' own labels and status words and sample sites. Each is one `role="img"` with
@@ -154,7 +155,7 @@ frame, in `components/site/public-frame.tsx`, and every page after the home page
 - **Header** (v2.1, `components/site/site-header.tsx` via `PublicHeader`): the wordmark; from 1000 px the
   page links Features, How it works, **Who we serve** (a dropdown), Download app, About, Contact (`HEADER_ITEMS` in
   `lib/site/nav.ts`); "Sign in"
-  as a line pill from 640 px; "Start free pilot" (`CTA.primary`) as a red pill at every width; below
+  as a line pill from 640 px; "Book a demo" (`CTA.primary`) as a red pill at every width; below
   1000 px a **Menu** button. Tap targets 44 px. The same header on the home page, info pages, 404 and error.
 - **Who we serve** (`HeaderGroup` in `components/site/site-header.tsx`): a button with a caret that opens a
   short list of the four roles (Owners, Project managers, Supervisors, Accountants; `WHO_WE_SERVE`), each
@@ -162,8 +163,8 @@ frame, in `components/site/public-frame.tsx`, and every page after the home page
   A plain disclosure, not an ARIA menu: `aria-expanded`, ordinary links, and it closes on Escape (focus
   returns to the button), a click outside, focus moving away, or choosing a link. Only the four roles in
   CLAUDE.md are listed. Below 1000 px the full-screen menu's "Who does what" goes to the same section.
-- **Menu.** A native modal `<dialog>`, full screen on loam: numbered Anton links (`MENU_LINKS`), then Start
-  free pilot, Sign in and WhatsApp (when configured). Focus starts on Close and stays inside; Esc closes it
+- **Menu.** A native modal `<dialog>`, full screen on loam: numbered Anton links (`MENU_LINKS`), then Book a
+  demo, Download Android app, Sign in and WhatsApp (when configured). Focus starts on Close and stays inside; Esc closes it
   and returns focus to the Menu button; the page behind does not scroll.
 - **Footer.** `SiteFooter` on every public page: loam, wordmark and one line, then "Connect with us on:"
   with a round 44 px link each to LinkedIn, X and Instagram (`SocialLinks`, addresses in

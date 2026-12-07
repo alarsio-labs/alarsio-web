@@ -116,7 +116,7 @@ export const TRUST = {
     { title: "Only your company sees it", body: "Every rule is enforced in the database, not just hidden in the app." },
     { title: "Corrections never overwrite", body: "Stock and wage records only grow: a correction is a new entry beside the old one." },
     { title: "Take it with you", body: "The owner can download all of the company's data as CSV files at any time." },
-    { title: "No ads, no trackers", body: "No third-party scripts on this site. Your site records are not for sale." }
+    { title: "No ads, no selling", body: "We use no advertising cookies. Crash reports carry no names, phone numbers or locations. Your site records are not for sale." }
   ]
 };
 
@@ -136,7 +136,6 @@ export const CTA = {
   body: "Tell us about your sites. We'll call or WhatsApp you, show you Alarsio and set up your first site with you.",
   note: "Free during the pilot. No card needed.",
   primary: { label: "Book a demo", href: "/demo" },
-  pilot: { label: "Start free pilot", href: "/sign-up" },
   secondary: { label: "Sign in", href: "/sign-in" },
   download: { label: "Download Android app", href: "/download" }
 };

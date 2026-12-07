@@ -1,14 +1,15 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/site/seo";
 import Link from "next/link";
 import { ContactLink, LegalDoc, type DocSection } from "@/components/site/doc";
 import { PageHero } from "@/components/site/page-hero";
 import { LEGAL } from "@/lib/site/legal";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
+  path: "/terms",
   title: "Terms of Service",
-  description: "The terms that apply when you use Alarsio, the site records app for construction contractors.",
-  alternates: { canonical: "/terms" }
-};
+  description: "The terms that apply when you use Alarsio, the site records app for construction contractors."
+});
 
 // Not yet reviewed by a lawyer: have it checked before relying on it.
 // Entity, address and courts' city come from lib/site/legal.ts.

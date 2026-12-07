@@ -7,16 +7,18 @@ import { DashboardMock, PhoneMock } from "@/components/landing/screen-mocks";
 import { StructuredData } from "@/components/landing/structured-data";
 import { Eyebrow } from "@/components/site/eyebrow";
 import { PublicHeader, SiteFooter } from "@/components/site/public-frame";
+import { pageMetadata } from "@/lib/site/seo";
 import { anton, mono } from "./fonts";
 import "./landing.css";
 import "./home.css";
 
-export const metadata: Metadata = {
-  // The words contractors search for come first; the brand line stays in the hero.
-  title: { absolute: "Alarsio · Construction site attendance, reports & wages app" },
-  description:
-    "Attendance, daily reports and materials captured offline on site, and wages built from approved attendance. For contractors in India running 2 to 20 sites."
-};
+// The words contractors search for come first; the brand line stays in the hero.
+export const metadata: Metadata = pageMetadata({
+  path: "/",
+  absolute: true,
+  title: "Alarsio · Construction site attendance, reports & wages app",
+  description: "Attendance, daily reports and materials captured offline on site, and wages built from approved attendance. For contractors in India running 2 to 20 sites."
+});
 
 const n = (i: number) => String(i + 1).padStart(2, "0");
 const LAST = DAY_RECORD.status.length - 1;
@@ -39,7 +41,7 @@ export default function Home() {
               <p className="hm-lede">{HERO.lede}</p>
               <div className="hm-actions">
                 <Link href={CTA.primary.href} className="lp-pill lp-pill-red">{CTA.primary.label} →</Link>
-                <a href={CTA.pilot.href} className="lp-pill lp-pill-line">{CTA.pilot.label}</a>
+                <Link href={CTA.download.href} className="lp-pill lp-pill-line">{CTA.download.label}</Link>
               </div>
               <p className="hm-note">{HERO.note}</p>
             </div>
@@ -232,7 +234,7 @@ export default function Home() {
             <p className="hm-cta-body">{CTA.body}</p>
             <div className="hm-actions">
               <Link href={CTA.primary.href} className="lp-pill lp-pill-ink">{CTA.primary.label} →</Link>
-              <a href={CTA.pilot.href} className="lp-pill lp-pill-line">{CTA.pilot.label}</a>
+              <Link href={CTA.download.href} className="lp-pill lp-pill-line">{CTA.download.label}</Link>
             </div>
             <p className="hm-note">{CTA.note}</p>
           </div>
