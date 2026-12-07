@@ -54,6 +54,11 @@ export default function DownloadPage() {
         </div>
         {/* Only for the build these facts describe: a link set through NEXT_PUBLIC_APK_URL may be another. */}
         {APK_URL === PILOT_APK_URL ? <p className="hm-note">{apkFacts(PILOT_APK)} · Android only</p> : null}
+        {/* On a desktop screen: scan to open this page on a phone. A phone visitor is already on one. */}
+        <figure className="dl-qr">
+          <div className="dl-qr-img" role="img" aria-label="QR code that opens alarsio.com/download" />
+          <figcaption>On a computer? Scan with your phone camera to open this page on your phone.</figcaption>
+        </figure>
       </PageHero>
 
       <section className="hm-band hm-paper" aria-labelledby="install">

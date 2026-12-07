@@ -218,6 +218,17 @@ html:has(.lp-menu[open]) { overflow: hidden; }
 .lp-consent-link { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .lp-consent-link:focus-visible { outline: 2px solid var(--cream); outline-offset: 2px; }
 
+/* Sticky "Book a demo" on phones (components/site/sticky-cta.tsx): the last child of the page, so it
+   rests under the footer at the end. Below the cookie banner (z-index 60). */
+.lp-stick {
+  position: sticky; bottom: 0; z-index: 50; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: var(--cream); border-top: 1px solid var(--hair);
+}
+.lp-stick p { margin: 0; font-size: 14px; color: var(--muted); }
+.lp-stick .lp-pill { flex: 0 0 auto; min-height: 44px; }
+@media (min-width: 700px) { .lp-stick { display: none; } }
+.lp:has(.ef-layout) .lp-stick { display: none; }
+
 /* Cookie banner (components/site/cookie-consent.tsx): bottom card, Accept and Reject equal. */
 .lp-consent {
   position: fixed; z-index: 60; left: 16px; right: 16px; bottom: 16px; margin: 0 auto; max-width: 720px;

@@ -25,6 +25,20 @@ const PRINCIPLES = [
   { title: "Right access for each role", body: "Owners, project managers, supervisors and accountants each see what their job needs, enforced in the database." }
 ];
 
+// The people who build and own the modules (CLAUDE.md, "Team"). No photos and no bios until they are supplied.
+const TEAM = [
+  { name: "Manish Tiwari", does: "Sites, attendance, workers and wage summaries." },
+  { name: "Nikhil Mehta", does: "Working offline, syncing, and materials and stock." },
+  { name: "Anuradha Tiwari", does: "Daily reports, privacy and data retention. Our grievance officer." }
+];
+
+// An honest status: no customer numbers, reviews or logos until the pilot produces real ones.
+const STATUS = [
+  { title: "In the pilot stage", body: "We are looking for contractors running 2 to 20 sites to try Alarsio free. We have no customer numbers or reviews to show yet, and we will not invent any." },
+  { title: "Android and web", body: "The phone app is Android only. The office uses the web app in any modern browser. There is no iPhone app yet." },
+  { title: "Not built yet", body: "Purchasing, bills of quantities and sales tools are not part of Alarsio today." }
+];
+
 const n = (i: number) => String(i + 1).padStart(2, "0");
 
 // About, in the home page's look (docs/DESIGN.md section 2): the same bands, headlines, cards and
@@ -74,6 +88,21 @@ export default function AboutPage() {
         </div>
       </section>
 
+      <section className="hm-band hm-paper" aria-labelledby="team-title">
+        <div className="hm-wrap">
+          <Eyebrow>Who builds it</Eyebrow>
+          <h2 id="team-title" className="lp-display hm-h2">The team.</h2>
+          <ul className="hm-grid hm-grid-3">
+            {TEAM.map((t) => (
+              <li key={t.name} className="hm-card hm-rev">
+                <h3>{t.name}</h3>
+                <p>{t.does}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
       <section className="hm-band hm-dark" aria-labelledby="principles-title">
         <div className="hm-wrap">
           <Eyebrow>What we stand for</Eyebrow>
@@ -87,6 +116,21 @@ export default function AboutPage() {
               </li>
             ))}
           </ol>
+        </div>
+      </section>
+
+      <section className="hm-band" aria-labelledby="status-title">
+        <div className="hm-wrap">
+          <Eyebrow>Where we are</Eyebrow>
+          <h2 id="status-title" className="lp-display hm-h2">What is real today.</h2>
+          <ul className="hm-grid hm-grid-3">
+            {STATUS.map((s) => (
+              <li key={s.title} className="hm-card hm-rev">
+                <h3>{s.title}</h3>
+                <p>{s.body}</p>
+              </li>
+            ))}
+          </ul>
         </div>
       </section>
 

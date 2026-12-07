@@ -5,6 +5,7 @@ import { ClosingCta } from "@/components/site/closing-cta";
 import { Eyebrow } from "@/components/site/eyebrow";
 import { PageHero } from "@/components/site/page-hero";
 import { REPLY_PROMISE } from "@/lib/site/enquiry";
+import { GRIEVANCE_TIME, LEGAL } from "@/lib/site/legal";
 import { CONTACT_EMAIL, SUPPORT_EMAIL, CONTACT_PHONE, CONTACT_WHATSAPP, displayPhone, telHref, whatsAppHref } from "@/lib/site/contact";
 
 export const metadata: Metadata = pageMetadata({
@@ -32,7 +33,7 @@ const TOPICS: { title: string; body: string; subject: string; label: string; hre
   },
   {
     title: "Customer support",
-    body: "Need help with your account? Include the email you signed up with and your company name. Never send your password.",
+    body: "Need help with your account? Include the email on your account and your company name. Never send your password.",
     subject: "Support request",
     label: "Get help"
   },
@@ -136,6 +137,10 @@ export default function ContactPage() {
           <p className="hm-section-lede">
             Many questions are answered on our <Link href="/#faq">home page FAQ</Link>. For how we handle your data, see our{" "}
             <Link href="/privacy">Privacy Policy</Link> and <Link href="/terms">Terms of Service</Link>.
+          </p>
+          <p className="hm-section-lede">
+            <strong>Address:</strong> {LEGAL.address}. <strong>Grievance officer:</strong> {LEGAL.officerName},{" "}
+            <a href={`mailto:${LEGAL.officerEmail}`}>{LEGAL.officerEmail}</a>. {GRIEVANCE_TIME}
           </p>
         </div>
       </section>

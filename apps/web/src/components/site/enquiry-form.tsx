@@ -164,7 +164,8 @@ export function EnquiryForm({ whatsApp, call }: { whatsApp: string | null; call:
         {pending ? "Sending…" : "Book my demo →"}
       </button>
       <p className="ef-fine">
-        We use these details only to contact you about Alarsio. No email needed, no spam.
+        We use these details only to contact you about Alarsio. No email needed, no spam. See our{" "}
+        <a href="/privacy">Privacy Policy</a>.
       </p>
     </form>
   );

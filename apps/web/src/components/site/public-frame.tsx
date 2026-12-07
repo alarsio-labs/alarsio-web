@@ -4,6 +4,7 @@ import { FOOTER_COLUMNS } from "@/lib/site/nav";
 import { CookieConsent, CookieSettingsLink } from "./cookie-consent";
 import { SiteHeader } from "./site-header";
 import { SocialLinks } from "./social-links";
+import { StickyCta } from "./sticky-cta";
 import { Wordmark } from "./wordmark";
 
 // The pieces every public page shares (docs/DESIGN.md v2.1, "Public frame"): the header with
@@ -20,6 +21,7 @@ export function SiteFooter() {
   const whatsApp = whatsAppHref(CONTACT_WHATSAPP);
   const call = telHref(CONTACT_PHONE);
   return (
+    <>
     <footer className="lp-sitefoot">
       <div className="lp-sitefoot-in">
         <div className="lp-sitefoot-top">
@@ -57,5 +59,7 @@ export function SiteFooter() {
       </div>
       <CookieConsent />
     </footer>
+    <StickyCta />
+    </>
   );
 }

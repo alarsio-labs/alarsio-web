@@ -13,7 +13,7 @@ export const metadata: Metadata = pageMetadata({
 
 // Not yet reviewed by a lawyer: have it checked before relying on it.
 // Entity, address and courts' city come from lib/site/legal.ts.
-const UPDATED = "6 November 2026";
+const UPDATED = "7 December 2026";
 
 const sections: DocSection[] = [
   {
@@ -105,7 +105,8 @@ const sections: DocSection[] = [
     body: (
       <p>
         Any fees for the Service, and how they are billed, will be agreed with you in writing before they apply. We will
-        not charge you for anything you have not agreed to.
+        not charge you for anything you have not agreed to. Nothing is charged during the pilot. The cancellation and
+        refund terms for any later fee will be part of that written agreement.
       </p>
     )
   },
