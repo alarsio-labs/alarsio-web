@@ -446,6 +446,8 @@ a.cx-crumb:hover { color: var(--ink); }
   .cx-pop { animation: cx-in 0.18s cubic-bezier(0.22, 1, 0.36, 1) both; }
   .app .au-notice { animation: cx-fade 0.2s ease-out both; }
   .app-loading { animation: cx-fade 0.2s ease-out 0.15s both; }
+  @keyframes cx-pulse { 50% { opacity: 0.5; } }
+  .app-loading .cx-skel { animation: cx-pulse 1.6s ease-in-out infinite; }
 }
 @media (prefers-reduced-motion: reduce) {
   .app-loading-bar::after { animation: none; width: 100%; opacity: 0.5; }
