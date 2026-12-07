@@ -7,6 +7,7 @@ type Entry = { path: string; changeFrequency: "monthly" | "yearly"; priority: nu
 export const PAGES: Entry[] = [
   { path: "", changeFrequency: "monthly", priority: 1, updated: "2026-12-07" },
   { path: "/demo", changeFrequency: "monthly", priority: 0.9, updated: "2026-12-07" },
+  { path: "/pricing", changeFrequency: "monthly", priority: 0.9, updated: "2026-12-07" },
   { path: "/download", changeFrequency: "monthly", priority: 0.8, updated: "2026-12-07" },
   { path: "/about", changeFrequency: "yearly", priority: 0.6, updated: "2026-12-07" },
   { path: "/contact", changeFrequency: "yearly", priority: 0.5, updated: "2026-12-07" },

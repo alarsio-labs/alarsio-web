@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { CTA, DAY_RECORD, FAQ, FEATURES, HEATMAP, HERO, MARQUEE, PROBLEMS, ROLES, STEPS, TRUST } from "./content";
+import { CTA, DAY_RECORD, FAQ, FEATURES, HEATMAP, HERO, MARQUEE, PRICING, PROBLEMS, ROLES, STEPS, TRUST } from "./content";
 
-const ALL = { HERO, MARQUEE, PROBLEMS, FEATURES, ROLES, STEPS, DAY_RECORD, HEATMAP, TRUST, FAQ, CTA };
+const ALL = { HERO, MARQUEE, PROBLEMS, FEATURES, ROLES, STEPS, DAY_RECORD, HEATMAP, TRUST, FAQ, PRICING, CTA };
 
 describe("home page content", () => {
   it("has six features, five steps, three problems and one card per role, in order", () => {
@@ -50,6 +50,19 @@ describe("home page content", () => {
     expect(words).not.toContain("audit log");
     expect(words).not.toContain("submitted");
     expect(words).not.toMatch(/₹|rs\.|per month|\/month/);
+  });
+
+  it("fills every cell of the pricing comparison and asks no home question again", () => {
+    const { columns, rows } = PRICING.compare;
+    expect(columns).toHaveLength(4);
+    for (const r of rows) expect(r.cells).toHaveLength(columns.length - 1);
+    const home = new Set(FAQ.map((f) => f.q));
+    for (const f of PRICING.faq) expect(home.has(f.q)).toBe(false);
+  });
+
+  it("tells a visitor how an account is made, not to sign up", () => {
+    expect(STEPS.items[0]?.title).toBe("Book a demo");
+    expect(FAQ.some((f) => f.q === "How do I get an account?")).toBe(true);
   });
 
   it("has a question for each common worry, each asked once", () => {

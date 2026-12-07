@@ -76,7 +76,7 @@ export const STEPS = {
   eyebrow: "How it works",
   title: "From the first site to the first wage sheet.",
   items: [
-    { title: "Create your company", body: "The owner signs up, names the company and adds the first site." },
+    { title: "Book a demo", body: "We check your company, then create your account and add the first site with you." },
     { title: "Invite your team", body: "Send each person an invite link. Their role decides what they see." },
     { title: "Add your workers", body: "Type them in, or import your list from a CSV file saved from Excel." },
     { title: "Record the day on site", body: "Check in, register, report and materials. No signal needed; the phone sends it later." },
@@ -127,9 +127,39 @@ export const FAQ: { q: string; a: string }[] = [
   { q: "Can a supervisor mark attendance from home?", a: "Check-in records whether the phone was inside the site boundary, and every attendance day needs a project manager's approval before it counts for wages. Nobody approves a day they recorded." },
   { q: "Can I bring my worker list from Excel?", a: "Yes. Save the sheet as a CSV file and import it on the Workers page. A template file shows the columns." },
   { q: "What does it cost?", a: "It is free during the pilot, and no card is needed to start. You can download all of your company's data at any time." },
+  { q: "How do I get an account?", a: "Book a demo. We check your company, then create your account and set up your first site with you. Sign in is for people we have already set up." },
   { q: "Is it in Hindi?", a: "The pilot is in English. Tell us which language your supervisors need: it decides what we add next." },
   { q: "Can I take my data out?", a: "Yes. The owner can download all of the company's data as CSV files at any time, and wage summaries export to CSV and Excel." }
 ];
+
+// The pricing page. No price figure: the pilot is free, and any later fee is agreed in writing
+// (Terms, "Fees"). The comparison rows state only what the product does today.
+export const PRICING = {
+  eyebrow: "Pricing",
+  title: "Free during the pilot. Any fee is agreed in writing first.",
+  lede: "No card is needed to start. We talk about price on the demo call, and nothing is charged until you have agreed it in writing.",
+  includes: [
+    { title: "The whole app", body: "Check-in, day register, daily report, materials, overview and wage summaries, on Android and the web." },
+    { title: "No card to start", body: "We create your account after the demo call. You pay nothing during the pilot." },
+    { title: "Your data is yours", body: "The owner can download all of the company's data as CSV files at any time." }
+  ],
+  compare: {
+    title: "Alarsio, paper, and WhatsApp with Excel.",
+    columns: ["What you need", "Paper notebook", "WhatsApp and Excel", "Alarsio"],
+    rows: [
+      { label: "No signal on site", cells: ["Works", "Chats wait for signal; sheets are typed up later", "Works. Saved on the phone, sent later"] },
+      { label: "Wages", cells: ["Counted again by hand", "Counted again by hand", "Built from approved attendance only"] },
+      { label: "Changing an old entry", cells: ["A page can be rewritten", "Any cell can be edited", "Stock and wage corrections are new entries beside the old one"] },
+      { label: "All sites at once", cells: ["Visit each notebook", "Scroll through chats", "One overview of every site for each day"] }
+    ],
+    note: "Paper and Excel cost nothing, and everyone knows them. Alarsio is free during the pilot."
+  },
+  faq: [
+    { q: "What will it cost after the pilot?", a: "We agree the price with you on the demo call. Nothing is charged until you have agreed it in writing." },
+    { q: "What about cancelling and refunds?", a: "Nothing is charged during the pilot, so there is nothing to refund. If a fee is agreed later, its cancellation and refund terms go in the same written agreement. You can download your data and ask us to delete your account at any time." },
+    { q: "Do I need a card to try it?", a: "No. We create your account after the demo call, and you pay nothing during the pilot." }
+  ]
+};
 
 export const CTA = {
   title: "Run 2 to 20 sites? Book a demo.",

@@ -149,20 +149,20 @@ the phone of option D and the wordmark of option C. It replaces the loam panel w
 
 ## 2b-i · Info pages
 
-The public pages (landing, About, Download, Contact, Book a demo, Privacy, Terms, 404, error) share one
+The public pages (landing, About, Pricing, Download, Contact, Book a demo, Privacy, Terms, 404, error) share one
 frame, in `components/site/public-frame.tsx`, and every page after the home page uses the About look:
 
-- **Header** (v2.1, `components/site/site-header.tsx` via `PublicHeader`): the wordmark; from 1000 px the
-  page links Features, How it works, **Who we serve** (a dropdown), Download app, About, Contact (`HEADER_ITEMS` in
+- **Header** (v2.1, `components/site/site-header.tsx` via `PublicHeader`): the wordmark; from 1100 px the
+  page links Features, How it works, **Who we serve** (a dropdown), Pricing, Download app, About, Contact (`HEADER_ITEMS` in
   `lib/site/nav.ts`); "Sign in"
   as a line pill from 640 px; "Book a demo" (`CTA.primary`) as a red pill at every width; below
-  1000 px a **Menu** button. Tap targets 44 px. The same header on the home page, info pages, 404 and error.
+  1100 px a **Menu** button. Tap targets 44 px. The same header on the home page, info pages, 404 and error.
 - **Who we serve** (`HeaderGroup` in `components/site/site-header.tsx`): a button with a caret that opens a
   short list of the four roles (Owners, Project managers, Supervisors, Accountants; `WHO_WE_SERVE`), each
   jumping to its card in the home page's "Four roles" section (`#role-owner` and so on, from `roleId()`).
   A plain disclosure, not an ARIA menu: `aria-expanded`, ordinary links, and it closes on Escape (focus
   returns to the button), a click outside, focus moving away, or choosing a link. Only the four roles in
-  CLAUDE.md are listed. Below 1000 px the full-screen menu's "Who does what" goes to the same section.
+  CLAUDE.md are listed. Below 1100 px the full-screen menu's "Who does what" goes to the same section.
 - **Menu.** A native modal `<dialog>`, full screen on loam: numbered Anton links (`MENU_LINKS`), then Book a
   demo, Download Android app, Sign in and WhatsApp (when configured). Focus starts on Close and stays inside; Esc closes it
   and returns focus to the Menu button; the page behind does not scroll.
