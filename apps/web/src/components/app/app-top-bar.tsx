@@ -1,8 +1,12 @@
+"use client";
+
 import Link from "next/link";
 import type { ReactNode } from "react";
 import type { OrgLink } from "@/lib/dashboard/links";
 import type { NameState } from "@/app/(app)/account-actions";
 import { AccountDetails } from "./account-details";
+import { LanguageSwitch } from "./language-switch";
+import { useT } from "./lang-provider";
 import { NameForm } from "./name-form";
 import { Icon } from "./nav-icon";
 import { PageStrip, SectionTabs } from "./sidebar-nav";
@@ -21,8 +25,9 @@ const initial = (s: string) => s.trim().charAt(0).toUpperCase() || "A";
 
 /** The wordmark: back to /dashboard, which sends a one-organisation user to their home. */
 export function Brand() {
+  const t = useT();
   return (
-    <Link href="/dashboard" className="cx-brand" aria-label="Alarsio, dashboard">
+    <Link href="/dashboard" className="cx-brand" aria-label={t("menu.brand")}>
       <span className="cx-brand-mark" aria-hidden="true" />
       <span className="cx-brand-name">Alarsio</span>
     </Link>
@@ -31,8 +36,9 @@ export function Brand() {
 
 /** The organisation and role; opens the dashboard hub to change organisation. */
 export function OrgSwitch({ orgName, roleLabel }: { orgName: string; roleLabel?: string }) {
+  const t = useT();
   return (
-    <Link href="/dashboard" className="cx-org" title="Change organisation">
+    <Link href="/dashboard" className="cx-org" title={t("nav.changeOrg")}>
       <span className="cx-org-avatar" aria-hidden="true">{initial(orgName)}</span>
       <span className="cx-org-text">
         <span className="cx-org-name">{orgName}</span>
@@ -44,11 +50,12 @@ export function OrgSwitch({ orgName, roleLabel }: { orgName: string; roleLabel?:
 }
 
 export function SignOutButton({ signOut }: { signOut: SignOut }) {
+  const t = useT();
   return (
     <form action={signOut} className="cx-signout">
       <button type="submit" className="cx-signout-btn">
         <Icon name="signout" size={16} />
-        Sign out on all devices
+        {t("menu.signOut")}
       </button>
     </form>
   );
@@ -69,17 +76,18 @@ export function AccountMenu({
   /** The organisation switcher; shown here on a phone, where the bar has no room for it. */
   org?: ReactNode;
 }) {
+  const t = useT();
   const label = name || email;
   return (
     <AccountDetails>
-      <summary className="cx-account-button" aria-label="Account">
+      <summary className="cx-account-button" aria-label={t("menu.account")}>
         {label ? initial(label) : <Icon name="workers" size={18} />}
       </summary>
       <div className="cx-pop cx-account-panel">
         {org && <div className="cx-org-narrow">{org}</div>}
         {email && (
           <p className="cx-account-email">
-            <span className="cx-account-label">Signed in as</span>
+            <span className="cx-account-label">{t("menu.signedInAs")}</span>
             {name && <span className="cx-account-name">{name}</span>}
             <span title={email}>{email}</span>
           </p>
@@ -87,9 +95,10 @@ export function AccountMenu({
         {updateName && <NameForm name={name ?? null} action={updateName} />}
         <Link href="/account" className="cx-signout-btn">
           <Icon name="workers" size={16} />
-          My account
+          {t("menu.myAccount")}
         </Link>
         <ThemeSwitch />
+        <LanguageSwitch />
         <SignOutButton signOut={signOut} />
       </div>
     </AccountDetails>
@@ -136,8 +145,9 @@ export function AppTopBar({
 
 /** Where you are, above the page title: organisation / module. */
 export function Crumbs({ orgName, pageLabel }: { orgName: string; pageLabel?: string }) {
+  const t = useT();
   return (
-    <nav className="cx-crumbs" aria-label="Breadcrumb">
+    <nav className="cx-crumbs" aria-label={t("nav.breadcrumb")}>
       <ol>
         <li>
           <Icon name="folder" size={15} />

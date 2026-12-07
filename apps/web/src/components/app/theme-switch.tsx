@@ -2,8 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { THEMES, THEME_KEY, isDark, parseTheme, type Theme } from "@/lib/app/theme";
-
-const LABEL: Record<Theme, string> = { system: "System", light: "Light", dark: "Dark" };
+import { useT } from "./lang-provider";
 
 const listeners = new Set<() => void>();
 const subscribe = (notify: () => void) => {
@@ -32,15 +31,16 @@ function choose(theme: Theme) {
 
 /** Appearance in the account menu: System, Light or Dark. Saved in this browser only. */
 export function ThemeSwitch() {
+  const t = useT();
   const theme = useSyncExternalStore(subscribe, read, () => "system" as Theme);
   return (
     <fieldset className="cx-theme">
-      <legend className="cx-account-label">Appearance</legend>
+      <legend className="cx-account-label">{t("theme.title")}</legend>
       <div className="cx-theme-row">
-        {THEMES.map((t) => (
-          <label key={t}>
-            <input type="radio" name="cx-theme" value={t} checked={theme === t} onChange={() => choose(t)} />
-            {LABEL[t]}
+        {THEMES.map((option) => (
+          <label key={option}>
+            <input type="radio" name="cx-theme" value={option} checked={theme === option} onChange={() => choose(option)} />
+            {t(`theme.${option}`)}
           </label>
         ))}
       </div>

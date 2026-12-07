@@ -1,7 +1,10 @@
 import { createElement as h } from "react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { renderStatic as html } from "@/test-support/render";
-import { PageSkeleton } from "./page-skeleton";
+
+vi.mock("./lang-provider", () => import("@/test-support/lang-mock"));
+
+const { PageSkeleton } = await import("./page-skeleton");
 
 const count = (out: string, needle: string) => out.split(needle).length - 1;
 

@@ -13,6 +13,9 @@ const ATTENTION = new Set(["needs attention", "rejected", "flagged", "no rate", 
 
 const MUTED = new Set(["draft", "none", "not started", "not filed", "no attendance", "no attendance recorded"]);
 
+/** Every word the sets above name, so the dictionary test can check each has a Hindi word. */
+export const KNOWN_STATUS: readonly string[] = [...ACTION, ...ATTENTION, ...MUTED];
+
 /** The tone for one of the app's own status words. Anything not listed is a settled, ink state. */
 export function toneFor(status: string): StatusTone {
   const word = status.trim().toLowerCase();

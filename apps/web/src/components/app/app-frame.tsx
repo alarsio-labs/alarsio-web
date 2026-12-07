@@ -3,8 +3,9 @@
 import { usePathname, useSearchParams } from "next/navigation";
 import { activeLink } from "@/lib/app/nav";
 import { orgLinks } from "@/lib/dashboard/links";
-import { ROLE_LABEL, type Membership } from "@/lib/dashboard/memberships";
+import type { Membership } from "@/lib/dashboard/memberships";
 import { AppTopBar, Crumbs } from "./app-top-bar";
+import { useLang, useT } from "./lang-provider";
 import type { NameState } from "@/app/(app)/account-actions";
 
 // The console frame for the page being shown (docs/DESIGN.md section 4): the top bar
@@ -26,16 +27,18 @@ export function AppFrame({
   updateName?: (prev: NameState, form: FormData) => Promise<NameState>;
   signOut: (form: FormData) => void | Promise<void>;
 }) {
+  const lang = useLang();
+  const t = useT();
   const pathname = usePathname();
   const org = useSearchParams().get("org");
   const current = memberships.find((m) => m.orgId === org) ?? null;
-  const links = current ? orgLinks(current.role, current.orgId) : [];
+  const links = current ? orgLinks(current.role, current.orgId, lang) : [];
   const here = activeLink(links, pathname);
   return (
     <>
       <AppTopBar
         orgName={current?.orgName}
-        roleLabel={current ? ROLE_LABEL[current.role] : undefined}
+        roleLabel={current ? t(`role.${current.role}`) : undefined}
         email={email}
         name={name}
         updateName={updateName}

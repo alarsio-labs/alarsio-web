@@ -3,7 +3,8 @@ import { redirect } from "next/navigation";
 import { getAuthUser, getMembershipRows } from "@/lib/supabase/server";
 import { messageFor } from "@/lib/messages";
 import { orgLinks } from "@/lib/dashboard/links";
-import { ROLE_LABEL, homeFor, toMemberships } from "@/lib/dashboard/memberships";
+import { homeFor, toMemberships } from "@/lib/dashboard/memberships";
+import { getLang, getT } from "@/lib/i18n/server";
 import { AuthNotice } from "@/components/v2-form";
 import { timezoneOptions } from "@/lib/dashboard/org-form";
 import { Icon, iconForPath } from "@/components/app/nav-icon";
@@ -18,7 +19,9 @@ import "./dashboard.css";
 // with no organisation, and the hub with several; one organisation goes to its home.
 // Each organisation is a card with the pages the member's role can open; the links
 // come from orgLinks().
-export const metadata = { title: "Dashboard" };
+export async function generateMetadata() {
+  return { title: (await getT())("dashboard.title") };
+}
 
 export default async function DashboardPage({
   searchParams
@@ -29,6 +32,7 @@ export default async function DashboardPage({
     data: { user }
   } = await getAuthUser();
   if (!user) redirect("/sign-in");
+  const [lang, t] = await Promise.all([getLang(), getT()]);
 
   // The same rows the layout read for this request (cached), not a second query.
   const memberships = toMemberships(await getMembershipRows());
@@ -48,8 +52,8 @@ export default async function DashboardPage({
   return (
     <main className="db-main">
       <PageHead
-        eyebrow={hasOrgs ? "Choose an organisation to open its workspace" : "You will be its owner. Joining someone else's? Open the invite link they sent you."}
-        title={hasOrgs ? "Your organisations" : "Create your organisation"}
+        eyebrow={hasOrgs ? t("dashboard.eyebrowOrgs") : t("dashboard.eyebrowCreate")}
+        title={hasOrgs ? t("dashboard.orgs") : t("dashboard.create")}
       />
 
       {error && <AuthNotice kind="error">{error}</AuthNotice>}
@@ -63,10 +67,10 @@ export default async function DashboardPage({
                   {m.orgName.trim().charAt(0).toUpperCase() || "A"}
                 </span>
                 <h2 className="db-org-name">{m.orgName}</h2>
-                <StatusTag tone="muted">{ROLE_LABEL[m.role]}</StatusTag>
+                <StatusTag tone="muted">{t(`role.${m.role}`)}</StatusTag>
               </div>
               <ul className="db-links">
-                {orgLinks(m.role, m.orgId).map((l) => {
+                {orgLinks(m.role, m.orgId, lang).map((l) => {
                   const icon = iconForPath(l.path);
                   return (
                     <li key={l.path}>

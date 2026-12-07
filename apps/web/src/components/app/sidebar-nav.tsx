@@ -1,5 +1,8 @@
+"use client";
+
 import Link from "next/link";
-import { groupBySection, SECTION_LABEL, type OrgLink, type Section } from "@/lib/dashboard/links";
+import { groupBySection, type OrgLink, type Section } from "@/lib/dashboard/links";
+import { useT } from "./lang-provider";
 import { Icon, type IconName } from "./nav-icon";
 
 // The navigation for the user's role in this organisation (docs/DESIGN.md section 5):
@@ -11,17 +14,18 @@ import { Icon, type IconName } from "./nav-icon";
 const SECTION_ICON: Record<Section, IconName> = { today: "calendar", sites: "sites", reports: "reports", more: "more" };
 
 export function SectionTabs({ links, current, className }: { links: readonly OrgLink[]; current: string | null; className: string }) {
+  const t = useT();
   const groups = groupBySection(links);
   if (groups.length === 0) return null;
   const here = links.find((l) => l.path === current)?.section;
   return (
-    <nav className={className} aria-label="Sections">
+    <nav className={className} aria-label={t("nav.sections")}>
       <ul>
         {groups.map(({ section, links: pages }) => (
           <li key={section}>
             <Link href={pages[0]?.path ?? "/dashboard"} className="cx-tab" aria-current={section === here ? "page" : undefined}>
               <Icon name={SECTION_ICON[section]} size={20} />
-              <span>{SECTION_LABEL[section]}</span>
+              <span>{t(`section.${section}`)}</span>
             </Link>
           </li>
         ))}
@@ -32,11 +36,12 @@ export function SectionTabs({ links, current, className }: { links: readonly Org
 
 /** The pages of the current section. Nothing when it holds only one page. */
 export function PageStrip({ links, current }: { links: readonly OrgLink[]; current: string | null }) {
+  const t = useT();
   const section = links.find((l) => l.path === current)?.section;
   const pages = links.filter((l) => l.section === section);
   if (pages.length < 2) return null;
   return (
-    <nav className="cx-strip" aria-label={`${section ? SECTION_LABEL[section] : ""} pages`}>
+    <nav className="cx-strip" aria-label={t("nav.pages", { section: section ? t(`section.${section}`) : "" })}>
       <ul>
         {pages.map((l) => (
           <li key={l.path}>
