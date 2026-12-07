@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 
 import type { DeviceDb } from '../db/device-db';
 import { useTextFilter } from '../lib/text-filter';
+import { usePullRefresh } from '../lib/use-pull-refresh';
 import { readSites, type MirrorSite } from '../sync/pull';
 import { EmptyState } from '../ui/EmptyState';
 import { ListRow } from '../ui/ListRow';
@@ -56,8 +57,11 @@ export function MaterialsSitesScreen({ openDb, userId, onOpenSite }: MaterialsSi
     setAttempt((n) => n + 1);
   };
 
+  // Pull down: sync now, then read the sites again.
+  const refreshControl = usePullRefresh(() => setAttempt((n) => n + 1));
+
   return (
-    <Screen>
+    <Screen refreshControl={refreshControl}>
       <ScreenTitle screen="materials_sites" />
       {load.kind === 'loading' && <Skeleton />}
       {load.kind === 'failed' && <LoadFailed message={t('materialsSites.loadFailed')} onRetry={retry} />}

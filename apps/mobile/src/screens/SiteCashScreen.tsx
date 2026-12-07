@@ -27,6 +27,7 @@ import { DatePickerField, type OpenDatePicker } from './DatePickerField';
 import { LoadFailed } from './LoadFailed';
 import { ScreenTitle } from './ScreenTitle';
 import { usePoll } from '../lib/use-poll';
+import { usePullRefresh } from '../lib/use-pull-refresh';
 
 export interface SiteCashScreenProps {
   openDb: () => Promise<DeviceDb>;
@@ -113,6 +114,7 @@ export function SiteCashScreen({ openDb, userId, siteId, now = () => new Date(),
   };
 
   usePoll(refresh, pollMs, Boolean(db));
+  const refreshControl = usePullRefresh(refresh);
 
   // A fixed sentence per failure, never the error's own text (it can name files).
   const errorText = (error: unknown) =>
@@ -170,7 +172,7 @@ export function SiteCashScreen({ openDb, userId, siteId, now = () => new Date(),
   const balance = ready?.cash.balance;
 
   return (
-    <Screen>
+    <Screen refreshControl={refreshControl}>
       {load.kind === 'loading' && <Skeleton rows={2} />}
       {load.kind === 'failed' && <LoadFailed message={t('siteCash.loadFailed')} onRetry={retry} />}
       {load.kind === 'missing' && <EmptyState title={t('siteCash.missing')} />}

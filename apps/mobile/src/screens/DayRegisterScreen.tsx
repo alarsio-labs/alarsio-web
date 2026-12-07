@@ -45,6 +45,7 @@ import { LoadFailed } from './LoadFailed';
 import { MarkFields } from './MarkFields';
 import { ScreenTitle } from './ScreenTitle';
 import { usePoll } from '../lib/use-poll';
+import { usePullRefresh } from '../lib/use-pull-refresh';
 
 export interface DayRegisterScreenProps {
   openDb: () => Promise<DeviceDb>;
@@ -163,6 +164,7 @@ export function DayRegisterScreen({ openDb, userId, siteId, now = () => new Date
   };
 
   usePoll(refresh, pollMs, Boolean(db));
+  const refreshControl = usePullRefresh(refresh);
 
   // One tap at a time, so a double tap cannot save twice.
   async function once(work: () => Promise<void>) {
@@ -242,7 +244,7 @@ export function DayRegisterScreen({ openDb, userId, siteId, now = () => new Date
   ] as const;
 
   return (
-    <Screen>
+    <Screen refreshControl={refreshControl}>
       {load.kind === 'loading' && <Skeleton rows={2} />}
       {load.kind === 'failed' && <LoadFailed message={t('register.readFailed')} onRetry={retry} />}
       {load.kind === 'missing' && <Text>{t('attendance.siteMissing')}</Text>}

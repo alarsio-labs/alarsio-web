@@ -31,6 +31,7 @@ import { DatePickerField, type OpenDatePicker } from './DatePickerField';
 import { LoadFailed } from './LoadFailed';
 import { ScreenTitle } from './ScreenTitle';
 import { usePoll } from '../lib/use-poll';
+import { usePullRefresh } from '../lib/use-pull-refresh';
 
 export interface SiteAdvancesScreenProps {
   openDb: () => Promise<DeviceDb>;
@@ -117,6 +118,7 @@ export function SiteAdvancesScreen({ openDb, userId, siteId, now = () => new Dat
   };
 
   usePoll(refresh, pollMs, Boolean(db));
+  const refreshControl = usePullRefresh(refresh);
 
   // A fixed sentence per failure, never the error's own text (it can name files).
   const errorText = (error: unknown) =>
@@ -169,7 +171,7 @@ export function SiteAdvancesScreen({ openDb, userId, siteId, now = () => new Dat
   const ready = load.kind === 'ready' ? load : null;
 
   return (
-    <Screen>
+    <Screen refreshControl={refreshControl}>
       {load.kind === 'loading' && <Skeleton rows={2} />}
       {load.kind === 'failed' && <LoadFailed message={t('siteAdvances.loadFailed')} onRetry={retry} />}
       {load.kind === 'missing' && <EmptyState title={t('siteAdvances.missing')} />}
