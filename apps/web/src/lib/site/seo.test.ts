@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import robots, { PRIVATE_PATHS } from "@/app/robots";
 import sitemap, { PAGES } from "@/app/sitemap";
+import { hiPath } from "./locale";
 import { faqJsonLd, pageMetadata } from "./seo";
 
 describe("faqJsonLd", () => {
@@ -37,6 +38,23 @@ describe("pageMetadata", () => {
   });
 });
 
+describe("hreflang", () => {
+  it("names both languages on a page that has a Hindi twin, and the same set on the twin", () => {
+    const languages = { "en-IN": "/pricing", "hi-IN": "/hi/pricing", "x-default": "/pricing" };
+    expect(pageMetadata({ path: "/pricing", title: "Pricing", description: "d" }).alternates).toEqual({ canonical: "/pricing", languages });
+    expect(pageMetadata({ path: "/hi/pricing", title: "क़ीमत", description: "d" }).alternates).toEqual({ canonical: "/hi/pricing", languages });
+  });
+
+  it("maps the home page to /hi, and marks the Hindi page's locale", () => {
+    expect(pageMetadata({ path: "/", title: "t", description: "d" }).alternates?.languages).toMatchObject({ "hi-IN": "/hi" });
+    expect(pageMetadata({ path: "/hi", title: "t", description: "d" }).openGraph).toMatchObject({ locale: "hi_IN" });
+  });
+
+  it("adds no alternates to a page with no Hindi twin", () => {
+    expect(pageMetadata({ path: "/about", title: "About", description: "d" }).alternates?.languages).toBeUndefined();
+  });
+});
+
 describe("sitemap", () => {
   const entries = sitemap();
 
@@ -44,6 +62,11 @@ describe("sitemap", () => {
     expect(entries).toHaveLength(PAGES.length);
     expect(new Set(entries.map((e) => e.url)).size).toBe(entries.length);
     for (const e of entries) expect(e.lastModified).toBeInstanceOf(Date);
+  });
+
+  it("lists each Hindi page next to its English twin", () => {
+    const paths = entries.map((e) => new URL(e.url).pathname);
+    for (const p of ["/", "/pricing", "/download", "/contact"]) expect(paths).toContain(hiPath(p));
   });
 
   it("holds no signed-in or sign-in page", () => {

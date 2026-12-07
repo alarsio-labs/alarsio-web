@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { TRANSLATED, enPath, hiPath, isHindi } from "./locale";
 
 type Page = { path: string; title: string; description: string; absolute?: boolean };
 
@@ -26,11 +27,14 @@ export function faqJsonLd(items: { q: string; a: string }[]): string {
 // site name and locale here. `absolute` keeps the title as written, without the "| Alarsio" suffix.
 export function pageMetadata({ path, title, description, absolute = false }: Page): Metadata {
   const full = absolute ? title : `${title} | Alarsio`;
+  const english = enPath(path);
+  // A page with a Hindi twin names both, and each names itself, so search shows the right one.
+  const languages = TRANSLATED.includes(english) ? { "en-IN": english, "hi-IN": hiPath(english), "x-default": english } : undefined;
   return {
     title: absolute ? { absolute: title } : title,
     description,
-    alternates: { canonical: path },
-    openGraph: { type: "website", siteName: "Alarsio", locale: "en_IN", url: path, title: full, description, images: [IMAGE] },
+    alternates: { canonical: path, languages },
+    openGraph: { type: "website", siteName: "Alarsio", locale: isHindi(path) ? "hi_IN" : "en_IN", url: path, title: full, description, images: [IMAGE] },
     twitter: { card: "summary_large_image", title: full, description, images: [IMAGE] }
   };
 }
