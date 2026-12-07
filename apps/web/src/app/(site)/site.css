@@ -26,6 +26,13 @@
   font-size: 14px; line-height: 1.4; color: var(--muted);
 }
 
+/* Download: the QR code, for visitors on a wide screen only. */
+.dl-qr { display: none; margin: 32px 0 0; }
+@media (min-width: 768px) { .dl-qr { display: flex; align-items: center; gap: 16px; } }
+/* A background image is not fetched while the figure is display:none, so phones never download it. */
+.dl-qr-img { flex: 0 0 auto; width: 132px; height: 132px; border: 1px solid var(--hair); border-radius: 12px; background: url("/qr-download.svg") center / cover no-repeat; }
+.dl-qr figcaption { max-width: 28ch; font-size: 14px; line-height: 1.5; color: var(--muted); }
+
 /* A link inside a card or a section lede, in the page's red. On dark bands it stays readable. */
 .pg-link { display: inline-block; margin-top: auto; padding-top: 6px; color: var(--red-deep); font-weight: 600; text-underline-offset: 3px; word-break: break-word; }
 .hm-dark .pg-link { color: var(--red); }

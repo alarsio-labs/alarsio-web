@@ -157,6 +157,9 @@ frame, in `components/site/public-frame.tsx`, and every page after the home page
   `lib/site/nav.ts`); "Sign in"
   as a line pill from 640 px; "Book a demo" (`CTA.primary`) as a red pill at every width; below
   1100 px a **Menu** button. Tap targets 44 px. The same header on the home page, info pages, 404 and error.
+- **Sticky "Book a demo"** (`components/site/sticky-cta.tsx`, `.lp-stick`): on phones only (below 700 px), a cream bar
+  pinned to the bottom with "Free during the pilot" and a red pill. CSS only (`position: sticky`); it rests under the
+  footer at the end and is hidden on the demo page.
 - **Who we serve** (`HeaderGroup` in `components/site/site-header.tsx`): a button with a caret that opens a
   short list of the four roles (Owners, Project managers, Supervisors, Accountants; `WHO_WE_SERVE`), each
   jumping to its card in the home page's "Four roles" section (`#role-owner` and so on, from `roleId()`).
