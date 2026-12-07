@@ -13,6 +13,7 @@ import { ScreenHeader } from '../ScreenHeader';
 import { StatusBadge } from '../StatusBadge';
 import { Text } from '../Text';
 import { TextField } from '../TextField';
+import { inBothSchemes } from '../test-support/scheme';
 import { useTheme } from '../useTheme';
 import { palettes } from '../../theme';
 
@@ -89,6 +90,23 @@ describe('TextField', () => {
     expect(onFocus).toHaveBeenCalled();
     await fireEvent(screen.getByLabelText('Phone'), 'blur');
     expect(border()).toBe(1);
+  });
+});
+
+describe('TextField when it cannot be edited', () => {
+  it('is flat, with a quiet border and muted text, in both appearances', async () => {
+    const looks = await inBothSchemes(
+      () => render(<TextField label="Site" value="Tower A" editable={false} />),
+      () => {
+        const field = screen.getByLabelText('Site');
+        const { backgroundColor, borderColor, color } = StyleSheet.flatten(field.props.style) as ViewStyle & { color: string };
+        return { backgroundColor, borderColor, color, disabled: field.props.accessibilityState.disabled };
+      },
+    );
+    for (const scheme of ['light', 'dark'] as const) {
+      const c = palettes[scheme];
+      expect(looks[scheme]).toEqual({ backgroundColor: c.ground, borderColor: c.border, color: c.muted, disabled: true });
+    }
   });
 });
 

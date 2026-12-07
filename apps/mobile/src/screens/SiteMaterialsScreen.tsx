@@ -26,6 +26,7 @@ import { space } from '../theme';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { EmptyState } from '../ui/EmptyState';
+import { FadeIn, useNewRows } from '../ui/motion';
 import { Screen } from '../ui/Screen';
 import { Skeleton } from '../ui/Skeleton';
 import { StatusBadge } from '../ui/StatusBadge';
@@ -143,6 +144,7 @@ export function SiteMaterialsScreen({ openDb, userId, siteId, now = () => new Da
   const refreshControl = usePullRefresh(refresh);
 
   const data = load.kind === 'ready' ? load.data : null;
+  const isNew = useNewRows(data?.recent.map((r) => r.recordId));
   const selected = form && data ? (data.materials.find((m) => m.id === form.materialId) ?? null) : null;
   const requested = requestForm && data ? (data.materials.find((m) => m.id === requestForm.materialId) ?? null) : null;
 
@@ -255,93 +257,97 @@ export function SiteMaterialsScreen({ openDb, userId, siteId, now = () => new Da
           ))}
 
           {form && selected && (
-            <Card style={styles.panel}>
-              <Text variant="heading" bold>
-                {t('siteMaterials.record', { name: selected.name })}
-              </Text>
-              <View style={styles.kinds}>
-                {MATERIAL_KINDS.map((kind) => (
-                  <Button
-                    key={kind}
-                    label={kindLabel(kind)}
-                    kind={form.kind === kind ? 'primary' : 'secondary'}
-                    icon={form.kind === kind ? 'ok' : undefined}
-                    onPress={() => patch({ kind })}
-                  />
-                ))}
-              </View>
-              <TextField
-                label={t('siteMaterials.quantityIn', { unit: selected.unit })}
-                accessibilityLabel={t('siteMaterials.quantity')}
-                value={form.quantity}
-                onChangeText={(quantity) => patch({ quantity })}
-                keyboardType="numbers-and-punctuation"
-                autoCorrect={false}
-              />
-              <TextField
-                label={form.kind === 'adjustment' ? t('siteMaterials.reasonRequired') : t('siteMaterials.reasonOptional')}
-                accessibilityLabel={t('siteMaterials.reason')}
-                value={form.reason}
-                onChangeText={(reason) => patch({ reason })}
-                maxLength={500}
-                multiline
-              />
-              <Text variant="small" bold color={colors.muted}>
-                {t('siteMaterials.date')}
-              </Text>
-              <DatePickerField
-                value={form.occurredOn}
-                max={istDate(now().toISOString())}
-                onChange={(occurredOn) => patch({ occurredOn })}
-                openPicker={openDatePicker}
-              />
-              {takesBelowZero(selected, form) && (
-                <View accessibilityLiveRegion="polite">
-                  <StatusBadge tone="wait" label={t('siteMaterials.warnBelowZero')} />
-                </View>
-              )}
-              {message && (
-                <Text color={tone.attention.text} accessibilityLiveRegion="polite">
-                  {message}
+            <FadeIn>
+              <Card style={styles.panel}>
+                <Text variant="heading" bold>
+                  {t('siteMaterials.record', { name: selected.name })}
                 </Text>
-              )}
-              <Button label={t('siteMaterials.save')} onPress={() => void save()} />
-              <Button kind="secondary" label={t('siteMaterials.cancel')} onPress={close} />
-            </Card>
+                <View style={styles.kinds}>
+                  {MATERIAL_KINDS.map((kind) => (
+                    <Button
+                      key={kind}
+                      label={kindLabel(kind)}
+                      kind={form.kind === kind ? 'primary' : 'secondary'}
+                      icon={form.kind === kind ? 'ok' : undefined}
+                      onPress={() => patch({ kind })}
+                    />
+                  ))}
+                </View>
+                <TextField
+                  label={t('siteMaterials.quantityIn', { unit: selected.unit })}
+                  accessibilityLabel={t('siteMaterials.quantity')}
+                  value={form.quantity}
+                  onChangeText={(quantity) => patch({ quantity })}
+                  keyboardType="numbers-and-punctuation"
+                  autoCorrect={false}
+                />
+                <TextField
+                  label={form.kind === 'adjustment' ? t('siteMaterials.reasonRequired') : t('siteMaterials.reasonOptional')}
+                  accessibilityLabel={t('siteMaterials.reason')}
+                  value={form.reason}
+                  onChangeText={(reason) => patch({ reason })}
+                  maxLength={500}
+                  multiline
+                />
+                <Text variant="small" bold color={colors.muted}>
+                  {t('siteMaterials.date')}
+                </Text>
+                <DatePickerField
+                  value={form.occurredOn}
+                  max={istDate(now().toISOString())}
+                  onChange={(occurredOn) => patch({ occurredOn })}
+                  openPicker={openDatePicker}
+                />
+                {takesBelowZero(selected, form) && (
+                  <View accessibilityLiveRegion="polite">
+                    <StatusBadge tone="wait" label={t('siteMaterials.warnBelowZero')} />
+                  </View>
+                )}
+                {message && (
+                  <Text color={tone.attention.text} accessibilityLiveRegion="polite">
+                    {message}
+                  </Text>
+                )}
+                <Button label={t('siteMaterials.save')} onPress={() => void save()} />
+                <Button kind="secondary" label={t('siteMaterials.cancel')} onPress={close} />
+              </Card>
+            </FadeIn>
           )}
 
           {requestForm && requested && (
-            <Card style={styles.panel}>
-              <Text variant="heading" bold>
-                {t('siteMaterials.requestMore', { name: requested.name })}
-              </Text>
-              <Text variant="small" color={colors.muted}>
-                {t('siteMaterials.requestHint')}
-              </Text>
-              <TextField
-                label={t('siteMaterials.quantityIn', { unit: requested.unit })}
-                accessibilityLabel={t('siteMaterials.quantity')}
-                value={requestForm.quantity}
-                onChangeText={(quantity) => patchRequest({ quantity })}
-                keyboardType="numbers-and-punctuation"
-                autoCorrect={false}
-              />
-              <TextField
-                label={t('siteMaterials.requestNote')}
-                accessibilityLabel={t('siteMaterials.requestNote')}
-                value={requestForm.note}
-                onChangeText={(note) => patchRequest({ note })}
-                maxLength={500}
-                multiline
-              />
-              {message && (
-                <Text color={tone.attention.text} accessibilityLiveRegion="polite">
-                  {message}
+            <FadeIn>
+              <Card style={styles.panel}>
+                <Text variant="heading" bold>
+                  {t('siteMaterials.requestMore', { name: requested.name })}
                 </Text>
-              )}
-              <Button label={t('siteMaterials.requestSend')} onPress={() => void sendRequest()} />
-              <Button kind="secondary" label={t('siteMaterials.cancel')} onPress={close} />
-            </Card>
+                <Text variant="small" color={colors.muted}>
+                  {t('siteMaterials.requestHint')}
+                </Text>
+                <TextField
+                  label={t('siteMaterials.quantityIn', { unit: requested.unit })}
+                  accessibilityLabel={t('siteMaterials.quantity')}
+                  value={requestForm.quantity}
+                  onChangeText={(quantity) => patchRequest({ quantity })}
+                  keyboardType="numbers-and-punctuation"
+                  autoCorrect={false}
+                />
+                <TextField
+                  label={t('siteMaterials.requestNote')}
+                  accessibilityLabel={t('siteMaterials.requestNote')}
+                  value={requestForm.note}
+                  onChangeText={(note) => patchRequest({ note })}
+                  maxLength={500}
+                  multiline
+                />
+                {message && (
+                  <Text color={tone.attention.text} accessibilityLiveRegion="polite">
+                    {message}
+                  </Text>
+                )}
+                <Button label={t('siteMaterials.requestSend')} onPress={() => void sendRequest()} />
+                <Button kind="secondary" label={t('siteMaterials.cancel')} onPress={close} />
+              </Card>
+            </FadeIn>
           )}
 
           {load.requests.length > 0 && (
@@ -380,25 +386,27 @@ export function SiteMaterialsScreen({ openDb, userId, siteId, now = () => new Da
           {data.recent.map((r) => {
             const status = movementStatusText(r.status, r.reason);
             return (
-              <Card key={r.recordId}>
-                <Text bold>
-                  {t('siteMaterials.entry', {
-                    kind: kindLabel(r.movement.kind),
-                    quantity: formatMilli(r.movement.quantityMilli),
-                    unit: r.unit,
-                    material: r.materialName,
-                    date: r.movement.occurredOn,
-                  })}
-                </Text>
-                {r.movement.reason !== null && (
-                  <Text variant="small" color={colors.muted}>
-                    {t('siteMaterials.entryReason', { reason: r.movement.reason })}
+              <FadeIn key={r.recordId} skip={!isNew(r.recordId)}>
+                <Card>
+                  <Text bold>
+                    {t('siteMaterials.entry', {
+                      kind: kindLabel(r.movement.kind),
+                      quantity: formatMilli(r.movement.quantityMilli),
+                      unit: r.unit,
+                      material: r.materialName,
+                      date: r.movement.occurredOn,
+                    })}
                   </Text>
-                )}
-                <View accessibilityLiveRegion="polite">
-                  <StatusBadge tone={status.tone} label={status.text} />
-                </View>
-              </Card>
+                  {r.movement.reason !== null && (
+                    <Text variant="small" color={colors.muted}>
+                      {t('siteMaterials.entryReason', { reason: r.movement.reason })}
+                    </Text>
+                  )}
+                  <View accessibilityLiveRegion="polite">
+                    <StatusBadge tone={status.tone} label={status.text} />
+                  </View>
+                </Card>
+              </FadeIn>
             );
           })}
         </>

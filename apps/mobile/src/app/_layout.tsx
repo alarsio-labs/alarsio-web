@@ -21,6 +21,7 @@ import { BrandSplash } from '../screens/BrandSplash';
 import { SignedOutFlow } from '../screens/SignedOutFlow';
 import { StartupError } from '../screens/StartupError';
 import { useBrandFonts } from '../ui/fonts';
+import { useReducedMotion } from '../ui/motion';
 import { ToastProvider } from '../ui/Toast';
 import { useTheme } from '../ui/useTheme';
 
@@ -40,6 +41,7 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
 
 export default function RootLayout() {
   const { colors } = useTheme();
+  const reduceMotion = useReducedMotion();
   const session = useSession(auth);
   const fontsReady = useBrandFonts();
   const [languageReady, setLanguageReady] = useState(false);
@@ -120,6 +122,7 @@ export default function RootLayout() {
                   <AppHeader title={options.title ?? ''} onBack={back ? navigation.goBack : undefined} />
                 ),
                 contentStyle: { backgroundColor: colors.ground },
+                animation: reduceMotion ? 'none' : 'fade',
               }}
             >
               <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
