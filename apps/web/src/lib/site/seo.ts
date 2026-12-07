@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { SITE_URL } from "./url";
 import { TRANSLATED, enPath, hiPath, isHindi } from "./locale";
 
 type Page = { path: string; title: string; description: string; absolute?: boolean };
@@ -20,6 +21,24 @@ export function faqJsonLd(items: { q: string; a: string }[]): string {
     mainEntity: items.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } }))
   };
   // "<" escaped so no string in the data can close the script tag.
+  return JSON.stringify(data).replace(/</g, "\\u003c");
+}
+
+/** schema.org Article for a guide, as a string safe to put in a script tag. */
+export function articleJsonLd(a: { path: string; title: string; description: string; updated: string }): string {
+  const org = { "@type": "Organization", name: "Alarsio", url: SITE_URL };
+  const data = {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    headline: a.title,
+    description: a.description,
+    datePublished: a.updated,
+    dateModified: a.updated,
+    mainEntityOfPage: `${SITE_URL}${a.path}`,
+    inLanguage: "en-IN",
+    author: org,
+    publisher: org
+  };
   return JSON.stringify(data).replace(/</g, "\\u003c");
 }
 

@@ -149,7 +149,7 @@ the phone of option D and the wordmark of option C. It replaces the loam panel w
 
 ## 2b-i · Info pages
 
-The public pages (landing, About, Pricing, Download, Contact, Book a demo, Privacy, Terms, 404, error) share one
+The public pages (landing, About, Pricing, Guides, Download, Contact, Book a demo, Privacy, Terms, 404, error) share one
 frame, in `components/site/public-frame.tsx`, and every page after the home page uses the About look:
 
 - **Header** (v2.1, `components/site/site-header.tsx` via `PublicHeader`): the wordmark; from 1100 px the
@@ -192,6 +192,9 @@ frame, in `components/site/public-frame.tsx`, and every page after the home page
 - **Privacy, Terms** (`app/(site)/privacy`, `terms`): hero (eyebrow "Legal", the intro as the lede, the
   last-updated line), then `LegalDoc` on a paper band: the contents list beside a 760 px reading column.
   No cards: long legal text stays easy to read.
+- **Guides** (`app/(site)/resources`, text in `lib/site/guides.ts`): an index and four static guides, each in the legal
+  pages' reading column (`.ds-article`) with a Hindi summary and Article data for search. Linked from the footer only,
+  not the header, which is full. General practice and no statistics; the wage example is captioned as sample figures.
 - **About** (`app/(site)/about`): built from the home page's own pieces (`app/home.css`, the shared
   `Eyebrow` in `components/site/eyebrow.tsx`) so it reads as the same site: a cream hero with the Anton
   headline, the lede and the five at-a-glance facts as pills; a loam mission band; four numbered cards for
