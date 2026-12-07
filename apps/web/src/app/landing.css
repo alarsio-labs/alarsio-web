@@ -91,11 +91,11 @@
   color: var(--ink); text-decoration: none; font-size: 15px; font-weight: 500;
 }
 .lp-head-links a:hover { background: var(--hair-faint); }
-@media (min-width: 1000px) { .lp-head-links { display: flex; } }
-/* Six links plus the two buttons only just fit from 1000 px: keep each label on one line and
+@media (min-width: 1100px) { .lp-head-links { display: flex; } }
+/* Seven links plus the two buttons only just fit from 1100 px: keep each label on one line and
    narrow the pills until there is room again. */
 .lp-head-links a, .lp-head-links .lp-drop-btn { white-space: nowrap; }
-@media (min-width: 1000px) and (max-width: 1119px) { .lp-head-links a, .lp-head-links .lp-drop-btn { padding: 0 8px; } }
+@media (min-width: 1100px) and (max-width: 1219px) { .lp-head-links a, .lp-head-links .lp-drop-btn { padding: 0 8px; } }
 
 /* "Who we serve": a button that opens a short list of links under it (site-header.tsx). */
 .lp-drop { position: relative; }
@@ -119,7 +119,7 @@
 .lp-head-links .lp-drop-panel a { display: flex; padding: 0 14px; border-radius: 10px; white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) { .lp-drop-btn i { transition: none; } }
 .lp-head-right { display: flex; align-items: center; gap: 8px; margin-left: auto; }
-@media (min-width: 1000px) { .lp-head-right { margin-left: 8px; } }
+@media (min-width: 1100px) { .lp-head-right { margin-left: 8px; } }
 .lp-head .lp-head-signin { display: none; }
 @media (min-width: 640px) { .lp-head .lp-head-signin { display: inline-flex; } }
 
@@ -150,7 +150,7 @@
 .lp-menu-btn:hover { background: var(--ink); color: var(--cream); }
 .lp-menu-btn i { display: grid; gap: 4px; }
 .lp-menu-btn i::before, .lp-menu-btn i::after { content: ""; display: block; width: 16px; height: 1.5px; background: currentColor; }
-@media (min-width: 1000px) { .lp-menu-btn { display: none; } }
+@media (min-width: 1100px) { .lp-menu-btn { display: none; } }
 @media (max-width: 380px) {
   .lp-head .lp-pill { padding: 0 12px; font-size: 13px; }
   .lp-menu-btn { padding: 0 12px; }

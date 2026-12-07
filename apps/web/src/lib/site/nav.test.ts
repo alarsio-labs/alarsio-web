@@ -33,8 +33,14 @@ describe("Who we serve", () => {
 });
 
 describe("the header's entries", () => {
-  it("has the group between How it works and Download app", () => {
-    expect(HEADER_ITEMS.map((i) => i.label)).toEqual(["Features", "How it works", "Who we serve", "Download app", "About", "Contact"]);
+  it("has the group between How it works and Pricing", () => {
+    expect(HEADER_ITEMS.map((i) => i.label)).toEqual(["Features", "How it works", "Who we serve", "Pricing", "Download app", "About", "Contact"]);
+  });
+
+  it("links Pricing from the header, the menu and the footer", () => {
+    expect(HEADER_ITEMS).toContainEqual({ href: "/pricing", label: "Pricing" });
+    expect(MENU_LINKS).toContainEqual({ href: "/pricing", label: "Pricing" });
+    expect(FOOTER_COLUMNS.flatMap((c) => c.links)).toContainEqual({ href: "/pricing", label: "Pricing" });
   });
 
   it("makes only Who we serve a group, and every other entry a plain link", () => {

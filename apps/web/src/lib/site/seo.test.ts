@@ -1,7 +1,19 @@
 import { describe, expect, it } from "vitest";
 import robots, { PRIVATE_PATHS } from "@/app/robots";
 import sitemap, { PAGES } from "@/app/sitemap";
-import { pageMetadata } from "./seo";
+import { faqJsonLd, pageMetadata } from "./seo";
+
+describe("faqJsonLd", () => {
+  it("lists each question with its answer", () => {
+    const data = JSON.parse(faqJsonLd([{ q: "Why?", a: "Because." }]));
+    expect(data["@type"]).toBe("FAQPage");
+    expect(data.mainEntity).toEqual([{ "@type": "Question", name: "Why?", acceptedAnswer: { "@type": "Answer", text: "Because." } }]);
+  });
+
+  it("cannot close the script tag", () => {
+    expect(faqJsonLd([{ q: "</script>", a: "<b>" }])).not.toContain("<");
+  });
+});
 
 describe("pageMetadata", () => {
   it("gives a page its own canonical, Open Graph and Twitter card", () => {

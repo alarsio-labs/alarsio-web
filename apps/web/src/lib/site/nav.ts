@@ -22,6 +22,7 @@ export const HEADER_ITEMS: (NavLink | NavGroup)[] = [
   { href: "/#features", label: "Features" },
   { href: "/#how", label: "How it works" },
   { label: "Who we serve", links: WHO_WE_SERVE },
+  { href: "/pricing", label: "Pricing" },
   { href: "/download", label: "Download app" },
   { href: "/about", label: "About" },
   { href: "/contact", label: "Contact" }
@@ -41,6 +42,7 @@ export const MENU_LINKS: NavLink[] = [
   { href: "/#features", label: "Features" },
   { href: "/#how", label: "How it works" },
   { href: "/#roles", label: "Who does what" },
+  { href: "/pricing", label: "Pricing" },
   { href: "/download", label: "Download app" },
   { href: "/#faq", label: "Questions" },
   { href: "/about", label: "About" },
@@ -55,6 +57,7 @@ export const FOOTER_COLUMNS: { title: string; links: NavLink[] }[] = [
       { href: "/#features", label: "Features" },
       { href: "/#how", label: "How it works" },
       { href: "/#roles", label: "Who does what" },
+      { href: "/pricing", label: "Pricing" },
       { href: "/#faq", label: "Questions" }
     ]
   },

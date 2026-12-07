@@ -1,0 +1,11 @@
+/* Pricing: the comparison table. Bands, cards and the FAQ come from app/home.css. On a phone the
+   table scrolls sideways inside its own box instead of squeezing the columns. */
+.pr-scroll { margin-top: 40px; overflow-x: auto; border: 1px solid var(--hair); border-radius: 20px; background: var(--cream); }
+.pr-scroll:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.pr-table { width: 100%; min-width: 720px; border-collapse: collapse; text-align: left; font-size: 16px; line-height: 1.5; }
+.pr-table th, .pr-table td { padding: 16px 20px; vertical-align: top; border-bottom: 1px solid var(--hair); color: var(--muted); }
+.pr-table tbody tr:last-child th, .pr-table tbody tr:last-child td { border-bottom: 0; }
+.pr-table thead th { font-family: var(--font-mono), monospace; font-size: 12px; font-weight: 400; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink); }
+.pr-table tbody th { width: 20%; font-weight: 650; color: var(--ink); }
+.pr-table .pr-us { background: var(--paper); color: var(--ink); font-weight: 600; }
+.pr-table thead .pr-us { color: var(--red-deep); }
