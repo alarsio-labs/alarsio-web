@@ -36,6 +36,7 @@ import { DatePickerField, type OpenDatePicker } from './DatePickerField';
 import { LoadFailed } from './LoadFailed';
 import { ScreenTitle } from './ScreenTitle';
 import { usePoll } from '../lib/use-poll';
+import { usePullRefresh } from '../lib/use-pull-refresh';
 
 export interface SiteMaterialsScreenProps {
   openDb: () => Promise<DeviceDb>;
@@ -139,6 +140,7 @@ export function SiteMaterialsScreen({ openDb, userId, siteId, now = () => new Da
   };
 
   usePoll(refresh, pollMs, Boolean(db));
+  const refreshControl = usePullRefresh(refresh);
 
   const data = load.kind === 'ready' ? load.data : null;
   const selected = form && data ? (data.materials.find((m) => m.id === form.materialId) ?? null) : null;
@@ -206,7 +208,7 @@ export function SiteMaterialsScreen({ openDb, userId, siteId, now = () => new Da
   const patchRequest = (change: Partial<RequestForm>) => setRequestForm((f) => (f ? { ...f, ...change } : f));
 
   return (
-    <Screen>
+    <Screen refreshControl={refreshControl}>
       {load.kind === 'loading' && <Skeleton rows={2} />}
       {load.kind === 'failed' && <LoadFailed message={t('siteMaterials.loadFailed')} onRetry={retry} />}
       {load.kind === 'missing' && <EmptyState title={t('siteMaterials.missing')} />}

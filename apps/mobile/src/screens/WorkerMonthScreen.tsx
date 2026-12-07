@@ -30,6 +30,7 @@ import { LoadFailed } from './LoadFailed';
 import { MarkFields } from './MarkFields';
 import { ScreenTitle } from './ScreenTitle';
 import { usePoll } from '../lib/use-poll';
+import { usePullRefresh } from '../lib/use-pull-refresh';
 
 export interface WorkerMonthScreenProps {
   openDb: () => Promise<DeviceDb>;
@@ -127,6 +128,7 @@ export function WorkerMonthScreen({ openDb, userId, siteId, now = () => new Date
   };
 
   usePoll(refresh, pollMs, Boolean(db));
+  const refreshControl = usePullRefresh(refresh);
 
   // One tap at a time, so a double tap cannot save twice.
   async function once(work: () => Promise<void>) {
@@ -182,7 +184,7 @@ export function WorkerMonthScreen({ openDb, userId, siteId, now = () => new Date
   const summary = data?.summary;
 
   return (
-    <Screen>
+    <Screen refreshControl={refreshControl}>
       {load.kind === 'loading' && <Skeleton rows={2} />}
       {load.kind === 'failed' && <LoadFailed message={t('attendance.sitesReadFailed')} onRetry={retry} />}
       {load.kind === 'missing' && <Text>{t('attendance.siteMissing')}</Text>}

@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 
 import type { DeviceDb } from '../db/device-db';
 import { useTextFilter } from '../lib/text-filter';
+import { usePullRefresh } from '../lib/use-pull-refresh';
 import { readSites, type MirrorSite } from '../sync/pull';
 import { Card } from '../ui/Card';
 import { EmptyState } from '../ui/EmptyState';
@@ -63,6 +64,9 @@ export function SitesScreen({ openDb, userId, onOpenCheckIn, onOpenRegister, onO
     setAttempt((n) => n + 1);
   };
 
+  // Pull down: sync now, then read the sites again.
+  const refreshControl = usePullRefresh(() => setAttempt((n) => n + 1));
+
   const actions = (site: MirrorSite) =>
     [
       { key: 'checkIn', onPress: () => onOpenCheckIn(site.id) },
@@ -72,7 +76,7 @@ export function SitesScreen({ openDb, userId, onOpenCheckIn, onOpenRegister, onO
     ] as const;
 
   return (
-    <Screen>
+    <Screen refreshControl={refreshControl}>
       {load.kind === 'loading' && <Skeleton />}
       {load.kind === 'failed' && <LoadFailed message={t('sites.failed')} onRetry={retry} />}
       {load.kind === 'ready' && load.sites.length === 0 && <EmptyState title={t('sites.empty')} hint={t('sites.emptyHint')} />}

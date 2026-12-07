@@ -38,6 +38,19 @@ describe('palette contrast (WCAG AA)', () => {
     },
   );
 
+  // The search box placeholder is drawn in the field colour on the card.
+  it.each(schemes)('%s: the placeholder text is at least 4.5:1 on the card', (scheme) => {
+    expect(contrast(palettes[scheme].field, palettes[scheme].card)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  // A selected quick-mark button is filled with the tone text colour and labelled in onStrong.
+  it.each(schemes.flatMap((scheme) => (['ok', 'wait', 'attention', 'neutral'] as Tone[]).map((tone) => [scheme, tone] as const)))(
+    '%s: the onStrong label is at least 4.5:1 on the filled %s quick-mark button',
+    (scheme, tone) => {
+      expect(contrast(palettes[scheme].onStrong, tones[scheme][tone].text)).toBeGreaterThanOrEqual(4.5);
+    },
+  );
+
   it.each(schemes)('%s: the input border and focus ring are at least 3:1 on the card', (scheme) => {
     expect(contrast(palettes[scheme].field, palettes[scheme].card)).toBeGreaterThanOrEqual(3);
     expect(contrast(palettes[scheme].focus, palettes[scheme].card)).toBeGreaterThanOrEqual(3);

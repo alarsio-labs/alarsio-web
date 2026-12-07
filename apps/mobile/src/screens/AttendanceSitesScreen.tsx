@@ -7,6 +7,7 @@ import { StyleSheet, View } from 'react-native';
 
 import type { DeviceDb } from '../db/device-db';
 import i18n from '../i18n';
+import { usePullRefresh } from '../lib/use-pull-refresh';
 import { readSites, type MirrorSite } from '../sync/pull';
 import { space, type Tone } from '../theme';
 import { EmptyState } from '../ui/EmptyState';
@@ -71,8 +72,11 @@ export function AttendanceSitesScreen({ openDb, userId, onOpenSite }: Attendance
     setAttempt((n) => n + 1);
   };
 
+  // Pull down: sync now, then read the sites again.
+  const refreshControl = usePullRefresh(() => setAttempt((n) => n + 1));
+
   return (
-    <Screen>
+    <Screen refreshControl={refreshControl}>
       <ScreenTitle screen="attendance_sites" />
       {load.kind === 'loading' && <Skeleton />}
       {load.kind === 'failed' && <LoadFailed message={t('attendance.sitesReadFailed')} onRetry={retry} />}

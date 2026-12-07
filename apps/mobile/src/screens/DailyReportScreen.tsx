@@ -6,7 +6,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AppState, RefreshControl, StyleSheet, Switch, View } from 'react-native';
+import { AppState, StyleSheet, Switch, View } from 'react-native';
 
 import { readHeadcount } from '../attendance/headcount';
 import type { DeviceDb } from '../db/device-db';
@@ -31,7 +31,6 @@ import {
 } from '../reports/report';
 import { findReport, saveReport, type StoredReport } from '../reports/report-store';
 import { istDate, readSites, type MirrorSite } from '../sync/pull';
-import { syncNowSoon } from '../sync/request-sync';
 import { radius, space } from '../theme';
 import { Button } from '../ui/Button';
 import { EmptyState } from '../ui/EmptyState';
@@ -44,6 +43,8 @@ import { useTheme } from '../ui/useTheme';
 import { LoadFailed } from './LoadFailed';
 import { ScreenTitle } from './ScreenTitle';
 import { usePoll } from '../lib/use-poll';
+import { usePullRefresh } from '../lib/use-pull-refresh';
+import { tapFailed, tapSaved } from '../ui/haptics';
 
 export interface DailyReportScreenProps {
   openDb: () => Promise<DeviceDb>;
@@ -167,13 +168,7 @@ export function DailyReportScreen({
   }, [db, userId, siteId, day, photos]);
 
   // Pull down: sync now, so a manager's answer shows at once, then read the records again.
-  const [refreshing, setRefreshing] = useState(false);
-  const pullToRefresh = async () => {
-    setRefreshing(true);
-    await syncNowSoon();
-    await refresh();
-    if (alive.current) setRefreshing(false);
-  };
+  const refreshControl = usePullRefresh(refresh);
 
   // Try again: open the database again if it failed to open, and read the records again.
   const retry = () => {
@@ -232,11 +227,13 @@ export function DailyReportScreen({
     try {
       await saveReport(db, userId, load.site, day, form, status, { reason: reasonText }, now());
       saved.current = JSON.stringify(form);
+      if (status === 'submitted') tapSaved();
       if (!alive.current) return;
       setMessage(null);
       setReasonText('');
       await refresh();
     } catch (error) {
+      if (status === 'submitted') tapFailed();
       if (alive.current) setMessage(reportErrorText(error));
     } finally {
       busy.current = false;
@@ -301,7 +298,7 @@ export function DailyReportScreen({
   if (form.safetyIncident) flagged.push(t('dailyReport.safetyIncident'));
 
   return (
-    <Screen refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void pullToRefresh()} />}>
+    <Screen refreshControl={refreshControl}>
       <ScreenTitle screen="daily_report" siteName={site.name} />
       <Text variant="title" bold accessibilityRole="header">
         {site.name}

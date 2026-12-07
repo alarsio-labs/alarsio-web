@@ -38,6 +38,8 @@ import { useTheme } from '../ui/useTheme';
 import { LoadFailed } from './LoadFailed';
 import { ScreenTitle } from './ScreenTitle';
 import { usePoll } from '../lib/use-poll';
+import { usePullRefresh } from '../lib/use-pull-refresh';
+import { tapFailed, tapSaved } from '../ui/haptics';
 
 export interface SiteAttendanceScreenProps {
   openDb: () => Promise<DeviceDb>;
@@ -166,6 +168,7 @@ export function SiteAttendanceScreen({
   };
 
   usePoll(refresh, pollMs, Boolean(db));
+  const refreshControl = usePullRefresh(refresh);
 
   const today = istDate(now().toISOString());
   // Today's visits, any still open, and anything the server refused or kept its own version of.
@@ -193,10 +196,12 @@ export function SiteAttendanceScreen({
         if (!open) throw new VisitError('not_found');
         await saveCheckOut(db, userId, open.recordId, checkOutVisit(open.visit, placement, at), at);
       }
+      tapSaved();
       setMessage(null);
       finish();
       await refresh();
     } catch (error) {
+      tapFailed();
       if (!alive.current) return;
       setMessage(errorText(error));
       // A refused check-out has nothing to retype: go back to the visit. The rest stay where they are.
@@ -319,7 +324,7 @@ export function SiteAttendanceScreen({
   );
 
   return (
-    <Screen>
+    <Screen refreshControl={refreshControl}>
       {siteLoad.kind === 'loading' && <Skeleton rows={2} />}
       {siteLoad.kind === 'failed' && <LoadFailed message={t('attendance.sitesReadFailed')} onRetry={retry} />}
       {siteLoad.kind === 'missing' && <Text>{t('attendance.siteMissing')}</Text>}

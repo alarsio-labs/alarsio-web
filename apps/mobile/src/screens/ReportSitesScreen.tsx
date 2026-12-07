@@ -22,6 +22,7 @@ import { useTheme } from '../ui/useTheme';
 import { LoadFailed } from './LoadFailed';
 import { ScreenTitle } from './ScreenTitle';
 import { usePoll } from '../lib/use-poll';
+import { usePullRefresh } from '../lib/use-pull-refresh';
 
 export interface ReportSitesScreenProps {
   openDb: () => Promise<DeviceDb>;
@@ -102,12 +103,13 @@ export function ReportSitesScreen({ openDb, userId, onOpenReport, now = () => ne
   };
 
   usePoll(refresh, pollMs, Boolean(db));
+  const refreshControl = usePullRefresh(refresh);
 
   const siteName = (siteId: string) =>
     load.kind === 'ready' ? (load.rows.find((r) => r.site.id === siteId)?.site.name ?? '') : '';
 
   return (
-    <Screen>
+    <Screen refreshControl={refreshControl}>
       <ScreenTitle screen="report_sites" />
       {load.kind === 'loading' && <Skeleton />}
       {load.kind === 'failed' && <LoadFailed message={t('reportSites.loadFailed')} onRetry={retry} />}
