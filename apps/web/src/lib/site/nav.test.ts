@@ -49,6 +49,10 @@ describe("the header's entries", () => {
     for (const item of HEADER_ITEMS) if (!isNavGroup(item)) expect(item.href).toMatch(/^\//);
   });
 
+  it("links the guides from the footer", () => {
+    expect(FOOTER_COLUMNS.flatMap((c) => c.links)).toContainEqual({ href: "/resources", label: "Guides" });
+  });
+
   it("keeps the full-screen menu and the footer pointing at the roles section too", () => {
     expect(MENU_LINKS.some((l) => l.href === "/#roles")).toBe(true);
     expect(FOOTER_COLUMNS.flatMap((c) => c.links).some((l) => l.href === "/#roles")).toBe(true);
