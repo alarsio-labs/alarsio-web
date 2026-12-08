@@ -17,6 +17,7 @@ import { space } from '../theme';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { EmptyState } from '../ui/EmptyState';
+import { LeaveGuard } from '../ui/LeaveGuard';
 import { FadeIn, useNewRows } from '../ui/motion';
 import { Screen } from '../ui/Screen';
 import { Skeleton } from '../ui/Skeleton';
@@ -315,6 +316,7 @@ export function SiteCashScreen({ openDb, userId, siteId, now = () => new Date(),
           })}
         </>
       )}
+      <LeaveGuard dirty={!!form && (form.category !== '' || form.amount !== '' || form.note !== '')} />
     </Screen>
   );
 }

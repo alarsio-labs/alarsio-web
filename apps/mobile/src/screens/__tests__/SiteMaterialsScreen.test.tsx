@@ -10,10 +10,12 @@ import { openTestDeviceDb } from '../../db/test-support/sqljs-device-db';
 import { applyVerdicts, claimBatch } from '../../sync/outbox';
 import { runPull, type MirrorSource } from '../../sync/pull';
 import { palettes } from '../../theme';
+import { fakeNavigation } from '../../ui/test-support/navigation';
 import { SiteMaterialsScreen } from '../SiteMaterialsScreen';
 
 // The header title is set through expo-router, which Jest does not load.
-jest.mock('expo-router', () => ({ Stack: { Screen: jest.fn(() => null) } }));
+const mockNav = fakeNavigation();
+jest.mock('expo-router', () => ({ Stack: { Screen: jest.fn(() => null) }, useNavigation: () => mockNav }));
 
 const headerTitles = () => jest.mocked(Stack.Screen).mock.calls.map((c) => (c[0] as { options: { title: string } }).options.title);
 
@@ -76,6 +78,51 @@ describe('SiteMaterialsScreen (#82)', () => {
     fireEvent.changeText(await screen.findByLabelText('Quantity'), quantity);
     if (extra.reason !== undefined) fireEvent.changeText(screen.getByLabelText('Reason'), extra.reason);
   };
+
+  describe('leaving with typed text (ADR-077)', () => {
+    const askedLeave = () => screen.queryByRole('header', { name: 'Leave without saving?' });
+
+    it('lets Back through while no form is open', async () => {
+      await show();
+      await screen.findByText('Cement');
+      expect(mockNav.back()).toBe(false);
+    });
+
+    it('asks before Back throws away typed text, and Stay keeps it', async () => {
+      await show();
+      await record('Cement', 'Used', '12.5');
+      expect(mockNav.back()).toBe(true);
+      expect(await screen.findByRole('header', { name: 'Leave without saving?' })).toBeTruthy();
+      await press('Stay and keep typing');
+      expect(askedLeave()).toBeNull();
+      expect(screen.getByLabelText('Quantity').props.value).toBe('12.5');
+      expect(mockNav.dispatch).not.toHaveBeenCalled();
+    });
+
+    it('goes back on Leave', async () => {
+      await show();
+      await record('Cement', 'Used', '12.5');
+      mockNav.back();
+      await press('Leave');
+      expect(mockNav.dispatch).toHaveBeenCalledWith({ type: 'GO_BACK' });
+    });
+
+    it('does not ask once the entry is saved', async () => {
+      await show();
+      await record('Cement', 'Used', '12.5');
+      await press('Save');
+      await screen.findByText('Saved on this phone, waiting to send');
+      expect(mockNav.back()).toBe(false);
+    });
+
+    it('asks for a typed material request too', async () => {
+      await render(<SiteMaterialsScreen openDb={() => Promise.resolve(db)} userId={USER_A} siteId={SITE} now={() => NOW} pollMs={50} requestsOn />);
+      await press('Request Cement');
+      await fireEvent.changeText(await screen.findByLabelText('Quantity'), '40');
+      await screen.findByDisplayValue('40');
+      expect(mockNav.back()).toBe(true);
+    });
+  });
 
   it('lists the site\'s materials, each as an estimate beside the server balance, and says how old that is', async () => {
     await show();

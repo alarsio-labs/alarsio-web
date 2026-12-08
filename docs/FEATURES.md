@@ -446,6 +446,7 @@ The MVP is finished. These come from `docs/audit/core-features-2026-12.md`, one 
 - [x] Push notifications (ADR-075): owners hear when a wage period is locked, authors hear when a report is sent back. Opt out in Settings. Needs `docs/push-notifications-setup.md` — *Manish, with Anuradha for reports*
 - [x] Phone: a short tap and a press state on register marks — *Manish*
 - [x] Phone: Report a problem in More opens a mail to support with the app version, Android, phone model and unsent counts (ADR-076); unit-tested, not run on a handset — *Manish*
+- [x] Phone: Back, on cash, advances and material forms, asks "Leave without saving?" while text is typed (ADR-077); unit and screen tested, not run on a handset — *Manish*
 - [ ] Handset check of all of the above: `docs/audit/phone-test-checklist.md` S14 — *Manish*
 
 ---

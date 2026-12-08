@@ -21,6 +21,7 @@ import { space } from '../theme';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { EmptyState } from '../ui/EmptyState';
+import { LeaveGuard } from '../ui/LeaveGuard';
 import { FadeIn, useNewRows } from '../ui/motion';
 import { Screen } from '../ui/Screen';
 import { Skeleton } from '../ui/Skeleton';
@@ -294,6 +295,7 @@ export function SiteAdvancesScreen({ openDb, userId, siteId, now = () => new Dat
           })}
         </>
       )}
+      <LeaveGuard dirty={!!form && (form.workerId !== null || form.amount !== '' || form.note !== '')} />
     </Screen>
   );
 }
