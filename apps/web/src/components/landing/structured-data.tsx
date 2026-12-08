@@ -32,7 +32,7 @@ const graph = {
       applicationCategory: "BusinessApplication",
       operatingSystem: "Android, Web",
       description:
-        "Offline-first site records for construction contractors in India: attendance, daily reports and materials captured on site with no signal, and wages built from approved attendance.",
+        "Site records for construction contractors in India: attendance, daily reports and materials captured on site, and wages built from approved attendance.",
       audience: { "@type": "BusinessAudience", audienceType: "Construction contractors running 2 to 20 sites" },
       areaServed: { "@type": "Country", name: "India" },
       publisher: { "@id": `${siteUrl}/#org` }

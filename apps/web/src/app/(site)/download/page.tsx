@@ -10,7 +10,7 @@ import { APK_URL, PILOT_APK, PILOT_APK_URL, apkFacts } from "@/lib/site/download
 export const metadata: Metadata = pageMetadata({
   path: "/download",
   title: "Download the Android app",
-  description: "Get the Alarsio Android app for supervisors and project managers: attendance, daily reports and materials, even with no signal."
+  description: "Get the Alarsio Android app for supervisors and project managers: attendance, daily reports and materials. Works without signal."
 });
 
 const SIZE_MB = Math.round(PILOT_APK.bytes / 1_000_000);
@@ -36,8 +36,8 @@ export default function DownloadPage() {
         title="Get the Android app"
         lede={
           APK_URL
-            ? "For supervisors and project managers. Check in, mark the register, file the daily report and log materials, even with no signal. Open this page on the Android phone you use on site, then tap the button."
-            : "For supervisors and project managers. Check in, mark the register, file the daily report and log materials, even with no signal. The pilot app is shared directly while we finish the Play Store listing. Ask us and we will send the link."
+            ? "For supervisors and project managers. Check in, mark the register, file the daily report and log materials. Works without signal. Open this page on the Android phone you use on site, then tap the button."
+            : "For supervisors and project managers. Check in, mark the register, file the daily report and log materials. Works without signal. The pilot app is shared directly while we finish the Play Store listing. Ask us and we will send the link."
         }
       >
         <div className="hm-actions">

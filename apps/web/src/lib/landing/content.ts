@@ -5,12 +5,12 @@
 
 export const HERO = {
   eyebrow: "For contractors running 2 to 20 sites",
-  title: "Attendance, reports and materials. Recorded on site, even with no signal.",
+  title: "Attendance, reports and materials, in one record you can trust.",
   lede:
     "Your supervisors record the day on an Android phone, signal or not. You get one record you can trust, from every site, and wages built only from approved days.",
   note: "Free during the pilot · No card needed",
   // Also shown on the sign-in pages' dark panel.
-  meta: ["Offline first", "2 to 20 sites", "Android and web", "For Indian contractors"]
+  meta: ["Works without signal", "2 to 20 sites", "Android and web", "For Indian contractors"]
 };
 
 // The product video under the hero. Silent, so everything it says is on screen.

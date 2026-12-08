@@ -28,8 +28,8 @@ describe('BrandSplash', () => {
     jest.useFakeTimers();
     const onDone = jest.fn();
     await render(<BrandSplash onDone={onDone} durationMs={1000} />);
-    expect(screen.getByText('Site records with no signal. Attendance, reports and materials, even offline.')).toBeTruthy();
-    expect(i18n.t(SPLASH_LINE_KEY)).toBe('Site records with no signal. Attendance, reports and materials, even offline.');
+    expect(screen.getByText('Site records for construction contractors in India. Attendance, reports and materials.')).toBeTruthy();
+    expect(i18n.t(SPLASH_LINE_KEY)).toBe('Site records for construction contractors in India. Attendance, reports and materials.');
     expect(onDone).not.toHaveBeenCalled();
     await act(async () => {
       jest.advanceTimersByTime(1000);

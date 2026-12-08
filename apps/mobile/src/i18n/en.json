@@ -278,7 +278,7 @@
     }
   },
   "signIn": {
-    "tagline": "Site records with no signal",
+    "tagline": "Site records for construction contractors in India",
     "welcome": "Welcome back",
     "title": "Sign in",
     "email": "Email",
@@ -588,7 +588,7 @@
     }
   },
   "splash": {
-    "line": "Site records with no signal. Attendance, reports and materials, even offline.",
+    "line": "Site records for construction contractors in India. Attendance, reports and materials.",
     "label": "Alarsio. {{line}} Tap to continue"
   },
   "fields": {

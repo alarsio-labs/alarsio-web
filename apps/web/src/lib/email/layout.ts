@@ -77,7 +77,7 @@ export function emailLayout(input: {
       </table>
     </td></tr>
     <tr><td align="center" style="padding:20px 8px 0;font:12px/1.6 ${FONT};color:${C.muted}">
-      Alarsio · Site records that work with no signal<br>
+      Alarsio · Site records for construction contractors in India<br>
       <a href="https://www.alarsio.com" style="color:${C.muted}">www.alarsio.com</a>
     </td></tr>
   </table>

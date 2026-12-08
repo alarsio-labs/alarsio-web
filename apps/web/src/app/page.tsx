@@ -17,7 +17,7 @@ export const metadata: Metadata = pageMetadata({
   path: "/",
   absolute: true,
   title: "Alarsio · Construction site attendance, reports & wages app",
-  description: "Attendance, daily reports and materials captured offline on site, and wages built from approved attendance. For contractors in India running 2 to 20 sites."
+  description: "Attendance, daily reports and materials recorded on site, and wages built from approved attendance. For contractors in India running 2 to 20 sites."
 });
 
 const n = (i: number) => String(i + 1).padStart(2, "0");

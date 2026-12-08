@@ -9,7 +9,7 @@ import "./about.css";
 export const metadata: Metadata = pageMetadata({
   path: "/about",
   title: "About Us",
-  description: "Alarsio is an offline-first site records app for construction contractors in India: attendance, daily reports, materials and wages."
+  description: "Alarsio is a site records app for construction contractors in India: attendance, daily reports, materials and wages."
 });
 
 const FEATURES = [

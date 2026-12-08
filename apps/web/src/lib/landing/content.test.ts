@@ -12,7 +12,7 @@ describe("home page content", () => {
   });
 
   it("keeps the four facts the sign-in pages show", () => {
-    expect(HERO.meta).toEqual(["Offline first", "2 to 20 sites", "Android and web", "For Indian contractors"]);
+    expect(HERO.meta).toEqual(["Works without signal", "2 to 20 sites", "Android and web", "For Indian contractors"]);
   });
 
   it("gives the day record one value per phase for every row and cue", () => {

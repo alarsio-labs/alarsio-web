@@ -10,7 +10,7 @@ const IMAGE = {
   url: "/opengraph-image",
   width: 1200,
   height: 630,
-  alt: "Alarsio: attendance, reports and materials, recorded on site with no signal"
+  alt: "Alarsio: attendance, reports and materials, recorded on site"
 };
 
 /** schema.org FAQPage for a page's own question list, as a string safe to put in a script tag. */
