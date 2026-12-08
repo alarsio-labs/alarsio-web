@@ -2666,3 +2666,18 @@ More gets one button, "Report a problem". It opens the phone's mail app with a m
 The user reads and sends the mail themself, from their own mail app. Nothing is sent by the app, nothing is stored, no table or function is added, and no library or native module: `Platform.constants`, `expo-constants` and `Linking` are already in the APK. A phone with no mail app does nothing (the buttons above still work).
 
 Rejected: a `support_reports` table (new table, retention rule, ADR-071), sending through Sentry (its scrubber is for crashes, ADR-072), and attaching the log or the outbox (can hold worker names and phone numbers).
+
+---
+
+## ADR-077 · Leave guard: Back with typed, unsaved text asks first
+**Date:** 2026-12-08 · **Status:** Accepted · **Owner:** Manish · [Audit](audit/android-gaps-2026-12.md)
+
+On Android one slip of the Back button (or the header arrow) throws away a half-typed cash entry, advance, material movement or request. The supervisor may be standing on a site with a poor signal and has to type it all again.
+
+One component, `ui/LeaveGuard`, listens to the router's `beforeRemove` event (the phone's Back button and the header arrow both raise it). While the form holds typed text it stops the move and asks "Leave without saving?" with "Stay and keep typing" and "Leave", using the existing `ConfirmDialog`. "Leave" replays the stopped move. A form that is closed, empty or saved never asks. Typed text means a chosen type, worker, kind or material kind, an amount or quantity, a reason or a note: the day alone, which is prefilled, does not count.
+
+Wired into Site cash, Site advances and Site materials (movement and request forms). The daily report already saves as it is typed. The day register and the worker month keep their own edit state and are left for a later change.
+
+No new library or native module (`useNavigation` is part of `expo-router`), no table, no sync change, no new string beyond four labels in English and Hindi.
+
+Rejected: blocking Back outright (traps the user), saving a draft automatically (a draft store is a new flow and would need a sync rule), and asking on every screen (most screens hold no typed text).

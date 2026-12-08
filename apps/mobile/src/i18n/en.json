@@ -169,6 +169,12 @@
     "help": "Help",
     "signOut": "Sign out"
   },
+  "leaveGuard": {
+    "title": "Leave without saving?",
+    "message": "What you typed is not saved. If you leave, it is lost.",
+    "stay": "Stay and keep typing",
+    "leave": "Leave"
+  },
   "startup": {
     "wentWrong": "Something went wrong on this screen. Tap Try again, or close the app and open it again.",
     "couldNotStart": "The app could not start. Close it and open it again.",

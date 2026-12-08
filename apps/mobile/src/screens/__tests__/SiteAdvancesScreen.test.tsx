@@ -9,10 +9,12 @@ import { prepareDeviceDb } from '../../db/prepare-device-db';
 import { openTestDeviceDb } from '../../db/test-support/sqljs-device-db';
 import { runPull, type MirrorSource } from '../../sync/pull';
 import { palettes } from '../../theme';
+import { fakeNavigation } from '../../ui/test-support/navigation';
 import { SiteAdvancesScreen } from '../SiteAdvancesScreen';
 
 // The header title is set through expo-router, which Jest does not load.
-jest.mock('expo-router', () => ({ Stack: { Screen: jest.fn(() => null) } }));
+const mockNav = fakeNavigation();
+jest.mock('expo-router', () => ({ Stack: { Screen: jest.fn(() => null) }, useNavigation: () => mockNav }));
 
 const headerTitles = () => jest.mocked(Stack.Screen).mock.calls.map((c) => (c[0] as { options: { title: string } }).options.title);
 
@@ -80,6 +82,43 @@ describe('SiteAdvancesScreen (#239)', () => {
     await fireEvent.changeText(await screen.findByLabelText('Amount (₹)'), amount);
     if (note !== undefined) await fireEvent.changeText(screen.getByLabelText('Note (optional)'), note);
   };
+
+  describe('leaving with typed text (ADR-077)', () => {
+    const askedLeave = () => screen.queryByRole('header', { name: 'Leave without saving?' });
+
+    it('lets Back through while no form is open', async () => {
+      await show();
+      await screen.findByRole('button', { name: 'Record an advance' });
+      expect(mockNav.back()).toBe(false);
+    });
+
+    it('asks before Back throws away typed text, and Stay keeps it', async () => {
+      await show();
+      await record('Ram · W-1', '500');
+      expect(mockNav.back()).toBe(true);
+      expect(await screen.findByRole('header', { name: 'Leave without saving?' })).toBeTruthy();
+      await press('Stay and keep typing');
+      expect(askedLeave()).toBeNull();
+      expect(screen.getByLabelText('Amount (₹)').props.value).toBe('500');
+      expect(mockNav.dispatch).not.toHaveBeenCalled();
+    });
+
+    it('goes back on Leave', async () => {
+      await show();
+      await record('Ram · W-1', '500');
+      mockNav.back();
+      await press('Leave');
+      expect(mockNav.dispatch).toHaveBeenCalledWith({ type: 'GO_BACK' });
+    });
+
+    it('does not ask once the entry is saved', async () => {
+      await show();
+      await record('Ram · W-1', '500');
+      await press('Save');
+      await screen.findByText('Saved on this phone, waiting to send');
+      expect(mockNav.back()).toBe(false);
+    });
+  });
 
   it('opens on the site, titled for it, and says the list is what this phone saved', async () => {
     await show();

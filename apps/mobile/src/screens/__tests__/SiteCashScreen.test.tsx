@@ -9,10 +9,12 @@ import { prepareDeviceDb } from '../../db/prepare-device-db';
 import { openTestDeviceDb } from '../../db/test-support/sqljs-device-db';
 import { runPull, type MirrorSource } from '../../sync/pull';
 import { palettes } from '../../theme';
+import { fakeNavigation } from '../../ui/test-support/navigation';
 import { SiteCashScreen } from '../SiteCashScreen';
 
 // The header title is set through expo-router, which Jest does not load.
-jest.mock('expo-router', () => ({ Stack: { Screen: jest.fn(() => null) } }));
+const mockNav = fakeNavigation();
+jest.mock('expo-router', () => ({ Stack: { Screen: jest.fn(() => null) }, useNavigation: () => mockNav }));
 
 const headerTitles = () => jest.mocked(Stack.Screen).mock.calls.map((c) => (c[0] as { options: { title: string } }).options.title);
 
@@ -81,6 +83,43 @@ describe('SiteCashScreen (#258)', () => {
     await fireEvent.changeText(await screen.findByLabelText('Amount (₹)'), amount);
     if (note !== undefined) await fireEvent.changeText(screen.getByLabelText('Note (optional)'), note);
   };
+
+  describe('leaving with typed text (ADR-077)', () => {
+    const askedLeave = () => screen.queryByRole('header', { name: 'Leave without saving?' });
+
+    it('lets Back through while no form is open', async () => {
+      await show();
+      await screen.findByRole('button', { name: 'Add a cash entry' });
+      expect(mockNav.back()).toBe(false);
+    });
+
+    it('asks before Back throws away typed text, and Stay keeps it', async () => {
+      await show();
+      await record('Food', '100');
+      expect(mockNav.back()).toBe(true);
+      expect(await screen.findByRole('header', { name: 'Leave without saving?' })).toBeTruthy();
+      await press('Stay and keep typing');
+      expect(askedLeave()).toBeNull();
+      expect(screen.getByLabelText('Amount (₹)').props.value).toBe('100');
+      expect(mockNav.dispatch).not.toHaveBeenCalled();
+    });
+
+    it('goes back on Leave', async () => {
+      await show();
+      await record('Food', '100');
+      mockNav.back();
+      await press('Leave');
+      expect(mockNav.dispatch).toHaveBeenCalledWith({ type: 'GO_BACK' });
+    });
+
+    it('does not ask once the entry is saved', async () => {
+      await show();
+      await record('Food', '100');
+      await press('Save');
+      await screen.findByText('Saved on this phone, waiting to send');
+      expect(mockNav.back()).toBe(false);
+    });
+  });
 
   it('shows a skeleton while the phone opens', async () => {
     await render(<SiteCashScreen openDb={() => new Promise(() => undefined)} userId={USER_A} siteId={SITE} now={() => NOW} pollMs={0} />);
