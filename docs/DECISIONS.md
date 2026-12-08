@@ -2728,3 +2728,20 @@ No change to `sync/`: the gate sits in the route wiring, not the engine. No new 
 **Not done: picker resize-first.** The audit also noted `quality: 1` in the photo picker. Shrinking before decoding could cut memory on a 3 GB phone, but the picker has no size option and the effect cannot be measured without a handset, so it is left until someone measures it.
 
 Rejected: Wi-Fi only as the default (photos would silently never leave a phone that never meets Wi-Fi), holding the report until its photos are sent (breaks offline capture), and a per-photo "send now on mobile data" button (a new flow and new state per photo).
+
+---
+
+## ADR-081 · Owner's read-only "Today across sites" on the phone Home
+**Date:** 2026-12-08 · **Status:** Accepted · **Owner:** Manish · [Audit](audit/android-gaps-2026-12.md)
+
+ADR-050 sends owners and accountants to the web, so an owner who opens the app sees one sentence and a link. An owner on a site visit with a phone wants one answer: did each site file today's report, and does anything need me? This is that answer, and nothing more. ADR-050 stands: the phone captures nothing for owners or accountants.
+
+**What it is.** On the Home tab an owner sees one row per active site: the report state today (not filed, waiting for review, sent back, reviewed), a "flagged" mark, and a count of attendance items to look at. It reads the same published views as the web `/overview` (ADR-041): `site_directory`, `daily_report_status`, `site_exceptions`, for the Asia/Kolkata day. It runs as the signed-in user, so RLS is the only boundary. No new table, view, function or role, and no write.
+
+**Online only, by design.** No outbox, no mirror, no cache of the answer (nothing to wipe at sign-out, ADR-070). With no signal it says "Needs a signal" with Try again; a failed or unreadable read is an error, never an empty board (ADR-041 D8, ADR-043 D4). It never reads a view directly into the offline mirror, so `sync/` is untouched.
+
+**Owners only.** An accountant reads no site and no report (`overview_reads_test.sql` 1.06 and 4.06), and the web sends them away from the overview. So the card is drawn only when the user holds an `owner` membership; accountants keep today's sentence and link. RLS is not widened and the card does not ask it to be. The owner role is read from the user's own memberships rows, as `auth/role.ts` already does.
+
+**Not included:** drill-down, review or approve actions (those stay on the web), wages, materials alerts, history of past days, and any push.
+
+Rejected: showing it to accountants too (RLS returns nothing, an empty card would mislead), caching the last answer for offline (a stale board reads as today's truth), and a new `owner_today` database view (a new object for what three published views already give).

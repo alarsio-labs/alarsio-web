@@ -8,6 +8,7 @@ import { readPublicConfig } from '../../config/public-config';
 import type { DeviceDb } from '../../db/device-db';
 import { openAppDb } from '../../lib/app-db';
 import { getSupabase } from '../../lib/supabase';
+import { useOwnerToday } from '../../overview/use-owner-today';
 import { HomeScreen } from '../../screens/HomeScreen';
 import { WebHomeScreen } from '../../screens/WebHomeScreen';
 import { expoPhotoFiles, supabasePhotoStorage } from '../../reports/photo-device';
@@ -37,12 +38,18 @@ const startSync = config.ok
     }
   : undefined;
 
+// Owners get a read-only Today above the web link; accountants get the link alone (ADR-081).
+function WebHome({ kind, userId }: { kind: 'web' | 'none'; userId?: string }) {
+  const { today, retry } = useOwnerToday(kind === 'web' ? userId : undefined);
+  return <WebHomeScreen kind={kind} today={today} onRetry={retry} />;
+}
+
 export default function Index() {
   // The user the layout's sign-in gate let through. With none, nothing syncs.
   const user = useSessionUser();
   const access = useAccess();
   // Owners and accountants capture nothing on the phone, so no sync starts for them.
-  if (access !== 'capture') return <WebHomeScreen kind={access} />;
+  if (access !== 'capture') return <WebHome kind={access} userId={user?.id} />;
   return (
     <HomeScreen
       openDb={openAppDb}

@@ -134,6 +134,19 @@
     "noCompany": "Your account is not part of a company yet. Ask your manager for an invite link.",
     "open": "Open alarsio.com"
   },
+  "ownerToday": {
+    "title": "Today across sites",
+    "offline": "Needs a signal to show today across your sites.",
+    "error": "Could not read today's sites.",
+    "empty": "No active sites yet.",
+    "notFiled": "Report not filed",
+    "waiting": "Report waiting for review",
+    "sentBack": "Report sent back",
+    "reviewed": "Report reviewed",
+    "flagged": "Flagged",
+    "attention_one": "{{count}} attendance item to look at",
+    "attention_other": "{{count}} attendance items to look at"
+  },
   "tabs": {
     "today": "Today",
     "home": "Home",
