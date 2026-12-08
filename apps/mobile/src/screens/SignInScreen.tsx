@@ -34,11 +34,13 @@ export interface SignInScreenProps {
   onShowTutorial?: () => void;
   /** Shows the English / हिन्दी switch, so Hindi can be chosen before signing in. */
   onChangeLanguage?: (language: Language) => void;
+  /** Shows why the person is here again (ADR-078). */
+  sessionEnded?: boolean;
 }
 
 const TITLE_SIZE = 40;
 
-export function SignInScreen({ signIn, signInWithGoogle, onShowTutorial, onChangeLanguage }: SignInScreenProps) {
+export function SignInScreen({ signIn, signInWithGoogle, onShowTutorial, onChangeLanguage, sessionEnded }: SignInScreenProps) {
   const { t, i18n } = useTranslation();
   const { scheme, colors, tone } = useTheme();
   const hindi = i18n.language === 'hi';
@@ -109,6 +111,12 @@ export function SignInScreen({ signIn, signInWithGoogle, onShowTutorial, onChang
             >
               {t('signIn.title')}
             </RNText>
+            {sessionEnded && (
+              <View accessibilityRole="alert" accessible style={[styles.notice, { borderColor: tone.attention.text }]}>
+                <Text bold>{t('signIn.sessionEnded')}</Text>
+                <Text color={colors.muted}>{t('signIn.sessionEndedKept')}</Text>
+              </View>
+            )}
             <TextField
               label={t('signIn.email')}
               value={email}
@@ -195,6 +203,7 @@ const styles = StyleSheet.create({
     borderTopRightRadius: radius.card * 1.5,
   },
   eyebrow: { letterSpacing: 2, textTransform: 'uppercase' },
+  notice: { gap: space.xs, borderWidth: 1, borderRadius: radius.card, padding: space.md },
   title: { fontFamily: fonts.display, fontSize: TITLE_SIZE, textTransform: 'uppercase', marginBottom: space.sm },
   start: { alignSelf: 'flex-start', paddingHorizontal: 0 },
   languages: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },

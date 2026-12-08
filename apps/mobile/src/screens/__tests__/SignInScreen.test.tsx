@@ -32,6 +32,18 @@ describe('SignInScreen', () => {
     expect(signIn).toHaveBeenCalledTimes(2);
   });
 
+  it('says nothing about a session ending on a normal visit', async () => {
+    await render(<SignInScreen signIn={jest.fn()} />);
+    expect(screen.queryByText('You were signed out.')).toBeNull();
+  });
+
+  it('says the session ended and that unsent records are kept', async () => {
+    await render(<SignInScreen signIn={jest.fn()} sessionEnded />);
+    expect(screen.getByRole('alert')).toBeTruthy();
+    expect(screen.getByText('You were signed out.')).toBeTruthy();
+    expect(screen.getByText(/Records not sent yet are still on this phone/)).toBeTruthy();
+  });
+
   it('points new people to their invite link', async () => {
     await render(<SignInScreen signIn={jest.fn()} />);
     expect(screen.getByText(/invite link/)).toBeTruthy();

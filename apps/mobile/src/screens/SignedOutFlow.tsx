@@ -18,9 +18,11 @@ export interface SignedOutFlowProps {
   store: SeenStore;
   /** Shows the English / हिन्दी switch on Sign in. */
   onChangeLanguage?: (language: Language) => void;
+  /** The server ended the session: Sign in says so and that unsent records are kept. */
+  sessionEnded?: boolean;
 }
 
-export function SignedOutFlow({ signIn, signInWithGoogle, store, onChangeLanguage }: SignedOutFlowProps) {
+export function SignedOutFlow({ signIn, signInWithGoogle, store, onChangeLanguage, sessionEnded }: SignedOutFlowProps) {
   // null while the flag is read: a plain loam ground, the same as the splash before it.
   const [tutorial, setTutorial] = useState<boolean | null>(null);
 
@@ -51,6 +53,7 @@ export function SignedOutFlow({ signIn, signInWithGoogle, store, onChangeLanguag
       signInWithGoogle={signInWithGoogle}
       onShowTutorial={() => setTutorial(true)}
       onChangeLanguage={onChangeLanguage}
+      sessionEnded={sessionEnded}
     />
   );
 }
