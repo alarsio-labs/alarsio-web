@@ -448,6 +448,7 @@ The MVP is finished. These come from `docs/audit/core-features-2026-12.md`, one 
 - [x] Phone: Report a problem in More opens a mail to support with the app version, Android, phone model and unsent counts (ADR-076); unit-tested, not run on a handset — *Manish*
 - [x] Phone: Back, on cash, advances and material forms, asks "Leave without saving?" while text is typed (ADR-077); unit and screen tested, not run on a handset — *Manish*
 - [x] Phone: when the server ends a session, Sign in says "You were signed out" and that unsent records are kept (ADR-078); unit tested, not run on a handset — *Manish*
+- [x] Phone: More shows a card when the web names a newer pilot version, with a button to the download page (ADR-079); unit tested, not run on a handset; needs a web deploy to answer — *Manish*
 - [ ] Handset check of all of the above: `docs/audit/phone-test-checklist.md` S14 — *Manish*
 
 ---

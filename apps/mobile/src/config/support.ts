@@ -10,3 +10,5 @@ export const RESET_PASSWORD_URL = `${WEB_URL}/forgot-password`;
 export const PRIVACY_URL = `${WEB_URL}/privacy`;
 export const TERMS_URL = `${WEB_URL}/terms`;
 export const CONTACT_URL = `${WEB_URL}/contact`;
+export const DOWNLOAD_URL = `${WEB_URL}/download`;
+export const DOWNLOAD_URL_HI = `${WEB_URL}/hi/download`;

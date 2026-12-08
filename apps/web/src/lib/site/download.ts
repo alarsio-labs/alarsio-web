@@ -7,7 +7,8 @@
  * Try again, the location reason at check-in, fewer permissions, report drafts kept), re-hosted on
  * the GitHub Release pilot-v0.1.1, which starts in about a second where expo.dev took about 23 s
  * (pre-launch audit issue 8). The release notes hold the build id and the SHA-256.
- * A new build: upload it to a new release, then change this link and PILOT_APK below.
+ * A new build: upload it to a new release, then change this link and PILOT_APK below. The phone's
+ * update check (GET /api/app-version, ADR-079) reads PILOT_APK.version, so deploy the web after.
  */
 export const PILOT_APK_URL = "https://github.com/alarsio-labs/alarsio-web/releases/download/pilot-v0.1.1/alarsio-pilot-0.1.1.apk";
 

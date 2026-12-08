@@ -19,9 +19,11 @@ export interface MoreScreenProps {
   onOpenTutorial?: () => void;
   /** Opens a prepared mail to support (ADR-076). Without it, the button is not shown. */
   onReportProblem?: () => void;
+  /** A newer build is out (ADR-079). Without it, the card is not shown. */
+  update?: { version: string; onOpen: () => void };
 }
 
-export function MoreScreen({ onOpenProfile, onOpenSettings, onOpenTutorial, onReportProblem }: MoreScreenProps) {
+export function MoreScreen({ onOpenProfile, onOpenSettings, onOpenTutorial, onReportProblem, update }: MoreScreenProps) {
   const { t } = useTranslation();
   const open = (url: string) => void Linking.openURL(url).catch(() => undefined);
 
@@ -31,6 +33,16 @@ export function MoreScreen({ onOpenProfile, onOpenSettings, onOpenTutorial, onRe
         <ListRow title={t('titles.profile')} hint={t('more.profileHint')} onPress={onOpenProfile} />
         <ListRow title={t('titles.settings')} hint={t('more.settingsHint')} onPress={onOpenSettings} />
       </View>
+
+      {update && (
+        <Card>
+          <Text variant="heading" bold accessibilityRole="header">
+            {t('about.updateTitle')}
+          </Text>
+          <Text>{t('about.updateBody', { version: update.version })}</Text>
+          <Button label={t('about.updateOpen')} onPress={update.onOpen} />
+        </Card>
+      )}
 
       <Card>
         <Text variant="heading" bold accessibilityRole="header">

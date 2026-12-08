@@ -43,6 +43,19 @@ describe('MoreScreen', () => {
     expect(onReportProblem).toHaveBeenCalledTimes(1);
   });
 
+  it('shows the update card only when a newer version is given, and opens the download page', async () => {
+    await show();
+    expect(screen.queryByRole('header', { name: 'A newer version is ready' })).toBeNull();
+    await screen.unmount();
+
+    const onOpen = jest.fn();
+    await show({ update: { version: '0.2.0', onOpen } });
+    expect(screen.getByRole('header', { name: 'A newer version is ready' })).toBeTruthy();
+    expect(screen.getByText(/Version 0\.2\.0 can be downloaded/)).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Open download page' }));
+    expect(onOpen).toHaveBeenCalledTimes(1);
+  });
+
   it('shows the tutorial link only when it can open the tutorial', async () => {
     await show();
     expect(screen.queryByRole('button', { name: 'How Alarsio works' })).toBeNull();
