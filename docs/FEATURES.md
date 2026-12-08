@@ -449,6 +449,7 @@ The MVP is finished. These come from `docs/audit/core-features-2026-12.md`, one 
 - [x] Phone: Back, on cash, advances and material forms, asks "Leave without saving?" while text is typed (ADR-077); unit and screen tested, not run on a handset — *Manish*
 - [x] Phone: when the server ends a session, Sign in says "You were signed out" and that unsent records are kept (ADR-078); unit tested, not run on a handset — *Manish*
 - [x] Phone: More shows a card when the web names a newer pilot version, with a button to the download page (ADR-079); unit tested, not run on a handset; needs a web deploy to answer — *Manish*
+- [x] Phone: Settings has an opt-in "Upload photos on Wi-Fi only" switch (off by default); photo files wait for Wi-Fi, reports still send (ADR-080); unit tested, not run on a handset — *Manish*
 - [ ] Handset check of all of the above: `docs/audit/phone-test-checklist.md` S14 — *Manish*
 
 ---

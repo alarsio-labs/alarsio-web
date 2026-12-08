@@ -2711,3 +2711,20 @@ When More opens, the phone makes that one request with a 5 second limit. If the 
 No store, no auto-install, no background job, no library, no native module and no table. The version rule is dotted numbers only; anything else never offers an update. A new pilot build now means changing `PILOT_APK` with the link, as the comment there says, and deploying the web.
 
 Rejected: a push or an in-app prompt at start (a notification beyond the two push events, and it interrupts work), checking on a timer (battery and data on a 3 GB phone), a version table in Supabase (a table and a writer for one number), and opening the APK link directly from the answer (the phone should open only its own known page).
+
+---
+
+## ADR-080 · Photos on Wi-Fi only: an opt-in switch in Settings
+**Date:** 2026-12-08 · **Status:** Accepted · **Owner:** Manish · [Audit](audit/android-gaps-2026-12.md)
+
+A report photo is a few hundred KB to a few MB. On a small prepaid data plan a supervisor may prefer that photos wait for Wi-Fi at the site office or at home.
+
+Settings gets a "Photos" card with one switch, "Upload photos on Wi-Fi only", **off by default**, so nothing changes until someone chooses it. The choice is a device preference in the same local store as the push choice (`alarsio.photos.wifiOnly`); it holds no user data and is not cleared by sign-out (ADR-070 wipes work, not preferences).
+
+It gates one thing: the photo file upload that follows each sync run (`afterRun` in the home route, `reports/photo-network.ts`). With the switch on, the run uploads only if NetInfo reports `wifi` or `ethernet`; on cellular, no connection or an unknown type it skips, and the next run tries again. The report and its photo records (outbox rows) still send on any network, so a report is never held back and the owner sees it; only the picture waits, as "waiting" on the phone exactly as it does offline today. Uploads still run under the author's session and the ADR-037 order (record first, file after) is unchanged.
+
+No change to `sync/`: the gate sits in the route wiring, not the engine. No new library (NetInfo and AsyncStorage are already in the APK), no table, no native module.
+
+**Not done: picker resize-first.** The audit also noted `quality: 1` in the photo picker. Shrinking before decoding could cut memory on a 3 GB phone, but the picker has no size option and the effect cannot be measured without a handset, so it is left until someone measures it.
+
+Rejected: Wi-Fi only as the default (photos would silently never leave a phone that never meets Wi-Fi), holding the report until its photos are sent (breaks offline capture), and a per-photo "send now on mobile data" button (a new flow and new state per photo).

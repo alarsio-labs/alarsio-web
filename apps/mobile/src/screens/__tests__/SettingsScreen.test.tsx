@@ -47,6 +47,36 @@ describe('SettingsScreen', () => {
     expect(setOn).toHaveBeenLastCalledWith(true);
   });
 
+  it('shows the Photos switch only when it can run, off by default, and saves the choice', async () => {
+    await show();
+    expect(screen.queryByText('Photos')).toBeNull();
+    await screen.unmount();
+
+    const setWifiOnly = jest.fn(async () => undefined);
+    await show({ photos: { isWifiOnly: async () => false, setWifiOnly } });
+    const toggle = await screen.findByRole('switch', { name: 'Upload photos on Wi-Fi only' });
+    expect(toggle.props.value).toBe(false);
+    await fireEvent(toggle, 'valueChange', true);
+    expect(setWifiOnly).toHaveBeenCalledWith(true);
+    expect(screen.getByRole('switch', { name: 'Upload photos on Wi-Fi only' }).props.value).toBe(true);
+    await fireEvent(screen.getByRole('switch', { name: 'Upload photos on Wi-Fi only' }), 'valueChange', false);
+    expect(setWifiOnly).toHaveBeenLastCalledWith(false);
+  });
+
+  it('shows the saved choice when it was on', async () => {
+    await show({ photos: { isWifiOnly: async () => true, setWifiOnly: async () => undefined } });
+    expect((await screen.findByRole('switch', { name: 'Upload photos on Wi-Fi only' })).props.value).toBe(true);
+  });
+
+  it('puts the switch back when the choice could not be saved', async () => {
+    let saved = false;
+    const photos = { isWifiOnly: async () => saved, setWifiOnly: async () => { throw new Error('disk'); } };
+    await show({ photos });
+    await fireEvent(await screen.findByRole('switch', { name: 'Upload photos on Wi-Fi only' }), 'valueChange', true);
+    await act(async () => undefined);
+    expect(screen.getByRole('switch', { name: 'Upload photos on Wi-Fi only' }).props.value).toBe(saved);
+  });
+
   it('says how to allow notifications when the phone refuses', async () => {
     await show({ push: { isOn: async () => false, setOn: async () => 'denied' } });
     await fireEvent.press(await screen.findByRole('button', { name: 'Turn on notifications' }));

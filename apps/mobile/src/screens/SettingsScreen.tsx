@@ -3,7 +3,7 @@
 
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Linking, StyleSheet, View } from 'react-native';
+import { Linking, StyleSheet, Switch, View } from 'react-native';
 
 import { CONTACT_URL, PRIVACY_URL, TERMS_URL } from '../config/support';
 import type { Language } from '../i18n';
@@ -25,6 +25,8 @@ export interface SettingsScreenProps extends SignOutFlowProps {
   onChangeAppearance: (appearance: Appearance) => void;
   /** Without it, the Notifications card is not shown. */
   push?: { isOn: () => Promise<boolean>; setOn: (on: boolean) => Promise<'on' | 'off' | 'denied' | 'failed'> };
+  /** "Upload photos on Wi-Fi only" (ADR-080). Without it, the Photos card is not shown. */
+  photos?: { isWifiOnly: () => Promise<boolean>; setWifiOnly: (on: boolean) => Promise<void> };
 }
 
 const LANGUAGES: Language[] = ['en', 'hi'];
@@ -35,7 +37,7 @@ const LINKS = [
   { key: 'settings.contact', url: CONTACT_URL },
 ] as const;
 
-export function SettingsScreen({ appVersion, buildNumber, user, unsentCounts, signOut, onChangeLanguage, onChangeAppearance, push }: SettingsScreenProps) {
+export function SettingsScreen({ appVersion, buildNumber, user, unsentCounts, signOut, onChangeLanguage, onChangeAppearance, push, photos }: SettingsScreenProps) {
   const { t, i18n } = useTranslation();
   const { colors, tone } = useTheme();
   const appearance = useAppearance();
@@ -47,6 +49,18 @@ export function SettingsScreen({ appVersion, buildNumber, user, unsentCounts, si
   useEffect(() => {
     if (push) void push.isOn().then(setPushOn);
   }, [push]);
+
+  const [wifiOnly, setWifiOnly] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    if (photos) void photos.isWifiOnly().then(setWifiOnly);
+  }, [photos]);
+
+  const changeWifiOnly = async (on: boolean) => {
+    if (!photos) return;
+    setWifiOnly(on);
+    await photos.setWifiOnly(on).catch(() => photos.isWifiOnly().then(setWifiOnly));
+  };
 
   const togglePush = async () => {
     if (!push || pushOn === null) return;
@@ -113,6 +127,21 @@ export function SettingsScreen({ appVersion, buildNumber, user, unsentCounts, si
         </Card>
       )}
 
+      {photos && wifiOnly !== null && (
+        <Card>
+          <Text bold accessibilityRole="header">
+            {t('photos.title')}
+          </Text>
+          <View style={styles.switchRow}>
+            <Text bold style={styles.switchLabel}>
+              {t('photos.wifiOnly')}
+            </Text>
+            <Switch accessibilityLabel={t('photos.wifiOnly')} value={wifiOnly} onValueChange={(on) => void changeWifiOnly(on)} />
+          </View>
+          <Text color={colors.muted}>{t('photos.body')}</Text>
+        </Card>
+      )}
+
       <Card>
         <Text bold accessibilityRole="header">
           {t('settings.legal')}
@@ -145,4 +174,6 @@ export function SettingsScreen({ appVersion, buildNumber, user, unsentCounts, si
 const styles = StyleSheet.create({
   languages: { flexDirection: 'row', gap: space.sm },
   language: { flex: 1 },
+  switchRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.md, minHeight: 48 },
+  switchLabel: { flex: 1 },
 });

@@ -1,3 +1,5 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import NetInfo from '@react-native-community/netinfo';
 import { router, type Href } from 'expo-router';
 
 import { useAccess } from '../../auth/capture-access-context';
@@ -9,6 +11,7 @@ import { getSupabase } from '../../lib/supabase';
 import { HomeScreen } from '../../screens/HomeScreen';
 import { WebHomeScreen } from '../../screens/WebHomeScreen';
 import { expoPhotoFiles, supabasePhotoStorage } from '../../reports/photo-device';
+import { photosMayGo } from '../../reports/photo-network';
 import { runPhotoUploads } from '../../reports/photo-upload';
 import { startSyncEngine } from '../../sync/engine';
 import { supabaseMirrorSource } from '../../sync/supabase-mirror-source';
@@ -25,7 +28,9 @@ const startSync = config.ok
         userId,
         mirrorSource: supabaseMirrorSource(supabase),
         // Daily Reporting's photo files go up after each run, once their metadata is accepted (#81).
+        // With "Wi-Fi only" on they wait for Wi-Fi; the next run tries again (ADR-080).
         afterRun: async (database, uid) => {
+          if (!(await photosMayGo(AsyncStorage, NetInfo))) return;
           await runPhotoUploads(database, uid, supabasePhotoStorage(supabase), expoPhotoFiles);
         },
       });
