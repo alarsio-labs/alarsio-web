@@ -90,3 +90,4 @@ ADR-034 is used twice (Sites web, and Attendance on the phone). Both are listed 
 | ADR-078 | Session ended by the server: Sign in says so, and unsent records stay | Accepted | Identity |
 | ADR-079 | Update check: a card in More when a newer pilot build is out | Accepted | Platform |
 | ADR-080 | Photos on Wi-Fi only: an opt-in switch in Settings | Accepted | Daily Reporting |
+| ADR-081 | Owner's read-only "Today across sites" on the phone Home | Accepted | Identity & Access |
