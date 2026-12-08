@@ -81,6 +81,7 @@
     "title": "Help and about",
     "needHelp": "Need help? Write to {{email}} or WhatsApp {{whatsapp}}.",
     "howItWorks": "How Alarsio works",
+    "reportProblem": "Report a problem",
     "privacy": "Privacy policy",
     "version": "Version {{version}}"
   },

@@ -17,9 +17,11 @@ export interface MoreScreenProps {
   onOpenSettings: () => void;
   /** Opens the tutorial again ("How Alarsio works"). Without it, the link is not shown. */
   onOpenTutorial?: () => void;
+  /** Opens a prepared mail to support (ADR-076). Without it, the button is not shown. */
+  onReportProblem?: () => void;
 }
 
-export function MoreScreen({ onOpenProfile, onOpenSettings, onOpenTutorial }: MoreScreenProps) {
+export function MoreScreen({ onOpenProfile, onOpenSettings, onOpenTutorial, onReportProblem }: MoreScreenProps) {
   const { t } = useTranslation();
   const open = (url: string) => void Linking.openURL(url).catch(() => undefined);
 
@@ -37,6 +39,7 @@ export function MoreScreen({ onOpenProfile, onOpenSettings, onOpenTutorial }: Mo
         <Text>{t('about.needHelp', { email: SUPPORT_EMAIL, whatsapp: SUPPORT_WHATSAPP_DISPLAY })}</Text>
         <Button kind="secondary" label={t('startup.emailSupport')} onPress={() => open(`mailto:${SUPPORT_EMAIL}`)} />
         <Button kind="secondary" label={t('startup.whatsappSupport')} onPress={() => open(SUPPORT_WHATSAPP_URL)} />
+        {onReportProblem && <Button kind="secondary" label={t('about.reportProblem')} onPress={onReportProblem} />}
         {onOpenTutorial && <Button kind="ghost" label={t('about.howItWorks')} onPress={onOpenTutorial} />}
       </Card>
     </Screen>

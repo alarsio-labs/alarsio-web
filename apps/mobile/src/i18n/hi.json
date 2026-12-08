@@ -81,6 +81,7 @@
     "title": "मदद और जानकारी",
     "needHelp": "मदद चाहिए? {{email}} पर लिखें या WhatsApp करें {{whatsapp}}।",
     "howItWorks": "Alarsio कैसे काम करता है",
+    "reportProblem": "समस्या बताएँ",
     "privacy": "गोपनीयता नीति",
     "version": "संस्करण {{version}}"
   },

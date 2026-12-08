@@ -2652,3 +2652,17 @@ The MVP list called Notifications "not in MVP". That list is closed (Manish, 6 D
 **Phone.** `expo-notifications`; one switch in More turns it off for this phone (it unregisters the token). Sign-out unregisters the token first. Needs a new APK and FCM credentials added to EAS by Manish.
 
 **Not done.** Delivery receipts: a dead token stays in the list until the next sign-in on that phone replaces it, and the five-token cap bounds the waste. Rejected: an Edge Function with the service-role key (breaks rule 2), and a `device_push_tokens` table (breaks the export and audit guards for no gain).
+
+
+---
+
+## ADR-076 · Report a problem: a prepared mail with fixed facts, no server, no personal data
+**Date:** 2026-12-08 · **Status:** Accepted · **Owner:** Manish · [Audit](audit/android-gaps-2026-12.md)
+
+Support today is two buttons (email, WhatsApp) that say nothing about the phone, so a supervisor must describe the version and the sync state in words.
+
+More gets one button, "Report a problem". It opens the phone's mail app with a message to `SUPPORT_EMAIL`, subject "Alarsio app problem", and a body with a blank for the story and these lines only: app version and build, Android release, phone make and model, app language, and how many of this user's records are waiting or need a fix. No name, email, phone number, site, worker or location is added, and no value longer than 40 characters or with a line break is passed through (`config/problem-report.ts`).
+
+The user reads and sends the mail themself, from their own mail app. Nothing is sent by the app, nothing is stored, no table or function is added, and no library or native module: `Platform.constants`, `expo-constants` and `Linking` are already in the APK. A phone with no mail app does nothing (the buttons above still work).
+
+Rejected: a `support_reports` table (new table, retention rule, ADR-071), sending through Sentry (its scrubber is for crashes, ADR-072), and attaching the log or the outbox (can hold worker names and phone numbers).

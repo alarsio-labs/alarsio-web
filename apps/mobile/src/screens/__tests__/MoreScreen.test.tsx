@@ -32,6 +32,17 @@ describe('MoreScreen', () => {
     expect(open).toHaveBeenCalledWith('https://wa.me/917977239722');
   });
 
+  it('shows Report a problem only when it can open the mail', async () => {
+    await show();
+    expect(screen.queryByRole('button', { name: 'Report a problem' })).toBeNull();
+    await screen.unmount();
+
+    const onReportProblem = jest.fn();
+    await show({ onReportProblem });
+    await fireEvent.press(screen.getByRole('button', { name: 'Report a problem' }));
+    expect(onReportProblem).toHaveBeenCalledTimes(1);
+  });
+
   it('shows the tutorial link only when it can open the tutorial', async () => {
     await show();
     expect(screen.queryByRole('button', { name: 'How Alarsio works' })).toBeNull();

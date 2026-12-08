@@ -85,3 +85,4 @@ ADR-034 is used twice (Sites web, and Attendance on the phone). Both are listed 
 | ADR-073 | Delete old synced rows from the phone outbox | Accepted | Offline Sync |
 | ADR-074 | Sign in with Google, linked to the same person by verified email | Accepted | Identity & Access |
 | ADR-075 | Push notifications for the field app, sent from the database | Accepted | Identity & Access |
+| ADR-076 | Report a problem: a prepared mail with fixed facts, no server, no personal data | Accepted | Platform |
