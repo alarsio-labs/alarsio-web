@@ -2696,3 +2696,18 @@ The words are true by design. Only the person's own sign-out wipes work (ADR-070
 No new library, table or native module; `auth/auth-client.ts` and `auth/use-session.ts` gain one optional argument. No sync code is touched.
 
 Rejected: a persisted "was signed in" flag to also cover a cold start (a new stored value and a new rule, for a rarer case), and keeping the person signed in offline past a refused refresh (the server said no).
+
+---
+
+## ADR-079 · Update check: a card in More when a newer pilot build is out
+**Date:** 2026-12-08 · **Status:** Accepted · **Owner:** Manish · [Audit](audit/android-gaps-2026-12.md)
+
+Pilot phones get the app from a download page; nothing tells a supervisor that a fix is out, so old builds stay in the field.
+
+The web gets `GET /api/app-version`, which answers `{ "version": "0.1.1" }`: the version in `PILOT_APK` (`lib/site/download.ts`), the file that already says what the download page offers. It is public, the same for everyone, cached for an hour, and holds no link. If a deploy points the download elsewhere (`NEXT_PUBLIC_APK_URL`), it answers `null`, because that file's version is not known.
+
+When More opens, the phone makes that one request with a 5 second limit. If the answer is a plain version higher than its own, More shows a card: "A newer version is ready", install it over this app and do not uninstall first (that would lose unsent records), and a button that opens the download page on alarsio.com (`/hi/download` in Hindi). No signal, a slow answer, a bad answer or an equal or older version shows nothing. The request carries no body, header, name, id or location.
+
+No store, no auto-install, no background job, no library, no native module and no table. The version rule is dotted numbers only; anything else never offers an update. A new pilot build now means changing `PILOT_APK` with the link, as the comment there says, and deploying the web.
+
+Rejected: a push or an in-app prompt at start (a notification beyond the two push events, and it interrupts work), checking on a timer (battery and data on a 3 GB phone), a version table in Supabase (a table and a writer for one number), and opening the APK link directly from the answer (the phone should open only its own known page).

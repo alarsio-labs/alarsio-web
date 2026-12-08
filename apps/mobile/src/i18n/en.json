@@ -81,6 +81,9 @@
     "title": "Help and about",
     "needHelp": "Need help? Write to {{email}} or WhatsApp {{whatsapp}}.",
     "howItWorks": "How Alarsio works",
+    "updateTitle": "A newer version is ready",
+    "updateBody": "Version {{version}} can be downloaded. Install it over this app. Do not uninstall first: records not sent yet would be lost.",
+    "updateOpen": "Open download page",
     "reportProblem": "Report a problem",
     "privacy": "Privacy policy",
     "version": "Version {{version}}"
