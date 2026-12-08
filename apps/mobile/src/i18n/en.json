@@ -16,6 +16,11 @@
     "delete_account": "Delete account",
     "change_password": "Change password"
   },
+  "photos": {
+    "title": "Photos",
+    "wifiOnly": "Upload photos on Wi-Fi only",
+    "body": "Photos in your reports wait on this phone until Wi-Fi is on, so they do not use mobile data. The report itself still sends on any network."
+  },
   "settings": {
     "legal": "Legal and contact",
     "terms": "Terms of use",

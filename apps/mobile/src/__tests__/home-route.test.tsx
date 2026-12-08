@@ -35,6 +35,27 @@ jest.mock('../sync/engine', () => ({ startSyncEngine: jest.fn() }));
 // The photo adapters are native; the wiring only has to hand them to the uploader.
 jest.mock('../reports/photo-device', () => ({ expoPhotoFiles: 'files', supabasePhotoStorage: () => 'storage' }));
 jest.mock('../reports/photo-upload', () => ({ runPhotoUploads: jest.fn(async () => ({ uploaded: 0, refused: 0, retry: 0 })) }));
+// The "Wi-Fi only" choice and the kind of connection, for the photo upload gate (ADR-080).
+const mockStore = new Map<string, string>();
+let mockNetType = 'cellular';
+jest.mock('@react-native-async-storage/async-storage', () => ({
+  __esModule: true,
+  default: {
+    getItem: async (k: string) => mockStore.get(k) ?? null,
+    setItem: async (k: string, v: string) => void mockStore.set(k, v),
+    removeItem: async (k: string) => void mockStore.delete(k),
+  },
+}));
+jest.mock('@react-native-community/netinfo', () => ({
+  __esModule: true,
+  default: {
+    fetch: async () => ({ type: mockNetType }),
+    addEventListener: (listener: (s: unknown) => void) => {
+      listener({ isConnected: true, isInternetReachable: true });
+      return () => undefined;
+    },
+  },
+}));
 // expo-router's own dependencies are not transformed by Jest, and only its navigator needs them.
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
 
@@ -94,6 +115,40 @@ describe('home route wiring', () => {
     const options = jest.mocked(startSyncEngine).mock.calls[0]![2];
     await options.afterRun!(mockDb, USER.id);
     expect(runPhotoUploads).toHaveBeenCalledWith(mockDb, USER.id, 'storage', 'files');
+  });
+
+  describe('photo uploads and "Wi-Fi only" (ADR-080)', () => {
+    const afterRun = async () => {
+      await render(
+        <SessionUserContext.Provider value={USER}>
+          <Index />
+        </SessionUserContext.Provider>,
+      );
+      await screen.findByText('All your records are on the server');
+      jest.mocked(runPhotoUploads).mockClear();
+      await jest.mocked(startSyncEngine).mock.calls.at(-1)![2].afterRun!(mockDb, USER.id);
+    };
+    afterEach(() => mockStore.clear());
+
+    it('uploads on mobile data while the setting is off', async () => {
+      mockNetType = 'cellular';
+      await afterRun();
+      expect(runPhotoUploads).toHaveBeenCalledTimes(1);
+    });
+
+    it('holds the photos on mobile data when Wi-Fi only is on', async () => {
+      mockStore.set('alarsio.photos.wifiOnly', '1');
+      mockNetType = 'cellular';
+      await afterRun();
+      expect(runPhotoUploads).not.toHaveBeenCalled();
+    });
+
+    it('sends them once Wi-Fi is there', async () => {
+      mockStore.set('alarsio.photos.wifiOnly', '1');
+      mockNetType = 'wifi';
+      await afterRun();
+      expect(runPhotoUploads).toHaveBeenCalledTimes(1);
+    });
   });
 
   describe('Today rows open their routes', () => {
