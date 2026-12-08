@@ -2681,3 +2681,18 @@ Wired into Site cash, Site advances and Site materials (movement and request for
 No new library or native module (`useNavigation` is part of `expo-router`), no table, no sync change, no new string beyond four labels in English and Hindi.
 
 Rejected: blocking Back outright (traps the user), saving a draft automatically (a draft store is a new flow and would need a sync rule), and asking on every screen (most screens hold no typed text).
+
+---
+
+## ADR-078 · Session ended by the server: Sign in says so, and unsent records stay
+**Date:** 2026-12-08 · **Status:** Accepted · **Owner:** Manish · [Audit](audit/android-gaps-2026-12.md)
+
+When the server ends a session (a refused token refresh, a revoked login), the phone drops to Sign in with no word. A supervisor may think the app lost their work.
+
+The auth client now tells its listeners whether the end came from the server or from the person: its own `signOut()` marks itself, so the SIGNED_OUT event that supabase-js raises for it is not counted. `useSession` turns a server end into `signed_out` with `ended`, but only when the phone was signed in during this run; a cold start with no session shows plain Sign in, since the app cannot tell "never signed in" from "ended while the app was closed". Sign in then shows "You were signed out." and says unsent records are still on this phone.
+
+The words are true by design. Only the person's own sign-out wipes work (ADR-070, `signOutKeepingNothingBehind`); the server path touches nothing, and the outbox sends a row only under its author's session (ADR-020), so another person signing in on the phone cannot send it. `session-ended-outbox.test.ts` proves it: after a server sign-out the row is still there, a different user's claim is empty, the author's claim returns it.
+
+No new library, table or native module; `auth/auth-client.ts` and `auth/use-session.ts` gain one optional argument. No sync code is touched.
+
+Rejected: a persisted "was signed in" flag to also cover a cold start (a new stored value and a new rule, for a rarer case), and keeping the person signed in offline past a refused refresh (the server said no).

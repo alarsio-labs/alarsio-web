@@ -87,6 +87,61 @@ describe('onChange', () => {
     fire('SIGNED_OUT', null);
     expect(seen).toEqual([null]);
   });
+
+  describe('who ended the session (ADR-078)', () => {
+    const watch = (client: ReturnType<typeof supabaseAuthClient>) => {
+      const seen: [SignedInUser | null, boolean | undefined][] = [];
+      client.onChange((u, ended) => seen.push([u, ended]));
+      return seen;
+    };
+    const settle = () => new Promise((r) => setTimeout(r, 0));
+
+    it('says the server ended it when the server signs the phone out', () => {
+      const { supabase, fire } = fakeSupabase();
+      const seen = watch(supabaseAuthClient(supabase, memoryStore(), KEY));
+      fire('SIGNED_OUT', null);
+      expect(seen).toEqual([[null, true]]);
+    });
+
+    it('says the server ended it when a refresh is refused', async () => {
+      const { supabase, fire } = fakeSupabase();
+      const seen = watch(supabaseAuthClient(supabase, memoryStore(), KEY));
+      fire('TOKEN_REFRESHED', null);
+      await settle();
+      expect(seen).toEqual([[null, true]]);
+    });
+
+    it('does not say it for the person\'s own sign-out, even though supabase-js reports SIGNED_OUT too', async () => {
+      let fireLate: (e: string, s: null) => void = () => undefined;
+      const signOut = jest.fn(async () => {
+        fireLate('SIGNED_OUT', null);
+        return { error: null };
+      });
+      const { supabase, fire } = fakeSupabase({ signOut });
+      fireLate = fire;
+      const client = supabaseAuthClient(supabase, memoryStore({ [KEY]: storedSession() }), KEY);
+      const seen = watch(client);
+      await client.signOut();
+      expect(seen).toEqual([[null, false], [null, false]]);
+    });
+
+    it('says it again for a server sign-out after the person signed out once', async () => {
+      const { supabase, fire } = fakeSupabase();
+      const client = supabaseAuthClient(supabase, memoryStore(), KEY);
+      const seen = watch(client);
+      await client.signOut();
+      fire('SIGNED_OUT', null);
+      expect(seen.at(-1)).toEqual([null, true]);
+    });
+
+    it('stays quiet with no signal: the stored user is kept, nothing ended', async () => {
+      const { supabase, fire } = fakeSupabase({ getSession: jest.fn(async () => ({ data: { session: null }, error: offline() })) });
+      const seen = watch(supabaseAuthClient(supabase, memoryStore({ [KEY]: storedSession() }), KEY));
+      fire('TOKEN_REFRESHED', null);
+      await settle();
+      expect(seen).toEqual([[A, false]]);
+    });
+  });
 });
 
 describe('signIn', () => {

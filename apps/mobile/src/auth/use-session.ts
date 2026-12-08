@@ -4,7 +4,8 @@ import { useEffect, useState } from 'react';
 
 import type { AuthClient, SignedInUser } from './auth-client';
 
-export type SessionState = { kind: 'loading' } | { kind: 'signed_out' } | { kind: 'signed_in'; user: SignedInUser };
+/** `ended`: the server ended a session this phone had, so Sign in can say so (ADR-078). */
+export type SessionState = { kind: 'loading' } | { kind: 'signed_out'; ended?: true } | { kind: 'signed_in'; user: SignedInUser };
 
 export function useSession(auth: AuthClient | undefined): SessionState {
   const [state, setState] = useState<SessionState>({ kind: 'loading' });
@@ -12,8 +13,14 @@ export function useSession(auth: AuthClient | undefined): SessionState {
   useEffect(() => {
     if (!auth) return;
     let cancelled = false;
-    const apply = (user: SignedInUser | null) => {
-      if (!cancelled) setState(user ? { kind: 'signed_in', user } : { kind: 'signed_out' });
+    const apply = (user: SignedInUser | null, ended = false) => {
+      if (cancelled) return;
+      setState((prev) => {
+        if (user) return { kind: 'signed_in', user };
+        // Only a phone that was signed in can have its session ended; a later null event keeps the notice.
+        const wasIn = prev.kind === 'signed_in' || (prev.kind === 'signed_out' && prev.ended === true);
+        return ended && wasIn ? { kind: 'signed_out', ended: true } : { kind: 'signed_out' };
+      });
     };
     auth.currentUser().then(apply, () => apply(null));
     const unsubscribe = auth.onChange(apply);

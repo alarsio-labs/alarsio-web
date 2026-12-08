@@ -99,6 +99,7 @@ export default function RootLayout() {
         <SignedOutFlow
           signIn={auth.signIn}
           signInWithGoogle={signInWithGoogleOnPhone}
+          sessionEnded={session.ended === true}
           store={AsyncStorage}
           onChangeLanguage={changeLanguage}
         />

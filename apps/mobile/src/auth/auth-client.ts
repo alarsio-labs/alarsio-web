@@ -23,8 +23,8 @@ export interface AuthClient {
   signIn(email: string, password: string): Promise<SignInResult>;
   /** Always ends this phone's session, online or not. */
   signOut(): Promise<void>;
-  /** Called with the new user, or null, whenever the session changes. */
-  onChange(listener: (user: SignedInUser | null) => void): () => void;
+  /** Called with the new user, or null, whenever the session changes. `ended` is true when the server, not the user, ended it. */
+  onChange(listener: (user: SignedInUser | null, ended?: boolean) => void): () => void;
 }
 
 /** The part of the encrypted store sign-in needs. */
@@ -68,10 +68,12 @@ export async function readStoredUser(store: SessionStore, key: string): Promise<
 }
 
 export function supabaseAuthClient(supabase: SupabaseClient, store: SessionStore, storageKey: string): AuthClient {
-  const listeners = new Set<(user: SignedInUser | null) => void>();
-  const emit = (user: SignedInUser | null) => {
-    for (const listener of listeners) listener(user);
+  const listeners = new Set<(user: SignedInUser | null, ended?: boolean) => void>();
+  const emit = (user: SignedInUser | null, ended = false) => {
+    for (const listener of listeners) listener(user, ended);
   };
+  // supabase-js also reports SIGNED_OUT for our own signOut; that one is not "ended by the server".
+  let signingOut = false;
 
   // Supabase's Expo guide: refresh the token only while the app is in front.
   AppState.addEventListener('change', (state) => {
@@ -94,10 +96,10 @@ export function supabaseAuthClient(supabase: SupabaseClient, store: SessionStore
   supabase.auth.onAuthStateChange((event, session) => {
     const user = toUser(session?.user);
     if (user) emit(user);
-    else if (event === 'SIGNED_OUT') emit(null);
+    else if (event === 'SIGNED_OUT') emit(null, !signingOut);
     // A null INITIAL_SESSION or failed refresh may only mean "no signal":
     // ask currentUser, which knows the difference.
-    else void currentUser().then(emit, () => emit(null));
+    else void currentUser().then((u) => emit(u, u === null && !signingOut), () => emit(null, !signingOut));
   });
 
   return {
@@ -121,13 +123,18 @@ export function supabaseAuthClient(supabase: SupabaseClient, store: SessionStore
       // supabase-js returns an error before it removes the stored session, so
       // remove it ourselves: on a shared phone the next person's records must
       // never be saved under this user (ADR-020).
+      signingOut = true;
       try {
         await supabase.auth.signOut({ scope: 'local' });
       } catch {
         // A failed remote sign-out still ends the local session.
       }
-      await store.removeItem(storageKey);
-      emit(null);
+      try {
+        await store.removeItem(storageKey);
+        emit(null);
+      } finally {
+        signingOut = false;
+      }
     },
 
     onChange(listener) {

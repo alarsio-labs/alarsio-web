@@ -87,3 +87,4 @@ ADR-034 is used twice (Sites web, and Attendance on the phone). Both are listed 
 | ADR-075 | Push notifications for the field app, sent from the database | Accepted | Identity & Access |
 | ADR-076 | Report a problem: a prepared mail with fixed facts, no server, no personal data | Accepted | Platform |
 | ADR-077 | Leave guard: Back with typed, unsaved text asks first | Accepted | Platform |
+| ADR-078 | Session ended by the server: Sign in says so, and unsent records stay | Accepted | Identity |

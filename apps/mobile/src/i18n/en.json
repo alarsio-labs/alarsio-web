@@ -264,6 +264,8 @@
     "password": "Password",
     "forgot": "Forgot password?",
     "forgotLabel": "Forgot password? Opens the reset page on alarsio.com",
+    "sessionEnded": "You were signed out.",
+    "sessionEndedKept": "Your session ended. Sign in again to carry on. Records not sent yet are still on this phone.",
     "submit": "Sign in",
     "signingIn": "Signing in",
     "google": "Continue with Google",
