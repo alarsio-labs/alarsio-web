@@ -1,6 +1,6 @@
 import { ImageResponse } from "next/og";
 
-export const alt = "Alarsio: attendance, reports and materials, recorded on site with no signal";
+export const alt = "Alarsio: attendance, reports and materials, recorded on site";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -15,8 +15,8 @@ export default function OgImage() {
           <span style={{ color: "#EF493C" }}>sio</span>
         </div>
         <div style={{ display: "flex", flexDirection: "column" }}>
-          <div style={{ fontSize: 76, fontWeight: 900, lineHeight: 1, letterSpacing: -2, textTransform: "uppercase", maxWidth: 1000 }}>
-            Site records with no signal
+          <div style={{ fontSize: 64, fontWeight: 900, lineHeight: 1, letterSpacing: -2, textTransform: "uppercase", maxWidth: 1000 }}>
+            Site records for construction contractors in India
           </div>
           <div style={{ width: 160, height: 8, background: "#EF493C", marginTop: 32 }} />
           <div style={{ fontSize: 32, marginTop: 28, color: "#B0AAA1" }}>

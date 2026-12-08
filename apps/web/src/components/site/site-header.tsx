@@ -105,7 +105,7 @@ export function SiteHeader({ whatsApp }: { whatsApp?: string | null }) {
             <Wordmark />
             <button type="button" className="lp-menu-close" onClick={close} autoFocus>{hi ? "बंद करें" : "Close"}</button>
           </div>
-          <p className="lp-menu-eyebrow">( Alarsio · site records with no signal )</p>
+          <p className="lp-menu-eyebrow">( Alarsio · site records for contractors in India )</p>
           <nav aria-label="Pages">
             <ul className="lp-menu-links">
               {menuLinks.map((l, i) => (

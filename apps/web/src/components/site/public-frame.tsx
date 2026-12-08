@@ -27,7 +27,7 @@ export function SiteFooter({ hi = false }: { hi?: boolean }) {
         <div className="lp-sitefoot-top">
           <div>
             <Wordmark />
-            <p className="lp-sitefoot-tag">Offline-first site records for construction contractors in India.</p>
+            <p className="lp-sitefoot-tag">Site records for construction contractors in India.</p>
             <SocialLinks />
           </div>
           <nav aria-label="Footer" className="lp-sitefoot-cols">

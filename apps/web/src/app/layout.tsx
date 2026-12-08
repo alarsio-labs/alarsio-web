@@ -7,9 +7,9 @@ import "./globals.css";
 // Self-hosted at build time by next/font: no request to Google when a page loads.
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
 
-const TITLE = "Alarsio · Site records with no signal";
+const TITLE = "Alarsio · Site records for construction contractors in India";
 const DESCRIPTION =
-  "Alarsio helps Indian contractors keep attendance, daily reports, materials and wages on site, offline first, on Android and the web.";
+  "Alarsio helps Indian contractors keep attendance, daily reports, materials and wages for every site, on Android and the web.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),

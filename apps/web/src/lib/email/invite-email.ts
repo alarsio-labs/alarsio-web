@@ -49,7 +49,7 @@ export function buildInviteEmail(input: {
   const html = emailLayout({
     preheader: `Join ${escapeHtml(org)} on Alarsio as ${role}.`,
     heading: `Join ${escapeHtml(org)}`,
-    bodyHtml: `${who} to join <strong>${escapeHtml(org)}</strong> on Alarsio as ${role}.<br><br>Alarsio keeps site attendance, daily reports and materials in one place, even where the phone has no signal.`,
+    bodyHtml: `${who} to join <strong>${escapeHtml(org)}</strong> on Alarsio as ${role}.<br><br>Alarsio keeps site attendance, daily reports and materials in one place.`,
     button: { label: `Join ${escapeHtml(org)}`, href: escapeHtml(input.link) },
     footnote: expiry
   });
