@@ -139,6 +139,14 @@ describe('pullLine (#49)', () => {
     expect(pullLine(null, { kind: 'failed', reason: 'network' }, NOW)).toBe('Offline copy not available yet. Will retry.');
   });
 
+  it('says to sign in again when a signed-in user has no session and the phone holds no copy', () => {
+    expect(pullLine(null, null, NOW, true)).toBe(
+      'Your sites cannot load: the server has no sign-in for this phone. Sign out and sign in again.',
+    );
+    // With a copy on the phone, the copy is shown as before: offline with an expired token is normal.
+    expect(pullLine(mirror(ago(5 * MIN)), null, NOW, true)).toBe('On this phone: 1 site, 14 materials, 1 worker · updated 5 min ago');
+  });
+
   it('never prints the failure reason, whatever it holds', () => {
     const reason = 'UNIQUE constraint failed: /data/user/0/com.alarsio/databases/alarsio.db a@b.com';
     for (const m of [null, mirror(ago(MIN))]) {
