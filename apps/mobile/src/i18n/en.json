@@ -251,6 +251,7 @@
     },
     "pull": {
       "notAvailable": "Offline copy not available yet. Will retry.",
+      "noSession": "Your sites cannot load: the server has no sign-in for this phone. Sign out and sign in again.",
       "onPhone": "On this phone: {{sites}}, {{materials}}, {{workers}}",
       "sites_one": "{{count}} site",
       "sites_other": "{{count}} sites",
