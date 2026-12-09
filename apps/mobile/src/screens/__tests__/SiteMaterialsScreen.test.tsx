@@ -74,6 +74,8 @@ describe('SiteMaterialsScreen (#82)', () => {
   const press = async (name: string | RegExp) => fireEvent.press(await screen.findByRole('button', { name }));
   const record = async (material: string, kind: string, quantity: string, extra: { reason?: string } = {}) => {
     await press(`Record for ${material}`);
+    // Opening stock and adjustments sit behind "More kinds"; Used and Received are always shown.
+    if (kind === 'Opening stock' || kind === 'Adjustment') await press('More kinds');
     await press(kind);
     fireEvent.changeText(await screen.findByLabelText('Quantity'), quantity);
     if (extra.reason !== undefined) fireEvent.changeText(screen.getByLabelText('Reason'), extra.reason);
@@ -135,6 +137,19 @@ describe('SiteMaterialsScreen (#82)', () => {
     expect(screen.getByText('Sand')).toBeTruthy();
     expect(screen.getByText('Estimate: 3 tonne')).toBeTruthy();
     expect(screen.getByText(/Server balances updated 40 min ago/)).toBeTruthy();
+  });
+
+  it('shows Used and Received first, and opening stock and adjustments only after More kinds', async () => {
+    await show();
+    await press('Record for Cement');
+    expect(screen.getByRole('button', { name: 'Used' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Received' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Adjustment' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Opening stock' })).toBeNull();
+
+    await press('More kinds');
+    expect(screen.getByRole('button', { name: 'Adjustment' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Opening stock' })).toBeTruthy();
   });
 
   it('records usage with no signal: saved to the outbox, the estimate moves, and it says it is waiting to send', async () => {

@@ -331,7 +331,13 @@
     "empty": "No sites on this phone yet.",
     "emptyHint": "Connect once to download your sites."
   },
+  "quickMaterial": {
+    "title": "Log {{name}}",
+    "change": "Change material",
+    "quantity": "Quantity of {{name}}"
+  },
   "siteMaterials": {
+    "more": "More kinds",
     "loadFailed": "Could not read the materials on this phone.",
     "missing": "This site is not on this phone.",
     "serverAsOf": "Server balances updated {{age}}. Estimates add what you recorded on this phone.",
