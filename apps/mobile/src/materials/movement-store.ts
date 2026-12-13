@@ -100,6 +100,12 @@ export interface SiteMaterials {
 
 const NOTHING: SiteMaterials = { materials: [], serverAsOf: null, recent: [] };
 
+/** The material the user logged last, else the first one: the likeliest next entry. */
+export function lastUsedMaterial(data: SiteMaterials): SiteMaterial | null {
+  const lastId = data.recent[0]?.movement.materialId.toLowerCase();
+  return data.materials.find((m) => m.id === lastId) ?? data.materials[0] ?? null;
+}
+
 /** One site's materials with the estimate, and the user's latest movements there. */
 export async function loadSiteMaterials(db: DeviceDb, userId: string, siteId: string): Promise<SiteMaterials> {
   const summary = userId ? await mirrorSummary(db, userId) : null;
