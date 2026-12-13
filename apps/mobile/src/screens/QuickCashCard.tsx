@@ -82,6 +82,15 @@ export function QuickCashCard({ db, userId, sites, now = () => new Date(), pollM
   const lastAdvance = data.advances.find((a) => a.reversesId === null);
   const worker =
     data.roster.find((w) => w.workerId === (chosenWorker ?? lastAdvance?.workerId.toLowerCase())) ?? data.roster[0];
+  // The amount last used for this type or worker: one tap to repeat it, never filled in unasked.
+  // A cancelled entry was a mistake, so it is not offered.
+  const previousPaise =
+    amount !== ''
+      ? undefined
+      : mode === 'spent'
+        ? data.cash.lines.find((l) => l.source === 'cash' && l.reversesId === null && !l.cancelled && l.category === category)?.amountPaise
+        : data.advances.find((a) => a.reversesId === null && !a.cancelled && a.workerId.toLowerCase() === worker?.workerId)?.amountPaise;
+  const previousText = previousPaise === undefined ? null : formatRupees(previousPaise);
   const latestCash = data.cash.lines.find((l) => l.source === 'cash' && l.reversesId === null);
   const latest = mode === 'spent' ? latestCash : lastAdvance;
   const status = latest ? advanceStatusText(latest.status, latest.reason) : null;
@@ -214,6 +223,13 @@ export function QuickCashCard({ db, userId, sites, now = () => new Date(), pollM
         keyboardType="decimal-pad"
         autoCorrect={false}
       />
+      {previousText && (
+        <Button
+          kind="ghost"
+          label={t('quickCash.sameAsLast', { amount: previousText })}
+          onPress={() => setAmount(previousText.replace(/[₹,]/g, ''))}
+        />
+      )}
       {message && (
         <Text color={tone.attention.text} accessibilityLiveRegion="polite">
           {message}

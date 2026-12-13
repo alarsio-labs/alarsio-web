@@ -1,4 +1,4 @@
-import { configure, fireEvent, render, screen } from '@testing-library/react-native';
+import { configure, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
 import type { DeviceDb } from '../../db/device-db';
 import { deviceMigrations } from '../../db/migrations';
@@ -6,7 +6,7 @@ import { prepareDeviceDb } from '../../db/prepare-device-db';
 import { openTestDeviceDb } from '../../db/test-support/sqljs-device-db';
 import { runPull, type MirrorSource } from '../../sync/pull';
 import { saveAdvance } from '../../advances/advance-store';
-import { saveEntry } from '../../cash/cash-store';
+import { reverseEntry, saveEntry } from '../../cash/cash-store';
 import { QuickCashCard } from '../QuickCashCard';
 
 // jest-expo stubs expo-crypto, so a counter stands in for randomUUID.
@@ -151,6 +151,88 @@ describe('QuickCashCard', () => {
     await press('Save');
     expect(await screen.findByText('The amount must be more than zero.')).toBeTruthy();
     expect(await rows(db, 'cash_entries')).toHaveLength(0);
+  });
+
+  describe('Same as last', () => {
+    const amountField = () => screen.getByLabelText('Amount (₹)');
+    const chip = (text: string) => screen.findByRole('button', { name: text });
+    const amountIs = (value: string) => waitFor(() => expect(amountField().props.value).toBe(value));
+
+    it('fills the amount of the last entry of this type in one tap, and Save is still the user\'s', async () => {
+      await saveEntry(db, USER_A, KOTHRUD, { category: 'wages', amount: '450', note: '' }, NOW);
+      await show();
+      fireEvent.press(await chip('Same as last: ₹450'));
+      await amountIs('450');
+      expect(await rows(db, 'cash_entries')).toHaveLength(1);
+
+      await press('Save');
+      await waitFor(async () => expect(await rows(db, 'cash_entries')).toHaveLength(2));
+      expect(JSON.parse((await rows(db, 'cash_entries'))[1]!.payload)).toMatchObject({ category: 'wages', amount_paise: 45000 });
+    });
+
+    it('hides once something is typed, and follows the type shown', async () => {
+      await saveEntry(db, USER_A, KOTHRUD, { category: 'wages', amount: '450', note: '' }, NOW);
+      await saveEntry(db, USER_A, KOTHRUD, { category: 'food', amount: '120', note: '' }, NOW);
+      await show();
+      await chip('Same as last: ₹120');
+      await press('Change type');
+      await press('Wages');
+      await chip('Same as last: ₹450');
+      fireEvent.changeText(amountField(), '5');
+      await waitFor(() => expect(screen.queryByRole('button', { name: /Same as last/ })).toBeNull());
+    });
+
+    it('offers nothing for a type with no earlier entry', async () => {
+      await saveEntry(db, USER_A, KOTHRUD, { category: 'wages', amount: '450', note: '' }, NOW);
+      await show();
+      await chip('Same as last: ₹450');
+      await press('Change type');
+      await press('Food');
+      await waitFor(() => expect(screen.queryByRole('button', { name: /Same as last/ })).toBeNull());
+    });
+
+    it('keeps paise and drops the rupee sign and commas', async () => {
+      await saveEntry(db, USER_A, KOTHRUD, { category: 'wages', amount: '120000', note: '' }, NOW);
+      await show();
+      fireEvent.press(await chip('Same as last: ₹1,20,000'));
+      await amountIs('120000');
+      fireEvent.changeText(amountField(), '');
+      await saveEntry(db, USER_A, KOTHRUD, { category: 'wages', amount: '120.5', note: '' }, new Date(NOW.getTime() + 60_000));
+      fireEvent.press(await chip('Same as last: ₹120.50'));
+      await amountIs('120.50');
+    });
+
+    it('offers the amount last paid to the worker shown, and follows a change of worker', async () => {
+      await saveAdvance(db, USER_A, KOTHRUD, { workerId: RAM, amount: '500', note: '' }, NOW);
+      await saveAdvance(db, USER_A, KOTHRUD, { workerId: SITA, amount: '200', note: '' }, NOW);
+      await show();
+      await press('Advance');
+      await chip('Same as last: ₹200');
+      await press('Change worker');
+      await press('Ram');
+      fireEvent.press(await chip('Same as last: ₹500'));
+      await amountIs('500');
+    });
+
+    it('offers nothing for a worker who was never paid', async () => {
+      await saveAdvance(db, USER_A, KOTHRUD, { workerId: SITA, amount: '200', note: '' }, NOW);
+      await show();
+      await press('Advance');
+      await chip('Same as last: ₹200');
+      await press('Change worker');
+      await press('Ram');
+      await waitFor(() => expect(screen.queryByRole('button', { name: /Same as last/ })).toBeNull());
+    });
+
+    it('never offers a cancelled entry: the earlier one is offered instead', async () => {
+      await saveEntry(db, USER_A, KOTHRUD, { category: 'wages', amount: '450', note: '' }, NOW);
+      const wrong = await saveEntry(db, USER_A, KOTHRUD, { category: 'wages', amount: '4500', note: '' }, new Date(NOW.getTime() + 60_000));
+      await db.run(`update outbox set status = 'synced'`);
+      await reverseEntry(db, USER_A, KOTHRUD, wrong, NOW);
+      await show();
+      await chip('Same as last: ₹450');
+      expect(screen.queryByRole('button', { name: 'Same as last: ₹4,500' })).toBeNull();
+    });
   });
 
   it('shows nothing when the phone holds no sites for this user', async () => {

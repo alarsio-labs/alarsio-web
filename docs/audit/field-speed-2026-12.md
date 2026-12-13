@@ -29,7 +29,7 @@ Now (13 Dec): #376, #379, #380, #381, #382, #383, #384 and #385 are merged. #377
 | Add photo | Report row, Take photo, camera shutter and confirm (system); draft auto-saves | 4 | 4 | 3 | Camera is outside our screen |
 | Material used | Materials, site, Record, Used, qty field, Save (`SiteMaterialsScreen.tsx:252-312`) | **6** | **3** (#376). Opens on the last site; a "Same as last: 10 bag" chip fills the quantity (#383) | met | Not tried on a phone |
 | Material received | Same, Received chip | **6** | **3** (same) | met | same |
-| Cash spent | Check in row, Cash book, Add entry, category, amount, Save (`SiteCashScreen.tsx:213-261`) | **6** | **2** (#380: amount, Save; 3 to change the type) | met | Last amount chip not built |
+| Cash spent | Check in row, Cash book, Add entry, category, amount, Save (`SiteCashScreen.tsx:213-261`) | **6** | **2** (#380: amount, Save; 3 to change the type) | met | "Same as last: ₹450" chip fills a repeat amount (typing gone) |
 | Advance to a worker | Check in row, Advances, Record, worker, amount, Save (`SiteAdvancesScreen.tsx:195-243`) | **6** | **3** (#380: Advance, amount, Save) | met | Same |
 | Request material | Materials, site, Request, qty, Send (`:254-348`) | 5 | 5 | 3 | **Hidden** unless `EXPO_PUBLIC_FLAG_MATERIAL_REQUESTS=1` (`config/flags.ts:15`) |
 
@@ -99,7 +99,7 @@ Same phone, same four tabs and same Today as the supervisor (`auth/role.ts:31`, 
 | 3 | **Done (#380).** **Quick cash and advance** cards on Today, like #376: 6 taps to 3 | 4 | M | No | Uses existing `saveEntry` and `saveAdvance`. Cash and advances are "proposed, not a module" (FEATURES). Ask Manish and Nikhil |
 | 4 | **Done (#381).** **Pin Save** in a footer on all entry forms | 4 | S-M | No | One change in `ui/Screen.tsx` plus form screens. Thumb reach, keyboard cases (audit 12c) |
 | 5 | **Done (#382), no undo.** **Mark all present** button on the Today card, tap absent after | 3 | S | No | 2 taps to 1. Calls the existing `markAllPresent` (Attendance, Manish). No confirm exists today: add undo |
-| 6 | **Partly done (#383, #380):** material site and quantity, cash type and worker. Not yet: cash amount chip, defaults on the full forms. **Smart defaults**: last material, unit, quantity, cash category, worker | 3 | S-M | No | Derive from the phone outbox. Avoid a new device table (Nikhil owns `db/`) |
+| 6 | **Partly done (#383, #380, cash amount chip):** material site and quantity, cash type, worker and amount. Not yet: defaults on the full forms. **Smart defaults**: last material, unit, quantity, cash category, worker | 3 | S-M | No | Derive from the phone outbox. Avoid a new device table (Nikhil owns `db/`) |
 | 7 | **Owner Today**: yesterday beside today, last entry time, absent names, cement left, cash this week | 4 | M-L | **Yes** | Last entry time and cash week need a view change (new migration). Cash view is Nikhil's. Read-only, published views |
 | 8 | **Done (#384 invite, #385 paste, ADR-082).** **Day 0**: invite Share button (WhatsApp) and paste "name, phone" lines to add workers | 3 | M | Paste: **Yes** (parser) | Invite share needs no ADR. Paste must carry phone and consent (ADR-056, ADR-071), so names alone will not work |
 | 9 | **Review on the phone** for a PM (approve or send back) | 3 | L | **Yes** | ADR-050 gates phone roles. A decision, not a quick fix |
