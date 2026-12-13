@@ -1,4 +1,4 @@
--- Site cash book: the append-only ledger, apply_cash_entry(), cash_book_totals and
+-- Site cash book: the append-only ledger, apply_cash_entry(), cash_book_totals, cash_book_days and
 -- sync_cash_entries() through sync_push. Spec #258. Rows are read back, never assumed.
 -- Shim style, no pgTAP.
 begin;
@@ -307,6 +307,66 @@ begin
   select count(*) into n from public.cash_book_totals;
   execute 'reset role';
   perform test_assert(n = 0, 'a project manager reads no totals');
+end $$;
+
+-- ---------------------------------------------------------- totals by day (ADR-083 T5)
+
+do $$
+declare
+  m date := date_trunc('month', current_date - 1)::date;
+  s1 uuid := '51000000-0000-0000-0000-000000000001';
+  t record; d record; n bigint;
+begin
+  perform test_assert(
+    (select reloptions @> array['security_invoker=true'] from pg_class
+      where oid = 'public.cash_book_days'::regclass),
+    'the by-day view is security_invoker');
+
+  -- The days of a month add up to that month's totals row: in, out and advances.
+  perform test_as('a0000000-0000-0000-0000-00000000000a');
+  select * into t from public.cash_book_totals where site_id = s1 and month = m;
+  select coalesce(sum(in_paise), 0) as i, coalesce(sum(out_paise), 0) as o, coalesce(sum(advances_paise), 0) as a
+    into d from public.cash_book_days
+   where site_id = s1 and day >= m and day < (m + interval '1 month')::date;
+  execute 'reset role';
+  perform test_assert(d.i = t.in_paise and d.o = t.out_paise and d.a = t.advances_paise,
+    'the days of the month add up to the month totals: ' || d.i || '|' || d.o || '|' || d.a);
+
+  -- The advance paid yesterday shows on its own day, beside the cash and not inside "out".
+  perform test_as('a0000000-0000-0000-0000-00000000000a');
+  select advances_paise into n from public.cash_book_days where site_id = s1 and day = current_date - 1;
+  execute 'reset role';
+  perform test_assert(n = 20000, 'yesterday''s advance is on yesterday''s row: ' || coalesce(n::text, 'none'));
+
+  perform test_as('a0000000-0000-0000-0000-00000000000a');
+  select count(*) into n from public.cash_book_days;
+  execute 'reset role';
+  perform test_assert(n >= 1, 'the owner reads the days of the organisation');
+
+  perform test_as('d0000000-0000-0000-0000-00000000000d');
+  select count(*) into n from public.cash_book_days where site_id = s1;
+  execute 'reset role';
+  perform test_assert(n >= 1, 'an accountant assigned to the site reads its days');
+
+  perform test_as('b0000000-0000-0000-0000-00000000000b');
+  select count(*) into n from public.cash_book_days where site_id = s1;
+  execute 'reset role';
+  perform test_assert(n >= 1, 'the supervisor of the site reads its days');
+
+  perform test_as('f0000000-0000-0000-0000-00000000000f');
+  select count(*) into n from public.cash_book_days where site_id = s1;
+  execute 'reset role';
+  perform test_assert(n = 0, 'a supervisor of another site reads none of its days');
+
+  perform test_as('c0000000-0000-0000-0000-00000000000c');
+  select count(*) into n from public.cash_book_days;
+  execute 'reset role';
+  perform test_assert(n = 0, 'a project manager reads no days');
+
+  perform test_as('e0000000-0000-0000-0000-00000000000e');
+  select count(*) into n from public.cash_book_days where site_id = s1;
+  execute 'reset role';
+  perform test_assert(n = 0, 'another organisation''s owner reads none of its days');
 end $$;
 
 -- ------------------------------------------------------------- append-only
