@@ -11,11 +11,13 @@ const D = "dddddddd-0000-4000-8000-00000000000d";
 const site = (id: string, name: string, status = "active"): SiteRow => ({ id, name, status });
 const report = (over: Partial<OverviewReportRow> & { site_id: string }): OverviewReportRow => ({
   id: `r-${over.site_id}`,
+  report_date: "2026-12-13",
   status: "submitted",
   headcount: 10,
   serious_blocker: false,
   safety_incident: false,
   flagged: false,
+  submitted_at: "2026-12-13T11:00:00Z",
   ...over
 });
 const x = (site_id: string, kind: OverviewExceptionRow["kind"]): OverviewExceptionRow => ({ site_id, kind });
@@ -23,6 +25,7 @@ const x = (site_id: string, kind: OverviewExceptionRow["kind"]): OverviewExcepti
 type Input = {
   sites?: SiteRow[];
   reports?: OverviewReportRow[];
+  previous?: OverviewReportRow[];
   exceptions?: OverviewExceptionRow[];
   approved?: ApprovedDayRow[];
   alerts?: AlertRow[];
@@ -31,6 +34,7 @@ const board = (i: Input) =>
   buildBoard({
     sites: i.sites ?? [],
     reports: i.reports ?? [],
+    previousReports: i.previous ?? [],
     exceptions: i.exceptions ?? [],
     approvedDays: i.approved ?? [],
     alerts: i.alerts ?? []
@@ -84,7 +88,25 @@ describe("buildBoard: what a row says", () => {
       sites: [site(A, "Alpha")],
       reports: [report({ site_id: A, id: "r9", status: "reviewed", headcount: 23, serious_blocker: true, safety_incident: true, flagged: true })]
     });
-    expect(row.report).toEqual({ id: "r9", status: "reviewed", headcount: 23, seriousBlocker: true, safetyIncident: true, flagged: true });
+    expect(row.report).toEqual({
+      id: "r9", status: "reviewed", headcount: 23, seriousBlocker: true, safetyIncident: true, flagged: true,
+      submittedAt: "2026-12-13T11:00:00Z"
+    });
+  });
+
+  it("puts the day before's report beside this day's, matched by site", () => {
+    const row = one({
+      sites: [site(A, "Alpha")],
+      reports: [report({ site_id: A, headcount: 10 })],
+      previous: [report({ site_id: A, id: "old", report_date: "2026-12-12", status: "reviewed", headcount: 8 })]
+    });
+    expect(row.report).toMatchObject({ headcount: 10 });
+    expect(row.previous).toMatchObject({ id: "old", status: "reviewed", headcount: 8 });
+  });
+
+  it("has no day-before report when the site filed none, and still lists the site", () => {
+    const row = one({ sites: [site(A, "Alpha")], reports: [report({ site_id: A })] });
+    expect(row.previous).toBeNull();
   });
 
   it("keeps a sent-back report on its site's line, never as a missing one (#116)", () => {

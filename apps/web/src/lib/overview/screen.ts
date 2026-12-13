@@ -1,5 +1,5 @@
 import { t, tn, type Lang } from "@/lib/i18n";
-import type { AttendanceState, BoardRow } from "./board";
+import type { AttendanceState, BoardReport, BoardRow } from "./board";
 
 export { eyebrowFor } from "@/lib/app/dates";
 
@@ -62,12 +62,25 @@ export const DAY_WORD: Record<AttendanceState, string> = {
   not_recorded: "Not started"
 };
 
-export function reportWord(row: BoardRow): string {
-  if (!row.report) return "Not filed";
-  if (row.report.status === "rejected") return "Sent back";
-  if (row.report.status === "reviewed") return "Reviewed";
+export function reportStateWord(report: BoardReport | null): string {
+  if (!report) return "Not filed";
+  if (report.status === "rejected") return "Sent back";
+  if (report.status === "reviewed") return "Reviewed";
   return "Filed";
 }
+
+export const reportWord = (row: BoardRow): string => reportStateWord(row.report);
+
+/** The day before, as one short cell: "Filed · 12" or "Not filed". */
+export function dayBeforeWord(row: BoardRow): string {
+  const word = reportStateWord(row.previous);
+  return row.previous?.headcount != null ? `${word} · ${row.previous.headcount}` : word;
+}
+
+const TIME = new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", hour: "numeric", minute: "2-digit", hour12: true });
+
+/** When a report was filed, in India time ("4:30 pm"), or a dash when it was not. */
+export const filedAtTime = (iso: string | null): string => (iso === null ? "—" : TIME.format(new Date(iso)));
 
 export type NeedsYouItem = { key: string; text: string; action: string; href: string; primary: boolean };
 

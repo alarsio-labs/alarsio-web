@@ -149,6 +149,8 @@ export const hi: Record<keyof typeof en, string> = {
   "ov.col.headcount": "गिनती",
   "ov.col.dayStatus": "दिन की स्थिति",
   "ov.col.report": "रिपोर्ट",
+  "ov.col.filedAt": "कब भरी",
+  "ov.col.dayBefore": "पिछला दिन",
   "ov.alerts": "चेतावनियाँ और काम",
   "ov.allClear": "इस दिन सब ठीक है",
   "ov.nothingWaiting": "मैनेजर का कुछ बाकी नहीं",

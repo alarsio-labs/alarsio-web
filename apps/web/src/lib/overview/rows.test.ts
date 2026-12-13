@@ -7,11 +7,13 @@ describe("isOverviewReportRow", () => {
   const good = {
     id: "r1",
     site_id: SITE,
+    report_date: "2026-12-13",
     status: "submitted",
     headcount: 12,
     serious_blocker: false,
     safety_incident: true,
-    flagged: true
+    flagged: true,
+    submitted_at: "2026-12-13T11:00:00Z"
   };
 
   it("accepts a submitted or reviewed report, with or without a headcount", () => {
@@ -28,6 +30,12 @@ describe("isOverviewReportRow", () => {
     expect(isOverviewReportRow({ ...good, flagged: undefined })).toBe(false);
     expect(isOverviewReportRow({ ...good, headcount: "12" })).toBe(false);
     expect(isOverviewReportRow(null)).toBe(false);
+  });
+
+  it("needs the report date, and a filing time that is a string or null", () => {
+    expect(isOverviewReportRow({ ...good, submitted_at: null })).toBe(true);
+    expect(isOverviewReportRow({ ...good, submitted_at: 5 })).toBe(false);
+    expect(isOverviewReportRow({ ...good, report_date: undefined })).toBe(false);
   });
 });
 

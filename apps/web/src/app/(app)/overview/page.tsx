@@ -6,7 +6,7 @@ import { parseOverviewParams, previousDay } from "@/lib/overview/params";
 import { istToday } from "@/lib/attendance/time";
 import { isAlertRow, isApprovedDayRow, isOverviewExceptionRow, isOverviewReportRow, strictRows } from "@/lib/overview/rows";
 import { buildBoard, sortBoard, type BoardRow } from "@/lib/overview/board";
-import { DAY_WORD, eyebrowFor, needsYou, overviewStatDetails, overviewStats, reportWord } from "@/lib/overview/screen";
+import { DAY_WORD, dayBeforeWord, eyebrowFor, filedAtTime, needsYou, overviewStatDetails, overviewStats, reportWord } from "@/lib/overview/screen";
 import { isOn } from "@/lib/flags";
 import { siteStatusLabel, t as tr, tn } from "@/lib/i18n";
 import { getLang } from "@/lib/i18n/server";
@@ -66,9 +66,9 @@ export default async function OverviewPage({
     supabase.from("site_directory").select("id, name, status").eq("org_id", org).order("name").order("id").limit(SITE_LIMIT),
     supabase
       .from("daily_report_status")
-      .select("id, site_id, status, headcount, serious_blocker, safety_incident, flagged")
+      .select("id, site_id, report_date, status, headcount, serious_blocker, safety_incident, flagged, submitted_at")
       .eq("org_id", org)
-      .eq("report_date", date)
+      .in("report_date", [date, previousDay(date)])
       .order("site_id")
       .limit(REPORT_LIMIT),
     supabase
@@ -108,7 +108,16 @@ export default async function OverviewPage({
   const exceptions = read.exceptions ?? [];
   const approvedDays = read.approvedDays ?? [];
   const alerts = read.alerts ?? [];
-  const board = sortBoard(buildBoard({ sites, reports, exceptions, approvedDays, alerts }));
+  const board = sortBoard(
+    buildBoard({
+      sites,
+      reports: reports.filter((r) => r.report_date === date),
+      previousReports: reports.filter((r) => r.report_date !== date),
+      exceptions,
+      approvedDays,
+      alerts
+    })
+  );
   const stats = overviewStats(board);
   const details = overviewStatDetails(board);
   const today = istToday(new Date());
@@ -207,7 +216,7 @@ export default async function OverviewPage({
                 caption={t("ov.bySite")}
                 rows={board}
                 rowKey={(r) => r.siteId}
-                minWidth={560}
+                minWidth={760}
                 empty={t("ov.noSites")}
                 columns={[
                   {
@@ -233,7 +242,9 @@ export default async function OverviewPage({
                         {r.report?.flagged && !r.report.seriousBlocker && !r.report.safetyIncident && <StatusTag>Flagged</StatusTag>}
                       </span>
                     )
-                  }
+                  },
+                  { key: "filedAt", label: t("ov.col.filedAt"), render: (r) => filedAtTime(r.report?.submittedAt ?? null) },
+                  { key: "dayBefore", label: t("ov.col.dayBefore"), render: (r) => dayBeforeWord(r) }
                 ]}
               />
             </Card>
