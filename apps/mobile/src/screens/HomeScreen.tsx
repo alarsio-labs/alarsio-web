@@ -239,7 +239,7 @@ export function HomeScreen({
         ))}
 
       {userId && opened && today && today.sites.length > 0 && (
-        <QuickMaterialCard db={opened} userId={userId} siteId={today.sites[0]!.site.id} pollMs={pollMs} />
+        <QuickMaterialCard db={opened} userId={userId} sites={today.sites.map((row) => row.site)} pollMs={pollMs} />
       )}
       {userId && opened && today && today.sites.length > 0 && (
         <QuickCashCard db={opened} userId={userId} sites={today.sites.map((row) => row.site)} pollMs={pollMs} />

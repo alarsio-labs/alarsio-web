@@ -336,7 +336,10 @@
   },
   "quickMaterial": {
     "title": "Log {{name}}",
+    "titleAt": "Log {{name}} · {{site}}",
     "change": "Change material",
+    "changeSite": "Change site",
+    "sameAsLast": "Same as last: {{quantity}} {{unit}}",
     "quantity": "Quantity of {{name}}"
   },
   "quickCash": {

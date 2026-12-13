@@ -5,7 +5,7 @@ import { openTestDeviceDb } from '../../db/test-support/sqljs-device-db';
 import { applyVerdicts, claimBatch, listRecords } from '../../sync/outbox';
 import { readMaterials, runPull, type MirrorSource } from '../../sync/pull';
 import { MovementError } from '../movement';
-import { listMovements, loadSiteMaterials, saveMovement } from '../movement-store';
+import { lastMovementSiteId, listMovements, loadSiteMaterials, saveMovement } from '../movement-store';
 
 jest.mock('expo-crypto', () => {
   let n = 0;
@@ -245,6 +245,21 @@ describe('movement store', () => {
       );
       const got = await loadSiteMaterials(db, USER_A, SITE);
       expect(got.materials.find((m) => m.id === CEMENT)).toMatchObject({ estimateMilli: 40000, unsent: 0 });
+    });
+  });
+
+  describe('lastMovementSiteId', () => {
+    it('is the site of the newest movement, and null when there is none', async () => {
+      expect(await lastMovementSiteId(db, USER_A)).toBeNull();
+      await saveMovement(db, USER_A, receipt(), BEFORE);
+      expect(await lastMovementSiteId(db, USER_A)).toBe(SITE);
+      await saveMovement(db, USER_A, receipt({ materialId: OTHER_SITE_STEEL }), AFTER);
+      expect(await lastMovementSiteId(db, USER_A)).toBe(SITE_2);
+    });
+
+    it('does not read another user\'s movements', async () => {
+      await saveMovement(db, USER_A, receipt(), BEFORE);
+      expect(await lastMovementSiteId(db, USER_B)).toBeNull();
     });
   });
 });
