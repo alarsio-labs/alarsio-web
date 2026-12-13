@@ -5,10 +5,11 @@ single most important file in the repository. Keep it short and true.
 
 ## What we are building
 
-Alarsio is an offline-first construction operations platform for small Indian
-contractors running 2–20 active sites. A supervisor captures the essential site
-record with no internet; an owner trusts the resulting data enough to make a
-decision.
+Alarsio is a construction operations platform for small Indian contractors running
+2–20 active sites. The owner sees every site today (attendance, material used and
+left, cash, the daily report) without calling anyone. One trusted site record turns
+attendance into wages and material into stock, in place of WhatsApp groups and paper
+registers. Field capture keeps working on a weak signal (rule 6, ADR-084).
 
 The MVP is **nine modules**, listed in `docs/FEATURES.md`. Nothing outside that
 list is in scope. If a request implies a tenth module, stop and say so.
@@ -76,7 +77,8 @@ These come from `docs/ARCHITECTURE.md`. Breaking one is a blocking review commen
 4. **No MVP module may call, join to, or read a module from a later release.**
    If you need Approvals, Procurement, BOQ or Sales — stop. Those are post-MVP.
 5. **Ledgers are append-only.** Corrections are new rows, never updates.
-6. **Offline first.** A field feature ships only when it works with no connectivity.
+6. **Field capture must not lose data.** On a weak or dropped signal, records save on the
+   phone and send when the signal returns (ADR-084). New non-field features need not work offline.
 7. **Secrets never enter git.** Only `.env.example` with placeholder values.
 
 ## Four roles, and only four

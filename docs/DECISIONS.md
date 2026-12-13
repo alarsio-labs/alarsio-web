@@ -2776,3 +2776,16 @@ The owner opens `/overview` to see the day without calling a site. Today it show
 - T6. **Same rules.** No new table, role, module or function. Online only, as ADR-081: no cache of the answer. A failed or unreadable read is an error, never an empty board (ADR-041 D8, ADR-043 D4). The phone Home (ADR-081) is unchanged.
 
 Rejected: a single `owner_today` view (one new object for what existing views give, as ADR-081 argued), reading the `cash_entries` table from the web (rule 4: published views only), and a pinned "cement" material (needs a new column).
+
+## ADR-084 · Positioning: the owner's view and one trusted record; offline is a quality rule
+**Date:** 2026-12-13 · **Status:** Proposed · **Owner:** Manish
+
+Mobile data is cheap, and contractors do not buy "works offline". They buy two things: the owner sees every site today without calling anyone, and one trusted site record in place of WhatsApp groups and paper registers. Rule 6 ("Offline first. A field feature ships only when it works with no connectivity.") made offline the vision. It is a quality requirement.
+
+- P1. **The pitch.** A: the owner sees every site today (attendance, material used and left, cash, the daily report) without calling anyone. B: one trusted site record; attendance becomes wages, material becomes stock. Docs and public copy lead with A and B.
+- P2. **Rule 6 now reads:** "Field capture must not lose data on a weak or dropped signal; records save on the phone and send when the signal returns."
+- P3. **Offline is one feature.** Public copy says it once ("Keeps working on a weak signal"): one feature card and one FAQ answer. It is not a headline, a chip or the first step.
+- P4. **New non-field features need not work offline.** The owner's views and the web dashboard read the server (ADR-081, ADR-083). Field capture (check-in, attendance, daily report, materials, cash, advances) keeps the outbox.
+- P5. **Nothing is removed.** The outbox, `sync_push`, the mirrors, the banners and the sync text stay as they are. ADR-009 and the sync ADRs stand.
+
+Rejected: deleting rule 6 (field capture would lose its guard against lost data), and keeping "offline first" as the vision (it is not why a contractor buys).

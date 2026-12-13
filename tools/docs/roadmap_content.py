@@ -37,8 +37,9 @@ COVER = {
     "eyebrow": "Product Roadmap · Release Plan",
     "title": "BuildFlow",
     "title_em": "Product Feature Roadmap",
-    "lede": "BuildFlow will be an offline-first construction operations platform for small and "
-            "mid-sized contractors. This document sets out which features will ship in the MVP "
+    "lede": "BuildFlow will be a construction operations platform for small and "
+            "mid-sized contractors: the owner sees every site today, and one trusted record "
+            "turns attendance into wages and material into stock. This document sets out which features will ship in the MVP "
             "and which are planned for later releases. The MVP is exactly the P0 set of the "
             "PRD — nothing heavier. Timing is given in weeks from the start of the build, "
             "because each release is gated by its exit criteria rather than by a calendar.",
@@ -292,7 +293,7 @@ PAGES = [
         "blocks": [
             ("diagram", r1(), "The release spine, with the MVP line drawn across it", 0.99),
             ("rulebar", [
-                ("Offline-first is non-negotiable.", "A field feature ships only when it works with no connectivity."),
+                ("Field capture never loses data.", "On a weak or dropped signal, records save on the phone and send when it returns."),
                 ("Thinnest usable slice first.", "One complete workflow end to end before widening scope."),
                 ("Data trust over breadth.", "Attendance and wages must be auditable before convenience features."),
                 ("India-first.", "INR, local time, regional languages, phone-friendly auth, low bandwidth."),
@@ -393,9 +394,9 @@ PAGES = [
             ("table", ["Candidate", "What it would add", "The signal that would justify it"],
              RELEASE4, ["24%", "38%", "38%"], "s"),
             ("note", "Anything that does not strengthen the MVP promise in an upcoming release "
-                     "will be deferred. The promise is that a supervisor can capture the "
-                     "essential site record even without internet, and an owner can trust the "
-                     "resulting data enough to make a decision."),
+                     "will be deferred. The promise is that the owner sees every site "
+                     "today from one trusted record, and can trust the data enough to make a "
+                     "decision."),
         ],
     },
     {

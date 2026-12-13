@@ -4,7 +4,7 @@
 // network. Supervisors are invited from the web dashboard and create their
 // account there, so the phone only signs in and out.
 //
-// Offline first (CLAUDE.md rule 6): a supervisor who signed in on site stays
+// Field capture must not lose data (CLAUDE.md rule 6, ADR-084): a supervisor who signed in on site stays
 // signed in through a restart with no signal, even after the access token has
 // expired. Only a refresh the server refuses, or a sign-out, ends the session.
 
