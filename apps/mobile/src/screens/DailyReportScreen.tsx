@@ -298,7 +298,26 @@ export function DailyReportScreen({
   if (form.safetyIncident) flagged.push(t('dailyReport.safetyIncident'));
 
   return (
-    <Screen refreshControl={refreshControl}>
+    <Screen
+      refreshControl={refreshControl}
+      footer={
+        (message || editable) && (
+          <>
+            {message && (
+              <Text color={tone.attention.text} accessibilityLiveRegion="polite">
+                {message}
+              </Text>
+            )}
+            {editable && (
+              <Button
+                label={editing ? t('dailyReport.sendChanges') : t('dailyReport.submit')}
+                onPress={() => void save('submitted')}
+              />
+            )}
+          </>
+        )
+      }
+    >
       <ScreenTitle screen="daily_report" siteName={site.name} />
       <Text variant="title" bold accessibilityRole="header">
         {site.name}
@@ -401,19 +420,9 @@ export function DailyReportScreen({
         </View>
       )}
 
-      {message && (
-        <Text color={tone.attention.text} accessibilityLiveRegion="polite">
-          {message}
-        </Text>
-      )}
-
       {editable && (
         <View style={styles.section}>
           {!editing && <Button kind="secondary" label={t('dailyReport.saveDraft')} onPress={() => void save('draft')} />}
-          <Button
-            label={editing ? t('dailyReport.sendChanges') : t('dailyReport.submit')}
-            onPress={() => void save('submitted')}
-          />
           <Text variant="small" color={colors.muted}>
             {editing ? t('dailyReport.noteEditing') : t('dailyReport.noteDraft')}
           </Text>

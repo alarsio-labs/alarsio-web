@@ -213,8 +213,28 @@ export function SiteMaterialsScreen({ openDb, userId, siteId, now = () => new Da
   const patch = (change: Partial<Form>) => setForm((f) => (f ? { ...f, ...change } : f));
   const patchRequest = (change: Partial<RequestForm>) => setRequestForm((f) => (f ? { ...f, ...change } : f));
 
+  const recording = Boolean(form && selected);
+  const requesting = !recording && Boolean(requestForm && requested);
+
   return (
-    <Screen refreshControl={refreshControl}>
+    <Screen
+      refreshControl={refreshControl}
+      footer={
+        (recording || requesting) && (
+          <>
+            {message && (
+              <Text color={tone.attention.text} accessibilityLiveRegion="polite">
+                {message}
+              </Text>
+            )}
+            <Button
+              label={recording ? t('siteMaterials.save') : t('siteMaterials.requestSend')}
+              onPress={() => void (recording ? save() : sendRequest())}
+            />
+          </>
+        )
+      }
+    >
       {load.kind === 'loading' && <Skeleton rows={2} />}
       {load.kind === 'failed' && <LoadFailed message={t('siteMaterials.loadFailed')} onRetry={retry} />}
       {load.kind === 'missing' && <EmptyState title={t('siteMaterials.missing')} />}
@@ -308,12 +328,6 @@ export function SiteMaterialsScreen({ openDb, userId, siteId, now = () => new Da
                     <StatusBadge tone="wait" label={t('siteMaterials.warnBelowZero')} />
                   </View>
                 )}
-                {message && (
-                  <Text color={tone.attention.text} accessibilityLiveRegion="polite">
-                    {message}
-                  </Text>
-                )}
-                <Button label={t('siteMaterials.save')} onPress={() => void save()} />
                 <Button kind="secondary" label={t('siteMaterials.cancel')} onPress={close} />
               </Card>
             </FadeIn>
@@ -344,12 +358,6 @@ export function SiteMaterialsScreen({ openDb, userId, siteId, now = () => new Da
                   maxLength={500}
                   multiline
                 />
-                {message && (
-                  <Text color={tone.attention.text} accessibilityLiveRegion="polite">
-                    {message}
-                  </Text>
-                )}
-                <Button label={t('siteMaterials.requestSend')} onPress={() => void sendRequest()} />
                 <Button kind="secondary" label={t('siteMaterials.cancel')} onPress={close} />
               </Card>
             </FadeIn>
