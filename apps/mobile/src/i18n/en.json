@@ -306,8 +306,8 @@
     "done": "Done",
     "slideLabel": "{{index}} of {{total}}. {{title}}. {{body}}",
     "slide1": {
-      "title": "Works with no signal",
-      "body": "Everything you record is saved on this phone first, and sent when signal comes back."
+      "title": "The owner sees your day",
+      "body": "What you record here reaches the owner as soon as it is sent: attendance, materials and the daily report. One record, in place of WhatsApp groups and paper registers."
     },
     "slide2": {
       "title": "Check in and mark attendance",
@@ -320,6 +320,10 @@
     "slide4": {
       "title": "Materials on site",
       "body": "Log what arrives and what is used, and see when stock runs low."
+    },
+    "slide5": {
+      "title": "Keeps working on a weak signal",
+      "body": "Everything you record is saved on this phone first, and sent when signal comes back."
     }
   },
   "reportSites": {

@@ -1,4 +1,4 @@
-// The first-open tutorial: four slides, swiped sideways, with the main action fixed at the
+// The first-open tutorial: five slides, swiped sideways, with the main action fixed at the
 // bottom. Before sign-in the action is "Sign in"; opened again from Help it is "Done".
 
 import { useRef, useState } from 'react';
