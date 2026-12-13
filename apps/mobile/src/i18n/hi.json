@@ -120,6 +120,7 @@
     "checkedIn": "चेक इन हो गया ✓",
     "notCheckedIn": "चेक इन नहीं हुआ",
     "register": "रजिस्टर {{marked}} / {{total}}",
+    "markedAll": "{{count}} को हाज़िर लगाया",
     "checkIn": "चेक इन",
     "registerLabel": "रजिस्टर",
     "report": "रिपोर्ट"
