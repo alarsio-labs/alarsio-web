@@ -27,21 +27,40 @@ export function inviteLink(siteUrl: string, token: string): string {
   return `${siteUrl.replace(/\/+$/, "")}/invite/${token}`;
 }
 
-export function buildInviteEmail(input: {
-  orgName: string;
-  inviterName: string;
-  role: InviteRole;
-  link: string;
-  validHours: number;
-}) {
+type InviteParty = { orgName: string; inviterName: string; role: InviteRole };
+
+function partyNames({ orgName, inviterName }: InviteParty) {
   // Names are typed by users, so strip line breaks from the subject.
-  const org = input.orgName.replace(/[\r\n]+/g, " ").trim();
-  const rawInviter = input.inviterName.replace(/[\r\n]+/g, " ").trim();
+  const clean = (value: string) => value.replace(/[\r\n]+/g, " ").trim();
+  const rawInviter = clean(inviterName);
   // A profile with no name yet reads "New user"; saying that in an invite looks broken.
-  const inviter = rawInviter && rawInviter !== NO_NAME ? rawInviter : null;
+  return { org: clean(orgName), inviter: rawInviter && rawInviter !== NO_NAME ? rawInviter : null };
+}
+
+function leadLine(party: InviteParty): string {
+  const { org, inviter } = partyNames(party);
+  const role = ROLE_LABEL[party.role];
+  return inviter ? `${inviter} invited you to join ${org} on Alarsio as ${role}.` : `You're invited to join ${org} on Alarsio as ${role}.`;
+}
+
+/** The message the owner sends on WhatsApp: a Hindi line first, then who invited whom, the link, and which address to use. */
+export function buildInviteShare(input: InviteParty & { email: string; link: string; validHours: number }): string {
+  return [
+    "Alarsio पर जुड़ने के लिए यह लिंक खोलें।",
+    leadLine(input),
+    input.link,
+    `Sign in or sign up with ${input.email}. The link works once and expires in ${input.validHours} hours.`
+  ].join("\n\n");
+}
+
+/** Opens WhatsApp (the app on a phone, WhatsApp Web on a computer) with the text ready; the owner picks the chat. */
+export const whatsappShareUrl = (text: string): string => `https://wa.me/?text=${encodeURIComponent(text)}`;
+
+export function buildInviteEmail(input: InviteParty & { link: string; validHours: number }) {
+  const { org, inviter } = partyNames(input);
   const role = ROLE_LABEL[input.role];
   const subject = inviter ? `${inviter} invited you to ${org} on Alarsio` : `You're invited to join ${org} on Alarsio`;
-  const lead = inviter ? `${inviter} invited you to join ${org} on Alarsio as ${role}.` : `You're invited to join ${org} on Alarsio as ${role}.`;
+  const lead = leadLine(input);
   const expiry = `The link works once and expires in ${input.validHours} hours. It only works when you are signed in with the email address this was sent to, so forwarding it will not let anyone else in.`;
   const text = [lead, "", `Open this link to join: ${input.link}`, "", expiry].join("\n");
 

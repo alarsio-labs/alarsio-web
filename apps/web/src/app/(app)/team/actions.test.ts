@@ -121,7 +121,20 @@ describe("createInvite", () => {
   it("still returns the copyable link when the email fails to send", async () => {
     db.mailOk = false;
     const out = await createInvite(idle, invite());
-    expect(out).toEqual({ status: "sent", email: "supervisor@example.com", link: `https://app.test/invite/${"f".repeat(64)}`, emailed: false });
+    const link = `https://app.test/invite/${"f".repeat(64)}`;
+    expect(out).toEqual({ status: "sent", email: "supervisor@example.com", link, emailed: false, share: expect.stringContaining(link) });
+  });
+
+  it("returns a WhatsApp message with the link, the org, the inviter and the invited address", async () => {
+    const out = await createInvite(idle, invite());
+    expect(out.status === "sent" && out.share).toContain("Ravi Kulkarni invited you to join Shree Builders on Alarsio as a supervisor.");
+    expect(out.status === "sent" && out.share).toContain("Sign in or sign up with supervisor@example.com.");
+    expect(out.status === "sent" && out.share).toContain(`https://app.test/invite/${"f".repeat(64)}`);
+  });
+
+  it("returns no message when the invite is refused", async () => {
+    db.invite = { data: null, error: { code: "42501" } };
+    expect(await createInvite(idle, invite())).not.toHaveProperty("share");
   });
 
   it("creates the invite, emails the link and refreshes the team page", async () => {
@@ -147,7 +160,11 @@ describe("resendInvite", () => {
   it("mails the new link to the invite's own address, not one from the form", async () => {
     const out = await resendInvite(idle, resend({ email: "attacker@example.com", role: "owner" }));
     expect(db.rpcs).toEqual([{ fn: "resend_invite", args: { p_invite_id: INVITE } }]);
-    expect(out).toEqual({ status: "sent", email: "Old@Example.com", link: `https://app.test/invite/${"e".repeat(64)}`, emailed: true });
+    const link = `https://app.test/invite/${"e".repeat(64)}`;
+    expect(out).toEqual({ status: "sent", email: "Old@Example.com", link, emailed: true, share: expect.stringContaining(link) });
+    // The message is for the invite's own address and role, never the form's.
+    expect(out.status === "sent" && out.share).toContain("as an accountant.");
+    expect(out.status === "sent" && out.share).toContain("Old@Example.com");
     expect(db.mails.map((m) => m.to)).toEqual(["Old@Example.com"]);
     expect(db.revalidated).toEqual(["/team"]);
   });
