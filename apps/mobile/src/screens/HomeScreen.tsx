@@ -7,8 +7,9 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { RefreshControl, StyleSheet, View } from 'react-native';
+import { RefreshControl, Share, StyleSheet, View } from 'react-native';
 
+import { buildDaySlip } from '../attendance/day-slip';
 import type { PublicConfigResult } from '../config/public-config';
 import type { DeviceDb } from '../db/device-db';
 import { dayLabel, reportCardStatus } from '../reports/report';
@@ -90,6 +91,7 @@ export function HomeScreen({
   // The last read of the phone failed: the cards below are older than they look.
   const [readFailed, setReadFailed] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const [shareFailed, setShareFailed] = useState(false);
   const handleRef = useRef<SyncHandle | null>(null);
   const snapshot = useRef('');
   const day = istDate(now().toISOString());
@@ -147,6 +149,18 @@ export function HomeScreen({
 
   usePoll(refresh, pollMs, Boolean(opened));
 
+  // One message for every site, so the owner gets the whole day in one WhatsApp share.
+  const shareSummary = async () => {
+    if (!opened || !userId || !today) return;
+    try {
+      const slips = await Promise.all(today.sites.map((row) => buildDaySlip(opened, userId, row.site, day)));
+      await Share.share({ message: slips.join('\n\n') });
+      setShareFailed(false);
+    } catch {
+      setShareFailed(true);
+    }
+  };
+
   const syncNow = () => void handleRef.current?.retryNow().catch(() => undefined);
   // Pull to refresh spins until the sync try and the re-read both finish.
   const pullToRefresh = () => {
@@ -178,6 +192,14 @@ export function HomeScreen({
       )}
 
       {userId && today && today.sites.length > 0 && <Summary sites={today.sites} />}
+      {userId && today && today.sites.length > 0 && (
+        <Button kind="secondary" icon="report" label={t('home.shareSummary')} onPress={() => void shareSummary()} />
+      )}
+      {shareFailed && (
+        <Text color={colors.muted} accessibilityLiveRegion="polite">
+          {t('home.shareFailed')}
+        </Text>
+      )}
 
       {userId &&
         today?.sites.map((row) => (

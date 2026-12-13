@@ -1,5 +1,6 @@
-import { act, configure, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, configure, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import type { ComponentProps } from 'react';
+import { Share } from 'react-native';
 
 import { markAllPresent } from '../../attendance/register-store';
 import { saveCheckIn } from '../../attendance/visit-store';
@@ -163,6 +164,38 @@ describe('HomeScreen as Today (A8)', () => {
     expect(await screen.findByText('Today at a glance')).toBeTruthy();
     expect(screen.getByText('1 of 2 sites checked in')).toBeTruthy();
     expect(screen.getByText('3 of 3 workers marked in the register')).toBeTruthy();
+  });
+
+  it('shares one message with every site’s day from the Today button', async () => {
+    await markAllPresent(db, USER, { id: SITE_1, orgId: ORG }, TODAY, NOW);
+    const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction' });
+    await show();
+
+    await fireEvent.press(await screen.findByRole('button', { name: "Share today's summary" }));
+
+    await waitFor(() => expect(share).toHaveBeenCalledTimes(1));
+    const { message } = share.mock.calls[0]![0] as { message: string };
+    expect(message).toContain('Kothrud · 20 Oct');
+    expect(message).toContain('Baner · 20 Oct');
+    expect(message).toContain('On site: 3');
+    share.mockRestore();
+  });
+
+  it('says so, and keeps the screen, when the share sheet fails', async () => {
+    const share = jest.spyOn(Share, 'share').mockRejectedValue(new Error('no share target'));
+    await show();
+
+    await fireEvent.press(await screen.findByRole('button', { name: "Share today's summary" }));
+
+    expect(await screen.findByText('The summary could not be shared. Try again.')).toBeTruthy();
+    share.mockRestore();
+  });
+
+  it('has no share button when there are no sites', async () => {
+    await db.run('delete from mirror_sites');
+    await show();
+    await screen.findByText('No sites yet.');
+    expect(screen.queryByRole('button', { name: "Share today's summary" })).toBeNull();
   });
 
   it('says the summary in Hindi', async () => {
