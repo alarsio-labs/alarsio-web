@@ -54,20 +54,34 @@ function toResults(data: unknown): ImportResultRow[] {
   return out;
 }
 
-// The browser has already read the file; this sends its rows to
-// import_workers() as the signed-in user. RLS and the function's own checks
-// decide what is allowed; nothing here widens that.
-export async function importWorkers(orgId: string, rows: unknown, consentAttested: boolean): Promise<ImportOutcome> {
-  if (!UUID.test(orgId)) return { ok: false, message: "Unknown organisation." };
-  if (!Array.isArray(rows) || rows.length === 0) return { ok: false, message: "The file has no workers." };
-  if (rows.length > MAX_IMPORT_ROWS) return { ok: false, message: `At most ${MAX_IMPORT_ROWS} workers per file.` };
-  const clean = rows.map(cleanRow);
-  if (clean.some((r) => r === null)) return { ok: false, message: "The file could not be read." };
+type PasteRow = { full_name: string; phone: string; trade: string; pay_type: string };
+
+// A pasted row never carries a code: the database gives the next one (ADR-055).
+function cleanPasteRow(value: unknown): PasteRow | null {
+  if (typeof value !== "object" || value === null) return null;
+  const o = value as Record<string, unknown>;
+  const { full_name, phone, trade, pay_type } = o;
+  for (const v of [full_name, phone, trade, pay_type]) {
+    if (typeof v !== "string" || v.length > MAX_FIELD) return null;
+  }
+  return { full_name, phone, trade, pay_type } as PasteRow;
+}
+
+function readList(orgId: string, rows: unknown, what: "file" | "list"): { list: unknown[] } | { message: string } {
+  if (!UUID.test(orgId)) return { message: "Unknown organisation." };
+  if (!Array.isArray(rows) || rows.length === 0) return { message: `The ${what} has no workers.` };
+  if (rows.length > MAX_IMPORT_ROWS) return { message: `At most ${MAX_IMPORT_ROWS} workers per ${what}.` };
+  return { list: rows };
+}
+
+// Sends rows to import_workers() as the signed-in user. RLS and the function's
+// own checks decide what is allowed; nothing here widens that.
+async function sendRows(orgId: string, rows: readonly object[], consentAttested: boolean): Promise<ImportOutcome> {
   if (consentAttested !== true) return { ok: false, message: "Confirm that each worker has agreed to the collection of their name and phone number." };
 
   const supabase = await supabaseServer();
   const { data, error } = await supabase.rpc("import_workers", {
-    p_org_id: orgId, p_rows: clean.map((row) => ({ ...row, consent_attested: true }))
+    p_org_id: orgId, p_rows: rows.map((row) => ({ ...row, consent_attested: true }))
   });
   if (error) {
     return {
@@ -77,6 +91,24 @@ export async function importWorkers(orgId: string, rows: unknown, consentAtteste
   }
   revalidatePath("/workers");
   return { ok: true, results: toResults(data) };
+}
+
+// The browser has already read the file; this sends its rows.
+export async function importWorkers(orgId: string, rows: unknown, consentAttested: boolean): Promise<ImportOutcome> {
+  const got = readList(orgId, rows, "file");
+  if ("message" in got) return { ok: false, message: got.message };
+  const clean = got.list.map(cleanRow);
+  if (clean.some((r) => r === null)) return { ok: false, message: "The file could not be read." };
+  return sendRows(orgId, clean as ImportRow[], consentAttested);
+}
+
+// Pasted lines add new workers only: no code is sent, so none can match an old one.
+export async function pasteWorkers(orgId: string, rows: unknown, consentAttested: boolean): Promise<ImportOutcome> {
+  const got = readList(orgId, rows, "list");
+  if ("message" in got) return { ok: false, message: got.message };
+  const clean = got.list.map(cleanPasteRow);
+  if (clean.some((r) => r === null)) return { ok: false, message: "The list could not be read." };
+  return sendRows(orgId, clean as PasteRow[], consentAttested);
 }
 
 function backToList(orgId: string, error: string): never {
