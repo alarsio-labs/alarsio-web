@@ -336,7 +336,10 @@
   },
   "quickMaterial": {
     "title": "{{name}} दर्ज करें",
+    "titleAt": "{{name}} दर्ज करें · {{site}}",
     "change": "सामग्री बदलें",
+    "changeSite": "साइट बदलें",
+    "sameAsLast": "पिछली बार जितना: {{quantity}} {{unit}}",
     "quantity": "{{name}} की मात्रा"
   },
   "quickCash": {

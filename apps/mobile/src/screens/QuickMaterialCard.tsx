@@ -2,14 +2,14 @@
 // Owner: Materials (Nikhil). It saves through saveMovement, so it works with no signal;
 // the date is today and the reason is left for the full screen.
 
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
 import type { DeviceDb } from '../db/device-db';
 import { DAILY_KINDS, kindLabel, type MaterialKind } from '../materials/kinds';
 import { formatMilli, MovementError, movementErrorText, movementStatusText } from '../materials/movement';
-import { lastUsedMaterial, loadSiteMaterials, saveMovement, type SiteMaterials } from '../materials/movement-store';
+import { lastMovementSiteId, lastUsedMaterial, loadSiteMaterials, saveMovement, type SiteMaterials } from '../materials/movement-store';
 import { usePoll } from '../lib/use-poll';
 import { space } from '../theme';
 import { Button } from '../ui/Button';
@@ -21,18 +21,22 @@ import { useTheme } from '../ui/useTheme';
 
 export interface QuickMaterialCardProps {
   db: DeviceDb;
-  /** The signed-in user: their movements and their copy of the site only. */
+  /** The signed-in user: their movements and their copy of the sites only. */
   userId: string;
-  siteId: string;
+  sites: { id: string; name: string }[];
   /** The phone's clock. Tests pass their own. */
   now?: () => Date;
   /** How often the card re-reads the outbox to show a verdict. 0 turns it off. */
   pollMs?: number;
 }
 
-export function QuickMaterialCard({ db, userId, siteId, now = () => new Date(), pollMs = 3000 }: QuickMaterialCardProps) {
+export function QuickMaterialCard({ db, userId, sites, now = () => new Date(), pollMs = 3000 }: QuickMaterialCardProps) {
   const { t } = useTranslation();
   const { tone } = useTheme();
+  // undefined: the last-used site is not read yet. null: there is none.
+  const [lastSite, setLastSite] = useState<string | null | undefined>(undefined);
+  const [chosenSite, setChosenSite] = useState<string | null>(null);
+  const [pickingSite, setPickingSite] = useState(false);
   const [data, setData] = useState<SiteMaterials | null>(null);
   const [chosenId, setChosenId] = useState<string | null>(null);
   const [picking, setPicking] = useState(false);
@@ -41,16 +45,39 @@ export function QuickMaterialCard({ db, userId, siteId, now = () => new Date(), 
   const [message, setMessage] = useState<string | null>(null);
   const busy = useRef(false);
 
+  const site = sites.find((s) => s.id === (chosenSite ?? lastSite)) ?? sites[0];
+  const siteId = site?.id;
+
+  useEffect(() => {
+    void lastMovementSiteId(db, userId).then(setLastSite, () => setLastSite(null));
+  }, [db, userId]);
+
   const refresh = useCallback(async () => {
+    if (!siteId || lastSite === undefined) return;
     // A read that fails leaves the card as it was. The full materials screen reports read errors.
     setData(await loadSiteMaterials(db, userId, siteId).catch(() => null));
-  }, [db, userId, siteId]);
+  }, [db, userId, siteId, lastSite]);
   usePoll(refresh, pollMs, true);
 
-  if (data === null || data.materials.length === 0) return null;
+  if (!site || data === null || data.materials.length === 0) return null;
   const material = data.materials.find((m) => m.id === chosenId) ?? lastUsedMaterial(data);
   if (material === null) return null;
   const latest = data.recent[0];
+  // The quantity of the last entry of this material and kind: one tap to repeat it, never filled in unasked.
+  const previous =
+    kind !== null && quantity === ''
+      ? data.recent.find((r) => r.movement.materialId.toLowerCase() === material.id && r.movement.kind === kind)
+      : undefined;
+
+  function changeSite(id: string) {
+    setChosenSite(id);
+    setPickingSite(false);
+    setChosenId(null);
+    setKind(null);
+    setQuantity('');
+    setMessage(null);
+    setData(null);
+  }
 
   // One tap at a time: a second tap while the first is still saving would write a second record.
   async function save() {
@@ -75,8 +102,11 @@ export function QuickMaterialCard({ db, userId, siteId, now = () => new Date(), 
   return (
     <Card style={styles.card}>
       <Text variant="heading" bold accessibilityRole="header">
-        {t('quickMaterial.title', { name: material.name })}
+        {sites.length > 1 ? t('quickMaterial.titleAt', { name: material.name, site: site.name }) : t('quickMaterial.title', { name: material.name })}
       </Text>
+      {sites.length > 1 && !pickingSite && <Button kind="ghost" label={t('quickMaterial.changeSite')} onPress={() => setPickingSite(true)} />}
+      {pickingSite &&
+        sites.map((s) => <Button key={s.id} kind={s.id === site.id ? 'primary' : 'secondary'} label={s.name} onPress={() => changeSite(s.id)} />)}
       {data.materials.length > 1 && !picking && (
         <Button kind="ghost" label={t('quickMaterial.change')} onPress={() => setPicking(true)} />
       )}
@@ -112,6 +142,13 @@ export function QuickMaterialCard({ db, userId, siteId, now = () => new Date(), 
         keyboardType="numbers-and-punctuation"
         autoCorrect={false}
       />
+      {previous && (
+        <Button
+          kind="ghost"
+          label={t('quickMaterial.sameAsLast', { quantity: formatMilli(previous.movement.quantityMilli), unit: material.unit })}
+          onPress={() => setQuantity(formatMilli(previous.movement.quantityMilli).replace(/,/g, ''))}
+        />
+      )}
       {message && (
         <Text color={tone.attention.text} accessibilityLiveRegion="polite">
           {message}
