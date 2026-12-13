@@ -25,7 +25,7 @@ export const GUIDES: Guide[] = [
     title: "Site attendance without paper",
     description: "How a contractor can record who was on site each day without a paper register, and what to check before trusting the numbers.",
     updated: UPDATED,
-    intro: "A paper register works until the month ends. Then someone has to read it, add it up and argue about it. This guide shows a simple way to record attendance on a phone, even where there is no signal.",
+    intro: "A paper register works until the month ends. Then someone has to read it, add it up and argue about it. This guide shows a simple way to record attendance on a phone, even where the signal is weak.",
     sections: [
       {
         id: "why-paper-breaks",
@@ -59,7 +59,7 @@ export const GUIDES: Guide[] = [
       },
       {
         id: "no-signal",
-        title: "When there is no signal",
+        title: "When the signal is weak",
         paragraphs: [
           "Save the record on the phone first and send it when a connection returns. Keep two times: when it was recorded and when it was sent. The recorded time is the one that matters."
         ]
@@ -73,7 +73,7 @@ export const GUIDES: Guide[] = [
         "रोज़ का रिकॉर्ड उसी दिन, साइट पर भरें: कौन हाज़िर, आधा दिन या गैर-हाज़िर।",
         "किसने लिखा और कब, यह दर्ज रहना चाहिए। दिन को कोई दूसरा व्यक्ति मंज़ूर करे।",
         "पुरानी एंट्री न मिटाएँ। सुधार नई एंट्री के रूप में जोड़ें।",
-        "नेटवर्क न हो तो फ़ोन में सेव करें और बाद में भेजें।"
+        "सिग्नल कमज़ोर हो तो फ़ोन में सेव करें और बाद में भेजें।"
       ]
     }
   },

@@ -12,7 +12,7 @@ export function PhoneMock() {
   return (
     <div className="mk-phone" role="img" aria-label="The Alarsio phone app's Today screen, with sample sites: one checked in with 38 of 42 workers marked and a draft report saved on the phone">
       <div className="mk-phone-in" aria-hidden="true">
-        <div className="mk-phone-bar"><span>9:41</span><span>No signal</span></div>
+        <div className="mk-phone-bar"><span>9:41</span><span>4G</span></div>
         <p className="mk-phone-title">Today</p>
         <p className="mk-phone-sub">Thursday 5 November</p>
         {SITES.map((s) => (
