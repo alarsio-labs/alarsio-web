@@ -18,6 +18,7 @@ import { setActiveSync } from '../sync/request-sync';
 import { istDate } from '../sync/pull';
 import { syncChip } from '../sync/status-text';
 import { readToday, type TodayData, type TodaySite } from '../today/read-today';
+import { QuickCashCard } from './QuickCashCard';
 import { QuickMaterialCard } from './QuickMaterialCard';
 import { StartupError } from './StartupError';
 import { SyncPanel } from './SyncPanel';
@@ -215,6 +216,9 @@ export function HomeScreen({
 
       {userId && opened && today && today.sites.length > 0 && (
         <QuickMaterialCard db={opened} userId={userId} siteId={today.sites[0]!.site.id} pollMs={pollMs} />
+      )}
+      {userId && opened && today && today.sites.length > 0 && (
+        <QuickCashCard db={opened} userId={userId} sites={today.sites.map((row) => row.site)} pollMs={pollMs} />
       )}
 
       {userId && today && today.unfinished.length > 0 && onOpenReports && (

@@ -452,6 +452,7 @@ The MVP is finished. These come from `docs/audit/core-features-2026-12.md`, one 
 - [x] Phone: Settings has an opt-in "Upload photos on Wi-Fi only" switch (off by default); photo files wait for Wi-Fi, reports still send (ADR-080); unit tested, not run on a handset — *Manish*
 - [x] Phone: an owner sees a read-only "Today across sites" on Home (report state and attendance items per active site, online only, from the published overview views); accountants keep the web link (ADR-081); unit tested, not run on a handset — *Manish*
 - [x] Phone: "Share today's summary" on Today sends every site's day as one text through the share sheet; the day slip now adds material used and received (stock left is the phone's estimate), cash out, advances and in, and the photo count. Read from the phone, so it works offline; no server, no new table; unit and screen tested, not run on a handset — *Manish*
+- [x] Phone: a "Cash" card on Today logs cash spent in two taps (amount, Save; three to change the type) and an advance in three taps (Advance, amount, Save), down from six. It opens on the site and type or worker used last, with Change buttons. Saved to the phone first, so it works offline; same save functions as the Cash book and Advances screens, no new table; screen tested, not run on a handset — *Manish*
 - [ ] Handset check of all of the above: `docs/audit/phone-test-checklist.md` S14 — *Manish*
 
 ---

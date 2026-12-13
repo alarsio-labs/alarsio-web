@@ -121,6 +121,17 @@ export async function loadSiteCash(db: DeviceDb, userId: string, siteId: string,
   };
 }
 
+/** The site of this user's latest cash entry or advance on this phone, or null when there is none. */
+export async function lastCashSiteId(db: DeviceDb, userId: string): Promise<string | null> {
+  const [entries, advances] = await Promise.all([
+    listRecords(db, userId, 'cash_entries', { limit: 1 }),
+    listRecords(db, userId, 'worker_advances', { limit: 1 }),
+  ]);
+  const latest = [...entries, ...advances].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0];
+  const siteId = latest?.payload.site_id;
+  return typeof siteId === 'string' ? siteId.toLowerCase() : null;
+}
+
 /**
  * Queues the cancellation of one of this user's entries that the server holds. It repeats the site,
  * day, category and whole amount, as the server requires, so the month's totals net out.
