@@ -17,6 +17,7 @@ import { Notice } from "@/components/app/notice";
 import { PageHead } from "@/components/app/page-head";
 import { StatusTag } from "@/components/app/status-tag";
 import { ImportPanel } from "./import-panel";
+import { PastePanel } from "./paste-panel";
 import { addWorker } from "./actions";
 
 const PAGE = 200;
@@ -149,7 +150,13 @@ export default async function WorkersPage({
             </form>
           </Card>
           <Card title={t("wk.import")} id="wk-import">
-            <ImportPanel orgId={org} />
+            <div className="space-y-6">
+              <PastePanel orgId={org} />
+              <div className="space-y-4 border-t border-neutral-200 pt-4">
+                <p className="text-sm font-medium">{t("wk.paste.fileHeading")}</p>
+                <ImportPanel orgId={org} />
+              </div>
+            </div>
           </Card>
         </div>
       )}

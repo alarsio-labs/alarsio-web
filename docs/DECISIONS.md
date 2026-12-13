@@ -2745,3 +2745,18 @@ ADR-050 sends owners and accountants to the web, so an owner who opens the app s
 **Not included:** drill-down, review or approve actions (those stay on the web), wages, materials alerts, history of past days, and any push.
 
 Rejected: showing it to accountants too (RLS returns nothing, an empty card would mislead), caching the last answer for offline (a stale board reads as today's truth), and a new `owner_today` database view (a new object for what three published views already give).
+
+---
+
+## ADR-082 · Add workers by pasting lines: new workers only, default trade and pay
+**Date:** 2026-12-13 · **Status:** Proposed · **Owner:** Manish · [Audit](audit/field-speed-2026-12.md) item 8
+
+A contractor has worker names and phones in a WhatsApp message, not in a spreadsheet. The Workers page gets a box for lines like `Ravi, 98765 43210`.
+
+- P1. **Web only, the same function.** The browser reads the lines and sends them to the existing `import_workers`. No database, table, role or function change. Consent is attested for the whole paste and sent on every row (ADR-071). A phone is required (ADR-056).
+- P2. **New workers only.** No `code` key is sent, so the database gives the next code (ADR-055). A paste never updates an existing worker. A blank code is not sent, so the file import's rule (blank code is rejected) is unchanged.
+- P3. **Defaults.** A line may add `, trade, pay`. A blank trade becomes `Labour`, a blank pay type becomes `daily`. Both can be fixed on the worker's page; the pay type is locked only once a wage rate is set (W11).
+- P4. **All or nothing in the browser.** A bad line (name, phone, trade, pay, too many parts, the same phone twice in the paste, over 1000 lines) names its line and blocks the whole paste. The database still judges each row.
+- P5. **No check against saved workers.** The list is paged and a phone is not unique, so pasting the same lines twice adds them twice. The box says so. A later check would need a read of all phones.
+
+Rejected: one trade and pay picker above the box (an extra step for what is almost always daily labour), a code part on each line to update old workers (harder to explain and to type), and a new `paste_workers` function (the existing one already does it).
