@@ -338,6 +338,18 @@
     "change": "Change material",
     "quantity": "Quantity of {{name}}"
   },
+  "quickCash": {
+    "title": "Cash · {{site}}",
+    "changeSite": "Change site",
+    "spent": "Spent",
+    "advance": "Advance",
+    "type": "Type: {{name}}",
+    "changeType": "Change type",
+    "worker": "Worker: {{name}}",
+    "changeWorker": "Change worker",
+    "noWorkers": "No workers on this site's roster today.",
+    "error": "Could not save on this phone. Try again."
+  },
   "siteMaterials": {
     "more": "More kinds",
     "loadFailed": "Could not read the materials on this phone.",
