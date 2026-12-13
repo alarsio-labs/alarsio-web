@@ -7,6 +7,8 @@ import { istToday } from "@/lib/attendance/time";
 import { isAbsentRow, isAlertRow, isApprovedDayRow, isOverviewExceptionRow, isOverviewReportRow, isRosterNameRow, strictRows } from "@/lib/overview/rows";
 import { absentBySite } from "@/lib/overview/absent";
 import { CEMENT_WORD, cementBySite, cementRows } from "@/lib/overview/cement";
+import { cashWeek, isCashDayRow, weekStart } from "@/lib/overview/cash";
+import { formatRupees } from "@/lib/advances/rows";
 import { formatQty } from "@/lib/materials/stock";
 import { buildBoard, sortBoard, type BoardRow } from "@/lib/overview/board";
 import { DAY_WORD, dayBeforeWord, eyebrowFor, filedAtTime, needsYou, overviewStatDetails, overviewStats, reportWord } from "@/lib/overview/screen";
@@ -34,6 +36,7 @@ const ALERT_LIMIT = 1000;
 const ABSENT_LIMIT = 1000;
 const ROSTER_LIMIT = 5000;
 const CEMENT_LIMIT = 500;
+const CASH_LIMIT = 5000;
 
 export async function generateMetadata() {
   return { title: tr(await getLang(), "link.overview") };
@@ -122,6 +125,21 @@ export default async function OverviewPage({
       ? null
       : await supabase.from("worker_roster").select("worker_id, name").eq("org_id", org).in("site_id", absentSiteIds).order("worker_id").limit(ROSTER_LIMIT);
 
+  // Cash this week (ADR-083 T5): the owner's card only, seven India days ending today.
+  const today = istToday(new Date());
+  const cashRes =
+    isOwner !== true
+      ? null
+      : await supabase
+          .from("cash_book_days")
+          .select("site_id, in_paise, out_paise, advances_paise")
+          .eq("org_id", org)
+          .gte("day", weekStart(today))
+          .lte("day", today)
+          .order("site_id")
+          .order("day")
+          .limit(CASH_LIMIT);
+
   // A failed read is not an empty one, and a row the page cannot read is not a
   // missing one: show nothing but the error, never a board where either would read
   // as "not filed" or "no attendance" (ADR-041 D8, ADR-043 D4).
@@ -133,10 +151,11 @@ export default async function OverviewPage({
     alerts: strictRows(alertRes.data, isAlertRow),
     absentMarks,
     roster: rosterRes ? strictRows(rosterRes.data, isRosterNameRow) : [],
-    cement: cementRows(cementRes.data)
+    cement: cementRows(cementRes.data),
+    cash: cashRes ? strictRows(cashRes.data, isCashDayRow) : []
   };
   const failed =
-    [siteRes, reportRes, exceptionRes, approvedRes, alertRes, absentRes, rosterRes, cementRes].some((r) => r?.error) ||
+    [siteRes, reportRes, exceptionRes, approvedRes, alertRes, absentRes, rosterRes, cementRes, cashRes].some((r) => r?.error) ||
     Object.values(read).some((r) => r === null);
   const sites = read.sites ?? [];
   const reports = read.reports ?? [];
@@ -148,6 +167,8 @@ export default async function OverviewPage({
   const absent = absentBySite(sites, absentRowsOfDay, roster, t("common.worker"));
   const cementRowsRead = read.cement ?? [];
   const cement = cementBySite(sites, cementRowsRead);
+  const cashRowsRead = read.cash ?? [];
+  const cash = cashWeek(sites, cashRowsRead);
   const board = sortBoard(
     buildBoard({
       sites,
@@ -160,7 +181,6 @@ export default async function OverviewPage({
   );
   const stats = overviewStats(board);
   const details = overviewStatDetails(board);
-  const today = istToday(new Date());
   const yesterday = previousDay(today);
   const q = encodeURIComponent(org);
   const todo = needsYou(board, org, date, lang);
@@ -172,7 +192,8 @@ export default async function OverviewPage({
     alerts.length === ALERT_LIMIT && t("ov.cap.alerts", { n: ALERT_LIMIT }),
     absentRowsOfDay.length === ABSENT_LIMIT && t("ov.cap.absent", { n: ABSENT_LIMIT }),
     roster.length === ROSTER_LIMIT && t("ov.cap.roster", { n: ROSTER_LIMIT }),
-    cementRowsRead.length === CEMENT_LIMIT && t("ov.cap.cement", { n: CEMENT_LIMIT })
+    cementRowsRead.length === CEMENT_LIMIT && t("ov.cap.cement", { n: CEMENT_LIMIT }),
+    cashRowsRead.length === CASH_LIMIT && t("ov.cap.cash", { n: CASH_LIMIT })
   ].filter((c): c is string => typeof c === "string");
 
   return (
@@ -355,6 +376,29 @@ export default async function OverviewPage({
               </ul>
             )}
           </Card>
+
+          {isOwner === true && (
+            <Card title={t("ov.cash")} id="ov-cash">
+              <p className="ax-empty">{t("ov.cash.note")}</p>
+              {cash.sites.length === 0 ? (
+                <p>{t("ov.cash.none")}</p>
+              ) : (
+                <>
+                  <p>{t("ov.cash.total", { in: formatRupees(cash.receivedPaise), out: formatRupees(cash.spentPaise) })}</p>
+                  <ul className="ov-alerts">
+                    {cash.sites.map((s) => (
+                      <li key={s.siteId} className="ov-alert ov-alert-ok">
+                        <span className="ov-alert-text">
+                          <span className="ov-alert-title">{s.siteName}</span>
+                          <span className="ov-alert-sub">{t("ov.cash.total", { in: formatRupees(s.receivedPaise), out: formatRupees(s.spentPaise) })}</span>
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+            </Card>
+          )}
 
           {capped.length > 0 && (
             <p className="ax-empty">{t("ov.capped", { list: capped.join(", ") })}</p>
