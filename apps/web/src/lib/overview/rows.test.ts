@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isAlertRow, isApprovedDayRow, isOverviewExceptionRow, isOverviewReportRow, strictRows } from "./rows";
+import { isAbsentRow, isAlertRow, isApprovedDayRow, isOverviewExceptionRow, isOverviewReportRow, isRosterNameRow, strictRows } from "./rows";
 
 const SITE = "aaaaaaaa-0000-4000-8000-00000000000a";
 
@@ -36,6 +36,15 @@ describe("isOverviewReportRow", () => {
     expect(isOverviewReportRow({ ...good, submitted_at: null })).toBe(true);
     expect(isOverviewReportRow({ ...good, submitted_at: 5 })).toBe(false);
     expect(isOverviewReportRow({ ...good, report_date: undefined })).toBe(false);
+  });
+});
+
+describe("isAbsentRow and isRosterNameRow", () => {
+  it("accept the two columns the page selects and nothing else", () => {
+    expect(isAbsentRow({ site_id: SITE, worker_id: "w1" })).toBe(true);
+    expect(isAbsentRow({ site_id: SITE })).toBe(false);
+    expect(isRosterNameRow({ worker_id: "w1", name: "Ravi" })).toBe(true);
+    expect(isRosterNameRow({ worker_id: "w1", name: null })).toBe(false);
   });
 });
 

@@ -23,6 +23,12 @@ export type ApprovedDayRow = { site_id: string };
 
 export type AlertRow = { site_id: string; material_id: string; alert: "low" | "negative" };
 
+// attendance_month_entries filtered to absent marks: the site and worker are enough.
+export type AbsentRow = { site_id: string; worker_id: string };
+
+// worker_roster has one row per assignment, so a worker may repeat; only the name matters.
+export type RosterNameRow = { worker_id: string; name: string };
+
 type Rec = Record<string, unknown>;
 const rec = (v: unknown): v is Rec => typeof v === "object" && v !== null;
 const str = (v: unknown): v is string => typeof v === "string";
@@ -45,5 +51,9 @@ export const strictRows = <T>(data: unknown, guard: (v: unknown) => v is T): T[]
 
 export const isApprovedDayRow = (v: unknown): v is ApprovedDayRow => rec(v) && str(v.site_id);
 
-export const isAlertRow = (v: unknown): v is AlertRow =>
+export const isAbsentRow = (v: unknown): v is AbsentRow => rec(v) && str(v.site_id) && str(v.worker_id);
+
+export const isRosterNameRow = (v: unknown): v is RosterNameRow => rec(v) && str(v.worker_id) && str(v.name);
+
+export const isAlertRow =(v: unknown): v is AlertRow =>
   rec(v) && str(v.site_id) && str(v.material_id) && (v.alert === "low" || v.alert === "negative");
