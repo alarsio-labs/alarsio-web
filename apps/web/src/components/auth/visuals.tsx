@@ -191,7 +191,7 @@ export function StatusChip() {
   return (
     <span className="sx-mchip">
       <i />
-      Works with no signal
+      See every site today
     </span>
   );
 }
