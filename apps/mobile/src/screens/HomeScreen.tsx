@@ -10,6 +10,8 @@ import { useTranslation } from 'react-i18next';
 import { RefreshControl, Share, StyleSheet, View } from 'react-native';
 
 import { buildDaySlip } from '../attendance/day-slip';
+import { errorText } from '../attendance/register-error-text';
+import { markAllPresent } from '../attendance/register-store';
 import type { PublicConfigResult } from '../config/public-config';
 import type { DeviceDb } from '../db/device-db';
 import { dayLabel, reportCardStatus } from '../reports/report';
@@ -31,6 +33,7 @@ import { FadeIn } from '../ui/motion';
 import { Screen } from '../ui/Screen';
 import { StatusBadge } from '../ui/StatusBadge';
 import { Text } from '../ui/Text';
+import { tapSaved } from '../ui/haptics';
 import { ListRow } from '../ui/ListRow';
 import { useTheme } from '../ui/useTheme';
 import { usePoll } from '../lib/use-poll';
@@ -96,6 +99,9 @@ export function HomeScreen({
   const [shareFailed, setShareFailed] = useState(false);
   const handleRef = useRef<SyncHandle | null>(null);
   const snapshot = useRef('');
+  const markingAll = useRef(false);
+  // What the last "Mark everyone present" tap said, per site id.
+  const [notes, setNotes] = useState<Record<string, string>>({});
   const day = istDate(now().toISOString());
 
   useEffect(() => {
@@ -163,6 +169,22 @@ export function HomeScreen({
     }
   };
 
+  // One tap marks the whole roster present; a wrong tap is fixed per worker in the Register.
+  const markAll = async (site: TodaySite['site']) => {
+    if (!opened || !userId || markingAll.current) return;
+    markingAll.current = true;
+    try {
+      const count = await markAllPresent(opened, userId, site, day, now());
+      tapSaved();
+      setNotes((all) => ({ ...all, [site.id]: t('home.markedAll', { count }) }));
+      await refresh();
+    } catch (error) {
+      setNotes((all) => ({ ...all, [site.id]: errorText(error) }));
+    } finally {
+      markingAll.current = false;
+    }
+  };
+
   const syncNow = () => void handleRef.current?.retryNow().catch(() => undefined);
   // Pull to refresh spins until the sync try and the re-read both finish.
   const pullToRefresh = () => {
@@ -211,6 +233,8 @@ export function HomeScreen({
             onCheckIn={() => onOpenCheckIn?.(row.site.id)}
             onRegister={() => onOpenRegister?.(row.site.id)}
             onReport={() => onOpenReport?.(row.site.id)}
+            onMarkAll={opened && row.site.orgId ? () => void markAll(row.site) : undefined}
+            note={notes[row.site.id]}
           />
         ))}
 
@@ -286,13 +310,19 @@ function SiteCard({
   onCheckIn,
   onRegister,
   onReport,
+  onMarkAll,
+  note,
 }: {
   row: TodaySite;
   onCheckIn: () => void;
   onRegister: () => void;
   onReport: () => void;
+  onMarkAll?: () => void;
+  note?: string;
 }) {
   const { t } = useTranslation();
+  const { colors } = useTheme();
+  const unmarked = row.register.total - row.register.marked;
   const report = reportCardStatus(row.report);
   const checkIn = row.checkedIn ? t('home.checkedIn') : t('home.notCheckedIn');
   const register = t('home.register', { marked: row.register.marked, total: row.register.total });
@@ -305,6 +335,14 @@ function SiteCard({
       <CardRow icon="checkIn" label={t('home.checkIn')} value={checkIn} tone={row.checkedIn ? 'ok' : undefined} site={row.site.name} onPress={onCheckIn} />
       <CardRow icon="register" label={t('home.registerLabel')} value={register} site={row.site.name} onPress={onRegister} />
       <CardRow icon="report" label={t('home.report')} value={report.text} tone={report.tone ?? undefined} site={row.site.name} onPress={onReport} />
+      {onMarkAll && unmarked > 0 && (
+        <Button kind="secondary" icon="register" label={t('register.markAll', { count: unmarked })} onPress={onMarkAll} />
+      )}
+      {note && (
+        <Text color={colors.muted} accessibilityLiveRegion="polite">
+          {note}
+        </Text>
+      )}
     </Card>
   );
 }

@@ -120,6 +120,7 @@
     "checkedIn": "Checked in ✓",
     "notCheckedIn": "Not checked in",
     "register": "Register {{marked}} / {{total}}",
+    "markedAll": "{{count}} marked present",
     "checkIn": "Check in",
     "registerLabel": "Register",
     "report": "Report"
