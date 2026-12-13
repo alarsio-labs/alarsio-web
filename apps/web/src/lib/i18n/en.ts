@@ -147,6 +147,8 @@ export const en = {
   "ov.col.headcount": "Headcount",
   "ov.col.dayStatus": "Day status",
   "ov.col.report": "Report",
+  "ov.col.filedAt": "Filed at",
+  "ov.col.dayBefore": "Day before",
   "ov.alerts": "Alerts & tasks",
   "ov.allClear": "All clear for this day",
   "ov.nothingWaiting": "Nothing waiting on a manager",

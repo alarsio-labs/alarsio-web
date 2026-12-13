@@ -7,11 +7,13 @@ import { REPORT_STATUSES, type ReportStatus } from "../reports/rows";
 export type OverviewReportRow = {
   id: string;
   site_id: string;
+  report_date: string;
   status: ReportStatus;
   headcount: number | null;
   serious_blocker: boolean;
   safety_incident: boolean;
   flagged: boolean;
+  submitted_at: string | null;
 };
 
 export type OverviewExceptionRow = { site_id: string; kind: ExceptionKind };
@@ -27,9 +29,10 @@ const str = (v: unknown): v is string => typeof v === "string";
 const bool = (v: unknown): v is boolean => typeof v === "boolean";
 
 export const isOverviewReportRow = (v: unknown): v is OverviewReportRow =>
-  rec(v) && str(v.id) && str(v.site_id) && REPORT_STATUSES.some((k) => k === v.status) &&
+  rec(v) && str(v.id) && str(v.site_id) && str(v.report_date) && REPORT_STATUSES.some((k) => k === v.status) &&
   (v.headcount === null || typeof v.headcount === "number") &&
-  bool(v.serious_blocker) && bool(v.safety_incident) && bool(v.flagged);
+  bool(v.serious_blocker) && bool(v.safety_incident) && bool(v.flagged) &&
+  (v.submitted_at === null || str(v.submitted_at));
 
 export const isOverviewExceptionRow = (v: unknown): v is OverviewExceptionRow =>
   rec(v) && str(v.site_id) && EXCEPTION_KINDS.some((k) => k === v.kind);
