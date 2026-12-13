@@ -2760,3 +2760,19 @@ A contractor has worker names and phones in a WhatsApp message, not in a spreads
 - P5. **No check against saved workers.** The list is paged and a phone is not unique, so pasting the same lines twice adds them twice. The box says so. A later check would need a read of all phones.
 
 Rejected: one trade and pay picker above the box (an extra step for what is almost always daily labour), a code part on each line to update old workers (harder to explain and to type), and a new `paste_workers` function (the existing one already does it).
+
+---
+
+## ADR-083 · Owner Today on the web: two days, absent names, cement left, cash this week
+**Date:** 2026-12-13 · **Status:** Proposed · **Owner:** Manish · [Audit](audit/field-speed-2026-12.md) item 7
+
+The owner opens `/overview` to see the day without calling a site. Today it shows one day at a time and no names, stock or cash. ADR-041 stands: the page reads published views only and runs as the signed-in user.
+
+- T1. **Yesterday beside today.** The same published views (`daily_report_status`, `site_exceptions`) are read for both days (Asia/Kolkata) and shown side by side per site. No database change.
+- T2. **Last entry time.** Shown from `daily_report_status.submitted_at`, which is already published. It is the time of the report only. Attendance, cash and material rows carry no time in a view, so none is shown for them.
+- T3. **Absent names.** From `attendance_month_entries` (`status = 'absent'`, one day) with names from `worker_roster`. Only workers a supervisor marked absent are listed; a worker never marked is not. The card says so. No database change.
+- T4. **Cement left.** From `material_balances`, rows whose name contains "cement" (material names are free text). "Used today" is not shown: no view publishes it. No database change.
+- T5. **Cash this week.** Needs a weekly grain, which `cash_book_totals` (monthly) cannot give. The cash book's owner (Nikhil) adds one published view, `cash_book_days` (site, day, in, out, each net of reversals, `security_invoker`), in its own migration and ADR note (Nikhil). The card sums seven IST days, shows to owners only, and a project manager gets no cash rows from RLS.
+- T6. **Same rules.** No new table, role, module or function. Online only, as ADR-081: no cache of the answer. A failed or unreadable read is an error, never an empty board (ADR-041 D8, ADR-043 D4). The phone Home (ADR-081) is unchanged.
+
+Rejected: a single `owner_today` view (one new object for what existing views give, as ADR-081 argued), reading the `cash_entries` table from the web (rule 4: published views only), and a pinned "cement" material (needs a new column).

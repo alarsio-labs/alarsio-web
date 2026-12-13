@@ -92,3 +92,4 @@ ADR-034 is used twice (Sites web, and Attendance on the phone). Both are listed 
 | ADR-080 | Photos on Wi-Fi only: an opt-in switch in Settings | Accepted | Daily Reporting |
 | ADR-081 | Owner's read-only "Today across sites" on the phone Home | Accepted | Identity & Access |
 | ADR-082 | Add workers by pasting lines: new workers only, default trade and pay | Proposed | Workforce |
+| ADR-083 | Owner Today on the web: two days, absent names, cement left, cash this week | Proposed | Identity & Access |
