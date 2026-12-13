@@ -4,7 +4,8 @@ import { UUID } from "@/lib/uuid";
 import { isSiteRow } from "@/lib/reports/rows";
 import { parseOverviewParams, previousDay } from "@/lib/overview/params";
 import { istToday } from "@/lib/attendance/time";
-import { isAlertRow, isApprovedDayRow, isOverviewExceptionRow, isOverviewReportRow, strictRows } from "@/lib/overview/rows";
+import { isAbsentRow, isAlertRow, isApprovedDayRow, isOverviewExceptionRow, isOverviewReportRow, isRosterNameRow, strictRows } from "@/lib/overview/rows";
+import { absentBySite } from "@/lib/overview/absent";
 import { buildBoard, sortBoard, type BoardRow } from "@/lib/overview/board";
 import { DAY_WORD, dayBeforeWord, eyebrowFor, filedAtTime, needsYou, overviewStatDetails, overviewStats, reportWord } from "@/lib/overview/screen";
 import { isOn } from "@/lib/flags";
@@ -28,6 +29,8 @@ const REPORT_LIMIT = 500;
 const EXCEPTION_LIMIT = 1000;
 const APPROVED_LIMIT = 5000;
 const ALERT_LIMIT = 1000;
+const ABSENT_LIMIT = 1000;
+const ROSTER_LIMIT = 5000;
 
 export async function generateMetadata() {
   return { title: tr(await getLang(), "link.overview") };
@@ -56,7 +59,7 @@ export default async function OverviewPage({
   // (ADR-041): RLS shows an owner every site of the organisation, a project manager
   // only the sites they are assigned to (ADR-061), and nothing of another organisation. Supervisors and accountants are sent away below
   // (pre-launch audit issue 16); RLS would show them only their sites, or none.
-  const [{ data: isMember }, { data: canManage }, { data: isOwner }, siteRes, reportRes, exceptionRes, approvedRes, alertRes] = await Promise.all([
+  const [{ data: isMember }, { data: canManage }, { data: isOwner }, siteRes, reportRes, exceptionRes, approvedRes, alertRes, absentRes] = await Promise.all([
     supabase.rpc("is_org_member", { p_org_id: org }),
     // The overview is a manager's page: a supervisor or accountant is sent to their own home
     // (via /dashboard), as their menus already suggest. Presentation only; RLS stays the boundary.
@@ -86,9 +89,26 @@ export default async function OverviewPage({
       .eq("work_date", date)
       .order("site_id")
       .limit(APPROVED_LIMIT),
-    supabase.from("material_alerts").select("site_id, material_id, alert").eq("org_id", org).order("site_id").limit(ALERT_LIMIT)
+    supabase.from("material_alerts").select("site_id, material_id, alert").eq("org_id", org).order("site_id").limit(ALERT_LIMIT),
+    // Absent marks of the day (ADR-083 T3); names come from the roster view below.
+    supabase
+      .from("attendance_month_entries")
+      .select("site_id, worker_id")
+      .eq("org_id", org)
+      .eq("work_date", date)
+      .eq("status", "absent")
+      .order("site_id")
+      .order("worker_id")
+      .limit(ABSENT_LIMIT)
   ]);
   if (isMember !== true || canManage !== true) redirect("/dashboard");
+
+  const absentMarks = strictRows(absentRes.data, isAbsentRow);
+  const absentSiteIds = [...new Set((absentMarks ?? []).map((a) => a.site_id))];
+  const rosterRes =
+    absentSiteIds.length === 0
+      ? null
+      : await supabase.from("worker_roster").select("worker_id, name").eq("org_id", org).in("site_id", absentSiteIds).order("worker_id").limit(ROSTER_LIMIT);
 
   // A failed read is not an empty one, and a row the page cannot read is not a
   // missing one: show nothing but the error, never a board where either would read
@@ -98,16 +118,21 @@ export default async function OverviewPage({
     reports: strictRows(reportRes.data, isOverviewReportRow),
     exceptions: strictRows(exceptionRes.data, isOverviewExceptionRow),
     approvedDays: strictRows(approvedRes.data, isApprovedDayRow),
-    alerts: strictRows(alertRes.data, isAlertRow)
+    alerts: strictRows(alertRes.data, isAlertRow),
+    absentMarks,
+    roster: rosterRes ? strictRows(rosterRes.data, isRosterNameRow) : []
   };
   const failed =
-    [siteRes, reportRes, exceptionRes, approvedRes, alertRes].some((r) => r.error) ||
+    [siteRes, reportRes, exceptionRes, approvedRes, alertRes, absentRes, rosterRes].some((r) => r?.error) ||
     Object.values(read).some((r) => r === null);
   const sites = read.sites ?? [];
   const reports = read.reports ?? [];
   const exceptions = read.exceptions ?? [];
   const approvedDays = read.approvedDays ?? [];
   const alerts = read.alerts ?? [];
+  const absentRowsOfDay = read.absentMarks ?? [];
+  const roster = read.roster ?? [];
+  const absent = absentBySite(sites, absentRowsOfDay, roster, t("common.worker"));
   const board = sortBoard(
     buildBoard({
       sites,
@@ -129,7 +154,9 @@ export default async function OverviewPage({
     reports.length === REPORT_LIMIT && t("ov.cap.reports", { n: REPORT_LIMIT }),
     exceptions.length === EXCEPTION_LIMIT && t("ov.cap.exceptions", { n: EXCEPTION_LIMIT }),
     approvedDays.length === APPROVED_LIMIT && t("ov.cap.approved", { n: APPROVED_LIMIT }),
-    alerts.length === ALERT_LIMIT && t("ov.cap.alerts", { n: ALERT_LIMIT })
+    alerts.length === ALERT_LIMIT && t("ov.cap.alerts", { n: ALERT_LIMIT }),
+    absentRowsOfDay.length === ABSENT_LIMIT && t("ov.cap.absent", { n: ABSENT_LIMIT }),
+    roster.length === ROSTER_LIMIT && t("ov.cap.roster", { n: ROSTER_LIMIT })
   ].filter((c): c is string => typeof c === "string");
 
   return (
@@ -275,6 +302,24 @@ export default async function OverviewPage({
               </ul>
             </Card>
           </div>
+
+          <Card title={t("ov.absent")} id="ov-absent">
+            <p className="ax-empty">{t("ov.absent.note")}</p>
+            {absent.length === 0 ? (
+              <p>{t("ov.absent.none")}</p>
+            ) : (
+              <ul className="ov-alerts">
+                {absent.map((s) => (
+                  <li key={s.siteId} className="ov-alert ov-alert-warn">
+                    <span className="ov-alert-text">
+                      <span className="ov-alert-title">{s.siteName} · {s.names.length}</span>
+                      <span className="ov-alert-sub">{s.names.join(", ")}</span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
 
           {capped.length > 0 && (
             <p className="ax-empty">{t("ov.capped", { list: capped.join(", ") })}</p>
