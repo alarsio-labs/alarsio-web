@@ -19,7 +19,7 @@ This block is written and re-added by `turbo` before repository-scoped commands 
 
 ## Hard limits
 - No service-role key. RLS is never disabled or worked around. No secrets in git (`.env.example` placeholders only).
-- Offline-first stays. Four roles only: `owner`, `project_manager`, `supervisor`, `accountant`. One writer per table. No MVP module reads a later-release module.
+- Field capture must not lose data on a weak or dropped signal (rule 6, ADR-084); do not remove the outbox or sync. Four roles only: `owner`, `project_manager`, `supervisor`, `accountant`. One writer per table. No MVP module reads a later-release module.
 - A new library, table, flow or module needs a short spec and an ADR (`docs/DECISIONS.md` and the index) before code. If a change may be a tenth module, stop and ask.
 - Migrations: a new file, LF line endings, never edit a merged one, never apply to production. List such steps in the PR body under "needs owner".
 

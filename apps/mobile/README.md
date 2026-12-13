@@ -1,8 +1,8 @@
 # Alarsio Mobile (`apps/mobile`)
 
-Expo / React Native field app for supervisors. It captures site records offline (attendance, daily reports, materials) and syncs them to Supabase when the phone is online.
+Expo / React Native field app for supervisors. It captures site records (attendance, daily reports, materials) so the owner sees every site today. Records save on the phone and sync to Supabase when the signal returns.
 
-Rules that apply here (from the root `CLAUDE.md`): RLS is the security boundary, no service-role key anywhere, offline first, no secrets in git.
+Rules that apply here (from the root `CLAUDE.md`): RLS is the security boundary, no service-role key anywhere, field capture never loses data on a weak signal (rule 6, ADR-084), no secrets in git.
 
 ## 1. Quick facts
 

@@ -6,7 +6,7 @@
 // the same rows). Nothing here is authority: RLS and sync_push still refuse any
 // record the user may not make.
 //
-// Offline first: with no signal and no cached answer the user gets the capture
+// Field capture must not lose data (rule 6, ADR-084): with no signal and no cached answer the user gets the capture
 // app. Capture is never blocked on the network.
 
 import { isAppRole, type AppRole } from '@alarsio/types';

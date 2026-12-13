@@ -546,6 +546,11 @@ web, the system setting on the phone). Saving and syncing show their state at on
 English and Hindi (`apps/mobile/src/i18n/`). The device language is the default; a switch in More saves the
 choice. A new string goes into both files in the same PR. Hindi text is checked by a native speaker before release.
 
+**Voice (ADR-084).** Lead with what the owner gets: every site today without a call, and one trusted record
+(attendance becomes wages, material becomes stock). Offline is one feature, said once as "Keeps working on a weak
+signal". It is never a headline, a chip or the first step. Phone banners such as "No internet. Your work is saved on
+this phone." are help text and stay.
+
 The web dashboard has the same two languages (`apps/web/src/lib/i18n/`: `en.ts`, `hi.ts`, no library). The choice is a
 cookie, `alarsio-lang`, set from the account menu or the account page; with no cookie the browser's language decides
 (Hindi if it is first, else English). It is not stored in the database, so it is not shared with the phone's choice.
