@@ -56,29 +56,21 @@ export class LargeSecureStore {
         return value;
       }
       const encodedKey = await SecureStore.getItemAsync(sessionKeyName(key));
-      if (!encodedKey) {
-        console.warn(`[alarsio-diag] session read: no key in SecureStore for ${key}`);
-        return null;
-      }
+      if (!encodedKey) return null;
       try {
         const encryptionKey = await Crypto.AESEncryptionKey.import(encodedKey, 'hex');
-        const sealed = Crypto.AESSealedData.fromCombined(encrypted.slice(SESSION_FORMAT.length));
-        const bytes = await Crypto.aesDecryptAsync(sealed, encryptionKey);
+        // Android's native fromCombined rejects a base64 string, so pass bytes.
+        const combined = Uint8Array.from(atob(encrypted.slice(SESSION_FORMAT.length)), (char) => char.charCodeAt(0));
+        const bytes = await Crypto.aesDecryptAsync(Crypto.AESSealedData.fromCombined(combined), encryptionKey);
         return aesjs.utils.utf8.fromBytes(bytes);
-      } catch (error) {
-        console.warn(`[alarsio-diag] session read: decrypt failed for ${key}`, error);
+      } catch {
         return null;
       }
     });
   }
 
   setItem(key: string, value: string): Promise<void> {
-    return this.serial(() =>
-      this.write(key, value).catch((error: unknown) => {
-        console.warn(`[alarsio-diag] session write failed for ${key}`, error);
-        throw error;
-      }),
-    );
+    return this.serial(() => this.write(key, value));
   }
 
   removeItem(key: string): Promise<void> {
