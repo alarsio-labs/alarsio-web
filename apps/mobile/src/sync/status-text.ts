@@ -92,11 +92,12 @@ export function ageText(timestamp: string, now: Date): string {
  * What the phone holds for offline use, how old it is, and whether the last
  * refresh failed (#49). The copy stays on screen after a failed refresh, which
  * is every refresh made offline. The failure reason is never printed: it can name
- * files or data.
+ * files or data. `noSession` is a user shown as signed in whose session the server
+ * will not accept: the refresh never runs, so with no copy yet the phone must say why.
  */
-export function pullLine(mirror: MirrorSummary | null, lastPull: PullResult | null, now: Date): string | null {
+export function pullLine(mirror: MirrorSummary | null, lastPull: PullResult | null, now: Date, noSession = false): string | null {
   const failed = lastPull?.kind === 'failed';
-  if (mirror === null) return failed ? t('sync.pull.notAvailable') : null;
+  if (mirror === null) return failed ? t('sync.pull.notAvailable') : noSession ? t('sync.pull.noSession') : null;
   const parts = [
     t('sync.pull.onPhone', {
       sites: t('sync.pull.sites', { count: mirror.sites }),

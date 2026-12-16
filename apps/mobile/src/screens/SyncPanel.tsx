@@ -32,7 +32,7 @@ export function SyncPanel({ status, onSyncNow, openRoute }: SyncPanelProps) {
   const needAttention = status.counts.conflict + status.counts.rejected;
   const notListed = Math.max(0, needAttention - status.attention.length);
   const label = status.running ? t('syncPanel.sending') : t('syncPanel.syncNow');
-  const offline = pullLine(status.mirror, status.lastPull, new Date());
+  const offline = pullLine(status.mirror, status.lastPull, new Date(), status.userId !== null && status.last?.kind === 'signed_out');
 
   return (
     <Card>
