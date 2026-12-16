@@ -119,6 +119,7 @@ describe('cashBalance', () => {
     reason: null,
     workerName: '',
     cancelled: false,
+    office: false,
     canCancel: false,
     ...over,
   });
@@ -160,6 +161,11 @@ describe('cashBalance', () => {
 
   it('counts only the month asked for', () => {
     expect(cashBalance([line({ entryDate: '2026-10-31' }), line({ entryDate: '2026-11-01' })], month).outPaise).toBe(10000);
+  });
+
+  it('leaves an office line out of the box', () => {
+    const lines = [line({ category: 'received', amountPaise: 100000 }), line({ amountPaise: 40000, office: true }), line({ amountPaise: 40000, office: true, reversesId: 'x' })];
+    expect(cashBalance(lines, month)).toEqual({ inPaise: 100000, outPaise: 0, advancesPaise: 0, boxPaise: 100000 });
   });
 
   it('can go below zero', () => {
