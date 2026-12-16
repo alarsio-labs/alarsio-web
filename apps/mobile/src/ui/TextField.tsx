@@ -2,7 +2,7 @@
 // A field that cannot be edited (editable={false}) is drawn flat, not as a white box.
 
 import { useState, type Ref } from 'react';
-import { StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
+import { StyleSheet, TextInput, View, type TextInputInstance, type TextInputProps } from 'react-native';
 
 import { maxFontScale, radius, space, type, lineHeight } from '../theme';
 import { Text, useFontStyle } from './Text';
@@ -11,7 +11,7 @@ import { useTheme } from './useTheme';
 export interface TextFieldProps extends Omit<TextInputProps, 'style'> {
   label: string;
   error?: string;
-  ref?: Ref<TextInput>;
+  ref?: Ref<TextInputInstance>;
 }
 
 export function TextField({ label, error, onFocus, onBlur, ...rest }: TextFieldProps) {

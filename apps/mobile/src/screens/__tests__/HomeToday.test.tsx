@@ -248,7 +248,7 @@ describe('HomeScreen as Today (A8)', () => {
 
   it('shares one message with every site’s day from the Today button', async () => {
     await markAllPresent(db, USER, { id: SITE_1, orgId: ORG }, TODAY, NOW);
-    const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction' });
+    const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction', activityType: undefined });
     await show();
 
     await fireEvent.press(await screen.findByRole('button', { name: "Share today's summary" }));

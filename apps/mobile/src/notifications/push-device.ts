@@ -3,6 +3,7 @@
 
 import Constants from 'expo-constants';
 import * as Notifications from 'expo-notifications';
+import { AndroidImportance } from 'expo-notifications';
 
 import type { PushDevice } from './push';
 
@@ -23,7 +24,7 @@ export const expoPushDevice: PushDevice = {
     try {
       await Notifications.setNotificationChannelAsync('default', {
         name: 'Alarsio',
-        importance: Notifications.AndroidImportance.DEFAULT,
+        importance: AndroidImportance.DEFAULT,
       });
       let { status } = await Notifications.getPermissionsAsync();
       if (status !== 'granted') ({ status } = await Notifications.requestPermissionsAsync());

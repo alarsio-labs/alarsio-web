@@ -3,6 +3,7 @@
 // screen readers; the word carries the meaning.
 
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import type { ComponentProps } from 'react';
 import type { ColorValue } from 'react-native';
 
 import { useTheme } from './useTheme';
@@ -37,7 +38,7 @@ export function Icon({ name, size = 20, color }: { name: IconName; size?: number
     <MaterialCommunityIcons
       name={GLYPHS[name]}
       size={size}
-      color={color ?? colors.text}
+      color={(color ?? colors.text) as ComponentProps<typeof MaterialCommunityIcons>['color']}
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     />
