@@ -56,20 +56,29 @@ export class LargeSecureStore {
         return value;
       }
       const encodedKey = await SecureStore.getItemAsync(sessionKeyName(key));
-      if (!encodedKey) return null;
+      if (!encodedKey) {
+        console.warn(`[alarsio-diag] session read: no key in SecureStore for ${key}`);
+        return null;
+      }
       try {
         const encryptionKey = await Crypto.AESEncryptionKey.import(encodedKey, 'hex');
         const sealed = Crypto.AESSealedData.fromCombined(encrypted.slice(SESSION_FORMAT.length));
         const bytes = await Crypto.aesDecryptAsync(sealed, encryptionKey);
         return aesjs.utils.utf8.fromBytes(bytes);
-      } catch {
+      } catch (error) {
+        console.warn(`[alarsio-diag] session read: decrypt failed for ${key}`, error);
         return null;
       }
     });
   }
 
   setItem(key: string, value: string): Promise<void> {
-    return this.serial(() => this.write(key, value));
+    return this.serial(() =>
+      this.write(key, value).catch((error: unknown) => {
+        console.warn(`[alarsio-diag] session write failed for ${key}`, error);
+        throw error;
+      }),
+    );
   }
 
   removeItem(key: string): Promise<void> {

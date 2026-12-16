@@ -188,6 +188,7 @@ export function startSyncEngine(
       result = localFailure();
     }
     await refreshCounts();
+    if (result.kind === 'signed_out') console.warn('[alarsio-diag] sync: no session, pull skipped');
     // After the push, so what the push just got accepted is what the hook sees.
     // Its message can name files and hosts, so a failure is dropped, not shown.
     if (afterRun && result.kind !== 'signed_out') await afterRun(db, userId).catch(() => undefined);
@@ -198,6 +199,7 @@ export function startSyncEngine(
       const pulled = await runPull(db, mirrorSource).catch((): PullResult => ({ kind: 'failed', reason: 'local_error' }));
       // Only a finished pull resets the clock, so a failed one is tried next run.
       if (pulled.kind === 'done') lastPullAt = now();
+      else console.warn(`[alarsio-diag] pull ${pulled.kind}: ${'reason' in pulled ? pulled.reason : ''}`);
       publish({ lastPull: pulled });
       await refreshMirror();
     }
