@@ -397,4 +397,14 @@ export const deviceMigrations: readonly DeviceMigration[] = [
       create index outbox_author_entity_seq on outbox (author_id, entity, seq);
     `,
   },
+  {
+    // ADR-085. A cash entry is tagged site or office; an office entry does not move the box.
+    // The mirror is replaced whole by each pull, so old rows are site entries until then.
+    version: 19,
+    name: 'mirror cash entry source',
+    sql: `
+      alter table mirror_cash_entries
+        add column source text not null default 'site' check (source in ('site', 'office'));
+    `,
+  },
 ];

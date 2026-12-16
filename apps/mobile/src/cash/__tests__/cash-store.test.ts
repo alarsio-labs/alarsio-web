@@ -27,7 +27,7 @@ const site = (id: string) => ({
 });
 
 const cashRow = (over: Record<string, unknown> = {}) => ({
-  id: SERVER_CASH, site_id: SITE, entry_date: '2026-11-15', category: 'received', amount_paise: 100000, note: null, reverses_id: null, ...over,
+  id: SERVER_CASH, site_id: SITE, entry_date: '2026-11-15', category: 'received', amount_paise: 100000, note: null, reverses_id: null, source: 'site', ...over,
 });
 const advanceRow = (over: Record<string, unknown> = {}) => ({
   id: SERVER_ADV, site_id: SITE, worker_id: RAM, paid_on: '2026-11-12', amount_paise: 20000, note: null, reverses_id: null, ...over,
@@ -121,6 +121,16 @@ describe('cash store', () => {
       // In ₹1000, out ₹300, advance ₹200.
       expect(balance).toEqual({ inPaise: 100000, outPaise: 30000, advancesPaise: 20000, boxPaise: 50000 });
       expect(waiting).toBe(1);
+    });
+
+    it('lists an office entry but leaves it out of the box, and cannot cancel it', async () => {
+      await pull([cashRow(), cashRow({ id: 'ca000000-0000-4000-8000-000000000003', amount_paise: 40000, category: 'material', source: 'office' })]);
+
+      const { lines, balance } = await loadSiteCash(db, USER_A, SITE, NOW);
+
+      expect(lines.find((l) => l.recordId === 'ca000000-0000-4000-8000-000000000003')).toMatchObject({ office: true, canCancel: false });
+      expect(lines.find((l) => l.recordId === SERVER_CASH)).toMatchObject({ office: false, canCancel: true });
+      expect(balance).toEqual({ inPaise: 100000, outPaise: 0, advancesPaise: 0, boxPaise: 100000 });
     });
 
     it('shows an entry once when the outbox and the mirror both hold it', async () => {

@@ -202,7 +202,7 @@ export const EXPORT_TABLES: readonly ExportTable[] = [
     group: "Cash book",
     about: "Cash in and out of each site's cash box. Amounts are in paise (100 paise = ₹1).",
     orgColumn: "org_id",
-    columns: ["id", "org_id", "site_id", "entry_date", "category", "amount_paise", "note", "reverses_id", "recorded_by", "created_at"]
+    columns: ["id", "org_id", "site_id", "entry_date", "category", "amount_paise", "note", "reverses_id", "recorded_by", "created_at", "source"]
   },
   // Party ledger (ADR-085)
   {

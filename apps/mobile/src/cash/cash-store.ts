@@ -67,7 +67,7 @@ export async function loadSiteCash(db: DeviceDb, userId: string, siteId: string,
   ]);
   const saved = rows.flatMap((row) => {
     const entry = parsePayload(row.payload);
-    return entry === null ? [] : [{ recordId: row.recordId, status: row.status, reason: row.reason, entry }];
+    return entry === null ? [] : [{ recordId: row.recordId, status: row.status, reason: row.reason, entry, office: false }];
   });
   // The outbox keeps a synced row under the server's id, so the same entry is not shown twice.
   const known = new Set(saved.map((s) => s.recordId));
@@ -75,11 +75,11 @@ export async function loadSiteCash(db: DeviceDb, userId: string, siteId: string,
     ...saved,
     ...mirrored
       .filter((m) => !known.has(m.id))
-      .map((m) => ({ recordId: m.id, status: 'synced' as const, reason: null, entry: m })),
+      .map((m) => ({ recordId: m.id, status: 'synced' as const, reason: null, entry: m, office: m.office })),
   ];
   // A rejected cancellation did not happen, so the entry can be cancelled again.
   const cancelledIds = new Set(all.filter((s) => s.entry.reversesId !== null && s.status !== 'rejected').map((s) => s.entry.reversesId));
-  const entryLines = all.map(({ entry, ...row }): CashLine => {
+  const entryLines = all.map(({ entry, office, ...row }): CashLine => {
     const cancelled = cancelledIds.has(row.recordId);
     return {
       ...row,
@@ -91,7 +91,8 @@ export async function loadSiteCash(db: DeviceDb, userId: string, siteId: string,
       reversesId: entry.reversesId,
       workerName: '',
       cancelled,
-      canCancel: entry.reversesId === null && row.status === 'synced' && !cancelled,
+      office,
+      canCancel: entry.reversesId === null && row.status === 'synced' && !cancelled && !office,
     };
   });
   // The advance's own cancellation record is not a line: a cancelled advance shows struck out.
@@ -110,6 +111,7 @@ export async function loadSiteCash(db: DeviceDb, userId: string, siteId: string,
         reason: a.reason,
         workerName: a.workerName,
         cancelled: a.cancelled,
+        office: false,
         canCancel: false,
       }),
     );
