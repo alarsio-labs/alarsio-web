@@ -22,6 +22,15 @@ insert into public.party_entries(id, org_id, site_id, party_id, entry_date, kind
 insert into public.party_entries(id, org_id, site_id, party_id, entry_date, kind, amount_paise, reverses_id, recorded_by) values
   ('e1000000-0000-0000-0000-000000000003', 'aaaaaaaa-0000-0000-0000-000000000001', '51000000-0000-0000-0000-000000000001', 'd1000000-0000-0000-0000-000000000001', current_date, 'bill', 2000, 'e1000000-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-00000000000a');
 
+insert into public.cash_entries(id, org_id, site_id, entry_date, category, amount_paise, source, recorded_by) values
+  ('c1000000-0000-0000-0000-000000000001', 'aaaaaaaa-0000-0000-0000-000000000001', '51000000-0000-0000-0000-000000000001', current_date, 'other', 3000, 'office', 'a0000000-0000-0000-0000-00000000000a'),
+  ('c1000000-0000-0000-0000-000000000002', 'bbbbbbbb-0000-0000-0000-000000000002', '51000000-0000-0000-0000-000000000002', current_date, 'other', 3500, 'office', 'a0000000-0000-0000-0000-00000000000a');
+insert into public.party_entries(id, org_id, site_id, party_id, entry_date, kind, amount_paise, recorded_by) values
+  ('e1000000-0000-0000-0000-0000000000a1', 'aaaaaaaa-0000-0000-0000-000000000001', '51000000-0000-0000-0000-000000000001', 'd1000000-0000-0000-0000-000000000001', current_date, 'payment', 3000, 'a0000000-0000-0000-0000-00000000000a'),
+  ('e1000000-0000-0000-0000-0000000000a2', 'bbbbbbbb-0000-0000-0000-000000000002', '51000000-0000-0000-0000-000000000002', 'd1000000-0000-0000-0000-000000000002', current_date, 'payment', 3500, 'a0000000-0000-0000-0000-00000000000a');
+insert into public.payment_requests(id, org_id, site_id, party_id, amount_paise, status, requested_by, reviewed_by, reviewed_at, cash_entry_id, party_entry_id) values
+  ('f1000000-0000-0000-0000-000000000001', 'aaaaaaaa-0000-0000-0000-000000000001', '51000000-0000-0000-0000-000000000001', 'd1000000-0000-0000-0000-000000000001', 3000, 'paid', 'a0000000-0000-0000-0000-00000000000a', 'a0000000-0000-0000-0000-00000000000a', now(), 'c1000000-0000-0000-0000-000000000001', 'e1000000-0000-0000-0000-0000000000a1'),
+  ('f1000000-0000-0000-0000-000000000002', 'bbbbbbbb-0000-0000-0000-000000000002', '51000000-0000-0000-0000-000000000002', 'd1000000-0000-0000-0000-000000000002', 3500, 'paid', 'a0000000-0000-0000-0000-00000000000a', 'a0000000-0000-0000-0000-00000000000a', now(), 'c1000000-0000-0000-0000-000000000002', 'e1000000-0000-0000-0000-0000000000a2');
 do $$
 declare
   v_closed uuid := 'aaaaaaaa-0000-0000-0000-000000000001';
@@ -57,6 +66,8 @@ begin
     and not exists (select 1 from public.parties where org_id = v_closed)
     and exists (select 1 from public.party_entries where org_id = v_open)
     and exists (select 1 from public.parties where org_id = v_open), 'the purge removed the closed tenant''s parties and bills, and only those');
+  perform test_assert(not exists (select 1 from public.payment_requests where org_id = v_closed)
+    and exists (select 1 from public.payment_requests where org_id = v_open), 'the purge removed the closed tenant''s payment requests, and only those');
   perform test_assert(exists (select 1 from public.audit_log where org_id = v_closed and table_name = 'cash_entries'
     and old_data ->> 'amount_paise' = '1000'), 'minimized audit retains the amount');
   begin

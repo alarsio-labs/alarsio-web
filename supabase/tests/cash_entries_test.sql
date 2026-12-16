@@ -392,7 +392,8 @@ begin
     r := 'ok';
   exception when others then r := sqlstate;
   end;
-  perform test_assert(r = '42501', 'a truncate is refused even for the table owner: ' || r);
+  -- 0A000: a table another table points at (payment_requests, ADR-085) cannot be truncated at all.
+  perform test_assert(r in ('42501', '0A000'), 'a truncate is refused even for the table owner: ' || r);
 end $$;
 
 -- ------------------------------------------------------- through sync_push
