@@ -24,6 +24,7 @@ export const config = readPublicConfig();
 let startupWipe: Promise<void> | undefined;
 const finishStartupWipe = () => {
   startupWipe ??= recoverAppDbWipe(async () => {
+    console.warn('[alarsio-diag] startup wipe is pending: removing the stored session');
     await authStorage.removeItem(AUTH_STORAGE_KEY);
     await clearAccessCache(AsyncStorage);
   }).catch((error: unknown) => {

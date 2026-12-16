@@ -49,10 +49,14 @@ export class LargeSecureStore {
   getItem(key: string): Promise<string | null> {
     return this.serial(async () => {
       const encrypted = await AsyncStorage.getItem(key);
-      if (!encrypted) return null;
+      if (!encrypted) {
+        console.warn(`[alarsio-diag] session read: nothing stored for ${key}`);
+        return null;
+      }
       if (!encrypted.startsWith(SESSION_FORMAT)) {
         const value = await this.decryptLegacy(key, encrypted);
-        if (value !== null) await this.write(key, value).catch(() => undefined);
+        if (value === null) console.warn(`[alarsio-diag] session read: old-format session for ${key} is unreadable`);
+        else await this.write(key, value).catch(() => undefined);
         return value;
       }
       const encodedKey = await SecureStore.getItemAsync(sessionKeyName(key));

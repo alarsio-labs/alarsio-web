@@ -89,6 +89,19 @@ it('ignores unreadable session ciphertext', async () => {
   await expect(storage.getItem(name)).resolves.toBeNull();
 });
 
+it('says why a session read finds nothing', async () => {
+  const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+  try {
+    await expect(new LargeSecureStore().getItem(name)).resolves.toBeNull();
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining(`nothing stored for ${name}`));
+    await AsyncStorage.setItem(name, 'abcd');
+    await expect(new LargeSecureStore().getItem(name)).resolves.toBeNull();
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining(`old-format session for ${name}`));
+  } finally {
+    warn.mockRestore();
+  }
+});
+
 it('preserves the previous session if writing its replacement fails', async () => {
   const storage = new LargeSecureStore();
   await storage.setItem(name, message);
