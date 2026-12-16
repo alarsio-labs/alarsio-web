@@ -2,10 +2,11 @@
 
 # Alarsio
 
-**Offline-first construction operations for small Indian contractors.**
+**See every site today. One trusted record. For small Indian contractors.**
 
-A supervisor captures the essential site record with no internet.
-An owner trusts the result enough to make a decision.
+The owner sees attendance, material used and left, cash and the daily report from every
+site without calling anyone. Attendance becomes wages and material becomes stock, in place
+of WhatsApp groups and paper registers.
 
 [Product](#product) · [Architecture](#architecture) · [Getting started](#getting-started) · [Deployment](#deployment) · [Contributing](#contributing) · [Documentation](#documentation)
 
@@ -23,7 +24,7 @@ Alarsio gives each person one record to work from:
 | :-- | :-- |
 | **Owner** | See every site each day, approve exceptions, check wages, export their data. |
 | **Project Manager** | Read daily reports, fix exceptions, approve days, chase missing data. |
-| **Site Supervisor** | Check in, mark attendance, file a daily report, record materials, all offline. |
+| **Site Supervisor** | Check in, mark attendance, file a daily report, record materials, even on a weak signal. |
 | **Accountant** | Turn approved attendance into a wage summary and export it. |
 
 These four roles are the only roles: `owner`, `project_manager`, `supervisor`, `accountant`.
@@ -97,7 +98,7 @@ These are enforced in review. Breaking one is a blocking comment. Details in [`d
 3. **One writer per table.** To change another module's data, call that module's published function.
 4. **No MVP module reads from a later release.**
 5. **Ledgers are append-only.** Corrections are new rows, never updates.
-6. **Offline first.** A field feature ships only when it works with no connectivity.
+6. **Field capture must not lose data.** On a weak or dropped signal, records save on the phone and send when the signal returns (ADR-084). New non-field features need not work offline.
 7. **Secrets never enter git.** Only `.env.example` with placeholders.
 
 ## Repository layout

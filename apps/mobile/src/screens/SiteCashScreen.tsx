@@ -175,7 +175,21 @@ export function SiteCashScreen({ openDb, userId, siteId, now = () => new Date(),
   const isNew = useNewRows(ready?.cash.lines.map((l) => l.recordId));
 
   return (
-    <Screen refreshControl={refreshControl}>
+    <Screen
+      refreshControl={refreshControl}
+      footer={
+        form && (
+          <>
+            {message && (
+              <Text color={tone.attention.text} accessibilityLiveRegion="polite">
+                {message}
+              </Text>
+            )}
+            <Button label={t('siteCash.save')} onPress={() => void save()} />
+          </>
+        )
+      }
+    >
       {load.kind === 'loading' && <Skeleton rows={2} />}
       {load.kind === 'failed' && <LoadFailed message={t('siteCash.loadFailed')} onRetry={retry} />}
       {load.kind === 'missing' && <EmptyState title={t('siteCash.missing')} />}
@@ -253,12 +267,6 @@ export function SiteCashScreen({ openDb, userId, siteId, now = () => new Date(),
                   onChange={(entryDate) => patch({ entryDate })}
                   openPicker={openDatePicker}
                 />
-                {message && (
-                  <Text color={tone.attention.text} accessibilityLiveRegion="polite">
-                    {message}
-                  </Text>
-                )}
-                <Button label={t('siteCash.save')} onPress={() => void save()} />
                 <Button kind="secondary" label={t('siteCash.cancel')} onPress={close} />
               </Card>
             </FadeIn>

@@ -10,7 +10,7 @@ import {
   ScrollView,
   StyleSheet,
   Text as RNText,
-  TextInput,
+  type TextInputInstance,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -50,7 +50,7 @@ export function SignInScreen({ signIn, signInWithGoogle, onShowTutorial, onChang
   const [error, setError] = useState<string | null>(null);
   // A ref, not state, so two fast taps cannot both send.
   const sending = useRef(false);
-  const passwordRef = useRef<TextInput>(null);
+  const passwordRef = useRef<TextInputInstance>(null);
 
   const [googleBusy, setGoogleBusy] = useState(false);
 

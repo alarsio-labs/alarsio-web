@@ -13,7 +13,7 @@ vi.mock("@/lib/supabase/server", () => ({
   supabaseServer: async () => ({ rpc, from: () => ({ insert: (row: unknown) => ({ select: () => ({ single: () => insert(row) }) }) }) })
 }));
 
-const { addWorker, importWorkers } = await import("./actions");
+const { addWorker, importWorkers, pasteWorkers } = await import("./actions");
 
 const ORG = "aaaaaaaa-0000-4000-8000-000000000001";
 const row = { code: "W-1", full_name: "Ravi", trade: "mason", pay_type: "daily" };
@@ -112,5 +112,43 @@ describe("importWorkers", () => {
   it("refuses a roster when consent is not confirmed", async () => {
     expect(await importWorkers(ORG, [row], false)).toMatchObject({ ok: false, message: expect.stringMatching(/agreed/) });
     expect(rpc).not.toHaveBeenCalled();
+  });
+});
+
+describe("pasteWorkers", () => {
+  const pasted = { full_name: "Ravi", phone: "98765 43210", trade: "Labour", pay_type: "daily" };
+  beforeEach(() => rpc.mockReset());
+
+  it("sends each row with consent and no code key, so the database gives the next code", async () => {
+    rpc.mockResolvedValue({ data: [{ row: 1, code: "W004", result: "created" }], error: null });
+    expect(await pasteWorkers(ORG, [{ ...pasted, code: "W-9", extra: 1 }], true)).toEqual({ ok: true, results: [{ row: 1, code: "W004", result: "created" }] });
+    expect(rpc).toHaveBeenCalledWith("import_workers", { p_org_id: ORG, p_rows: [{ ...pasted, consent_attested: true }] });
+    expect(rpc.mock.calls[0]?.[1].p_rows[0]).not.toHaveProperty("code");
+  });
+
+  it("refuses a bad org id, no rows and too many rows without calling the database", async () => {
+    expect(await pasteWorkers("nope", [pasted], true)).toEqual({ ok: false, message: "Unknown organisation." });
+    expect(await pasteWorkers(ORG, [], true)).toEqual({ ok: false, message: "The list has no workers." });
+    expect(await pasteWorkers(ORG, Array.from({ length: 1001 }, () => pasted), true)).toEqual({ ok: false, message: "At most 1000 workers per list." });
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it("refuses a malformed or oversized row instead of cutting it short", async () => {
+    expect(await pasteWorkers(ORG, [{ ...pasted, phone: 5 }], true)).toMatchObject({ ok: false });
+    expect(await pasteWorkers(ORG, [{ full_name: "Ravi" }], true)).toMatchObject({ ok: false });
+    expect(await pasteWorkers(ORG, [{ ...pasted, full_name: "x".repeat(501) }], true)).toMatchObject({ ok: false });
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it("refuses when consent is not confirmed", async () => {
+    expect(await pasteWorkers(ORG, [pasted], false)).toMatchObject({ ok: false, message: expect.stringMatching(/agreed/) });
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it("says who may add on 42501, and nothing was saved on any other error", async () => {
+    rpc.mockResolvedValue({ data: null, error: { code: "42501" } });
+    expect(await pasteWorkers(ORG, [pasted], true)).toEqual({ ok: false, message: "Only an owner or project manager can import workers." });
+    rpc.mockResolvedValue({ data: null, error: { code: "XX000" } });
+    expect(await pasteWorkers(ORG, [pasted], true)).toEqual({ ok: false, message: "The import failed. Nothing was saved. Try again." });
   });
 });

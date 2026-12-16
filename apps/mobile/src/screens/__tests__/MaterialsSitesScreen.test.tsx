@@ -1,5 +1,5 @@
 import { Stack } from 'expo-router';
-import { configure, fireEvent, render, screen } from '@testing-library/react-native';
+import { configure, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
 import type { DeviceDb } from '../../db/device-db';
 import { deviceMigrations } from '../../db/migrations';
@@ -54,6 +54,25 @@ describe('MaterialsSitesScreen (#82)', () => {
     expect(screen.getByRole('button', { name: 'Baner, Pune, Baner' })).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Kothrud, Pune, Kothrud' }));
     expect(onOpenSite).toHaveBeenCalledWith(SITE_1);
+  });
+
+  const showWithOnly = (onOnlySite = jest.fn()) =>
+    render(<MaterialsSitesScreen openDb={() => Promise.resolve(db)} userId={USER_A} onOpenSite={jest.fn()} onOnlySite={onOnlySite} />);
+
+  it('opens the site by itself when the user has exactly one', async () => {
+    await seed(db, USER_A);
+    await db.run('delete from mirror_sites where id = ?', [SITE_2]);
+    const onOnlySite = jest.fn();
+    await showWithOnly(onOnlySite);
+    await waitFor(() => expect(onOnlySite).toHaveBeenCalledWith(SITE_1));
+  });
+
+  it('keeps the list when the user has two sites', async () => {
+    await seed(db, USER_A);
+    const onOnlySite = jest.fn();
+    await showWithOnly(onOnlySite);
+    expect(await screen.findByText('Baner')).toBeTruthy();
+    expect(onOnlySite).not.toHaveBeenCalled();
   });
 
   it("shows nothing of another user's mirror", async () => {

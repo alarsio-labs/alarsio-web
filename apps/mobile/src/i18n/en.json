@@ -114,10 +114,13 @@
     "unfinishedLabel_one": "Not finished reports: {{count}}",
     "unfinishedLabel_other": "Not finished reports: {{count}}",
     "materials": "Materials",
+    "shareSummary": "Share today's summary",
+    "shareFailed": "The summary could not be shared. Try again.",
     "syncLabel": "Sync: {{text}}",
     "checkedIn": "Checked in ✓",
     "notCheckedIn": "Not checked in",
     "register": "Register {{marked}} / {{total}}",
+    "markedAll": "{{count}} marked present",
     "checkIn": "Check in",
     "registerLabel": "Register",
     "report": "Report"
@@ -251,6 +254,7 @@
     },
     "pull": {
       "notAvailable": "Offline copy not available yet. Will retry.",
+      "noSession": "Your sites cannot load: the server has no sign-in for this phone. Sign out and sign in again.",
       "onPhone": "On this phone: {{sites}}, {{materials}}, {{workers}}",
       "sites_one": "{{count}} site",
       "sites_other": "{{count}} sites",
@@ -303,8 +307,8 @@
     "done": "Done",
     "slideLabel": "{{index}} of {{total}}. {{title}}. {{body}}",
     "slide1": {
-      "title": "Works with no signal",
-      "body": "Everything you record is saved on this phone first, and sent when signal comes back."
+      "title": "The owner sees your day",
+      "body": "What you record here reaches the owner as soon as it is sent: attendance, materials and the daily report. One record, in place of WhatsApp groups and paper registers."
     },
     "slide2": {
       "title": "Check in and mark attendance",
@@ -317,6 +321,10 @@
     "slide4": {
       "title": "Materials on site",
       "body": "Log what arrives and what is used, and see when stock runs low."
+    },
+    "slide5": {
+      "title": "Keeps working on a weak signal",
+      "body": "Everything you record is saved on this phone first, and sent when signal comes back."
     }
   },
   "reportSites": {
@@ -331,7 +339,29 @@
     "empty": "No sites on this phone yet.",
     "emptyHint": "Connect once to download your sites."
   },
+  "quickMaterial": {
+    "title": "Log {{name}}",
+    "titleAt": "Log {{name}} · {{site}}",
+    "change": "Change material",
+    "changeSite": "Change site",
+    "sameAsLast": "Same as last: {{quantity}} {{unit}}",
+    "quantity": "Quantity of {{name}}"
+  },
+  "quickCash": {
+    "title": "Cash · {{site}}",
+    "changeSite": "Change site",
+    "spent": "Spent",
+    "advance": "Advance",
+    "type": "Type: {{name}}",
+    "changeType": "Change type",
+    "worker": "Worker: {{name}}",
+    "changeWorker": "Change worker",
+    "noWorkers": "No workers on this site's roster today.",
+    "sameAsLast": "Same as last: {{amount}}",
+    "error": "Could not save on this phone. Try again."
+  },
   "siteMaterials": {
+    "more": "More kinds",
     "loadFailed": "Could not read the materials on this phone.",
     "missing": "This site is not on this phone.",
     "serverAsOf": "Server balances updated {{age}}. Estimates add what you recorded on this phone.",
@@ -655,6 +685,15 @@
     "slipHalfDay": "{{count}} on a half day",
     "slipNoAttendance": "Attendance not marked",
     "slipReport": "Daily report: {{status}}",
+    "slipMaterial": "{{name}}: {{parts}}",
+    "slipUsed": "used {{qty}}",
+    "slipReceived": "received {{qty}}",
+    "slipLeft": "left about {{qty}}",
+    "slipCash": "Cash: {{parts}}",
+    "slipCashOut": "out {{amount}}",
+    "slipCashAdvances": "advances {{amount}}",
+    "slipCashIn": "in {{amount}}",
+    "slipPhotos": "Photos: {{count}}",
     "checkedIn": "Checked in {{time}}",
     "checkedOut": "Checked out {{time}}",
     "monthShort": {

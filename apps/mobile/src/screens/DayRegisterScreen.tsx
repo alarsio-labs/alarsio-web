@@ -10,14 +10,8 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { dayLabel, markParts } from '../attendance/labels';
-import {
-  cleanMark,
-  entryStatusText,
-  RegisterError,
-  type EntryStatus,
-  type Mark,
-  type RegisterErrorCode,
-} from '../attendance/register';
+import { cleanMark, entryStatusText, type EntryStatus, type Mark } from '../attendance/register';
+import { errorText } from '../attendance/register-error-text';
 import {
   markAllPresent,
   proposeCorrection,
@@ -27,7 +21,6 @@ import {
   type RegisterRow,
 } from '../attendance/register-store';
 import type { DeviceDb } from '../db/device-db';
-import i18n from '../i18n';
 import { useTextFilter } from '../lib/text-filter';
 import { istDate, readSites, type MirrorSite, type RosterWorker } from '../sync/pull';
 import { minTarget, radius, space } from '../theme';
@@ -74,27 +67,6 @@ const QUICK = [
 
 function shiftDay(day: string, by: number): string {
   return new Date(Date.parse(`${day}T00:00:00Z`) + by * 86_400_000).toISOString().slice(0, 10);
-}
-
-// A fixed sentence per failure, never the error's own text.
-const ERRORS = {
-  status: 'register.error.status',
-  overtime: 'register.error.overtime',
-  overtime_needs_work: 'register.error.overtimeNeedsWork',
-  note: 'register.error.note',
-  reason_required: 'register.error.reasonRequired',
-  reason_too_long: 'register.error.reasonTooLong',
-  no_org: 'attendance.error.noOrg',
-  locked: 'register.error.locked',
-  not_locked: 'register.error.notLocked',
-  no_change: 'register.error.noChange',
-  no_entry: 'register.error.cannotChange',
-  not_on_roster: 'register.error.cannotChange',
-  bad_date: 'register.error.cannotChange',
-} as const satisfies Record<RegisterErrorCode, string>;
-
-export function errorText(error: unknown): string {
-  return i18n.t(error instanceof RegisterError ? ERRORS[error.code] : 'attendance.error.saveFailed');
 }
 
 const describe = (mark: Mark): string => [...markParts(mark), ...(mark.note ? [mark.note] : [])].join(' · ');

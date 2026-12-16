@@ -13,7 +13,7 @@ export const metadata: Metadata = pageMetadata({
 });
 
 const FEATURES = [
-  { title: "Attendance", body: "Supervisors mark attendance on site, even with no signal. Managers approve it before it counts." },
+  { title: "Attendance", body: "Supervisors mark attendance on site. Managers approve it before it counts." },
   { title: "Daily reports", body: "Work done, photos and notes for every site, every day, in one place." },
   { title: "Materials", body: "Track what arrives on site and what is used, so stock stays in step." },
   { title: "Wages", body: "Wage periods built from approved attendance, with every correction recorded and exportable." }
@@ -28,7 +28,7 @@ const PRINCIPLES = [
 // The people who build and own the modules (CLAUDE.md, "Team"). No photos and no bios until they are supplied.
 const TEAM = [
   { name: "Manish Tiwari", does: "Sites, attendance, workers and wage summaries." },
-  { name: "Nikhil Mehta", does: "Working offline, syncing, and materials and stock." },
+  { name: "Nikhil Mehta", does: "Syncing, and materials and stock." },
   { name: "Anuradha Tiwari", does: "Daily reports, privacy and data retention. Our grievance officer." }
 ];
 
@@ -66,7 +66,7 @@ export default function AboutPage() {
           <p className="ab-body">
             On most sites, the day lives in notebooks, photos and chat messages. At month end someone rebuilds
             attendance and materials from memory, and wage disputes follow. Alarsio gives supervisors a fast way to
-            capture the day on site, even without internet, and gives the office one record it can trust.
+            capture the day on site, and gives the owner every site today in one record they can trust.
           </p>
         </div>
       </section>

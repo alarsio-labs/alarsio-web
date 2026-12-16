@@ -4,6 +4,7 @@ import { useActionState, useState } from "react";
 import { APP_ROLES } from "@alarsio/types";
 import { Field, Notice, buttonBase, buttonClass, inputClass } from "@/components/form";
 import { ROLE_LABEL } from "@/lib/dashboard/memberships";
+import { whatsappShareUrl } from "@/lib/email/invite-email";
 import { createInvite, type InviteState } from "./actions";
 
 export function SentNotice({ state }: { state: Extract<InviteState, { status: "sent" }> }) {
@@ -16,7 +17,12 @@ export function SentNotice({ state }: { state: Extract<InviteState, { status: "s
         The link works once, for 72 hours, and only when the person is signed in as {state.email}. This is the only time it is shown.
       </Notice>
       <input readOnly value={state.link} onFocus={(e) => e.currentTarget.select()} className={`${inputClass} font-mono text-sm`} aria-label="Invite link" />
-      <CopyLink link={state.link} />
+      <div className="flex flex-wrap gap-2">
+        <a href={whatsappShareUrl(state.share)} target="_blank" rel="noopener noreferrer" className={buttonBase}>
+          Send on WhatsApp
+        </a>
+        <CopyLink link={state.link} />
+      </div>
     </div>
   );
 }

@@ -15,6 +15,8 @@ export type BoardReport = {
   seriousBlocker: boolean;
   safetyIncident: boolean;
   flagged: boolean;
+  // Server time the report was filed, shown in India time on the page.
+  submittedAt: string | null;
 };
 
 export type BoardRow = {
@@ -22,6 +24,8 @@ export type BoardRow = {
   siteName: string;
   siteStatus: string;
   report: BoardReport | null;
+  // The report of the day before, shown beside this day's (audit item 7, ADR-083 T1).
+  previous: BoardReport | null;
   attendance: AttendanceState;
   geofenceFlags: number;
   visitsNotClosed: number;
@@ -32,13 +36,25 @@ export type BoardRow = {
 export type BoardInput = {
   sites: readonly SiteRow[];
   reports: readonly OverviewReportRow[];
+  previousReports: readonly OverviewReportRow[];
   exceptions: readonly OverviewExceptionRow[];
   approvedDays: readonly ApprovedDayRow[];
   alerts: readonly AlertRow[];
 };
 
+const toBoardReport = (r: OverviewReportRow): BoardReport => ({
+  id: r.id,
+  status: r.status,
+  headcount: r.headcount,
+  seriousBlocker: r.serious_blocker,
+  safetyIncident: r.safety_incident,
+  flagged: r.flagged,
+  submittedAt: r.submitted_at
+});
+
 export function buildBoard(input: BoardInput): BoardRow[] {
   const reportBySite = new Map(input.reports.map((r) => [r.site_id, r]));
+  const previousBySite = new Map(input.previousReports.map((r) => [r.site_id, r]));
   const approvedSites = new Set(input.approvedDays.map((d) => d.site_id));
   const exceptionsBySite = new Map<string, OverviewExceptionRow[]>();
   for (const x of input.exceptions) exceptionsBySite.set(x.site_id, [...(exceptionsBySite.get(x.site_id) ?? []), x]);
@@ -48,6 +64,7 @@ export function buildBoard(input: BoardInput): BoardRow[] {
   const out: BoardRow[] = [];
   for (const site of input.sites) {
     const r = reportBySite.get(site.id);
+    const p = previousBySite.get(site.id);
     const xs = exceptionsBySite.get(site.id) ?? [];
     const count = (kinds: readonly OverviewExceptionRow["kind"][]) => xs.filter((x) => kinds.includes(x.kind)).length;
 
@@ -70,16 +87,8 @@ export function buildBoard(input: BoardInput): BoardRow[] {
       siteId: site.id,
       siteName: site.name,
       siteStatus: site.status,
-      report: r
-        ? {
-            id: r.id,
-            status: r.status,
-            headcount: r.headcount,
-            seriousBlocker: r.serious_blocker,
-            safetyIncident: r.safety_incident,
-            flagged: r.flagged
-          }
-        : null,
+      report: r ? toBoardReport(r) : null,
+      previous: p ? toBoardReport(p) : null,
       attendance,
       geofenceFlags: count(["geofence_check_in", "geofence_check_out"]),
       visitsNotClosed: count(["visit_not_closed"]),

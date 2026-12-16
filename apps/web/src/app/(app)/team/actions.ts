@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { isAppRole, type AppRole } from "@alarsio/types";
 import { supabaseServer } from "@/lib/supabase/server";
 import { publicEnv } from "@/lib/env";
-import { buildInviteEmail, inviteLink } from "@/lib/email/invite-email";
+import { buildInviteEmail, buildInviteShare, inviteLink } from "@/lib/email/invite-email";
 import { sendMail } from "@/lib/email/send";
 
 const INVITE_VALID_HOURS = 72; // matches create_invite() (ADR-019, I2)
@@ -14,7 +14,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 export type InviteState =
   | { status: "idle" }
   | { status: "error"; message: string }
-  | { status: "sent"; email: string; link: string; emailed: boolean };
+  | { status: "sent"; email: string; link: string; emailed: boolean; share: string };
 
 function errorFor(code: string | undefined): string {
   switch (code) {
@@ -70,9 +70,10 @@ async function emailInvite(
     to: email,
     ...buildInviteEmail({ orgName, inviterName, role, link, validHours: INVITE_VALID_HOURS })
   });
+  const share = buildInviteShare({ orgName, inviterName, role, email, link, validHours: INVITE_VALID_HOURS });
 
   revalidatePath("/team");
-  return { status: "sent", email, link, emailed };
+  return { status: "sent", email, link, emailed, share };
 }
 
 // The invite's own email and role are read back, not taken from the form, so the new

@@ -117,7 +117,7 @@ Not everything needs changing. These were right the first time:
 - **RLS as the authorization boundary.** It runs inside PostgreSQL, so every
   client gets the same answer. Keep it on every table and every view.
 - **No service-role key in application code.** Never reintroduce one.
-- **Offline-first capture with a durable outbox**, and a per-record verdict rather
+- **Field capture that never loses data (a durable outbox)**, and a per-record verdict rather
   than one answer for a whole batch.
 - **Append-only ledgers.** Corrections are new rows.
 - **Secrets never committed.** The old repo had a clean history. Keep that record.

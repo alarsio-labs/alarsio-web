@@ -683,7 +683,7 @@ describe('SiteAttendanceScreen (#79)', () => {
 
     it('opens the share sheet with the day as text', async () => {
       await seedSite(db, USER_A);
-      const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction' });
+      const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction', activityType: undefined });
       await show(fakeLocation({}), USER_A, 0);
       await press('Check in');
       await screen.findByText(/Checked in 09:10/);

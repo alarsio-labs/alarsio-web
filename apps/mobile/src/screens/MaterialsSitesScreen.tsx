@@ -21,13 +21,15 @@ export interface MaterialsSitesScreenProps {
   /** The signed-in user. Another user's copy of the sites reads as nothing (ADR-023). */
   userId: string;
   onOpenSite: (siteId: string) => void;
+  /** Called instead of showing the list when the user has exactly one site: no choice to make. */
+  onOnlySite?: (siteId: string) => void;
 }
 
 type Load = { kind: 'loading' } | { kind: 'failed' } | { kind: 'ready'; sites: MirrorSite[] };
 
 const siteFields = (s: MirrorSite) => [s.name, s.address];
 
-export function MaterialsSitesScreen({ openDb, userId, onOpenSite }: MaterialsSitesScreenProps) {
+export function MaterialsSitesScreen({ openDb, userId, onOpenSite, onOnlySite }: MaterialsSitesScreenProps) {
   const { t } = useTranslation();
   const [load, setLoad] = useState<Load>({ kind: 'loading' });
   const filter = useTextFilter(load.kind === 'ready' ? load.sites : undefined, siteFields);
@@ -40,7 +42,9 @@ export function MaterialsSitesScreen({ openDb, userId, onOpenSite }: MaterialsSi
       .then((db) => readSites(db, userId))
       .then(
         (sites) => {
-          if (!cancelled) setLoad({ kind: 'ready', sites });
+          if (cancelled) return;
+          setLoad({ kind: 'ready', sites });
+          if (sites.length === 1 && onOnlySite) onOnlySite(sites[0]!.id);
         },
         // A fixed sentence: the error can name files (ADR-029).
         () => {
@@ -50,7 +54,7 @@ export function MaterialsSitesScreen({ openDb, userId, onOpenSite }: MaterialsSi
     return () => {
       cancelled = true;
     };
-  }, [openDb, userId, attempt]);
+  }, [openDb, userId, attempt, onOnlySite]);
 
   const retry = () => {
     setLoad({ kind: 'loading' });

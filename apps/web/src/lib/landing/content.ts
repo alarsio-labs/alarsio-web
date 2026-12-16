@@ -5,12 +5,12 @@
 
 export const HERO = {
   eyebrow: "For contractors running 2 to 20 sites",
-  title: "Attendance, reports and materials, in one record you can trust.",
+  title: "See every site today, from one record you can trust.",
   lede:
-    "Your supervisors record the day on an Android phone, signal or not. You get one record you can trust, from every site, and wages built only from approved days.",
+    "Your supervisors record the day on an Android phone. You see every site's attendance, materials and daily report without calling anyone, and wages are built only from approved days.",
   note: "Free during the pilot · No card needed",
   // Also shown on the sign-in pages' dark panel.
-  meta: ["Works without signal", "2 to 20 sites", "Android and web", "For Indian contractors"]
+  meta: ["Every site, every day", "2 to 20 sites", "Android and web", "For Indian contractors"]
 };
 
 // The product video under the hero. Silent, so everything it says is on screen.
@@ -19,12 +19,12 @@ export const VIDEO = {
   title: "One site day, from check-in to wages.",
   src: "/video/alarsio-ad.mp4",
   poster: "/video/alarsio-ad-poster.webp",
-  label: "A 30-second silent video: a supervisor's check-in, the owner's overview, offline daily reports and wage summaries in Alarsio.",
+  label: "A 30-second silent video: a supervisor's check-in, the owner's overview, daily reports and wage summaries in Alarsio.",
   caption: "Silent · 30 seconds · Screens from the live app"
 } as const;
 
 export const MARQUEE = [
-  "Works with no signal",
+  "Every site, every day",
   "Wages from approved days only",
   "Built for 2 to 20 sites",
   "Android phone and web",
@@ -45,11 +45,11 @@ export const FEATURES = {
   eyebrow: "One phone, six records",
   title: "Everything the site records, in one app.",
   items: [
+    { title: "Overview", body: "Every site for one day: who is present, who is absent, which reports are in, cement left and what needs you.", role: "Owner · web" },
     { title: "Check in", body: "The supervisor checks in at the site. The phone notes whether they were inside the site boundary.", role: "Supervisor · phone" },
     { title: "Day register", body: "Mark everyone present in one tap, then change only the exceptions.", role: "Supervisor · phone" },
     { title: "Daily report", body: "Work done, blockers, safety and photos. Headcount comes from the register.", role: "Supervisor · phone" },
     { title: "Materials", body: "Receipts, usage and stock for each site, with a warning when stock runs low.", role: "Supervisor · phone" },
-    { title: "Overview", body: "Every site for one day: who is present, which reports are in, what needs you.", role: "Owner · web" },
     { title: "Wage summary", body: "Rate, payable days, overtime and adjustments, built from approved attendance only.", role: "Accountant · web" }
   ]
 };
@@ -79,7 +79,7 @@ export const STEPS = {
     { title: "Book a demo", body: "We check your company, then create your account and add the first site with you." },
     { title: "Invite your team", body: "Send each person an invite link. Their role decides what they see." },
     { title: "Add your workers", body: "Type them in, or import your list from a CSV file saved from Excel." },
-    { title: "Record the day on site", body: "Check in, register, report and materials. No signal needed; the phone sends it later." },
+    { title: "Record the day on site", body: "Check in, register, report and materials, from the supervisor's phone. The owner sees it the same day." },
     { title: "Approve, lock and pay", body: "Approved days become wages. The accountant locks the period; only the owner can reopen it, with a reason." }
   ]
 };
@@ -87,7 +87,7 @@ export const STEPS = {
 // The day record slip: one value per phase. The home page shows the last phase; the status
 // words are the phone's own, in the order the phone shows them.
 export const DAY_RECORD = {
-  eyebrow: "Honest sync",
+  eyebrow: "Keeps working on a weak signal",
   title: "We never say sent until it's sent.",
   body:
     "Every record is saved on the phone the moment it is typed, and sent when a connection comes back. The phone says \"On the server\" only once the server has accepted it.",
@@ -147,10 +147,10 @@ export const PRICING = {
     title: "Alarsio, paper, and WhatsApp with Excel.",
     columns: ["What you need", "Paper notebook", "WhatsApp and Excel", "Alarsio"],
     rows: [
-      { label: "No signal on site", cells: ["Works", "Chats wait for signal; sheets are typed up later", "Works. Saved on the phone, sent later"] },
+      { label: "All sites at once", cells: ["Visit each notebook", "Scroll through chats", "One overview of every site for each day"] },
       { label: "Wages", cells: ["Counted again by hand", "Counted again by hand", "Built from approved attendance only"] },
       { label: "Changing an old entry", cells: ["A page can be rewritten", "Any cell can be edited", "Stock and wage corrections are new entries beside the old one"] },
-      { label: "All sites at once", cells: ["Visit each notebook", "Scroll through chats", "One overview of every site for each day"] }
+      { label: "Weak signal on site", cells: ["Works", "Chats wait for signal; sheets are typed up later", "Works. Saved on the phone, sent later"] }
     ],
     note: "Paper and Excel cost nothing, and everyone knows them. Alarsio is free during the pilot."
   },
