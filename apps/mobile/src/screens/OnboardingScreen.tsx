@@ -1,4 +1,4 @@
-// The first-open tutorial: four slides, swiped sideways, with the main action fixed at the
+// The first-open tutorial: five slides, swiped sideways, with the main action fixed at the
 // bottom. Before sign-in the action is "Sign in"; opened again from Help it is "Done".
 
 import { useRef, useState } from 'react';
@@ -12,6 +12,7 @@ import {
   View,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
+  type ScrollViewInstance,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -36,7 +37,7 @@ export function OnboardingScreen({ onDone, doneLabel }: OnboardingScreenProps) {
   const hindi = i18n.language === 'hi';
   const { width } = useWindowDimensions();
   const [page, setPage] = useState(0);
-  const scroller = useRef<ScrollView>(null);
+  const scroller = useRef<ScrollViewInstance>(null);
   const last = SLIDES.length - 1;
 
   const goTo = (i: number) => {

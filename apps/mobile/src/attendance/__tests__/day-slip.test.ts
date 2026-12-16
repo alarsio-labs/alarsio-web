@@ -3,8 +3,11 @@ import { deviceMigrations } from '../../db/migrations';
 import { prepareDeviceDb } from '../../db/prepare-device-db';
 import { openTestDeviceDb } from '../../db/test-support/sqljs-device-db';
 import i18n from '../../i18n';
-import { saveReport } from '../../reports/report-store';
+import { saveMovement } from '../../materials/movement-store';
+import { addPhoto, type PhotoFiles } from '../../reports/photo-store';
+import { findReport, saveReport } from '../../reports/report-store';
 import { enqueue } from '../../sync/outbox';
+import { runPull } from '../../sync/pull';
 import { buildDaySlip } from '../day-slip';
 import { checkInVisit, checkOutVisit, type Placement } from '../visit';
 import { findOpenVisit, saveCheckIn, saveCheckOut } from '../visit-store';
@@ -64,6 +67,75 @@ describe('day slip (#183)', () => {
     expect(await buildDaySlip(db, USER_A, SITE, DAY)).toBe(
       ['Site A · 20 Oct', 'No check-in', 'Attendance not marked', `Daily report: ${i18n.t('dailyReport.status.notStarted')}`].join('\n'),
     );
+  });
+
+  describe('material, cash and photos', () => {
+    const CEMENT = 'a1000000-0000-4000-8000-000000000001';
+    const RAM = '90000000-0000-4000-8000-0000000000ff';
+    const PULLED = new Date('2026-10-20T02:00:00.000Z');
+    const server = {
+      sites: [{ id: SITE.id, org_id: ORG, name: 'Site A', address: 'Pune', status: 'active', latitude: 18.5, longitude: 73.8, geofence_radius_m: 200 }],
+      materials: [{ material_id: CEMENT, site_id: SITE.id, name: 'Cement', unit: 'bag', low_stock_threshold: 10, balance: 40 }],
+      roster: [
+        { assignment_id: 'a5000000-0000-4000-8000-000000000001', worker_id: RAM, site_id: SITE.id, worker_code: 'W-1', name: 'Ram', trade: 'mason', assigned_at: '2026-10-01T04:00:00+00:00', unassigned_at: null },
+      ],
+      approved_days: [],
+      month_entries: [],
+      report_status: [],
+      advances: [{ id: 'ad000000-0000-4000-8000-000000000001', site_id: SITE.id, worker_id: RAM, paid_on: DAY, amount_paise: 20000, note: null, reverses_id: null }],
+      cash_entries: [
+        { id: 'ca000000-0000-4000-8000-000000000001', site_id: SITE.id, entry_date: DAY, category: 'wages', amount_paise: 30000, note: null, reverses_id: null },
+        { id: 'ca000000-0000-4000-8000-000000000002', site_id: SITE.id, entry_date: DAY, category: 'received', amount_paise: 100000, note: null, reverses_id: null },
+        { id: 'ca000000-0000-4000-8000-000000000003', site_id: SITE.id, entry_date: '2026-10-19', category: 'food', amount_paise: 99900, note: null, reverses_id: null },
+      ],
+    };
+    const pull = (user = USER_A) =>
+      runPull(db, { currentUserId: async () => user, fetchPage: async (kind, _u, after) => (after === null ? server[kind] : []) }, { now: () => PULLED });
+    const move = (kind: 'usage' | 'receipt', quantity: string, occurredOn = DAY) =>
+      saveMovement(db, USER_A, { materialId: CEMENT, kind, quantity, reason: '', occurredOn }, T_IN);
+
+    it('adds the day’s material used and received, the estimate left, cash and the photo count', async () => {
+      await pull();
+      await move('usage', '10');
+      await move('receipt', '50');
+      await saveReport(db, USER_A, SITE, DAY, { headcount: '3', workDone: 'Slab', blockers: '', seriousBlocker: false, safetyIncident: false, nextDayPlan: '' }, 'draft', {}, T_OUT);
+      const report = (await findReport(db, USER_A, SITE.id, DAY))!;
+      const files: PhotoFiles = { keep: async (_s, id) => ({ uri: `file:///${id}.jpg`, sizeBytes: 1 }), read: async () => new Uint8Array(), remove: async () => undefined };
+      await addPhoto(db, USER_A, report, 'file:///a.jpg', files, T_OUT);
+      await addPhoto(db, USER_A, report, 'file:///b.jpg', files, T_OUT);
+
+      expect(await buildDaySlip(db, USER_A, SITE, DAY)).toBe(
+        [
+          'Site A · 20 Oct',
+          'No check-in',
+          'Attendance not marked',
+          'Cement: used 10 bag · received 50 bag · left about 80 bag',
+          'Cash: out ₹300 · advances ₹200 · in ₹1,000',
+          'Daily report: Draft, saved on this phone',
+          'Photos: 2',
+        ].join('\n'),
+      );
+    });
+
+    it('leaves out material of another day, a rejected movement and another user’s phone data', async () => {
+      await pull();
+      await move('usage', '5', '2026-10-19');
+      const rejected = await move('usage', '7');
+      await db.run(`update outbox set status = 'rejected' where record_id = ?`, [rejected.recordId]);
+
+      const slip = await buildDaySlip(db, USER_A, SITE, DAY);
+      expect(slip).not.toContain('Cement');
+
+      expect(await buildDaySlip(db, USER_B, SITE, DAY)).not.toContain('Cash');
+    });
+
+    it('omits the material and cash lines when the day has none', async () => {
+      await pull();
+      const slip = await buildDaySlip(db, USER_A, SITE, '2026-10-18');
+      expect(slip).not.toContain('Cement');
+      expect(slip).not.toContain('Cash');
+      expect(slip).not.toContain('Photos');
+    });
   });
 
   it('leaves out another day and another user', async () => {

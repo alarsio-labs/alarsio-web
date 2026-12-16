@@ -25,7 +25,7 @@ import { Skeleton } from '../ui/Skeleton';
 import { StatusBadge } from '../ui/StatusBadge';
 import { Text } from '../ui/Text';
 import { useTheme } from '../ui/useTheme';
-import { errorText } from './DayRegisterScreen';
+import { errorText } from '../attendance/register-error-text';
 import { LoadFailed } from './LoadFailed';
 import { MarkFields } from './MarkFields';
 import { ScreenTitle } from './ScreenTitle';

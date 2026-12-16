@@ -50,11 +50,11 @@ describe('BrandSplash', () => {
 });
 
 describe('OnboardingScreen', () => {
-  it('has four slides, each read as one sentence', async () => {
+  it('has five slides, each read as one sentence', async () => {
     await render(<OnboardingScreen onDone={jest.fn()} />);
-    expect(SLIDES).toHaveLength(4);
+    expect(SLIDES).toHaveLength(5);
     for (const [i, s] of SLIDES.entries()) {
-      expect(screen.getByLabelText(`${i + 1} of 4. ${i18n.t(s.titleKey)}. ${i18n.t(s.bodyKey)}`)).toBeTruthy();
+      expect(screen.getByLabelText(`${i + 1} of 5. ${i18n.t(s.titleKey)}. ${i18n.t(s.bodyKey)}`)).toBeTruthy();
     }
   });
 
@@ -62,7 +62,7 @@ describe('OnboardingScreen', () => {
     await i18n.changeLanguage('hi');
     await render(<OnboardingScreen onDone={jest.fn()} />);
     expect(screen.getByRole('button', { name: 'ट्यूटोरियल छोड़ें' })).toBeTruthy();
-    expect(screen.getByText('बिना सिग्नल भी चलता है')).toBeTruthy();
+    expect(screen.getByText('मालिक आपका दिन देखता है')).toBeTruthy();
     await screen.unmount();
     await i18n.changeLanguage('en');
   });
@@ -70,7 +70,7 @@ describe('OnboardingScreen', () => {
   it('leaves through Sign in or Skip, and Next stops on the last slide', async () => {
     const onDone = jest.fn();
     await render(<OnboardingScreen onDone={onDone} />);
-    for (let i = 0; i < 3; i++) await fireEvent.press(screen.getByRole('button', { name: 'Next slide' }));
+    for (let i = 0; i < 4; i++) await fireEvent.press(screen.getByRole('button', { name: 'Next slide' }));
     expect(screen.queryByRole('button', { name: 'Next slide' })).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Sign in' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Skip the tutorial' }));

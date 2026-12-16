@@ -59,8 +59,9 @@ export class LargeSecureStore {
       if (!encodedKey) return null;
       try {
         const encryptionKey = await Crypto.AESEncryptionKey.import(encodedKey, 'hex');
-        const sealed = Crypto.AESSealedData.fromCombined(encrypted.slice(SESSION_FORMAT.length));
-        const bytes = await Crypto.aesDecryptAsync(sealed, encryptionKey);
+        // Android's native fromCombined rejects a base64 string, so pass bytes.
+        const combined = Uint8Array.from(atob(encrypted.slice(SESSION_FORMAT.length)), (char) => char.charCodeAt(0));
+        const bytes = await Crypto.aesDecryptAsync(Crypto.AESSealedData.fromCombined(combined), encryptionKey);
         return aesjs.utils.utf8.fromBytes(bytes);
       } catch {
         return null;

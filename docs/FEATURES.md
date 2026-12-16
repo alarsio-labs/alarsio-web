@@ -414,8 +414,8 @@ ledger table. It adds no row and ticks none.*
 ## Site cash book (proposed, not a module)
 
 *The cash book is #258 (ADR-058) and is not one of the nine modules until the team agrees. Server side: `cash_entries`
-(append-only), `apply_cash_entry`, `sync_cash_entries` and the view `cash_book_totals` (migrations
-`20261128150000_cash_entries.sql` and `20261128160000_sync_cash_entries.sql`, `cash_entries_test.sql`). The phone screen
+(append-only), `apply_cash_entry`, `sync_cash_entries` and the views `cash_book_totals` and `cash_book_days` (migrations
+`20261128150000_cash_entries.sql`, `20261128160000_sync_cash_entries.sql` and `20261213100000_cash_book_days.sql`, `cash_entries_test.sql`). The phone screen
 is a second PR. It adds no row above and ticks none.*
 
 ---
@@ -451,6 +451,14 @@ The MVP is finished. These come from `docs/audit/core-features-2026-12.md`, one 
 - [x] Phone: More shows a card when the web names a newer pilot version, with a button to the download page (ADR-079); unit tested, not run on a handset; needs a web deploy to answer — *Manish*
 - [x] Phone: Settings has an opt-in "Upload photos on Wi-Fi only" switch (off by default); photo files wait for Wi-Fi, reports still send (ADR-080); unit tested, not run on a handset — *Manish*
 - [x] Phone: an owner sees a read-only "Today across sites" on Home (report state and attendance items per active site, online only, from the published overview views); accountants keep the web link (ADR-081); unit tested, not run on a handset — *Manish*
+- [x] Phone: "Share today's summary" on Today sends every site's day as one text through the share sheet; the day slip now adds material used and received (stock left is the phone's estimate), cash out, advances and in, and the photo count. Read from the phone, so it works offline; no server, no new table; unit and screen tested, not run on a handset — *Manish*
+- [x] Phone: a "Cash" card on Today logs cash spent in two taps (amount, Save; three to change the type) and an advance in three taps (Advance, amount, Save), down from six. It opens on the site and type or worker used last, with Change buttons. Saved to the phone first, so it works offline; same save functions as the Cash book and Advances screens, no new table; screen tested, not run on a handset — *Manish*
+- [x] Phone: the Today Cash card offers "Same as last: ₹450" under the amount: one tap fills the amount last used for the type shown (Spent) or the worker shown (Advance), so a repeat needs no typing. Save is still the user's tap, and a cancelled entry is never offered. Read from the entries the card already loads, no new table or function; screen tested, not run on a handset — *Manish*
+- [x] Phone: Save (and the form error) is pinned at the bottom of the Cash, Advances, Materials and Daily report forms, above the keyboard, so it is always in thumb reach. No tap count changes. Today's quick cards and the per-row Saves in the register are not pinned; screen tested, not run on a handset — *Manish*
+- [x] Phone: each site card on Today has a "Mark everyone present (N)" button, so the day's attendance is one tap from Today (was two, through the Register). It uses the Register's own function: workers already marked are left alone, and an approved day shows the Register's refusal. No bulk undo: fix a wrong tap per worker in the Register. Screen tested, not run on a handset — *Manish*
+- [x] Web: after an owner sends an invite or resends one on `/team`, a "Send on WhatsApp" button opens WhatsApp with the message ready (a Hindi line, who invited whom as what, the link, the address to sign in with, "works once, 72 hours"); the owner picks the chat and sends. It sits beside Copy link and shows whether or not the email went out. Same one-time, email-bound link as before (ADR-019, ADR-065); no database change. The message text is unit tested; not tried in a browser — *Manish*
+- [x] Phone: the Today material card opens on the site you logged at last, with a Change site button for a user with more than one site (it used to log to the first site only). After you pick Used or Received it offers "Same as last: 10 bag", one tap to fill the quantity from your last entry of that material and kind; Save is still yours to tap, so a quantity is never filled in unasked. Read from the phone's outbox, no new table; one read function added in Materials (`lastMovementSiteId`), for Nikhil to review. Screen tested, not run on a handset — *Manish*
+- [x] Web: the Workers page has a "Paste workers" box: one worker per line, `name, phone` (optional `, trade, pay`), tick consent, Add. New workers only, next code `W001…`; a blank trade becomes Labour and a blank pay type daily (ADR-082). Uses the existing `import_workers`, no database change. Tested as code, not tried in a browser — *Manish*
 - [ ] Handset check of all of the above: `docs/audit/phone-test-checklist.md` S14 — *Manish*
 
 ---

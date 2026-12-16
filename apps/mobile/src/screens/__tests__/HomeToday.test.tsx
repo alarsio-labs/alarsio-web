@@ -1,7 +1,8 @@
-import { act, configure, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, configure, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import type { ComponentProps } from 'react';
+import { Share } from 'react-native';
 
-import { markAllPresent } from '../../attendance/register-store';
+import { markAllPresent, saveMark } from '../../attendance/register-store';
 import { saveCheckIn } from '../../attendance/visit-store';
 import type { PublicConfigResult } from '../../config/public-config';
 import type { DeviceDb } from '../../db/device-db';
@@ -93,6 +94,86 @@ describe('HomeScreen as Today (A8)', () => {
     expect(await screen.findByRole('button', { name: 'Kothrud. Register: Register 3 / 3' })).toBeTruthy();
   });
 
+  describe('Mark everyone present', () => {
+    const entries = (siteId: string) =>
+      db.all<{ payload: string }>(`select payload from outbox where entity = 'attendance_entries' and site_id = ? order by seq`, [siteId]);
+    const days = () => db.all<{ record_id: string }>(`select record_id from outbox where entity = 'attendance_days'`);
+    const markAll = (count: number) => screen.findByRole('button', { name: `Mark everyone present (${count})` });
+
+    it('marks the whole roster present in one tap, dated today, and the card then reads 3 / 3', async () => {
+      await show();
+      fireEvent.press(await markAll(3));
+
+      expect(await screen.findByRole('button', { name: 'Kothrud. Register: Register 3 / 3' })).toBeTruthy();
+      const saved = (await entries(SITE_1)).map((r) => JSON.parse(r.payload));
+      expect(saved).toHaveLength(3);
+      expect(saved).toEqual(expect.arrayContaining([expect.objectContaining({ status: 'present', attendance_date: TODAY })]));
+      expect(await days()).toHaveLength(1);
+      expect(screen.queryByRole('button', { name: /Mark everyone present/ })).toBeNull();
+      expect(screen.getByText('3 marked present')).toBeTruthy();
+    });
+
+    it('leaves a worker already marked absent alone and counts only the rest', async () => {
+      await saveMark(db, USER, { id: SITE_1, orgId: ORG }, TODAY, worker(1), { status: 'absent', overtimeHours: 0, note: null }, NOW);
+      await show();
+      fireEvent.press(await markAll(2));
+
+      await screen.findByText('2 marked present');
+      const statuses = (await entries(SITE_1)).map((r) => JSON.parse(r.payload) as { worker_id: string; status: string });
+      expect(statuses.find((s) => s.worker_id === worker(1))?.status).toBe('absent');
+      expect(statuses).toHaveLength(3);
+    });
+
+    it('acts on its own site only', async () => {
+      await db.run(
+        `insert into mirror_roster (assignment_id, worker_id, site_id, code, name, trade, assigned_on, unassigned_on)
+         values ('aaaaaaaa-0000-4000-8000-0000000000f1', ?, ?, 'B1', 'Baner worker', 'mason', '2026-10-01', null)`,
+        [worker(9), SITE_2],
+      );
+      await show();
+      fireEvent.press(await markAll(3));
+
+      await screen.findByText('3 marked present');
+      expect(await entries(SITE_2)).toHaveLength(0);
+      expect(await markAll(1)).toBeTruthy();
+    });
+
+    it('shows no button when everyone is marked, or when the site has no organisation yet', async () => {
+      await db.run(`update mirror_sites set org_id = null where id = ?`, [SITE_1]);
+      await show();
+      await screen.findByRole('button', { name: 'Kothrud. Register: Register 0 / 3' });
+      expect(screen.queryByRole('button', { name: /Mark everyone present/ })).toBeNull();
+    });
+
+    it('says why when the day is already approved, and saves nothing', async () => {
+      await db.run(
+        `insert into mirror_approved_days (entry_id, site_id, worker_id, work_date, status, overtime_hundredths, approved_at)
+         values ('eeeeeeee-0000-4000-8000-000000000001', ?, ?, ?, 'present', 0, '2026-10-20T02:00:00+00:00')`,
+        [SITE_1, worker(1), TODAY],
+      );
+      await show();
+      fireEvent.press(await markAll(2));
+
+      expect(await screen.findByText('This day is approved. Propose a correction instead.')).toBeTruthy();
+      expect(await entries(SITE_1)).toHaveLength(0);
+    });
+
+    it('says the button in Hindi', async () => {
+      await act(async () => {
+        await i18n.changeLanguage('hi');
+      });
+      try {
+        await show();
+        expect(await screen.findByRole('button', { name: 'सबको हाज़िर लगाएँ (3)' })).toBeTruthy();
+      } finally {
+        await screen.unmount();
+        await act(async () => {
+          await i18n.changeLanguage('en');
+        });
+      }
+    });
+  });
+
   it('never says submitted before the server accepts the report', async () => {
     await saveReport(db, USER, { id: SITE_1, orgId: ORG }, TODAY, FULL, 'submitted', {}, NOW);
     await show();
@@ -163,6 +244,38 @@ describe('HomeScreen as Today (A8)', () => {
     expect(await screen.findByText('Today at a glance')).toBeTruthy();
     expect(screen.getByText('1 of 2 sites checked in')).toBeTruthy();
     expect(screen.getByText('3 of 3 workers marked in the register')).toBeTruthy();
+  });
+
+  it('shares one message with every site’s day from the Today button', async () => {
+    await markAllPresent(db, USER, { id: SITE_1, orgId: ORG }, TODAY, NOW);
+    const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction', activityType: undefined });
+    await show();
+
+    await fireEvent.press(await screen.findByRole('button', { name: "Share today's summary" }));
+
+    await waitFor(() => expect(share).toHaveBeenCalledTimes(1));
+    const { message } = share.mock.calls[0]![0] as { message: string };
+    expect(message).toContain('Kothrud · 20 Oct');
+    expect(message).toContain('Baner · 20 Oct');
+    expect(message).toContain('On site: 3');
+    share.mockRestore();
+  });
+
+  it('says so, and keeps the screen, when the share sheet fails', async () => {
+    const share = jest.spyOn(Share, 'share').mockRejectedValue(new Error('no share target'));
+    await show();
+
+    await fireEvent.press(await screen.findByRole('button', { name: "Share today's summary" }));
+
+    expect(await screen.findByText('The summary could not be shared. Try again.')).toBeTruthy();
+    share.mockRestore();
+  });
+
+  it('has no share button when there are no sites', async () => {
+    await db.run('delete from mirror_sites');
+    await show();
+    await screen.findByText('No sites yet.');
+    expect(screen.queryByRole('button', { name: "Share today's summary" })).toBeNull();
   });
 
   it('says the summary in Hindi', async () => {

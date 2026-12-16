@@ -10,7 +10,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { isOn } from '../config/flags';
 import type { DeviceDb } from '../db/device-db';
-import { kindLabel, MATERIAL_KINDS, type MaterialKind } from '../materials/kinds';
+import { DAILY_KINDS, kindLabel, MORE_KINDS, type MaterialKind } from '../materials/kinds';
 import {
   formatMilli,
   MovementError,
@@ -91,6 +91,8 @@ export function SiteMaterialsScreen({ openDb, userId, siteId, now = () => new Da
   const [load, setLoad] = useState<Load>({ kind: 'loading' });
   const [form, setForm] = useState<Form | null>(null);
   const [requestForm, setRequestForm] = useState<RequestForm | null>(null);
+  // Opening stock and adjustments stay hidden until asked for: they are not daily work.
+  const [moreKinds, setMoreKinds] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const alive = useRef(true);
   // The last thing read, so a poll that finds nothing new changes nothing on screen.
@@ -155,6 +157,7 @@ export function SiteMaterialsScreen({ openDb, userId, siteId, now = () => new Da
 
   function open(material: SiteMaterial) {
     setMessage(null);
+    setMoreKinds(false);
     setForm({ materialId: material.id, kind: null, quantity: '', reason: '', occurredOn: istDate(now().toISOString()) });
   }
 
@@ -210,8 +213,28 @@ export function SiteMaterialsScreen({ openDb, userId, siteId, now = () => new Da
   const patch = (change: Partial<Form>) => setForm((f) => (f ? { ...f, ...change } : f));
   const patchRequest = (change: Partial<RequestForm>) => setRequestForm((f) => (f ? { ...f, ...change } : f));
 
+  const recording = Boolean(form && selected);
+  const requesting = !recording && Boolean(requestForm && requested);
+
   return (
-    <Screen refreshControl={refreshControl}>
+    <Screen
+      refreshControl={refreshControl}
+      footer={
+        (recording || requesting) && (
+          <>
+            {message && (
+              <Text color={tone.attention.text} accessibilityLiveRegion="polite">
+                {message}
+              </Text>
+            )}
+            <Button
+              label={recording ? t('siteMaterials.save') : t('siteMaterials.requestSend')}
+              onPress={() => void (recording ? save() : sendRequest())}
+            />
+          </>
+        )
+      }
+    >
       {load.kind === 'loading' && <Skeleton rows={2} />}
       {load.kind === 'failed' && <LoadFailed message={t('siteMaterials.loadFailed')} onRetry={retry} />}
       {load.kind === 'missing' && <EmptyState title={t('siteMaterials.missing')} />}
@@ -264,7 +287,7 @@ export function SiteMaterialsScreen({ openDb, userId, siteId, now = () => new Da
                   {t('siteMaterials.record', { name: selected.name })}
                 </Text>
                 <View style={styles.kinds}>
-                  {MATERIAL_KINDS.map((kind) => (
+                  {(moreKinds ? [...DAILY_KINDS, ...MORE_KINDS] : DAILY_KINDS).map((kind) => (
                     <Button
                       key={kind}
                       label={kindLabel(kind)}
@@ -273,6 +296,7 @@ export function SiteMaterialsScreen({ openDb, userId, siteId, now = () => new Da
                       onPress={() => patch({ kind })}
                     />
                   ))}
+                  {!moreKinds && <Button kind="ghost" label={t('siteMaterials.more')} onPress={() => setMoreKinds(true)} />}
                 </View>
                 <TextField
                   label={t('siteMaterials.quantityIn', { unit: selected.unit })}
@@ -304,12 +328,6 @@ export function SiteMaterialsScreen({ openDb, userId, siteId, now = () => new Da
                     <StatusBadge tone="wait" label={t('siteMaterials.warnBelowZero')} />
                   </View>
                 )}
-                {message && (
-                  <Text color={tone.attention.text} accessibilityLiveRegion="polite">
-                    {message}
-                  </Text>
-                )}
-                <Button label={t('siteMaterials.save')} onPress={() => void save()} />
                 <Button kind="secondary" label={t('siteMaterials.cancel')} onPress={close} />
               </Card>
             </FadeIn>
@@ -340,12 +358,6 @@ export function SiteMaterialsScreen({ openDb, userId, siteId, now = () => new Da
                   maxLength={500}
                   multiline
                 />
-                {message && (
-                  <Text color={tone.attention.text} accessibilityLiveRegion="polite">
-                    {message}
-                  </Text>
-                )}
-                <Button label={t('siteMaterials.requestSend')} onPress={() => void sendRequest()} />
                 <Button kind="secondary" label={t('siteMaterials.cancel')} onPress={close} />
               </Card>
             </FadeIn>

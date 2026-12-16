@@ -174,7 +174,21 @@ export function SiteAdvancesScreen({ openDb, userId, siteId, now = () => new Dat
   const isNew = useNewRows(ready?.advances.map((a) => a.recordId));
 
   return (
-    <Screen refreshControl={refreshControl}>
+    <Screen
+      refreshControl={refreshControl}
+      footer={
+        form && (
+          <>
+            {message && (
+              <Text color={tone.attention.text} accessibilityLiveRegion="polite">
+                {message}
+              </Text>
+            )}
+            <Button label={t('siteAdvances.save')} onPress={() => void save()} />
+          </>
+        )
+      }
+    >
       {load.kind === 'loading' && <Skeleton rows={2} />}
       {load.kind === 'failed' && <LoadFailed message={t('siteAdvances.loadFailed')} onRetry={retry} />}
       {load.kind === 'missing' && <EmptyState title={t('siteAdvances.missing')} />}
@@ -235,12 +249,6 @@ export function SiteAdvancesScreen({ openDb, userId, siteId, now = () => new Dat
                   onChange={(paidOn) => patch({ paidOn })}
                   openPicker={openDatePicker}
                 />
-                {message && (
-                  <Text color={tone.attention.text} accessibilityLiveRegion="polite">
-                    {message}
-                  </Text>
-                )}
-                <Button label={t('siteAdvances.save')} onPress={() => void save()} />
                 <Button kind="secondary" label={t('siteAdvances.cancel')} onPress={close} />
               </Card>
             </FadeIn>

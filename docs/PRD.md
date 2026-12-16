@@ -5,8 +5,11 @@ This file is the working summary.
 
 ## The promise
 
-A supervisor can capture the essential site record **with no internet**, and an
-owner can trust the resulting data enough to make a decision.
+The owner **sees every site today** (attendance, material used and left, cash, the
+daily report) without calling anyone, and can trust the data enough to make a decision.
+It is **one site record**: attendance becomes wages and material becomes stock, in place
+of WhatsApp groups and paper registers. Field capture keeps working on a weak signal
+(ADR-084).
 
 ## Who it is for
 
@@ -45,7 +48,7 @@ about whose record is correct.
 
 1. **Verified attendance** — the check-in proves the supervisor was on site, and
    that attendance feeds wages directly.
-2. **A five-minute daily report** — mostly taps, works fully offline.
+2. **A five-minute daily report** — mostly taps, saved on the phone if the signal drops.
 3. **Transparent wages** — approved attendance becomes a clear summary you export.
 
 ## Success, after the 30-day pilot

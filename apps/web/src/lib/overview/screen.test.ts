@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vitest";
 import type { BoardRow } from "./board";
-import { needsYou, overviewStatDetails, overviewStats, reportWord } from "./screen";
+import { dayBeforeWord, filedAtTime, needsYou, overviewStatDetails, overviewStats, reportWord } from "./screen";
 
 const row = (over: Partial<BoardRow> = {}): BoardRow => ({
   siteId: "s1",
   siteName: "Baner",
   siteStatus: "active",
   report: null,
+  previous: null,
   attendance: "not_recorded",
   geofenceFlags: 0,
   visitsNotClosed: 0,
@@ -15,7 +16,7 @@ const row = (over: Partial<BoardRow> = {}): BoardRow => ({
   ...over
 });
 const report = (status: "submitted" | "rejected" | "reviewed", headcount: number | null = 10, flagged = false) => ({
-  id: "r1", status, headcount, seriousBlocker: false, safetyIncident: false, flagged
+  id: "r1", status, headcount, seriousBlocker: false, safetyIncident: false, flagged, submittedAt: null
 });
 
 describe("overviewStats", () => {
@@ -73,6 +74,21 @@ describe("reportWord", () => {
     expect(reportWord(row({ report: report("submitted") }))).toBe("Filed");
     expect(reportWord(row({ report: report("rejected") }))).toBe("Sent back");
     expect(reportWord(row({ report: report("reviewed") }))).toBe("Reviewed");
+  });
+});
+
+describe("dayBeforeWord", () => {
+  it("says the state and the headcount, or only the state when there is no headcount", () => {
+    expect(dayBeforeWord(row())).toBe("Not filed");
+    expect(dayBeforeWord(row({ previous: report("reviewed", 12) }))).toBe("Reviewed · 12");
+    expect(dayBeforeWord(row({ previous: report("submitted", null) }))).toBe("Filed");
+  });
+});
+
+describe("filedAtTime", () => {
+  it("shows India time, so 11:00 UTC is 4:30 pm, and a dash when not filed", () => {
+    expect(filedAtTime("2026-12-13T11:00:00Z")).toBe("4:30 pm");
+    expect(filedAtTime(null)).toBe("—");
   });
 });
 

@@ -74,6 +74,15 @@ export async function listMovements(
   return stored;
 }
 
+/** The site of this user's latest movement on this phone, or null when there is none. */
+export async function lastMovementSiteId(db: DeviceDb, userId: string): Promise<string | null> {
+  const [latest] = await listRecords(db, userId, 'material_transactions', { limit: 1 });
+  const movement = latest ? parsePayload(latest.payload) : null;
+  if (movement === null) return null;
+  const owned = await readMaterials(db, userId);
+  return owned.find((m) => m.id === movement.materialId.toLowerCase())?.siteId ?? null;
+}
+
 export interface SiteMaterial {
   id: string;
   name: string;
@@ -99,6 +108,12 @@ export interface SiteMaterials {
 }
 
 const NOTHING: SiteMaterials = { materials: [], serverAsOf: null, recent: [] };
+
+/** The material the user logged last, else the first one: the likeliest next entry. */
+export function lastUsedMaterial(data: SiteMaterials): SiteMaterial | null {
+  const lastId = data.recent[0]?.movement.materialId.toLowerCase();
+  return data.materials.find((m) => m.id === lastId) ?? data.materials[0] ?? null;
+}
 
 /** One site's materials with the estimate, and the user's latest movements there. */
 export async function loadSiteMaterials(db: DeviceDb, userId: string, siteId: string): Promise<SiteMaterials> {
