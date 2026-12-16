@@ -33,7 +33,13 @@ jest.mock('expo-crypto', () => {
         'raw', Uint8Array.from(hex.match(/../g) ?? [], (byte) => parseInt(byte, 16)), 'AES-GCM', false, ['encrypt', 'decrypt'],
       ) }),
     },
-    AESSealedData: { fromCombined: (value: string) => sealed(Uint8Array.from(atob(value), (char) => char.charCodeAt(0))) },
+    // Android's native fromCombined takes bytes only; a base64 string is rejected on the phone.
+    AESSealedData: {
+      fromCombined: (value: Uint8Array<ArrayBuffer> | string) => {
+        if (typeof value === 'string') throw new Error('Value is a string, expected an Object');
+        return sealed(value);
+      },
+    },
     aesEncryptAsync: async (data: Uint8Array<ArrayBuffer>, { key }: { key: CryptoKey }) => {
       const iv = webcrypto.getRandomValues(new Uint8Array(12));
       const encrypted = new Uint8Array(await webcrypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, data));

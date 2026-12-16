@@ -27,7 +27,6 @@ const finishStartupWipe = () => {
     await authStorage.removeItem(AUTH_STORAGE_KEY);
     await clearAccessCache(AsyncStorage);
   }).catch((error: unknown) => {
-    console.warn('[alarsio-diag] startup wipe failed; this session read is refused', error);
     startupWipe = undefined;
     throw error;
   });
