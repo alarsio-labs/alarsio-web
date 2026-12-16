@@ -7,10 +7,11 @@ import { useTranslation } from 'react-i18next';
 import { ConfirmDialog } from './ConfirmDialog';
 
 type BeforeRemove = { preventDefault: () => void; data: { action: unknown } };
+type Nav = { dispatch(action: unknown): void; addListener(event: 'beforeRemove', listener: (e: BeforeRemove) => void): () => void };
 
 export function LeaveGuard({ dirty }: { dirty: boolean }) {
   const { t } = useTranslation();
-  const navigation = useNavigation();
+  const navigation = useNavigation<Nav>();
   const [pending, setPending] = useState<unknown>(null);
   // Set when the user chose Leave, so the replayed move is not stopped again.
   const leaving = useRef(false);
@@ -27,7 +28,7 @@ export function LeaveGuard({ dirty }: { dirty: boolean }) {
 
   const leave = () => {
     leaving.current = true;
-    navigation.dispatch(pending as Parameters<typeof navigation.dispatch>[0]);
+    navigation.dispatch(pending);
     setPending(null);
   };
 
