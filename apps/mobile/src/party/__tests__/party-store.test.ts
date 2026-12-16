@@ -1,0 +1,192 @@
+import type { DeviceDb } from '../../db/device-db';
+import { deviceMigrations } from '../../db/migrations';
+import { prepareDeviceDb } from '../../db/prepare-device-db';
+import { openTestDeviceDb } from '../../db/test-support/sqljs-device-db';
+import { listRecords } from '../../sync/outbox';
+import { runPull, type MirrorSource } from '../../sync/pull';
+import { PartyError } from '../party';
+import { loadSiteParties, reverseBill, saveBill, saveParty } from '../party-store';
+
+// ADR-085: parties and bills on the phone, under the signed-in user.
+
+jest.mock('expo-crypto', () => {
+  let n = 0;
+  return { randomUUID: () => `eeeeeeee-0000-4000-8000-${String((n += 1)).padStart(12, '0')}` };
+});
+
+const USER_A = '11111111-0000-4000-8000-00000000000a';
+const USER_B = '22222222-0000-4000-8000-00000000000b';
+const ORG = '0a0a0a0a-0000-4000-8000-0000000000a1';
+const SITE = '51000000-0000-4000-8000-000000000001';
+const PULLED = new Date('2026-12-17T08:00:00.000Z');
+const NOW = new Date('2026-12-17T09:00:00.000Z'); // 14:30 IST, 17 Dec
+const SHARMA = 'd1000000-0000-4000-8000-000000000001';
+const SERVER_BILL = 'e1000000-0000-4000-8000-000000000001';
+
+const billRow = (over: Record<string, unknown> = {}) => ({
+  id: SERVER_BILL, site_id: SITE, party_id: SHARMA, entry_date: '2026-12-10', kind: 'bill', amount_paise: 500000, note: null, reverses_id: null, ...over,
+});
+
+/** A server where USER_A holds one site, one party, and whatever bills a test gives. */
+function mirrorSource(user = USER_A, bills: Record<string, unknown>[] = []): MirrorSource {
+  const data = {
+    sites: [{ id: SITE, org_id: ORG, name: 'Kothrud', address: 'Pune', status: 'active', latitude: 18.5, longitude: 73.8, geofence_radius_m: 200 }],
+    materials: [],
+    roster: [],
+    approved_days: [],
+    month_entries: [],
+    report_status: [],
+    advances: [],
+    cash_entries: [],
+    parties: [{ id: SHARMA, name: 'Sharma Traders' }],
+    party_entries: bills,
+  };
+  return { currentUserId: async () => user, fetchPage: async (kind, _u, after) => (after === null ? data[kind] : []) };
+}
+
+const outbox = (db: DeviceDb, entity: string) =>
+  db.all<{ record_id: string; status: string; payload: string }>(`select record_id, status, payload from outbox where entity = ? order by seq`, [entity]);
+const codeOf = async (work: () => Promise<unknown>) => {
+  try {
+    await work();
+  } catch (error) {
+    return error instanceof PartyError ? error.code : 'not_a_party_error';
+  }
+  return null;
+};
+
+describe('party store', () => {
+  let db: DeviceDb;
+  beforeEach(async () => {
+    db = await openTestDeviceDb();
+    await prepareDeviceDb(db, deviceMigrations);
+    await runPull(db, mirrorSource(USER_A, [billRow()]), { now: () => PULLED });
+  });
+
+  describe('saveParty', () => {
+    it('queues one parties record under the user, with exactly the handler payload', async () => {
+      const id = await saveParty(db, USER_A, SITE, '  Gupta Cement ', NOW);
+
+      const rows = await listRecords(db, USER_A, 'parties');
+      expect(rows.map((r) => [r.recordId, r.status, r.payload])).toEqual([[id, 'pending', { site_id: SITE, name: 'Gupta Cement' }]]);
+      expect(rows).toHaveLength(1);
+    });
+
+    it('refuses a blank name, a name the mirror holds in other letters, and one already queued, writing nothing', async () => {
+      expect(await codeOf(() => saveParty(db, USER_A, SITE, '  ', NOW))).toBe('name_required');
+      expect(await codeOf(() => saveParty(db, USER_A, SITE, 'SHARMA TRADERS', NOW))).toBe('name_taken');
+      await saveParty(db, USER_A, SITE, 'Gupta Cement', NOW);
+      expect(await codeOf(() => saveParty(db, USER_A, SITE, 'gupta cement', NOW))).toBe('name_taken');
+
+      expect(await outbox(db, 'parties')).toHaveLength(1);
+    });
+  });
+
+  describe('saveBill', () => {
+    it('queues one party_entries record with exactly the handler payload, dated today in India by default', async () => {
+      const id = await saveBill(db, USER_A, SITE, { partyId: SHARMA, amount: '2500', note: 'Sand' }, NOW);
+
+      const rows = await listRecords(db, USER_A, 'party_entries', { siteId: SITE });
+      expect(rows.map((r) => [r.recordId, r.payload])).toEqual([
+        [id, { site_id: SITE, party_id: SHARMA, entry_date: '2026-12-17', amount_paise: 250000, note: 'Sand', reverses_id: null }],
+      ]);
+    });
+
+    it('takes a party that is only queued, so a bill can follow a new party offline', async () => {
+      const partyId = await saveParty(db, USER_A, SITE, 'Gupta Cement', NOW);
+      await saveBill(db, USER_A, SITE, { partyId, amount: '100', note: '' }, NOW);
+
+      expect(await outbox(db, 'party_entries')).toHaveLength(1);
+    });
+
+    it('refuses a party the phone does not know, and a bad amount, writing nothing', async () => {
+      expect(await codeOf(() => saveBill(db, USER_A, SITE, { partyId: 'd1000000-0000-4000-8000-0000000000ff', amount: '10', note: '' }, NOW))).toBe('party_required');
+      expect(await codeOf(() => saveBill(db, USER_A, SITE, { partyId: SHARMA, amount: '0', note: '' }, NOW))).toBe('amount_zero');
+
+      expect(await outbox(db, 'party_entries')).toHaveLength(0);
+    });
+  });
+
+  describe('loadSiteParties', () => {
+    it('lists the mirror’s parties with what is owed, and counts a waiting bill in it', async () => {
+      await saveBill(db, USER_A, SITE, { partyId: SHARMA, amount: '1000', note: '' }, NOW);
+
+      const { parties, lines, waiting } = await loadSiteParties(db, USER_A, SITE);
+
+      expect(parties.map((p) => [p.name, p.balance.owedPaise])).toEqual([['Sharma Traders', 600000]]);
+      expect(lines.map((l) => [l.entryDate, l.amountPaise, l.status])).toEqual([
+        ['2026-12-17', 100000, 'pending'],
+        ['2026-12-10', 500000, 'synced'],
+      ]);
+      expect(waiting).toBe(1);
+    });
+
+    it('lists a queued party with the mirror’s, by name', async () => {
+      await saveParty(db, USER_A, SITE, 'Gupta Cement', NOW);
+
+      expect((await loadSiteParties(db, USER_A, SITE)).parties.map((p) => p.name)).toEqual(['Gupta Cement', 'Sharma Traders']);
+    });
+
+    it('shows a bill once when the outbox and the mirror both hold it', async () => {
+      const id = await saveBill(db, USER_A, SITE, { partyId: SHARMA, amount: '1000', note: '' }, NOW);
+      await db.run(`update outbox set status = 'synced' where record_id = ?`, [id]);
+      await runPull(db, mirrorSource(USER_A, [billRow(), billRow({ id, entry_date: '2026-12-17', amount_paise: 100000 })]), { now: () => PULLED });
+
+      expect((await loadSiteParties(db, USER_A, SITE)).lines).toHaveLength(2);
+    });
+
+    it('leaves out a party the server refused, and does not count a refused bill', async () => {
+      const partyId = await saveParty(db, USER_A, SITE, 'Gupta Cement', NOW);
+      const billId = await saveBill(db, USER_A, SITE, { partyId: SHARMA, amount: '1000', note: '' }, NOW);
+      await db.run(`update outbox set status = 'conflict', reason = 'duplicate' where record_id = ?`, [partyId]);
+      await db.run(`update outbox set status = 'rejected', reason = 'permission_denied' where record_id = ?`, [billId]);
+
+      const { parties } = await loadSiteParties(db, USER_A, SITE);
+
+      expect(parties.map((p) => [p.name, p.balance.owedPaise])).toEqual([['Sharma Traders', 500000]]);
+    });
+
+    it('shows nothing of this to another user on the phone', async () => {
+      await saveBill(db, USER_A, SITE, { partyId: SHARMA, amount: '1000', note: '' }, NOW);
+
+      expect(await loadSiteParties(db, USER_B, SITE)).toEqual({ parties: [], lines: [], waiting: 0 });
+    });
+  });
+
+  describe('reverseBill', () => {
+    it('queues a cancellation that repeats the party, day and whole amount, and nets the account out', async () => {
+      const id = await reverseBill(db, USER_A, SITE, SERVER_BILL, NOW);
+
+      const rows = await listRecords(db, USER_A, 'party_entries', { siteId: SITE });
+      expect(rows.map((r) => [r.recordId, r.payload])).toEqual([
+        [id, { site_id: SITE, party_id: SHARMA, entry_date: '2026-12-10', amount_paise: 500000, note: null, reverses_id: SERVER_BILL }],
+      ]);
+      const { parties, lines } = await loadSiteParties(db, USER_A, SITE);
+      expect(parties[0]?.balance.owedPaise).toBe(0);
+      expect(lines.find((l) => l.recordId === SERVER_BILL)).toMatchObject({ cancelled: true, canCancel: false });
+    });
+
+    it('cancels a bill once', async () => {
+      await reverseBill(db, USER_A, SITE, SERVER_BILL, NOW);
+
+      expect(await codeOf(() => reverseBill(db, USER_A, SITE, SERVER_BILL, NOW))).toBe('already_cancelled');
+    });
+
+    it('cancels again when the first cancellation was refused', async () => {
+      const first = await reverseBill(db, USER_A, SITE, SERVER_BILL, NOW);
+      await db.run(`update outbox set status = 'rejected', reason = 'invalid_state' where record_id = ?`, [first]);
+
+      expect(await codeOf(() => reverseBill(db, USER_A, SITE, SERVER_BILL, NOW))).toBeNull();
+    });
+
+    it('does not cancel a bill the server has not confirmed, an unknown record, or a payment', async () => {
+      const waiting = await saveBill(db, USER_A, SITE, { partyId: SHARMA, amount: '10', note: '' }, NOW);
+      expect(await codeOf(() => reverseBill(db, USER_A, SITE, waiting, NOW))).toBe('bill_not_found');
+      expect(await codeOf(() => reverseBill(db, USER_A, SITE, 'ffffffff-0000-4000-8000-000000000000', NOW))).toBe('bill_not_found');
+
+      const PAID = 'e1000000-0000-4000-8000-000000000009';
+      await runPull(db, mirrorSource(USER_A, [billRow({ id: PAID, kind: 'payment' })]), { now: () => PULLED });
+      expect(await codeOf(() => reverseBill(db, USER_A, SITE, PAID, NOW))).toBe('bill_not_found');
+    });
+  });
+});

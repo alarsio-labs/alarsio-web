@@ -36,9 +36,14 @@ describe('attentionRoute', () => {
     expect(attentionRoute(row('cash_entries'))).toBe(`/cash/${SITE}`);
   });
 
+  it('opens a party or a bill at the site parties screen', () => {
+    expect(attentionRoute(row('parties'))).toBe(`/parties/${SITE}`);
+    expect(attentionRoute(row('party_entries'))).toBe(`/parties/${SITE}`);
+  });
+
   it('has nothing to open for a photo, or for any row with no site', () => {
     expect(attentionRoute(row('report_photos'))).toBeNull();
-    for (const entity of ['site_visits', 'attendance_days', 'attendance_entries', 'attendance_corrections', 'daily_reports', 'material_transactions', 'worker_advances', 'cash_entries'] as const) {
+    for (const entity of ['site_visits', 'attendance_days', 'attendance_entries', 'attendance_corrections', 'daily_reports', 'material_transactions', 'worker_advances', 'cash_entries', 'parties', 'party_entries'] as const) {
       expect(attentionRoute(row(entity, null))).toBeNull();
     }
   });
