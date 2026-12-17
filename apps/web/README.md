@@ -83,7 +83,7 @@ Always run tasks through `turbo` (via the root `pnpm` scripts), not `next build`
 
 1. Import the GitHub repository in Vercel. Framework preset: Next.js.
 2. **Root Directory** `apps/web`. Turn on "Include source files outside of the Root Directory".
-3. Install command `pnpm install --frozen-lockfile`. Build command `pnpm build`. Node 20 or newer.
+3. Install command `pnpm install --frozen-lockfile`. Build command `pnpm build`. Node 22 or newer.
 4. Production branch `main`. Pull requests get preview deployments. Previews use the same Supabase project, so do not run destructive tests on a preview.
 5. Set the variables from section 3, then deploy.
 6. Put the deployed address into Supabase Auth **Site URL** and **Redirect URLs** (`https://<web-address>/auth/confirm` and `https://<web-address>/invite/**`) **and** into `NEXT_PUBLIC_SITE_URL`. All three must agree.
