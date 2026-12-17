@@ -1,0 +1,365 @@
+// The parties of a site: suppliers the business owes, what is owed to each, and their bills, with no
+// signal needed. Owner: Offline Sync (Nikhil). ADR-085. Every save goes to the outbox first, under
+// the signed-in user. The list joins this user's saved records with what the pull mirror holds;
+// "On the server" appears only once the server has accepted a record (ADR-009).
+
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { StyleSheet } from 'react-native';
+
+import { NOTE_MAX, advanceStatusText, formatRupees } from '../advances/advance';
+import type { DeviceDb } from '../db/device-db';
+import { PARTY_NAME_MAX, PartyError, isRefused, partyErrorText } from '../party/party';
+import { loadSiteParties, reverseBill, saveBill, saveParty, type SiteParties } from '../party/party-store';
+import { istDate, readSites, type MirrorSite } from '../sync/pull';
+import { space } from '../theme';
+import { Button } from '../ui/Button';
+import { Card } from '../ui/Card';
+import { EmptyState } from '../ui/EmptyState';
+import { LeaveGuard } from '../ui/LeaveGuard';
+import { FadeIn, useNewRows } from '../ui/motion';
+import { Screen } from '../ui/Screen';
+import { Skeleton } from '../ui/Skeleton';
+import { StatusBadge } from '../ui/StatusBadge';
+import { Text } from '../ui/Text';
+import { TextField } from '../ui/TextField';
+import { useTheme } from '../ui/useTheme';
+import { DatePickerField, type OpenDatePicker } from './DatePickerField';
+import { LoadFailed } from './LoadFailed';
+import { ScreenTitle } from './ScreenTitle';
+import { usePoll } from '../lib/use-poll';
+import { usePullRefresh } from '../lib/use-pull-refresh';
+
+export interface SitePartiesScreenProps {
+  openDb: () => Promise<DeviceDb>;
+  /** The signed-in user: their records and their copy of the site only. */
+  userId: string;
+  siteId: string;
+  /** The phone's clock. Tests pass their own. */
+  now?: () => Date;
+  /** Opens the date picker. Tests pass a fake; the default is the phone's own picker. */
+  openDatePicker?: OpenDatePicker;
+  /** How often the screen re-reads the outbox to show a verdict. 0 turns it off. */
+  pollMs?: number;
+}
+
+type Load =
+  | { kind: 'loading' }
+  | { kind: 'failed' }
+  | { kind: 'missing' }
+  | { kind: 'ready'; site: MirrorSite; data: SiteParties };
+
+type Form =
+  | { kind: 'party'; name: string }
+  | { kind: 'bill'; partyId: string; amount: string; note: string; entryDate: string };
+
+export function SitePartiesScreen({ openDb, userId, siteId, now = () => new Date(), pollMs = 3000, openDatePicker }: SitePartiesScreenProps) {
+  const { t } = useTranslation();
+  const { colors, tone } = useTheme();
+  const [db, setDb] = useState<DeviceDb | null>(null);
+  const [load, setLoad] = useState<Load>({ kind: 'loading' });
+  const [form, setForm] = useState<Form | null>(null);
+  // The bill whose cancellation is waiting for a second tap.
+  const [confirming, setConfirming] = useState<string | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
+  const alive = useRef(true);
+  // The last thing read, so a poll that finds nothing new changes nothing on screen.
+  const snapshot = useRef('');
+  const busy = useRef(false);
+
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+    };
+  }, []);
+
+  // Bumped by Try again: opens the database again if that is what failed.
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    openDb().then(
+      (opened) => {
+        if (alive.current) setDb(opened);
+      },
+      () => {
+        if (alive.current) setLoad({ kind: 'failed' });
+      },
+    );
+  }, [openDb, attempt]);
+
+  const refresh = useCallback(async () => {
+    if (!db) return;
+    try {
+      const site = (await readSites(db, userId)).find((s) => s.id === siteId);
+      const data = site ? await loadSiteParties(db, userId, siteId) : null;
+      if (!alive.current) return;
+      const read = JSON.stringify([site ?? null, data]);
+      if (read === snapshot.current) return;
+      snapshot.current = read;
+      setLoad(site && data ? { kind: 'ready', site, data } : { kind: 'missing' });
+    } catch {
+      snapshot.current = '';
+      if (alive.current) setLoad({ kind: 'failed' });
+    }
+  }, [db, userId, siteId]);
+
+  const retry = () => {
+    snapshot.current = '';
+    setAttempt((n) => n + 1);
+    void refresh();
+  };
+
+  usePoll(refresh, pollMs, Boolean(db));
+  const refreshControl = usePullRefresh(refresh);
+
+  // A fixed sentence per failure, never the error's own text (it can name files).
+  const errorText = (error: unknown) =>
+    error instanceof PartyError ? partyErrorText(error.code) : t('siteParties.error.generic');
+
+  // One tap at a time: a second tap while the first is still saving would write a second record.
+  async function guarded(work: () => Promise<void>) {
+    if (busy.current || !db) return;
+    busy.current = true;
+    try {
+      await work();
+      if (!alive.current) return;
+      setMessage(null);
+      await refresh();
+    } catch (error) {
+      if (alive.current) setMessage(errorText(error));
+    } finally {
+      busy.current = false;
+    }
+  }
+
+  const ready = load.kind === 'ready' ? load : null;
+  // A party the server refused is shown with its reason, but a bill cannot be added to it.
+  const usable = ready?.data.parties.filter((p) => !isRefused(p.status)) ?? [];
+  const today = istDate(now().toISOString());
+
+  const openBill = () => {
+    setMessage(null);
+    setConfirming(null);
+    // With one party there is nothing to choose.
+    const only = usable.length === 1 ? usable[0] : undefined;
+    setForm({ kind: 'bill', partyId: only?.id ?? '', amount: '', note: '', entryDate: today });
+  };
+
+  const openParty = () => {
+    setMessage(null);
+    setConfirming(null);
+    setForm({ kind: 'party', name: '' });
+  };
+
+  const close = () => {
+    setMessage(null);
+    setForm(null);
+  };
+
+  const save = () =>
+    guarded(async () => {
+      if (!form || !db) return;
+      if (form.kind === 'party') {
+        const partyId = await saveParty(db, userId, siteId, form.name, now());
+        // A new party is usually followed by its first bill.
+        if (alive.current) setForm({ kind: 'bill', partyId, amount: '', note: '', entryDate: today });
+      } else {
+        await saveBill(db, userId, siteId, form, now());
+        if (alive.current) setForm(null);
+      }
+    });
+
+  const cancel = (recordId: string) =>
+    guarded(async () => {
+      if (!db) return;
+      await reverseBill(db, userId, siteId, recordId, now());
+      if (alive.current) setConfirming(null);
+    });
+
+  const patch = (change: Partial<Form>) => setForm((f) => (f ? ({ ...f, ...change } as Form) : f));
+
+  const nameOf = (partyId: string) => ready?.data.parties.find((p) => p.id === partyId)?.name ?? t('siteParties.unknownParty');
+  const isNew = useNewRows(ready?.data.lines.map((l) => l.recordId));
+  const dirty = form !== null && (form.kind === 'party' ? form.name !== '' : form.amount !== '' || form.note !== '');
+
+  return (
+    <Screen
+      refreshControl={refreshControl}
+      footer={
+        form && (
+          <>
+            {message && (
+              <Text color={tone.attention.text} accessibilityLiveRegion="polite">
+                {message}
+              </Text>
+            )}
+            <Button label={t('siteParties.save')} onPress={() => void save()} />
+          </>
+        )
+      }
+    >
+      {load.kind === 'loading' && <Skeleton rows={2} />}
+      {load.kind === 'failed' && <LoadFailed message={t('siteParties.loadFailed')} onRetry={retry} />}
+      {load.kind === 'missing' && <EmptyState title={t('siteParties.missing')} />}
+
+      {ready && (
+        <>
+          <ScreenTitle screen="site_parties" siteName={ready.site.name} />
+          <Text variant="title" bold accessibilityRole="header">
+            {ready.site.name}
+          </Text>
+          <Text variant="small" color={colors.muted}>
+            {t('siteParties.scopeNote')}
+          </Text>
+          {ready.data.waiting > 0 && <StatusBadge tone="wait" label={t('siteParties.waiting', { count: ready.data.waiting })} />}
+
+          {form === null && (
+            <>
+              {usable.length > 0 && <Button label={t('siteParties.addBill')} onPress={openBill} />}
+              <Button kind={usable.length > 0 ? 'secondary' : 'primary'} label={t('siteParties.addParty')} onPress={openParty} />
+            </>
+          )}
+
+          {form?.kind === 'party' && (
+            <FadeIn>
+              <Card style={styles.panel}>
+                <Text variant="heading" bold>
+                  {t('siteParties.addParty')}
+                </Text>
+                <TextField
+                  label={t('siteParties.partyName')}
+                  value={form.name}
+                  onChangeText={(name) => patch({ name })}
+                  maxLength={PARTY_NAME_MAX}
+                  autoCorrect={false}
+                />
+                <Button kind="secondary" label={t('siteParties.cancel')} onPress={close} />
+              </Card>
+            </FadeIn>
+          )}
+
+          {form?.kind === 'bill' && (
+            <FadeIn>
+              <Card style={styles.panel}>
+                <Text variant="heading" bold>
+                  {t('siteParties.addBill')}
+                </Text>
+                <Text variant="small" bold color={colors.muted}>
+                  {t('siteParties.party')}
+                </Text>
+                {usable.map((party) => (
+                  <Button
+                    key={party.id}
+                    label={party.name}
+                    kind={form.partyId === party.id ? 'primary' : 'secondary'}
+                    icon={form.partyId === party.id ? 'ok' : undefined}
+                    selected={form.partyId === party.id}
+                    onPress={() => patch({ partyId: party.id })}
+                  />
+                ))}
+                <TextField
+                  label={t('siteParties.amount')}
+                  value={form.amount}
+                  onChangeText={(amount) => patch({ amount })}
+                  keyboardType="decimal-pad"
+                  autoCorrect={false}
+                />
+                <TextField
+                  label={t('siteParties.noteOptional')}
+                  value={form.note}
+                  onChangeText={(note) => patch({ note })}
+                  maxLength={NOTE_MAX}
+                  multiline
+                />
+                <Text variant="small" bold color={colors.muted}>
+                  {t('siteParties.date')}
+                </Text>
+                <DatePickerField value={form.entryDate} max={today} onChange={(entryDate) => patch({ entryDate })} openPicker={openDatePicker} />
+                <Button kind="secondary" label={t('siteParties.cancel')} onPress={close} />
+              </Card>
+            </FadeIn>
+          )}
+
+          {ready.data.parties.length === 0 && form === null && <EmptyState title={t('siteParties.empty')} />}
+          {ready.data.parties.length > 0 && (
+            <Text variant="heading" bold accessibilityRole="header" style={styles.heading}>
+              {t('siteParties.parties')}
+            </Text>
+          )}
+          {ready.data.parties.map(({ id, name, balance, status, reason }) => {
+            const sync = advanceStatusText(status, reason);
+            return (
+              <Card key={id}>
+                <Text bold>
+                  {balance.owedPaise >= 0
+                    ? t('siteParties.owed', { name, amount: formatRupees(balance.owedPaise) })
+                    : t('siteParties.paidAhead', { name, amount: formatRupees(-balance.owedPaise) })}
+                </Text>
+                <Text variant="small" color={colors.muted}>
+                  {t('siteParties.summary', { billed: formatRupees(balance.billedPaise), paid: formatRupees(balance.paidPaise) })}
+                </Text>
+                {status !== 'synced' && <StatusBadge tone={sync.tone} label={sync.text} />}
+              </Card>
+            );
+          })}
+
+          {ready.data.lines.length > 0 && (
+            <Text variant="heading" bold accessibilityRole="header" style={styles.heading}>
+              {t('siteParties.recent')}
+            </Text>
+          )}
+          {/* A message about a cancellation shows here, since no form is open. */}
+          {form === null && message && (
+            <Text color={tone.attention.text} accessibilityLiveRegion="polite">
+              {message}
+            </Text>
+          )}
+          {ready.data.lines.map((line) => {
+            const status = advanceStatusText(line.status, line.reason);
+            const amount = formatRupees(line.amountPaise);
+            return (
+              <FadeIn key={line.recordId} skip={!isNew(line.recordId)}>
+                <Card>
+                  <Text bold>{t('siteParties.entry', { party: nameOf(line.partyId), amount, date: line.entryDate })}</Text>
+                  {line.kind === 'payment' && (
+                    <Text variant="small" color={colors.muted}>
+                      {t('siteParties.payment')}
+                    </Text>
+                  )}
+                  {line.reversesId !== null && (
+                    <Text variant="small" color={colors.muted}>
+                      {t('siteParties.cancellation', { amount })}
+                    </Text>
+                  )}
+                  {line.note !== null && (
+                    <Text variant="small" color={colors.muted}>
+                      {t('siteParties.entryNote', { note: line.note })}
+                    </Text>
+                  )}
+                  <StatusBadge tone={status.tone} label={status.text} />
+                  {line.cancelled && <StatusBadge tone="wait" label={t('siteParties.cancelled')} />}
+                  {line.canCancel && confirming !== line.recordId && (
+                    <Button kind="secondary" label={t('siteParties.cancelBill')} onPress={() => setConfirming(line.recordId)} />
+                  )}
+                  {line.canCancel && confirming === line.recordId && (
+                    <>
+                      <Text>{t('siteParties.confirmCancel', { amount })}</Text>
+                      <Button label={t('siteParties.confirmYes')} onPress={() => void cancel(line.recordId)} />
+                      <Button kind="secondary" label={t('siteParties.keep')} onPress={() => setConfirming(null)} />
+                    </>
+                  )}
+                </Card>
+              </FadeIn>
+            );
+          })}
+        </>
+      )}
+      <LeaveGuard dirty={dirty} />
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  panel: { gap: space.md },
+  heading: { marginTop: space.sm },
+});

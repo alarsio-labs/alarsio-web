@@ -18,7 +18,7 @@ export const PULL_PAGE_SIZE = 1000;
 /** A safety stop, far above any real size, so a misbehaving server cannot loop a pull forever. */
 const MAX_PAGES = 1000;
 
-export type MirrorKind = 'sites' | 'materials' | 'roster' | 'approved_days' | 'report_status' | 'month_entries' | 'advances' | 'cash_entries';
+export type MirrorKind = 'sites' | 'materials' | 'roster' | 'approved_days' | 'report_status' | 'month_entries' | 'advances' | 'cash_entries' | 'parties' | 'party_entries';
 
 /** The column each source is ordered and paged by. */
 const KEY_FIELD: Record<MirrorKind, string> = {
@@ -30,6 +30,8 @@ const KEY_FIELD: Record<MirrorKind, string> = {
   month_entries: 'entry_id',
   advances: 'id',
   cash_entries: 'id',
+  parties: 'id',
+  party_entries: 'id',
 };
 
 export interface MirrorSource {
@@ -224,6 +226,7 @@ export async function runPull(
   let months: MonthRow[] | null;
   let advances: MirroredAdvance[] | null;
   let cash: MirroredCashEntry[] | null;
+  let party: { parties: MirroredParty[]; entries: MirroredPartyEntry[] } | null;
   try {
     userId = await source.currentUserId();
     if (userId === null) return { kind: 'signed_out' };
@@ -238,6 +241,10 @@ export async function runPull(
     months = await fetchOptional(source, 'month_entries', userId, pageSize, toMonthEntry);
     advances = await fetchOptional(source, 'advances', userId, pageSize, toMirroredAdvance);
     cash = await fetchOptional(source, 'cash_entries', userId, pageSize, toMirroredCashEntry);
+    // Parties and their bills go together: one without the other is no account (ADR-085).
+    const parties = await fetchOptional(source, 'parties', userId, pageSize, toMirroredParty);
+    const partyEntries = await fetchOptional(source, 'party_entries', userId, pageSize, toMirroredPartyEntry);
+    party = parties && partyEntries ? { parties, entries: partyEntries } : null;
 
     // Still the same user? A sign-out that landed while the pages were coming in
     // must not be undone by a write of that user's data afterwards. This narrows
@@ -260,6 +267,7 @@ export async function runPull(
   months = months?.filter((m) => siteIds.has(m.siteId)) ?? null;
   advances = advances?.filter((a) => siteIds.has(a.siteId)) ?? null;
   cash = cash?.filter((c) => siteIds.has(c.siteId)) ?? null;
+  party = party && { parties: party.parties, entries: party.entries.filter((e) => siteIds.has(e.siteId)) };
 
   const owner = userId.toLowerCase();
   try {
@@ -268,9 +276,10 @@ export async function runPull(
     const keepMonth = months === null && before?.userId === owner;
     const keepAdvances = advances === null && before?.userId === owner;
     const keepCash = cash === null && before?.userId === owner;
+    const keepParty = party === null && before?.userId === owner;
     const monthRefreshedAt = now().toISOString();
     await db.transaction(async () => {
-      await deleteMirrors(db, keepMonth, keepAdvances, keepCash);
+      await deleteMirrors(db, keepMonth, keepAdvances, keepCash, keepParty);
       for (const s of sites) {
         await db.run(
           `insert into mirror_sites (id, org_id, name, address, latitude, longitude, geofence_radius_m, status)
@@ -349,6 +358,19 @@ export async function runPull(
           `insert into mirror_cash_entries (id, site_id, entry_date, category, amount_paise, note, reverses_id, source)
            values ${chunk.map(() => '(?, ?, ?, ?, ?, ?, ?, ?)').join(', ')}`,
           chunk.flatMap((c) => [c.id, c.siteId, c.entryDate, c.category, c.amountPaise, c.note, c.reversesId, c.office ? 'office' : 'site']),
+        );
+      }
+      if (keepParty) await db.run(`delete from mirror_party_entries where site_id not in (select id from mirror_sites)`);
+      for (const p of party?.parties ?? []) {
+        await db.run(`insert into mirror_parties (id, name) values (?, ?)`, [p.id, p.name]);
+      }
+      const freshEntries = party?.entries ?? [];
+      for (let i = 0; i < freshEntries.length; i += 100) {
+        const chunk = freshEntries.slice(i, i + 100);
+        await db.run(
+          `insert into mirror_party_entries (id, site_id, party_id, entry_date, kind, amount_paise, note, reverses_id)
+           values ${chunk.map(() => '(?, ?, ?, ?, ?, ?, ?, ?)').join(', ')}`,
+          chunk.flatMap((e) => [e.id, e.siteId, e.partyId, e.entryDate, e.kind, e.amountPaise, e.note, e.reversesId]),
         );
       }
       await db.run(`insert into mirror_state (id, user_id, refreshed_at, month_refreshed_at) values (1, ?, ?, ?)`, [
@@ -684,6 +706,41 @@ export async function readSiteCashEntries(db: DeviceDb, userId: string, siteId: 
   }));
 }
 
+/** Every party the mirror holds, by name. Empty for anyone but the mirror's owner. */
+export async function readParties(db: DeviceDb, userId: string): Promise<MirroredParty[]> {
+  if (!(await ownedBy(db, userId))) return [];
+  return db.all<MirroredParty>(`select id, name from mirror_parties order by lower(name), id`);
+}
+
+/** The bills, payments and cancellations the mirror holds for a site, newest day first. Empty for anyone but the mirror's owner. */
+export async function readSitePartyEntries(db: DeviceDb, userId: string, siteId: string): Promise<MirroredPartyEntry[]> {
+  if (!(await ownedBy(db, userId))) return [];
+  const rows = await db.all<{
+    id: string;
+    site_id: string;
+    party_id: string;
+    entry_date: string;
+    kind: 'bill' | 'payment';
+    amount_paise: number;
+    note: string | null;
+    reverses_id: string | null;
+  }>(
+    `select id, site_id, party_id, entry_date, kind, amount_paise, note, reverses_id from mirror_party_entries
+      where site_id = ? order by entry_date desc, id`,
+    [siteId],
+  );
+  return rows.map((r) => ({
+    id: r.id,
+    siteId: r.site_id,
+    partyId: r.party_id,
+    entryDate: r.entry_date,
+    kind: r.kind,
+    amountPaise: r.amount_paise,
+    note: r.note,
+    reversesId: r.reverses_id,
+  }));
+}
+
 /** Every worker the roster mirror holds for a site, once each, by name. */
 export async function readSiteWorkers(db: DeviceDb, userId: string, siteId: string): Promise<RosterWorker[]> {
   if (!(await ownedBy(db, userId))) return [];
@@ -766,7 +823,7 @@ async function fetchOptional<T>(
   }
 }
 
-async function deleteMirrors(db: DeviceDb, keepMonth = false, keepAdvances = false, keepCash = false): Promise<void> {
+async function deleteMirrors(db: DeviceDb, keepMonth = false, keepAdvances = false, keepCash = false, keepParty = false): Promise<void> {
   await db.run(`delete from mirror_sites`);
   await db.run(`delete from mirror_materials`);
   await db.run(`delete from mirror_roster`);
@@ -775,6 +832,10 @@ async function deleteMirrors(db: DeviceDb, keepMonth = false, keepAdvances = fal
   if (!keepMonth) await db.run(`delete from mirror_month_entries`);
   if (!keepAdvances) await db.run(`delete from mirror_advances`);
   if (!keepCash) await db.run(`delete from mirror_cash_entries`);
+  if (!keepParty) {
+    await db.run(`delete from mirror_parties`);
+    await db.run(`delete from mirror_party_entries`);
+  }
   await db.run(`delete from mirror_state`);
 }
 
@@ -987,6 +1048,57 @@ function toMirroredAdvance(v: unknown): MirroredAdvance {
     siteId: v.site_id.toLowerCase(),
     workerId: v.worker_id.toLowerCase(),
     paidOn: v.paid_on,
+    amountPaise: v.amount_paise,
+    note: v.note,
+    reversesId: v.reverses_id === null ? null : v.reverses_id.toLowerCase(),
+  };
+}
+
+export interface MirroredParty {
+  id: string;
+  name: string;
+}
+
+export interface MirroredPartyEntry {
+  id: string;
+  siteId: string;
+  partyId: string;
+  /** Asia/Kolkata calendar day. */
+  entryDate: string;
+  kind: 'bill' | 'payment';
+  amountPaise: number;
+  note: string | null;
+  reversesId: string | null;
+}
+
+function toMirroredParty(v: unknown): MirroredParty {
+  if (!isRow(v) || !isId(v.id) || !isText(v.name) || v.name.trim() === '') return bad('parties');
+  return { id: v.id.toLowerCase(), name: v.name };
+}
+
+function toMirroredPartyEntry(v: unknown): MirroredPartyEntry {
+  if (
+    !isRow(v) ||
+    !isId(v.id) ||
+    !isId(v.site_id) ||
+    !isId(v.party_id) ||
+    !isText(v.entry_date) ||
+    !isCalendarDay(v.entry_date) ||
+    !(v.kind === 'bill' || v.kind === 'payment') ||
+    !isNum(v.amount_paise) ||
+    !Number.isSafeInteger(v.amount_paise) ||
+    v.amount_paise <= 0 ||
+    !(v.note === null || isText(v.note)) ||
+    !(v.reverses_id === null || isId(v.reverses_id))
+  ) {
+    return bad('party_entries');
+  }
+  return {
+    id: v.id.toLowerCase(),
+    siteId: v.site_id.toLowerCase(),
+    partyId: v.party_id.toLowerCase(),
+    entryDate: v.entry_date,
+    kind: v.kind,
     amountPaise: v.amount_paise,
     note: v.note,
     reversesId: v.reverses_id === null ? null : v.reverses_id.toLowerCase(),

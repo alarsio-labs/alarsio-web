@@ -405,7 +405,7 @@ describe('SiteMaterialsScreen (#82)', () => {
         spy.mockReturnValue(scheme);
         const view = await show();
         const color = (StyleSheet.flatten((await screen.findByText('Server balance: 40 bag')).props.style) as TextStyle).color;
-        view.unmount();
+        await view.unmount();
         return color;
       };
       expect(await mutedColor('light')).toBe(palettes.light.muted);
