@@ -127,7 +127,7 @@ describe('QuickMaterialCard', () => {
     it('opens on the first site when nothing is logged, then on the site used last', async () => {
       const first = await show(USER_A, TWO_SITES);
       expect(await screen.findByText('Log Cement · Kothrud')).toBeTruthy();
-      first.unmount();
+      await first.unmount();
 
       await saveMovement(db, USER_A, { materialId: BRICKS, kind: 'usage', quantity: '100', reason: '' }, NOW);
       await show(USER_A, TWO_SITES);

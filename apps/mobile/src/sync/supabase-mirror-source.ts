@@ -77,6 +77,24 @@ const SOURCES: Record<MirrorKind, { table: string; columns: string; key: string 
     columns: 'id, site_id, entry_date, category, amount_paise, note, reverses_id, source',
     key: 'id',
   },
+  // Parties (any member reads them) and their bills (under RLS like the cash book), all of them: a balance
+  // is the whole account, not a month of it (ADR-085).
+  parties: {
+    table: 'parties',
+    columns: 'id, name',
+    key: 'id',
+  },
+  party_entries: {
+    table: 'party_entries',
+    columns: 'id, site_id, party_id, entry_date, kind, amount_paise, note, reverses_id',
+    key: 'id',
+  },
+  // Payment requests, under RLS like the cash book: the supervisor sees the answer to their own asks (ADR-085).
+  payment_requests: {
+    table: 'payment_requests',
+    columns: 'id, site_id, party_id, amount_paise, note, status, reason, requested_at',
+    key: 'id',
+  },
   // Daily Reporting's published view (ADR-025, ADR-042), never daily_reports: ARCHITECTURE rule 4.
   // Only the columns the phone shows; the author's own rows only (filtered below, RLS beneath).
   report_status: {

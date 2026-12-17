@@ -121,6 +121,14 @@ describe('SiteCashScreen (#258)', () => {
     });
   });
 
+  it('opens the parties screen from its own button, when the route gives one', async () => {
+    const onOpenParties = jest.fn();
+    await render(<SiteCashScreen openDb={() => Promise.resolve(db)} userId={USER_A} siteId={SITE} now={() => NOW} pollMs={0} onOpenParties={onOpenParties} />);
+    await press('Bills from parties');
+
+    expect(onOpenParties).toHaveBeenCalledTimes(1);
+  });
+
   it('shows a skeleton while the phone opens', async () => {
     await render(<SiteCashScreen openDb={() => new Promise(() => undefined)} userId={USER_A} siteId={SITE} now={() => NOW} pollMs={0} />);
     expect(screen.getByLabelText('Loading')).toBeTruthy();
@@ -300,7 +308,7 @@ describe('SiteCashScreen (#258)', () => {
         spy.mockReturnValue(scheme);
         const view = await show();
         const color = (StyleSheet.flatten((await screen.findByText(/This is a proposed cash book/)).props.style) as TextStyle).color;
-        view.unmount();
+        await view.unmount();
         return color;
       };
       expect(await mutedColor('light')).toBe(palettes.light.muted);

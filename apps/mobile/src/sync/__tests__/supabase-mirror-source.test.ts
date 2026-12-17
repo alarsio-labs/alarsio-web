@@ -141,6 +141,22 @@ describe('supabaseMirrorSource (#49)', () => {
     expect(call(calls, 'gte')).toEqual(['entry_date', '2026-09-01']);
   });
 
+  it('reads every party, and every bill with no date window, each paged by id (ADR-085)', async () => {
+    const parties = fakeClient(signedInA);
+    await supabaseMirrorSource(parties.client, { now: () => NOW }).fetchPage('parties', USER_A, 'p-key', 500);
+    expect(call(parties.calls, 'from')).toEqual(['parties']);
+    expect(String(call(parties.calls, 'select')?.[0])).toBe('id, name');
+    expect(call(parties.calls, 'gt')).toEqual(['id', 'p-key']);
+    expect(call(parties.calls, 'order')).toEqual(['id']);
+
+    const entries = fakeClient(signedInA);
+    await supabaseMirrorSource(entries.client, { now: () => NOW }).fetchPage('party_entries', USER_A, null, 500);
+    expect(call(entries.calls, 'from')).toEqual(['party_entries']);
+    expect(String(call(entries.calls, 'select')?.[0])).toBe('id, site_id, party_id, entry_date, kind, amount_paise, note, reverses_id');
+    expect(call(entries.calls, 'gte')).toBeUndefined(); // a balance is the whole account
+    expect(call(entries.calls, 'order')).toEqual(['id']);
+  });
+
   it("reads only the signed-in author's report statuses, from Daily Reporting's view, for two weeks (ADR-051)", async () => {
     const { client, calls } = fakeClient(signedInA);
     await supabaseMirrorSource(client, { now: () => NOW }).fetchPage('report_status', USER_A, 'r-key', 500);
