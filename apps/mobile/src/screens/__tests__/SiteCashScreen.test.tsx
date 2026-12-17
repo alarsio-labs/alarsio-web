@@ -308,7 +308,7 @@ describe('SiteCashScreen (#258)', () => {
         spy.mockReturnValue(scheme);
         const view = await show();
         const color = (StyleSheet.flatten((await screen.findByText(/This is a proposed cash book/)).props.style) as TextStyle).color;
-        view.unmount();
+        await view.unmount();
         return color;
       };
       expect(await mutedColor('light')).toBe(palettes.light.muted);
