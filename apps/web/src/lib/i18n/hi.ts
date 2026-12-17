@@ -28,6 +28,8 @@ export const hi: Record<keyof typeof en, string> = {
   "link.wages.note": "अवधि, लॉक, एक्सपोर्ट",
   "link.advances": "अग्रिम",
   "link.advances.note": "वेतन से पहले दिया पैसा",
+  "link.payments": "भुगतान",
+  "link.payments.note": "साइट के भुगतान अनुरोध मंज़ूर या अस्वीकार करें",
   "link.team": "टीम",
   "link.team.note": "बुलाएँ और संभालें",
   "link.export": "एक्सपोर्ट",
