@@ -135,15 +135,49 @@ describe('party store', () => {
       expect((await loadSiteParties(db, USER_A, SITE)).lines).toHaveLength(2);
     });
 
-    it('leaves out a party the server refused, and does not count a refused bill', async () => {
+    it('keeps a party the server refused in the list with its reason, and does not count a refused bill', async () => {
       const partyId = await saveParty(db, USER_A, SITE, 'Gupta Cement', NOW);
       const billId = await saveBill(db, USER_A, SITE, { partyId: SHARMA, amount: '1000', note: '' }, NOW);
       await db.run(`update outbox set status = 'conflict', reason = 'duplicate' where record_id = ?`, [partyId]);
       await db.run(`update outbox set status = 'rejected', reason = 'permission_denied' where record_id = ?`, [billId]);
 
-      const { parties } = await loadSiteParties(db, USER_A, SITE);
+      const { parties, waiting } = await loadSiteParties(db, USER_A, SITE);
 
-      expect(parties.map((p) => [p.name, p.balance.owedPaise])).toEqual([['Sharma Traders', 500000]]);
+      expect(parties.map((p) => [p.name, p.balance.owedPaise, p.status, p.reason])).toEqual([
+        ['Gupta Cement', 0, 'conflict', 'duplicate'],
+        ['Sharma Traders', 500000, 'synced', null],
+      ]);
+      expect(waiting).toBe(0);
+    });
+
+    it('does not let a bill use a refused party, and lets its name be tried again', async () => {
+      const partyId = await saveParty(db, USER_A, SITE, 'Gupta Cement', NOW);
+      await db.run(`update outbox set status = 'conflict', reason = 'duplicate' where record_id = ?`, [partyId]);
+
+      expect(await codeOf(() => saveBill(db, USER_A, SITE, { partyId, amount: '10', note: '' }, NOW))).toBe('party_required');
+      expect(await codeOf(() => saveParty(db, USER_A, SITE, 'Gupta Cement', NOW))).toBeNull();
+    });
+
+    it('counts a party waiting to send, and shows its state, as well as the bills', async () => {
+      const partyId = await saveParty(db, USER_A, SITE, 'Gupta Cement', NOW);
+      expect((await loadSiteParties(db, USER_A, SITE)).waiting).toBe(1);
+
+      await saveBill(db, USER_A, SITE, { partyId, amount: '10', note: '' }, NOW);
+      const { parties, waiting } = await loadSiteParties(db, USER_A, SITE);
+
+      expect(waiting).toBe(2);
+      expect(parties.find((p) => p.id === partyId)).toMatchObject({ status: 'pending', reason: null });
+    });
+
+    it('keeps the bills of a refused party under its name, not as an unknown party', async () => {
+      const partyId = await saveParty(db, USER_A, SITE, 'Gupta Cement', NOW);
+      await saveBill(db, USER_A, SITE, { partyId, amount: '10', note: '' }, NOW);
+      await db.run(`update outbox set status = 'conflict', reason = 'duplicate' where record_id = ?`, [partyId]);
+
+      const { parties, lines } = await loadSiteParties(db, USER_A, SITE);
+
+      expect(parties.map((p) => p.id)).toContain(partyId);
+      expect(lines.filter((l) => l.partyId === partyId)).toHaveLength(1);
     });
 
     it('shows nothing of this to another user on the phone', async () => {
@@ -154,29 +188,57 @@ describe('party store', () => {
   });
 
   describe('reverseBill', () => {
+    /** A bill this user saved on this phone, and the server has confirmed. */
+    const ownBill = async () => {
+      const id = await saveBill(db, USER_A, SITE, { partyId: SHARMA, amount: '1000', note: '' }, NOW);
+      await db.run(`update outbox set status = 'synced' where record_id = ?`, [id]);
+      return id;
+    };
+
     it('queues a cancellation that repeats the party, day and whole amount, and nets the account out', async () => {
-      const id = await reverseBill(db, USER_A, SITE, SERVER_BILL, NOW);
+      const bill = await ownBill();
+      const id = await reverseBill(db, USER_A, SITE, bill, NOW);
 
       const rows = await listRecords(db, USER_A, 'party_entries', { siteId: SITE });
-      expect(rows.map((r) => [r.recordId, r.payload])).toEqual([
-        [id, { site_id: SITE, party_id: SHARMA, entry_date: '2026-12-10', amount_paise: 500000, note: null, reverses_id: SERVER_BILL }],
-      ]);
+      expect(rows.find((r) => r.recordId === id)?.payload).toEqual({
+        site_id: SITE, party_id: SHARMA, entry_date: '2026-12-17', amount_paise: 100000, note: null, reverses_id: bill,
+      });
       const { parties, lines } = await loadSiteParties(db, USER_A, SITE);
-      expect(parties[0]?.balance.owedPaise).toBe(0);
-      expect(lines.find((l) => l.recordId === SERVER_BILL)).toMatchObject({ cancelled: true, canCancel: false });
+      expect(parties[0]?.balance.owedPaise).toBe(500000);
+      expect(lines.find((l) => l.recordId === bill)).toMatchObject({ cancelled: true, canCancel: false });
     });
 
     it('cancels a bill once', async () => {
-      await reverseBill(db, USER_A, SITE, SERVER_BILL, NOW);
+      const bill = await ownBill();
+      await reverseBill(db, USER_A, SITE, bill, NOW);
 
-      expect(await codeOf(() => reverseBill(db, USER_A, SITE, SERVER_BILL, NOW))).toBe('already_cancelled');
+      expect(await codeOf(() => reverseBill(db, USER_A, SITE, bill, NOW))).toBe('already_cancelled');
     });
 
     it('cancels again when the first cancellation was refused', async () => {
-      const first = await reverseBill(db, USER_A, SITE, SERVER_BILL, NOW);
+      const bill = await ownBill();
+      const first = await reverseBill(db, USER_A, SITE, bill, NOW);
       await db.run(`update outbox set status = 'rejected', reason = 'invalid_state' where record_id = ?`, [first]);
 
-      expect(await codeOf(() => reverseBill(db, USER_A, SITE, SERVER_BILL, NOW))).toBeNull();
+      expect(await codeOf(() => reverseBill(db, USER_A, SITE, bill, NOW))).toBeNull();
+    });
+
+    it('treats a cancellation in conflict as not done: the bill is not marked cancelled, can be cancelled again, and still counts', async () => {
+      const bill = await ownBill();
+      const first = await reverseBill(db, USER_A, SITE, bill, NOW);
+      await db.run(`update outbox set status = 'conflict', reason = 'duplicate' where record_id = ?`, [first]);
+
+      const { parties, lines } = await loadSiteParties(db, USER_A, SITE);
+
+      expect(lines.find((l) => l.recordId === bill)).toMatchObject({ cancelled: false, canCancel: true });
+      expect(parties[0]?.balance.owedPaise).toBe(600000);
+    });
+
+    it('does not offer to cancel a bill this user did not save on this phone, as the server lets a supervisor cancel only their own', async () => {
+      const { lines } = await loadSiteParties(db, USER_A, SITE);
+
+      expect(lines.find((l) => l.recordId === SERVER_BILL)).toMatchObject({ status: 'synced', canCancel: false });
+      expect(await codeOf(() => reverseBill(db, USER_A, SITE, SERVER_BILL, NOW))).toBe('bill_not_found');
     });
 
     it('does not cancel a bill the server has not confirmed, an unknown record, or a payment', async () => {

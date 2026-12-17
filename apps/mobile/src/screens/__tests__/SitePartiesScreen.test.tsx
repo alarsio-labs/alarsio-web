@@ -5,6 +5,7 @@ import type { DeviceDb } from '../../db/device-db';
 import { deviceMigrations } from '../../db/migrations';
 import { prepareDeviceDb } from '../../db/prepare-device-db';
 import { openTestDeviceDb } from '../../db/test-support/sqljs-device-db';
+import { saveBill, saveParty } from '../../party/party-store';
 import { runPull, type MirrorSource } from '../../sync/pull';
 import { fakeNavigation } from '../../ui/test-support/navigation';
 import { SitePartiesScreen } from '../SitePartiesScreen';
@@ -64,6 +65,12 @@ describe('SitePartiesScreen (ADR-085)', () => {
   const pull = (parties: Record<string, unknown>[] = [], bills: Record<string, unknown>[] = []) =>
     runPull(db, source(parties, bills), { now: () => PULLED });
   const press = async (name: string | RegExp) => fireEvent.press(await screen.findByRole('button', { name }));
+  /** A bill saved on this phone that the server has confirmed: the only kind this phone cancels. */
+  const ownBill = async () => {
+    const id = await saveBill(db, USER_A, SITE, { partyId: SHARMA, amount: '5000', note: '' }, NOW);
+    await db.run(`update outbox set status = 'synced' where record_id = ?`, [id]);
+    return id;
+  };
 
   it('shows a skeleton while the phone opens', async () => {
     await render(<SitePartiesScreen openDb={() => new Promise(() => undefined)} userId={USER_A} siteId={SITE} now={() => NOW} pollMs={0} />);
@@ -154,7 +161,8 @@ describe('SitePartiesScreen (ADR-085)', () => {
   });
 
   it('cancels a bill the server holds after a second tap, and shows the account netted out', async () => {
-    await pull([sharma], [bill]);
+    await pull([sharma]);
+    const id = await ownBill();
     await show();
     await press('Cancel this bill');
     expect(screen.getByText('Cancel the bill of ₹5,000? This cannot be undone.')).toBeTruthy();
@@ -162,17 +170,54 @@ describe('SitePartiesScreen (ADR-085)', () => {
 
     expect(await screen.findByText('Sharma Traders · owed ₹0')).toBeTruthy();
     expect(screen.getByText('Cancelled')).toBeTruthy();
-    expect(JSON.parse((await outboxRows(db, 'party_entries'))[0]!.payload)).toMatchObject({ reverses_id: BILL, amount_paise: 500000 });
+    const rows = await outboxRows(db, 'party_entries');
+    expect(JSON.parse(rows[1]!.payload)).toMatchObject({ reverses_id: id, amount_paise: 500000 });
   });
 
   it('keeps a bill when Keep it is chosen', async () => {
-    await pull([sharma], [bill]);
+    await pull([sharma]);
+    await ownBill();
     await show();
     await press('Cancel this bill');
     await press('Keep it');
 
     expect(await screen.findByRole('button', { name: 'Cancel this bill' })).toBeTruthy();
-    expect(await outboxRows(db, 'party_entries')).toEqual([]);
+    expect(await outboxRows(db, 'party_entries')).toHaveLength(1);
+  });
+
+  it('offers no Cancel on a bill the server holds that was not saved on this phone', async () => {
+    await pull([sharma], [bill]);
+    await show();
+
+    expect(await screen.findByText('Sharma Traders · ₹5,000 · 2026-12-10')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Cancel this bill' })).toBeNull();
+  });
+
+  it('shows a party the server refused with the reason, counts one waiting to send, and keeps the refused one out of the bill choices', async () => {
+    await pull([sharma]);
+    const refusedId = await saveParty(db, USER_A, SITE, 'Gupta Cement', NOW);
+    await db.run(`update outbox set status = 'conflict', reason = 'duplicate' where record_id = ?`, [refusedId]);
+    await saveParty(db, USER_A, SITE, 'Patel Hardware', NOW);
+    await show();
+
+    expect(await screen.findByText('Gupta Cement · owed ₹0')).toBeTruthy();
+    expect(screen.getAllByText(/Needs attention/)).toHaveLength(1);
+    expect(screen.getByText('Patel Hardware · owed ₹0')).toBeTruthy();
+    expect(screen.getByText('Saved on this phone, waiting to send')).toBeTruthy();
+    expect(screen.getByText('1 waiting to send')).toBeTruthy();
+    await press('Add a bill');
+    expect(await screen.findByRole('button', { name: 'Patel Hardware' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Gupta Cement' })).toBeNull();
+  });
+
+  it('marks the chosen party as selected for a screen reader, not by colour alone', async () => {
+    await pull([sharma, { id: 'd1000000-0000-4000-8000-000000000002', name: 'Gupta Cement' }]);
+    await show();
+    await press('Add a bill');
+    await press('Gupta Cement');
+
+    expect(screen.getByRole('button', { name: 'Gupta Cement' })).toBeSelected();
+    expect(screen.getByRole('button', { name: 'Sharma Traders' })).not.toBeSelected();
   });
 
   it('asks before Back throws away typed text, and not once the bill is saved', async () => {

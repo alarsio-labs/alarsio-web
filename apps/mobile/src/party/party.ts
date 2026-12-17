@@ -152,11 +152,14 @@ export interface PartyBalance {
 }
 
 /** A record the server refused is not in the books. */
-const counts = (line: BillLine) => line.status !== 'rejected' && line.status !== 'conflict';
+export const isRefused = (status: OutboxStatus) => status === 'rejected' || status === 'conflict';
 
-/** Records not yet confirmed by the server: they still count in the balance, but are not final (ADR-009). */
-export const isWaiting = (line: BillLine) =>
-  line.status === 'pending' || line.status === 'syncing' || line.status === 'failed';
+const counts = (line: BillLine) => !isRefused(line.status);
+
+/** Not yet confirmed by the server: it still counts in the balance, but is not final (ADR-009). */
+export const isWaitingStatus = (status: OutboxStatus) => status === 'pending' || status === 'syncing' || status === 'failed';
+
+export const isWaiting = (line: BillLine) => isWaitingStatus(line.status);
 
 /** What one party is owed at a site, from the lines the phone holds. A cancellation takes its line back out. */
 export function partyBalance(lines: readonly BillLine[], partyId: string): PartyBalance {

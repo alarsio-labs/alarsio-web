@@ -9,7 +9,7 @@ import { StyleSheet } from 'react-native';
 
 import { NOTE_MAX, advanceStatusText, formatRupees } from '../advances/advance';
 import type { DeviceDb } from '../db/device-db';
-import { PARTY_NAME_MAX, PartyError, partyErrorText } from '../party/party';
+import { PARTY_NAME_MAX, PartyError, isRefused, partyErrorText } from '../party/party';
 import { loadSiteParties, reverseBill, saveBill, saveParty, type SiteParties } from '../party/party-store';
 import { istDate, readSites, type MirrorSite } from '../sync/pull';
 import { space } from '../theme';
@@ -133,13 +133,15 @@ export function SitePartiesScreen({ openDb, userId, siteId, now = () => new Date
   }
 
   const ready = load.kind === 'ready' ? load : null;
+  // A party the server refused is shown with its reason, but a bill cannot be added to it.
+  const usable = ready?.data.parties.filter((p) => !isRefused(p.status)) ?? [];
   const today = istDate(now().toISOString());
 
   const openBill = () => {
     setMessage(null);
     setConfirming(null);
     // With one party there is nothing to choose.
-    const only = ready?.data.parties.length === 1 ? ready.data.parties[0] : undefined;
+    const only = usable.length === 1 ? usable[0] : undefined;
     setForm({ kind: 'bill', partyId: only?.id ?? '', amount: '', note: '', entryDate: today });
   };
 
@@ -213,8 +215,8 @@ export function SitePartiesScreen({ openDb, userId, siteId, now = () => new Date
 
           {form === null && (
             <>
-              {ready.data.parties.length > 0 && <Button label={t('siteParties.addBill')} onPress={openBill} />}
-              <Button kind={ready.data.parties.length > 0 ? 'secondary' : 'primary'} label={t('siteParties.addParty')} onPress={openParty} />
+              {usable.length > 0 && <Button label={t('siteParties.addBill')} onPress={openBill} />}
+              <Button kind={usable.length > 0 ? 'secondary' : 'primary'} label={t('siteParties.addParty')} onPress={openParty} />
             </>
           )}
 
@@ -245,12 +247,13 @@ export function SitePartiesScreen({ openDb, userId, siteId, now = () => new Date
                 <Text variant="small" bold color={colors.muted}>
                   {t('siteParties.party')}
                 </Text>
-                {ready.data.parties.map((party) => (
+                {usable.map((party) => (
                   <Button
                     key={party.id}
                     label={party.name}
                     kind={form.partyId === party.id ? 'primary' : 'secondary'}
                     icon={form.partyId === party.id ? 'ok' : undefined}
+                    selected={form.partyId === party.id}
                     onPress={() => patch({ partyId: party.id })}
                   />
                 ))}
@@ -283,18 +286,22 @@ export function SitePartiesScreen({ openDb, userId, siteId, now = () => new Date
               {t('siteParties.parties')}
             </Text>
           )}
-          {ready.data.parties.map(({ id, name, balance }) => (
-            <Card key={id}>
-              <Text bold>
-                {balance.owedPaise >= 0
-                  ? t('siteParties.owed', { name, amount: formatRupees(balance.owedPaise) })
-                  : t('siteParties.paidAhead', { name, amount: formatRupees(-balance.owedPaise) })}
-              </Text>
-              <Text variant="small" color={colors.muted}>
-                {t('siteParties.summary', { billed: formatRupees(balance.billedPaise), paid: formatRupees(balance.paidPaise) })}
-              </Text>
-            </Card>
-          ))}
+          {ready.data.parties.map(({ id, name, balance, status, reason }) => {
+            const sync = advanceStatusText(status, reason);
+            return (
+              <Card key={id}>
+                <Text bold>
+                  {balance.owedPaise >= 0
+                    ? t('siteParties.owed', { name, amount: formatRupees(balance.owedPaise) })
+                    : t('siteParties.paidAhead', { name, amount: formatRupees(-balance.owedPaise) })}
+                </Text>
+                <Text variant="small" color={colors.muted}>
+                  {t('siteParties.summary', { billed: formatRupees(balance.billedPaise), paid: formatRupees(balance.paidPaise) })}
+                </Text>
+                {status !== 'synced' && <StatusBadge tone={sync.tone} label={sync.text} />}
+              </Card>
+            );
+          })}
 
           {ready.data.lines.length > 0 && (
             <Text variant="heading" bold accessibilityRole="header" style={styles.heading}>

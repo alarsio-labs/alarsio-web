@@ -7,6 +7,7 @@
 // this user saved here with what the mirror holds; the bills are those of one site.
 
 import type { DeviceDb } from '../db/device-db';
+import type { OutboxStatus } from '../sync/entities';
 import { enqueue, listRecords, newRecordId } from '../sync/outbox';
 import { istDate, readParties, readSitePartyEntries } from '../sync/pull';
 import {
@@ -15,7 +16,9 @@ import {
   buildBillPayload,
   buildPartyPayload,
   cleanPartyName,
+  isRefused,
   isWaiting,
+  isWaitingStatus,
   parseBillPayload,
   parsePartyPayload,
   partyBalance,
@@ -31,27 +34,34 @@ const READ_LIMIT = 500;
 export interface KnownParty {
   id: string;
   name: string;
+  /** Where the party's own record stands. 'synced' for a party the mirror holds. */
+  status: OutboxStatus;
+  reason: string | null;
 }
 
-/** A record the server refused is not a party. */
-const refused = (status: string) => status === 'rejected' || status === 'conflict';
-
-/** The organisation's parties as this phone knows them: saved here, or in the mirror. By name. */
+/**
+ * The organisation's parties as this phone knows them: saved here, or in the mirror. By name. A party
+ * the server refused stays in the list with its reason, so the failure is seen (rule 6).
+ */
 async function knownParties(db: DeviceDb, userId: string): Promise<KnownParty[]> {
   const [rows, mirrored] = await Promise.all([listRecords(db, userId, 'parties', { limit: READ_LIMIT }), readParties(db, userId)]);
   const saved = rows.flatMap((row) => {
-    const name = refused(row.status) ? null : parsePartyPayload(row.payload);
-    return name === null ? [] : [{ id: row.recordId, name }];
+    const name = parsePartyPayload(row.payload);
+    return name === null ? [] : [{ id: row.recordId, name, status: row.status, reason: row.reason }];
   });
   // The outbox keeps a synced row under the server's id, so the same party is not listed twice.
   const known = new Set(saved.map((p) => p.id));
-  return [...saved, ...mirrored.filter((p) => !known.has(p.id))].sort((a, b) => a.name.localeCompare(b.name));
+  const synced = mirrored.filter((p) => !known.has(p.id)).map((p) => ({ ...p, status: 'synced' as const, reason: null }));
+  return [...saved, ...synced].sort((a, b) => a.name.localeCompare(b.name));
 }
+
+/** The parties a new name is checked against, and a new bill may use: not one the server refused. */
+const usableParties = async (db: DeviceDb, userId: string) => (await knownParties(db, userId)).filter((p) => !isRefused(p.status));
 
 /** Validates a name, then queues a new party under the user. Throws PartyError, writing nothing, for anything the rules refuse. */
 export async function saveParty(db: DeviceDb, userId: string, siteId: string, rawName: string, now: Date = new Date()): Promise<string> {
   const name = cleanPartyName(rawName);
-  if ((await knownParties(db, userId)).some((p) => sameName(p.name, name))) throw new PartyError('name_taken');
+  if ((await usableParties(db, userId)).some((p) => sameName(p.name, name))) throw new PartyError('name_taken');
   const recordId = newRecordId();
   await enqueue(db, { entity: 'parties', recordId, authorId: userId, payload: buildPartyPayload(siteId, name) }, now);
   return recordId;
@@ -66,7 +76,7 @@ export type BillDraft = Omit<BillInput, 'entryDate'> & {
 export async function saveBill(db: DeviceDb, userId: string, siteId: string, draft: BillDraft, now: Date = new Date()): Promise<string> {
   const today = istDate(now.toISOString());
   const bill = buildBill({ ...draft, entryDate: draft.entryDate ?? today }, today);
-  if (!(await knownParties(db, userId)).some((p) => p.id === bill.partyId)) throw new PartyError('party_required');
+  if (!(await usableParties(db, userId)).some((p) => p.id === bill.partyId)) throw new PartyError('party_required');
   const recordId = newRecordId();
   await enqueue(db, { entity: 'party_entries', recordId, authorId: userId, payload: buildBillPayload({ ...bill, siteId, reversesId: null }) }, now);
   return recordId;
@@ -81,13 +91,15 @@ export interface SiteParties {
   parties: PartyRow[];
   /** Bills, payments and cancellations at this site, newest day first. */
   lines: BillLine[];
-  /** Lines the server has not confirmed yet. */
+  /** Parties and lines the server has not confirmed yet. */
   waiting: number;
 }
 
 /**
  * The parties of the organisation and the account of each at one site: what this user saved here,
- * plus what the mirror holds that is not in the outbox. A row that is not a bill is skipped.
+ * plus what the mirror holds that is not in the outbox. A row that is not a bill is skipped. Only a
+ * bill this user saved here can be cancelled from the phone: the server lets a supervisor cancel
+ * their own bills only, and the office (owner, accountant) cancels any, on the web.
  */
 export async function loadSiteParties(db: DeviceDb, userId: string, siteId: string): Promise<SiteParties> {
   const [parties, rows, mirrored] = await Promise.all([
@@ -97,19 +109,19 @@ export async function loadSiteParties(db: DeviceDb, userId: string, siteId: stri
   ]);
   const saved = rows.flatMap((row) => {
     const bill = parseBillPayload(row.payload);
-    return bill === null ? [] : [{ recordId: row.recordId, status: row.status, reason: row.reason, kind: 'bill' as const, bill }];
+    return bill === null ? [] : [{ recordId: row.recordId, status: row.status, reason: row.reason, kind: 'bill' as const, bill, mine: true }];
   });
   const known = new Set(saved.map((s) => s.recordId));
   const all = [
     ...saved,
     ...mirrored
       .filter((m) => !known.has(m.id))
-      .map((m) => ({ recordId: m.id, status: 'synced' as const, reason: null, kind: m.kind, bill: { ...m, reversesId: m.reversesId } })),
+      .map((m) => ({ recordId: m.id, status: 'synced' as const, reason: null, kind: m.kind, bill: { ...m, reversesId: m.reversesId }, mine: false })),
   ];
-  // A rejected cancellation did not happen, so the bill can be cancelled again.
-  const cancelledIds = new Set(all.filter((s) => s.bill.reversesId !== null && s.status !== 'rejected').map((s) => s.bill.reversesId));
+  // A refused cancellation (rejected or conflict) did not happen, so the bill can be cancelled again.
+  const cancelledIds = new Set(all.filter((s) => s.bill.reversesId !== null && !isRefused(s.status)).map((s) => s.bill.reversesId));
   const lines = all
-    .map(({ bill, ...row }): BillLine => {
+    .map(({ bill, mine, ...row }): BillLine => {
       const cancelled = cancelledIds.has(row.recordId);
       return {
         ...row,
@@ -119,14 +131,14 @@ export async function loadSiteParties(db: DeviceDb, userId: string, siteId: stri
         note: bill.note,
         reversesId: bill.reversesId,
         cancelled,
-        canCancel: row.kind === 'bill' && bill.reversesId === null && row.status === 'synced' && !cancelled,
+        canCancel: mine && row.kind === 'bill' && bill.reversesId === null && row.status === 'synced' && !cancelled,
       };
     })
     .sort((a, b) => b.entryDate.localeCompare(a.entryDate));
   return {
     parties: parties.map((p) => ({ ...p, balance: partyBalance(lines, p.id) })),
     lines,
-    waiting: lines.filter(isWaiting).length,
+    waiting: lines.filter(isWaiting).length + parties.filter((p) => isWaitingStatus(p.status)).length,
   };
 }
 
@@ -137,7 +149,7 @@ export async function loadSiteParties(db: DeviceDb, userId: string, siteId: stri
 export async function reverseBill(db: DeviceDb, userId: string, siteId: string, billRecordId: string, now: Date = new Date()): Promise<string> {
   const { lines } = await loadSiteParties(db, userId, siteId);
   const target = lines.find((l) => l.recordId === billRecordId.toLowerCase());
-  if (!target || target.kind !== 'bill' || target.reversesId !== null || target.status !== 'synced') throw new PartyError('bill_not_found');
+  if (!target || (!target.canCancel && !target.cancelled)) throw new PartyError('bill_not_found');
   if (target.cancelled) throw new PartyError('already_cancelled');
   const recordId = newRecordId();
   await enqueue(
