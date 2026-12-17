@@ -137,6 +137,8 @@ describe('cash book mirror (#258, ADR-058)', () => {
   it.each([
     ['a zero amount', { amount_paise: 0 }],
     ['an unknown category', { category: 'gift' }],
+    ['an unknown source', { source: 'bank' }],
+    ['no source, as an old server sends', { source: undefined }],
   ])('keeps the old rows, and does not fail the pull, for %s', async (_name, bad) => {
     await pull([cashRow()]);
 

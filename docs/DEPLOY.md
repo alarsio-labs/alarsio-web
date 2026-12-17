@@ -119,7 +119,7 @@ that the draft, cached profile photo, and session are gone from the device.
 2. **Root Directory**: `apps/web`. Turn on "Include source files outside of the Root Directory"
    so the workspace packages (`@alarsio/types`, config) are available.
 3. Install command `pnpm install --frozen-lockfile`; build command `pnpm build` (Turborepo runs it);
-   Node 20 or newer. The pnpm version comes from `packageManager` in the root `package.json`.
+   Node 22 or newer. The pnpm version comes from `packageManager` in the root `package.json`.
 4. **Function region: Mumbai (`bom1`)**, pinned in `apps/web/vercel.json`, because the Supabase project is in
    `ap-south-1` (Mumbai). Every signed-in page makes several database calls in a row, so the server must sit
    beside the database: with the default `iad1` (Washington) each call crossed the world. Check after a deploy:
