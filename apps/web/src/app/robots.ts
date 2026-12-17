@@ -5,7 +5,7 @@ import { SITE_URL } from "@/lib/site/url";
 // and the sign-in check, never this file.
 export const PRIVATE_PATHS = [
   "/dashboard", "/overview", "/attendance", "/sites", "/materials", "/reports", "/workers", "/wages",
-  "/team", "/export", "/advances", "/staff", "/account", "/sign-in", "/sign-up", "/check-email",
+  "/team", "/export", "/advances", "/payments", "/staff", "/account", "/sign-in", "/sign-up", "/check-email",
   "/forgot-password", "/update-password", "/link-expired", "/invite/", "/auth/"
 ];
 

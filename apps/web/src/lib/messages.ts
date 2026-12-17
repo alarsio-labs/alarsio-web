@@ -89,6 +89,12 @@ const MESSAGES = {
   advance_forbidden: "You cannot record or cancel advances here, or that worker was not found.",
   advance_rule: "That worker was not on this site that day, or this advance cannot be cancelled.",
   advance_exists: "That advance was already recorded differently, or already cancelled. Reload the page and check.",
+  payment_date: "Enter a real date that is not in the future.",
+  payment_source: "Choose whether the money came from the office or the site cash box.",
+  payment_reason: "Give a reason of 1 to 1000 characters.",
+  payment_forbidden: "You cannot review payments at this site, or that request was not found.",
+  payment_decided: "That request was already decided. Reload the page and check.",
+  payment_overpay: "That is more than the party is owed at this site, or the site is closed.",
   generic: "Something went wrong. Try again."
 } as const;
 
