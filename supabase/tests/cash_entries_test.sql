@@ -387,13 +387,22 @@ begin
   exception when others then r := sqlstate;
   end;
   perform test_assert(r = '42501', 'a delete is refused even for the table owner: ' || r);
+  -- A real TRUNCATE of cash_entries stops earlier now, with 0A000, because payment_requests points
+  -- at it. So the guard is checked on its own: the trigger is attached before truncate, and the
+  -- function behind it refuses (tried on a temp table that shares the function).
+  perform test_assert(
+    (select count(*) from pg_trigger where tgrelid = 'public.cash_entries'::regclass
+        and tgname = 'cash_entries_block_truncate' and tgtype & 2 <> 0 and tgtype & 32 <> 0 and not tgisinternal) = 1,
+    'the before-truncate guard is attached to cash_entries');
+  create temp table ce_guard (id int);
+  create trigger ce_guard_truncate before truncate on ce_guard
+    for each statement execute function public.block_cash_entry_mutation();
   begin
-    truncate public.cash_entries;
+    truncate ce_guard;
     r := 'ok';
   exception when others then r := sqlstate;
   end;
-  -- 0A000: a table another table points at (payment_requests, ADR-085) cannot be truncated at all.
-  perform test_assert(r in ('42501', '0A000'), 'a truncate is refused even for the table owner: ' || r);
+  perform test_assert(r = '42501', 'the guard function refuses a truncate: ' || r);
 end $$;
 
 -- ------------------------------------------------------- through sync_push

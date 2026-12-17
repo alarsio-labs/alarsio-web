@@ -1,14 +1,21 @@
 -- Payment requests (ADR-085, money control): a supervisor asks the office to pay a party.
 --
 -- The office answers on the web or the phone. "Paid" writes, in one transaction, a cash entry
--- (tagged office by default, so the site's box does not move; the owner may tag it site) and a
--- payment in the party's account, and links both to the request. "Declined" needs a reason.
--- A paid request can be undone: both rows are cancelled by reversal rows, never edited.
+-- (tagged office by default, so the site's box does not move; the reviewer, the owner or an
+-- accountant of the site, may tag it site) and a payment in the party's account, and links both to
+-- the request. "Declined" needs a reason. A paid request can be undone: both rows are cancelled by
+-- reversal rows, never edited.
+--
+-- A payment is never more than what the site owes the party (party_balances). A request above it
+-- is refused, and so is "paid" if the balance has fallen since (a bill was cancelled, or another
+-- request was paid). There is no prepayment: the office records the bill first.
 --
 --   1. payment_requests: one row per request. The supervisor inserts it (RLS, column grants,
 --      the phone through sync_payment_requests); only the two functions below change it.
 --   2. review_payment_request() and undo_payment_request(): owner or an accountant of the site.
 --   3. record_party_payment(): the party ledger's payment writer. Internal: no client may call it.
+--   4. party_owed_paise() and two guard triggers: the overpay check, and a request's history
+--      (no delete, no truncate, no change to who asked, what, or the ledger rows it links).
 --
 -- sync_push below is 20261217100000 with one more entity, and purge_closed_tenant is the same
 -- with the new table deleted first (it points at both ledgers), so a closed tenant still purges.
@@ -51,6 +58,14 @@ create table public.payment_requests (
 
 create index payment_requests_site_idx on public.payment_requests (site_id, requested_at desc);
 create index payment_requests_party_idx on public.payment_requests (party_id);
+-- The office's queue: the pending requests of an organisation, oldest first.
+create index payment_requests_queue_idx on public.payment_requests (org_id, status, requested_at);
+-- Foreign keys: so a delete in the ledgers or in auth.users does not scan this table.
+create index payment_requests_cash_entry_idx on public.payment_requests (cash_entry_id) where cash_entry_id is not null;
+create index payment_requests_party_entry_idx on public.payment_requests (party_entry_id) where party_entry_id is not null;
+create index payment_requests_requested_by_idx on public.payment_requests (requested_by);
+create index payment_requests_reviewed_by_idx on public.payment_requests (reviewed_by) where reviewed_by is not null;
+create index payment_requests_undone_by_idx on public.payment_requests (undone_by) where undone_by is not null;
 
 alter table public.payment_requests enable row level security;
 
@@ -71,13 +86,88 @@ create policy payment_requests_insert on public.payment_requests
   for insert to authenticated
   with check (
     requested_by = auth.uid()
-    and status = 'pending'
     and public.can_record_on_site(site_id)
   );
 
 create trigger payment_requests_audit
   after insert or update or delete on public.payment_requests
   for each row execute function public.write_audit();
+
+-- ------------------------------------------- 4. overpay check and guards
+-- What the site owes the party now: bills less payments, net of reversals. Zero when the party
+-- has no entry at the site. Internal, like record_party_payment: a definer reads every row.
+create function public.party_owed_paise(p_site_id uuid, p_party_id uuid)
+returns bigint
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select coalesce((select b.balance_paise from public.party_balances b
+                    where b.site_id = p_site_id and b.party_id = p_party_id), 0)::bigint
+$$;
+
+revoke all on function public.party_owed_paise(uuid, uuid) from public, anon, authenticated;
+
+-- A request above what is owed is refused when it is made, however it arrives (sync or direct).
+-- 23514 reaches the phone as a refused record with invalid_input. Review checks again at "paid".
+-- A party this organisation does not hold is left to the foreign key (23503, the phone retries).
+create function public.payment_requests_check_amount()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if exists (select 1 from public.parties p where p.id = new.party_id and p.org_id = new.org_id)
+     and new.amount_paise > public.party_owed_paise(new.site_id, new.party_id) then
+    raise exception 'a payment of % is more than the % this party is owed at the site',
+      new.amount_paise, public.party_owed_paise(new.site_id, new.party_id)
+      using errcode = '23514';
+  end if;
+  return new;
+end;
+$$;
+
+revoke all on function public.payment_requests_check_amount() from public, anon, authenticated;
+
+create trigger payment_requests_check_amount
+  before insert on public.payment_requests
+  for each row execute function public.payment_requests_check_amount();
+
+-- A request is history: it is never deleted (except by the tenant purge), and who asked, what for
+-- and the two ledger rows it links never change once set. Status and the review move through
+-- review_payment_request() and undo_payment_request().
+create function public.block_payment_request_change()
+returns trigger
+language plpgsql
+set search_path = public
+as $$
+begin
+  if tg_op = 'DELETE' and auth.uid() is null then
+    if public.tenant_retention_delete_allowed(old.org_id, 'purge') then return old; end if;
+  end if;
+  if tg_op = 'UPDATE'
+     and (new.id, new.org_id, new.site_id, new.party_id, new.amount_paise, new.note, new.requested_by, new.requested_at)
+         is not distinct from
+         (old.id, old.org_id, old.site_id, old.party_id, old.amount_paise, old.note, old.requested_by, old.requested_at)
+     and (old.cash_entry_id is null or new.cash_entry_id = old.cash_entry_id)
+     and (old.party_entry_id is null or new.party_entry_id = old.party_entry_id) then
+    return new;
+  end if;
+  raise exception 'payment_requests is a record of requests: % is not allowed', tg_op
+    using errcode = '42501';
+end;
+$$;
+
+revoke all on function public.block_payment_request_change() from public, anon, authenticated;
+
+create trigger payment_requests_block_change
+  before update or delete on public.payment_requests
+  for each row execute function public.block_payment_request_change();
+create trigger payment_requests_block_truncate
+  before truncate on public.payment_requests
+  for each statement execute function public.block_payment_request_change();
 
 -- -------------------------------------------------- 3. record_party_payment
 -- The payment side of the party ledger. Not granted to any client: it trusts its caller, who has
@@ -163,6 +253,11 @@ begin
   end if;
 
   -- Paid. Both rows or neither: a refusal below (an archived site, a bad tag) rolls this back.
+  if v_req.amount_paise > public.party_owed_paise(v_req.site_id, v_req.party_id) then
+    raise exception 'a payment of % is more than the % this party is owed at the site',
+      v_req.amount_paise, public.party_owed_paise(v_req.site_id, v_req.party_id)
+      using errcode = '23514';
+  end if;
   select p.name into v_party from public.parties p where p.id = v_req.party_id;
   perform public.apply_cash_entry(
     v_cash, v_req.site_id, v_paid_on, 'other', v_req.amount_paise,

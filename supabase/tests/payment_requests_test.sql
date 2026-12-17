@@ -39,6 +39,18 @@ insert into public.parties (id, org_id, name, created_by) values
   ('d1000000-0000-0000-0000-000000000002', 'aaaaaaaa-0000-0000-0000-000000000001', 'Gupta Cement', 'a0000000-0000-0000-0000-00000000000a'),
   ('d1000000-0000-0000-0000-0000000000e1', 'bbbbbbbb-0000-0000-0000-000000000002', 'Eve Supplies', 'e0000000-0000-0000-0000-00000000000e');
 
+-- Sharma is owed 2,00,00,000 rupees at site 1 and 1,000 at site 2, and Gupta 5,000 at site 1: a
+-- payment above what is owed is refused, so the requests below need bills behind them.
+insert into public.party_entries (id, org_id, site_id, party_id, entry_date, kind, amount_paise, recorded_by) values
+  ('b1000000-0000-0000-0000-000000000001', 'aaaaaaaa-0000-0000-0000-000000000001', '51000000-0000-0000-0000-000000000001',
+   'd1000000-0000-0000-0000-000000000001', current_date - 5, 'bill', 1000000000, 'a0000000-0000-0000-0000-00000000000a'),
+  ('b1000000-0000-0000-0000-000000000002', 'aaaaaaaa-0000-0000-0000-000000000001', '51000000-0000-0000-0000-000000000001',
+   'd1000000-0000-0000-0000-000000000001', current_date - 5, 'bill', 1000000000, 'a0000000-0000-0000-0000-00000000000a'),
+  ('b1000000-0000-0000-0000-000000000003', 'aaaaaaaa-0000-0000-0000-000000000001', '51000000-0000-0000-0000-000000000002',
+   'd1000000-0000-0000-0000-000000000001', current_date - 5, 'bill', 100000, 'a0000000-0000-0000-0000-00000000000a'),
+  ('b1000000-0000-0000-0000-000000000004', 'aaaaaaaa-0000-0000-0000-000000000001', '51000000-0000-0000-0000-000000000001',
+   'd1000000-0000-0000-0000-000000000002', current_date - 5, 'bill', 500000, 'a0000000-0000-0000-0000-00000000000a');
+
 -- One request through sync_push as a user: 'verdict / reason'.
 create function public.pq_push(p_uid uuid, p_id uuid, p_payload jsonb) returns text language plpgsql as $$
 declare r jsonb;
@@ -116,6 +128,16 @@ do $$ begin
     (select count(*) from pg_trigger where tgrelid = 'public.payment_requests'::regclass
         and tgname = 'payment_requests_audit' and not tgisinternal) = 1,
     'write_audit() is attached');
+  perform test_assert(
+    (select count(*) from pg_trigger where tgrelid = 'public.payment_requests'::regclass and not tgisinternal
+        and ((tgname = 'payment_requests_block_change' and tgtype & 2 <> 0 and tgtype & 8 <> 0 and tgtype & 16 <> 0)
+          or (tgname = 'payment_requests_block_truncate' and tgtype & 2 <> 0 and tgtype & 32 <> 0))) = 2
+    and (select count(*) from pg_trigger where tgrelid = 'public.payment_requests'::regclass
+        and tgname = 'payment_requests_check_amount' and tgtype & 2 <> 0 and tgtype & 4 <> 0) = 1,
+    'the history guard (update, delete, truncate) and the overpay check are attached, before the write');
+  perform test_assert(
+    not has_function_privilege('authenticated', 'public.party_owed_paise(uuid, uuid)', 'execute'),
+    'no client can read what a party is owed through the helper');
   perform test_assert(
     (select prosecdef and proconfig @> array['search_path=public'] from pg_proc
       where oid = 'public.review_payment_request(uuid, text, text, text, date)'::regprocedure)
@@ -298,7 +320,7 @@ begin
   perform test_assert(r like '55000:%', 'a declined request cannot be paid: ' || r);
   r := public.pq_undo(own, rq);
   perform test_assert(r like '55000:%', 'a declined request cannot be undone: ' || r);
-  perform test_assert(not exists (select 1 from public.cash_entries) and not exists (select 1 from public.party_entries),
+  perform test_assert(not exists (select 1 from public.cash_entries) and not exists (select 1 from public.party_entries where kind = 'payment'),
     'declining wrote nothing to either ledger');
 end $$;
 
@@ -337,8 +359,8 @@ begin
   perform test_as(own);
   select * into t from public.party_balances where site_id = s1 and party_id = sharma;
   execute 'reset role';
-  perform test_assert(t.debit_paise = 50000 and t.credit_paise = 0 and t.balance_paise = -50000,
-    'the party is paid ahead by the amount: ' || t.debit_paise || '|' || t.credit_paise || '|' || t.balance_paise);
+  perform test_assert(t.debit_paise = 50000 and t.credit_paise = 2000000000 and t.balance_paise = 2000000000 - 50000,
+    'the payment reduces what is owed: ' || t.debit_paise || '|' || t.credit_paise || '|' || t.balance_paise);
 
   -- An office entry stays out of the site's box.
   perform test_as(own);
@@ -349,7 +371,7 @@ begin
   -- A replay is no second payment.
   r := public.pq_review(own, rq, 'paid');
   perform test_assert(r = 'ok', 'marking it paid again is a replay: ' || r);
-  perform test_assert((select count(*) from public.cash_entries) = 1 and (select count(*) from public.party_entries) = 1,
+  perform test_assert((select count(*) from public.cash_entries) = 1 and (select count(*) from public.party_entries where kind = 'payment') = 1,
     'one cash entry and one payment, however often it is marked');
   r := public.pq_review(own, rq, 'declined', 'Changed my mind');
   perform test_assert(r like '55000:%', 'a paid request cannot be declined: ' || r);
@@ -374,7 +396,7 @@ begin
   perform test_assert(r like '22023:%', 'a day in the future is refused: ' || r);
   perform test_assert((select status from public.payment_requests where id = 'f1000000-0000-0000-0000-000000000010') = 'pending'
                       and (select count(*) from public.cash_entries) = 1
-                      and (select count(*) from public.party_entries) = 1,
+                      and (select count(*) from public.party_entries where kind = 'payment') = 1,
     'a refused payment leaves the request pending and writes to neither ledger');
 
   r := public.pq_review(acc, 'f1000000-0000-0000-0000-000000000010', 'paid', null, 'site');
@@ -483,6 +505,102 @@ begin
   exception when check_violation then blocked := true;
   end;
   perform test_assert(blocked, 'a request cannot be marked paid without its two ledger rows');
+end $$;
+
+-- ------------------------------------------- never more than what is owed
+
+do $$
+declare
+  r text; n bigint;
+  own uuid := 'a0000000-0000-0000-0000-00000000000a';
+  bob uuid := 'b0000000-0000-0000-0000-00000000000b';
+  s1 text := '51000000-0000-0000-0000-000000000001';
+  patel text := 'd1000000-0000-0000-0000-0000000000a1';
+begin
+  -- Patel has one bill of 10,000 at site 1.
+  insert into public.parties (id, org_id, name, created_by)
+    values (patel::uuid, 'aaaaaaaa-0000-0000-0000-000000000001', 'Patel Hardware', own);
+  insert into public.party_entries (id, org_id, site_id, party_id, entry_date, kind, amount_paise, recorded_by)
+    values ('b1000000-0000-0000-0000-0000000000a1', 'aaaaaaaa-0000-0000-0000-000000000001', s1::uuid, patel::uuid,
+            current_date - 3, 'bill', 10000, own);
+
+  r := public.pq_push(bob, 'f1000000-0000-0000-0000-000000000040',
+         public.pq_payload(10001, 'Too much', jsonb_build_object('party_id', patel)));
+  perform test_assert(r = 'rejected / invalid_input', 'a request above what is owed is refused: ' || r);
+  perform test_assert(not exists (select 1 from public.payment_requests where id = 'f1000000-0000-0000-0000-000000000040'),
+    'and nothing is written');
+  r := public.pq_push(bob, 'f1000000-0000-0000-0000-000000000041',
+         public.pq_payload(6000, 'First', jsonb_build_object('party_id', patel)));
+  perform test_assert(r = 'accepted / ', 'a request of part of what is owed is accepted: ' || r);
+  r := public.pq_push(bob, 'f1000000-0000-0000-0000-000000000042',
+         public.pq_payload(6000, 'Second', jsonb_build_object('party_id', patel)));
+  perform test_assert(r = 'accepted / ', 'so is a second one, since neither is paid yet: ' || r);
+
+  r := public.pq_review(own, 'f1000000-0000-0000-0000-000000000041', 'paid');
+  perform test_assert(r = 'ok', 'the first is paid: ' || r);
+  r := public.pq_review(own, 'f1000000-0000-0000-0000-000000000042', 'paid');
+  perform test_assert(r like '23514:%', 'the second is refused: only 4000 is left to pay: ' || r);
+  perform test_assert((select status from public.payment_requests where id = 'f1000000-0000-0000-0000-000000000042') = 'pending',
+    'it stays pending');
+  select count(*) into n from public.party_entries where party_id = patel::uuid and kind = 'payment';
+  perform test_assert(n = 1, 'only one payment was written: ' || n);
+  r := public.pq_review(own, 'f1000000-0000-0000-0000-000000000042', 'declined', 'Not owed any more');
+  perform test_assert(r = 'ok', 'it can still be declined: ' || r);
+
+  -- Once the first payment is undone, the amount is owed again.
+  r := public.pq_push(bob, 'f1000000-0000-0000-0000-000000000043',
+         public.pq_payload(7000, 'Third', jsonb_build_object('party_id', patel)));
+  perform test_assert(r = 'rejected / invalid_input', '7000 is above the 4000 still owed: ' || r);
+  r := public.pq_undo(own, 'f1000000-0000-0000-0000-000000000041');
+  perform test_assert(r = 'ok', 'the first payment is undone: ' || r);
+  r := public.pq_push(bob, 'f1000000-0000-0000-0000-000000000043',
+         public.pq_payload(7000, 'Third', jsonb_build_object('party_id', patel)));
+  perform test_assert(r = 'accepted / ', 'now 7000 is within the 10000 owed: ' || r);
+
+  -- A site that owes nothing to a party takes no request for it.
+  r := public.pq_push(bob, 'f1000000-0000-0000-0000-000000000044',
+         public.pq_payload(1, 'Nothing owed', jsonb_build_object('party_id', 'd1000000-0000-0000-0000-000000000002',
+                                                                  'site_id', s1)));
+  perform test_assert(r = 'accepted / ', 'Gupta is owed 5000 at site 1, so 1 is fine: ' || r);
+end $$;
+
+-- ------------------------------------------------------ a request is history
+
+do $$
+declare
+  r text;
+  q uuid := 'f1000000-0000-0000-0000-000000000041';
+begin
+  begin
+    delete from public.payment_requests where id = q;
+    r := 'ok';
+  exception when others then r := sqlstate;
+  end;
+  perform test_assert(r = '42501', 'a request is not deleted, even by the table owner: ' || r);
+  begin
+    truncate public.payment_requests;
+    r := 'ok';
+  exception when others then r := sqlstate;
+  end;
+  perform test_assert(r = '42501', 'nor truncated: ' || r);
+  begin
+    update public.payment_requests set amount_paise = 1 where id = q;
+    r := 'ok';
+  exception when others then r := sqlstate;
+  end;
+  perform test_assert(r = '42501', 'what was asked is not changed: ' || r);
+  begin
+    update public.payment_requests set requested_by = 'a0000000-0000-0000-0000-00000000000a' where id = q;
+    r := 'ok';
+  exception when others then r := sqlstate;
+  end;
+  perform test_assert(r = '42501', 'nor who asked: ' || r);
+  begin
+    update public.payment_requests set cash_entry_id = (select id from public.cash_entries limit 1) where id = q;
+    r := 'ok';
+  exception when others then r := sqlstate;
+  end;
+  perform test_assert(r = '42501', 'nor the ledger row it links: ' || r);
 end $$;
 
 rollback;
