@@ -10,7 +10,8 @@
 --   2. party_entries: the ledger, append-only. A mistake is cancelled by a reversal row
 --      that repeats the site, party, day, kind and amount (rule 5), like cash_entries.
 --   3. apply_party() and apply_party_bill(): the only writers. The phone reaches them
---      through sync_parties and sync_party_entries.
+--      through sync_parties and sync_party_entries. A bill is cancelled by the person who
+--      recorded it or by the office (owner, accountant of the site), not by another supervisor.
 --   4. party_balances: credit, debit and balance per party and site, net of reversals.
 --
 -- Photos are not here. A bill's photo goes in its own bucket in a later migration.
@@ -303,6 +304,13 @@ begin
        or v_target.amount_paise <> p_amount_paise then
       raise exception 'party entry % cannot be reversed this way', p_reverses_id
         using errcode = '23514';
+    end if;
+    -- A supervisor cancels only a bill they recorded. The office (owner, or an accountant of the
+    -- site) cancels any bill of the site. Otherwise a supervisor could hide a debt the office booked.
+    if v_target.recorded_by <> v_uid
+       and not (public.can_view_wages(v_org_id) and public.has_site_access(p_site_id)) then
+      raise exception 'only the person who recorded a bill, or the office, can cancel it'
+        using errcode = '42501';
     end if;
   end if;
 

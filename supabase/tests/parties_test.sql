@@ -266,6 +266,30 @@ begin
   perform test_assert(n = 5, 'only the accepted bills are held: ' || n);
 end $$;
 
+-- ------------------------------------------------------- the truncate guard
+-- A client has no truncate grant, so this checks the guard itself: both triggers exist, and
+-- the function behind them refuses a truncate (tried on a temp table that shares the function).
+
+do $$
+declare r text;
+begin
+  perform test_assert(
+    (select count(*) from pg_trigger
+      where tgname in ('parties_block_truncate', 'party_entries_block_truncate')
+        and tgrelid in ('public.parties'::regclass, 'public.party_entries'::regclass)
+        and tgtype & 2 <> 0 and tgtype & 32 <> 0 and not tgisinternal) = 2,
+    'both tables have a before-truncate guard trigger');
+  create temp table pl_guard (id int);
+  create trigger pl_guard_truncate before truncate on pl_guard
+    for each statement execute function public.block_party_mutation();
+  begin
+    truncate pl_guard;
+    r := 'truncated';
+  exception when others then r := sqlstate;
+  end;
+  perform test_assert(r = '42501', 'the guard function refuses a truncate: ' || r);
+end $$;
+
 -- ------------------------------------------------------------- reversals
 
 do $$
@@ -298,8 +322,28 @@ begin
                       'e1000000-0000-0000-0000-000000000022');
   perform test_assert(r like '23514:%', 'a reversal naming another site''s entry is refused: ' || r);
 
+  -- Who may cancel: the recorder, or the office. t was recorded by the owner.
   r := public.pl_bill(sup, 'e1000000-0000-0000-0000-000000000024', sharma, 30000, current_date - 1, null, t);
-  perform test_assert(r = 'ok', 'the supervisor of the site cancels it: ' || r);
+  perform test_assert(r like '42501:%', 'a supervisor cannot cancel a bill the office recorded: ' || r);
+  perform test_assert(not exists (select 1 from public.party_entries where id = 'e1000000-0000-0000-0000-000000000024'),
+    'and nothing is written');
+  r := public.pl_bill(sup, 'e1000000-0000-0000-0000-000000000027', sharma, 4000);
+  perform test_assert(r = 'ok', 'the supervisor records a bill: ' || r);
+  insert into auth.users (id, email) values ('a2000000-0000-0000-0000-0000000000a2', 'gina@x');
+  insert into public.memberships (org_id, user_id, role) values
+    ('aaaaaaaa-0000-0000-0000-000000000001', 'a2000000-0000-0000-0000-0000000000a2', 'supervisor');
+  insert into public.site_assignments (org_id, site_id, user_id, assigned_by) values
+    ('aaaaaaaa-0000-0000-0000-000000000001', '51000000-0000-0000-0000-000000000001',
+     'a2000000-0000-0000-0000-0000000000a2', 'a0000000-0000-0000-0000-00000000000a');
+  r := public.pl_bill('a2000000-0000-0000-0000-0000000000a2', 'e1000000-0000-0000-0000-000000000028', sharma, 4000,
+                      current_date - 1, null, 'e1000000-0000-0000-0000-000000000027');
+  perform test_assert(r like '42501:%', 'a second supervisor of the site cannot cancel it: ' || r);
+  r := public.pl_bill(sup, 'e1000000-0000-0000-0000-000000000029', sharma, 4000, current_date - 1, null,
+                      'e1000000-0000-0000-0000-000000000027');
+  perform test_assert(r = 'ok', 'the supervisor who recorded it cancels it: ' || r);
+  r := public.pl_bill('d0000000-0000-0000-0000-00000000000d', 'e1000000-0000-0000-0000-000000000024', sharma, 30000,
+                      current_date - 1, null, t);
+  perform test_assert(r = 'ok', 'an accountant of the site cancels the office bill: ' || r);
   perform test_assert((select reverses_id from public.party_entries where id = 'e1000000-0000-0000-0000-000000000024') = t,
     'the reversal row points at the bill');
   perform test_assert(exists (select 1 from public.party_entries where id = t), 'the cancelled bill is still there');
