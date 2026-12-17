@@ -219,6 +219,13 @@ export const EXPORT_TABLES: readonly ExportTable[] = [
     orgColumn: "org_id",
     columns: ["id", "org_id", "site_id", "party_id", "entry_date", "kind", "amount_paise", "note", "reverses_id", "recorded_by", "created_at"]
   },
+  {
+    table: "payment_requests",
+    group: "Party ledger",
+    about: "Payments a supervisor asked the office to make, and what was answered. Amounts are in paise (100 paise = ₹1).",
+    orgColumn: "org_id",
+    columns: ["id", "org_id", "site_id", "party_id", "amount_paise", "note", "status", "requested_by", "requested_at", "reviewed_by", "reviewed_at", "reason", "cash_entry_id", "party_entry_id", "undone_by", "undone_at"]
+  },
   // Wage Summaries
   {
     table: "wage_periods",
