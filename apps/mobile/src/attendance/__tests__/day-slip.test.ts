@@ -90,6 +90,7 @@ describe('day slip (#183)', () => {
       ],
       parties: [],
       party_entries: [],
+    payment_requests: [],
     };
     const pull = (user = USER_A) =>
       runPull(db, { currentUserId: async () => user, fetchPage: async (kind, _u, after) => (after === null ? server[kind] : []) }, { now: () => PULLED });

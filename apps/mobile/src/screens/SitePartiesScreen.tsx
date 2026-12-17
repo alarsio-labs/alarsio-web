@@ -9,8 +9,8 @@ import { StyleSheet } from 'react-native';
 
 import { NOTE_MAX, advanceStatusText, formatRupees } from '../advances/advance';
 import type { DeviceDb } from '../db/device-db';
-import { PARTY_NAME_MAX, PartyError, isRefused, partyErrorText } from '../party/party';
-import { loadSiteParties, reverseBill, saveBill, saveParty, type SiteParties } from '../party/party-store';
+import { PARTY_NAME_MAX, PartyError, isRefused, partyErrorText, type RequestLine } from '../party/party';
+import { loadSiteParties, reverseBill, saveBill, saveParty, saveRequest, type SiteParties } from '../party/party-store';
 import { istDate, readSites, type MirrorSite } from '../sync/pull';
 import { space } from '../theme';
 import { Button } from '../ui/Button';
@@ -51,7 +51,8 @@ type Load =
 
 type Form =
   | { kind: 'party'; name: string }
-  | { kind: 'bill'; partyId: string; amount: string; note: string; entryDate: string };
+  | { kind: 'bill'; partyId: string; amount: string; note: string; entryDate: string }
+  | { kind: 'request'; partyId: string; amount: string; note: string };
 
 export function SitePartiesScreen({ openDb, userId, siteId, now = () => new Date(), pollMs = 3000, openDatePicker }: SitePartiesScreenProps) {
   const { t } = useTranslation();
@@ -145,6 +146,12 @@ export function SitePartiesScreen({ openDb, userId, siteId, now = () => new Date
     setForm({ kind: 'bill', partyId: only?.id ?? '', amount: '', note: '', entryDate: today });
   };
 
+  const openRequest = (partyId: string) => {
+    setMessage(null);
+    setConfirming(null);
+    setForm({ kind: 'request', partyId, amount: '', note: '' });
+  };
+
   const openParty = () => {
     setMessage(null);
     setConfirming(null);
@@ -163,8 +170,11 @@ export function SitePartiesScreen({ openDb, userId, siteId, now = () => new Date
         const partyId = await saveParty(db, userId, siteId, form.name, now());
         // A new party is usually followed by its first bill.
         if (alive.current) setForm({ kind: 'bill', partyId, amount: '', note: '', entryDate: today });
-      } else {
+      } else if (form.kind === 'bill') {
         await saveBill(db, userId, siteId, form, now());
+        if (alive.current) setForm(null);
+      } else {
+        await saveRequest(db, userId, siteId, form, now());
         if (alive.current) setForm(null);
       }
     });
@@ -181,6 +191,22 @@ export function SitePartiesScreen({ openDb, userId, siteId, now = () => new Date
   const nameOf = (partyId: string) => ready?.data.parties.find((p) => p.id === partyId)?.name ?? t('siteParties.unknownParty');
   const isNew = useNewRows(ready?.data.lines.map((l) => l.recordId));
   const dirty = form !== null && (form.kind === 'party' ? form.name !== '' : form.amount !== '' || form.note !== '');
+  const owedTo = (partyId: string) => ready?.data.parties.find((p) => p.id === partyId)?.balance.owedPaise ?? 0;
+
+  // Sending comes first; once the server holds the request, the office's answer is what matters.
+  const requestBadge = (r: RequestLine) => {
+    if (r.status !== 'synced') return advanceStatusText(r.status, r.reason);
+    switch (r.decision) {
+      case 'paid':
+        return { tone: 'ok' as const, text: t('siteParties.requestPaid') };
+      case 'declined':
+        return { tone: 'attention' as const, text: t('siteParties.requestDeclined', { reason: r.declineReason ?? '' }) };
+      case 'undone':
+        return { tone: 'wait' as const, text: t('siteParties.requestUndone') };
+      default:
+        return { tone: 'wait' as const, text: t('siteParties.requestPending') };
+    }
+  };
 
   return (
     <Screen
@@ -280,6 +306,34 @@ export function SitePartiesScreen({ openDb, userId, siteId, now = () => new Date
             </FadeIn>
           )}
 
+          {form?.kind === 'request' && (
+            <FadeIn>
+              <Card style={styles.panel}>
+                <Text variant="heading" bold>
+                  {t('siteParties.askFor', { name: nameOf(form.partyId) })}
+                </Text>
+                <Text variant="small" color={colors.muted}>
+                  {t('siteParties.requestHint', { amount: formatRupees(owedTo(form.partyId)) })}
+                </Text>
+                <TextField
+                  label={t('siteParties.amount')}
+                  value={form.amount}
+                  onChangeText={(amount) => patch({ amount })}
+                  keyboardType="decimal-pad"
+                  autoCorrect={false}
+                />
+                <TextField
+                  label={t('siteParties.noteOptional')}
+                  value={form.note}
+                  onChangeText={(note) => patch({ note })}
+                  maxLength={NOTE_MAX}
+                  multiline
+                />
+                <Button kind="secondary" label={t('siteParties.cancel')} onPress={close} />
+              </Card>
+            </FadeIn>
+          )}
+
           {ready.data.parties.length === 0 && form === null && <EmptyState title={t('siteParties.empty')} />}
           {ready.data.parties.length > 0 && (
             <Text variant="heading" bold accessibilityRole="header" style={styles.heading}>
@@ -299,6 +353,29 @@ export function SitePartiesScreen({ openDb, userId, siteId, now = () => new Date
                   {t('siteParties.summary', { billed: formatRupees(balance.billedPaise), paid: formatRupees(balance.paidPaise) })}
                 </Text>
                 {status !== 'synced' && <StatusBadge tone={sync.tone} label={sync.text} />}
+                {form === null && balance.owedPaise > 0 && !isRefused(status) && (
+                  <Button kind="secondary" label={t('siteParties.askPayment')} onPress={() => openRequest(id)} />
+                )}
+              </Card>
+            );
+          })}
+
+          {ready.data.requests.length > 0 && (
+            <Text variant="heading" bold accessibilityRole="header" style={styles.heading}>
+              {t('siteParties.requests')}
+            </Text>
+          )}
+          {ready.data.requests.map((request) => {
+            const badge = requestBadge(request);
+            return (
+              <Card key={request.recordId}>
+                <Text bold>{t('siteParties.request', { party: nameOf(request.partyId), amount: formatRupees(request.amountPaise) })}</Text>
+                {request.note !== null && (
+                  <Text variant="small" color={colors.muted}>
+                    {t('siteParties.entryNote', { note: request.note })}
+                  </Text>
+                )}
+                <StatusBadge tone={badge.tone} label={badge.text} />
               </Card>
             );
           })}

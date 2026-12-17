@@ -23,7 +23,8 @@ export type PartyErrorCode =
   | 'date_invalid'
   | 'date_future'
   | 'bill_not_found'
-  | 'already_cancelled';
+  | 'already_cancelled'
+  | 'more_than_owed';
 
 /** One fixed sentence per code, so a raw error never reaches the screen. */
 export function partyErrorText(code: PartyErrorCode): string {
@@ -123,6 +124,67 @@ export function parseBillPayload(payload: Record<string, unknown>): StoredBill |
   if (note !== null && note !== undefined && typeof note !== 'string') return null;
   if (reversesId !== null && reversesId !== undefined && !isId(reversesId)) return null;
   return { siteId, partyId, entryDate, amountPaise, note: note ?? null, reversesId: reversesId ?? null };
+}
+
+export interface RequestInput {
+  partyId: string;
+  amount: string;
+  note: string;
+}
+
+export interface PaymentRequest {
+  partyId: string;
+  amountPaise: number;
+  note: string | null;
+}
+
+/**
+ * Validates one payment request. `owedPaise` is what the phone knows is owed to the party; the server
+ * checks its own figure too, so this only says so early.
+ */
+export function buildRequest(input: RequestInput, owedPaise: number): PaymentRequest {
+  if (input.partyId === '') throw new PartyError('party_required');
+  const amount = parseAmount(input.amount);
+  if (!amount.ok) throw new PartyError(amount.code);
+  const note = cleanNote(input.note);
+  if (note !== null && [...note].length > NOTE_MAX) throw new PartyError('note_too_long');
+  if (amount.paise > owedPaise) throw new PartyError('more_than_owed');
+  return { partyId: input.partyId, amountPaise: amount.paise, note };
+}
+
+export type RequestPayload = { site_id: string; party_id: string; amount_paise: number; note: string | null };
+
+/** What sync_payment_requests reads. */
+export const buildRequestPayload = (siteId: string, request: PaymentRequest): RequestPayload => ({
+  site_id: siteId,
+  party_id: request.partyId,
+  amount_paise: request.amountPaise,
+  note: request.note,
+});
+
+/** The request an outbox payload holds, or null when it is not one. Never guesses. */
+export function parseRequestPayload(payload: Record<string, unknown>): PaymentRequest | null {
+  const { party_id: partyId, amount_paise: amountPaise, note } = payload;
+  if (!isId(partyId)) return null;
+  if (typeof amountPaise !== 'number' || !Number.isInteger(amountPaise)) return null;
+  if (amountPaise <= 0 || amountPaise > AMOUNT_MAX_PAISE) return null;
+  if (note !== null && note !== undefined && typeof note !== 'string') return null;
+  return { partyId, amountPaise, note: note ?? null };
+}
+
+/** The office's answer to a request, as the server holds it. */
+export type Decision = 'pending' | 'paid' | 'declined' | 'undone';
+
+/** One payment request at a site: how it was sent, and what the office has decided. */
+export interface RequestLine extends PaymentRequest {
+  recordId: string;
+  /** Where sending stands. 'synced' once the server holds it. */
+  status: OutboxStatus;
+  reason: string | null;
+  /** Null until the server holds the request and a pull has brought its answer. */
+  decision: Decision | null;
+  /** Why it was declined. */
+  declineReason: string | null;
 }
 
 /** One row of a party's account at a site: a bill (money owed), a payment, or the cancellation of either. */

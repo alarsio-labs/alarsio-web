@@ -462,4 +462,55 @@ export const deviceMigrations: readonly DeviceMigration[] = [
       create index mirror_party_entries_site on mirror_party_entries (site_id, entry_date);
     `,
   },
+  {
+    // ADR-085. The outbox may now hold payment_requests, rebuilt like version 20. The mirror is replaced
+    // whole by each pull; `status` is the office's decision, which the phone only reads.
+    version: 21,
+    name: 'payment requests',
+    sql: `
+      create table outbox_new (
+        seq             integer primary key autoincrement,
+        entity          text not null check (entity in (
+                          'site_visits', 'attendance_days', 'attendance_entries',
+                          'attendance_corrections', 'daily_reports', 'report_photos',
+                          'material_transactions', 'worker_advances', 'cash_entries',
+                          'material_requests', 'parties', 'party_entries', 'payment_requests')),
+        record_id       text not null check (length(record_id) = 36),
+        payload         text not null check (json_valid(payload) and json_type(payload) = 'object'),
+        status          text not null default 'pending' check (status in (
+                          'pending', 'syncing', 'synced', 'failed', 'conflict', 'rejected')),
+        reason          text,
+        attempts        integer not null default 0 check (attempts >= 0),
+        next_attempt_at text,
+        dirty           integer not null default 0 check (dirty in (0, 1)),
+        created_at      text not null,
+        updated_at      text not null,
+        author_id       text check (author_id is null or length(author_id) = 36),
+        site_id         text check (site_id is null or length(site_id) = 36),
+        unique (entity, record_id)
+      );
+      insert into outbox_new (seq, entity, record_id, payload, status, reason, attempts,
+                              next_attempt_at, dirty, created_at, updated_at, author_id, site_id)
+        select seq, entity, record_id, payload, status, reason, attempts,
+               next_attempt_at, dirty, created_at, updated_at, author_id, site_id
+          from outbox;
+      drop table outbox;
+      alter table outbox_new rename to outbox;
+      create index outbox_status_seq on outbox (status, seq);
+      create index outbox_author_status_seq on outbox (author_id, status, seq);
+      create index outbox_author_entity_site_seq on outbox (author_id, entity, site_id, seq);
+      create index outbox_author_entity_seq on outbox (author_id, entity, seq);
+      create table mirror_payment_requests (
+        id           text primary key check (length(id) = 36),
+        site_id      text not null check (length(site_id) = 36),
+        party_id     text not null check (length(party_id) = 36),
+        amount_paise integer not null check (amount_paise > 0),
+        note         text,
+        status       text not null check (status in ('pending', 'paid', 'declined', 'undone')),
+        reason       text,
+        requested_at text not null
+      );
+      create index mirror_payment_requests_site on mirror_payment_requests (site_id, requested_at);
+    `,
+  },
 ];
