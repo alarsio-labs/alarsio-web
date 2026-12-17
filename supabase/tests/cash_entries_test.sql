@@ -443,7 +443,7 @@ end $$;
 
 do $$
 declare
-  r text; n bigint; before_out bigint; after_out bigint;
+  r text; n bigint; before_out bigint; after_out bigint; before_m bigint; after_m bigint;
   own uuid := 'a0000000-0000-0000-0000-00000000000a';
   acc uuid := 'd0000000-0000-0000-0000-00000000000d';
   sup uuid := 'b0000000-0000-0000-0000-00000000000b';
@@ -453,6 +453,8 @@ declare
   office uuid := 'c5000000-0000-0000-0000-0000000000c1';
 begin
   select coalesce(sum(out_paise), 0) into before_out from public.cash_book_days where site_id = s1 and day = d_on;
+  select coalesce(sum(out_paise), 0) into before_m from public.cash_book_totals
+    where site_id = s1 and month = date_trunc('month', d_on)::date;
 
   -- Who may record an office entry: the owner, and an accountant assigned to the site.
   r := public.ce_try(own, office, 'material', 40000, d_on, null, null, s1, 'office');
@@ -464,6 +466,15 @@ begin
   perform test_assert(r like '42501:%', 'a supervisor cannot record an office entry: ' || r);
   r := public.ce_try(pm, 'c5000000-0000-0000-0000-0000000000c4', 'material', 1000, d_on, null, null, s1, 'office');
   perform test_assert(r like '42501:%', 'a project manager cannot record an office entry: ' || r);
+  -- An accountant needs the assignment too (ADR-061): hal is an accountant of the org with no site.
+  insert into auth.users (id, email) values ('a1000000-0000-0000-0000-0000000000a1', 'hal@x');
+  insert into public.memberships (org_id, user_id, role) values
+    ('aaaaaaaa-0000-0000-0000-000000000001', 'a1000000-0000-0000-0000-0000000000a1', 'accountant');
+  r := public.ce_try('a1000000-0000-0000-0000-0000000000a1', 'c5000000-0000-0000-0000-0000000000d1', 'material', 1000,
+                     d_on, null, null, s1, 'office');
+  perform test_assert(r like '42501:%', 'an accountant not assigned to the site cannot record an office entry: ' || r);
+  perform test_assert(not exists (select 1 from public.cash_entries where id = 'c5000000-0000-0000-0000-0000000000d1'),
+    'and nothing is written');
   perform test_assert(public.ce_count(s1) > 0 and not exists (
     select 1 from public.cash_entries where id in
       ('c5000000-0000-0000-0000-0000000000c3', 'c5000000-0000-0000-0000-0000000000c4')), 'a refused office entry writes nothing');
@@ -475,11 +486,21 @@ begin
   select coalesce(sum(out_paise), 0) into after_out from public.cash_book_days where site_id = s1 and day = d_on;
   execute 'reset role';
   perform test_assert(after_out = before_out, 'office entries do not move the box: ' || before_out || ' -> ' || after_out);
+  perform test_as(own);
+  select coalesce(sum(out_paise), 0) into after_m from public.cash_book_totals
+    where site_id = s1 and month = date_trunc('month', d_on)::date;
+  execute 'reset role';
+  perform test_assert(after_m = before_m, 'office entries do not move the month totals: ' || before_m || ' -> ' || after_m);
   r := public.ce_try(own, 'c5000000-0000-0000-0000-0000000000c6', 'material', 40000, d_on, null, null, s1, 'site');
   perform test_as(own);
   select coalesce(sum(out_paise), 0) into after_out from public.cash_book_days where site_id = s1 and day = d_on;
   execute 'reset role';
   perform test_assert(after_out = before_out + 40000, 'a site entry of the same amount does: ' || after_out);
+  perform test_as(own);
+  select coalesce(sum(out_paise), 0) into after_m from public.cash_book_totals
+    where site_id = s1 and month = date_trunc('month', d_on)::date;
+  execute 'reset role';
+  perform test_assert(after_m = before_m + 40000, 'and it moves the month totals too: ' || after_m);
 
   -- The site's supervisor still sees the office entry in the book.
   perform test_as(sup);
@@ -499,6 +520,11 @@ begin
   select coalesce(sum(out_paise), 0) into after_out from public.cash_book_days where site_id = s1 and day = d_on;
   execute 'reset role';
   perform test_assert(after_out = before_out + 40000, 'an office reversal does not move the box either: ' || after_out);
+  perform test_as(own);
+  select coalesce(sum(out_paise), 0) into after_m from public.cash_book_totals
+    where site_id = s1 and month = date_trunc('month', d_on)::date;
+  execute 'reset role';
+  perform test_assert(after_m = before_m + 40000, 'nor the month totals: ' || after_m);
 
   -- A replay is answered; the same id with another tag is a conflict.
   r := public.ce_try(own, office, 'material', 40000, d_on, null, null, s1, 'office');
