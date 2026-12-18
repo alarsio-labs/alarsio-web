@@ -88,6 +88,8 @@ describe('day slip (#183)', () => {
         { id: 'ca000000-0000-4000-8000-000000000002', site_id: SITE.id, entry_date: DAY, category: 'received', amount_paise: 100000, note: null, reverses_id: null, source: 'site' },
         { id: 'ca000000-0000-4000-8000-000000000003', site_id: SITE.id, entry_date: '2026-10-19', category: 'food', amount_paise: 99900, note: null, reverses_id: null, source: 'site' },
       ],
+      parties: [],
+      party_entries: [],
     };
     const pull = (user = USER_A) =>
       runPull(db, { currentUserId: async () => user, fetchPage: async (kind, _u, after) => (after === null ? server[kind] : []) }, { now: () => PULLED });

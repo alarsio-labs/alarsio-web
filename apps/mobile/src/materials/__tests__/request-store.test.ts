@@ -40,6 +40,8 @@ const mirrorSource = (user = USER_A): MirrorSource => {
     report_status: [],
     advances: [],
     cash_entries: [],
+    parties: [],
+    party_entries: [],
   };
   return { currentUserId: async () => user, fetchPage: async (kind, _u, after) => (after === null ? data[kind] : []) };
 };
