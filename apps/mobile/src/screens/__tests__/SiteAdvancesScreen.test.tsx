@@ -249,7 +249,7 @@ describe('SiteAdvancesScreen (#239)', () => {
         spy.mockReturnValue(scheme);
         const view = await show();
         const color = (StyleSheet.flatten((await screen.findByText(/this month's and last month's advances/)).props.style) as TextStyle).color;
-        view.unmount();
+        await view.unmount();
         return color;
       };
       expect(await mutedColor('light')).toBe(palettes.light.muted);
