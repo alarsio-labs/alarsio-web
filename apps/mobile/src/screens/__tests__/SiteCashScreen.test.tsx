@@ -240,7 +240,7 @@ describe('SiteCashScreen (#258)', () => {
     await runPull(
       full,
       source({
-        cash: [{ id: 'ca000000-0000-4000-8000-000000000001', site_id: SITE, entry_date: '2026-10-15', category: 'received', amount_paise: 100000, note: null, reverses_id: null }],
+        cash: [{ id: 'ca000000-0000-4000-8000-000000000001', site_id: SITE, entry_date: '2026-10-15', category: 'received', amount_paise: 100000, note: null, reverses_id: null, source: 'site' }],
         advances: [{ id: 'ad000000-0000-4000-8000-000000000001', site_id: SITE, worker_id: RAM, paid_on: '2026-10-12', amount_paise: 20000, note: null, reverses_id: null }],
       }),
       { now: () => PULLED },
@@ -252,6 +252,26 @@ describe('SiteCashScreen (#258)', () => {
     expect(screen.getByText('Cash received · ₹1,000 · 2026-10-15')).toBeTruthy();
     expect(screen.getByText('In ₹1,000 · Out ₹0 · Advances ₹200')).toBeTruthy();
     expect(screen.getByText('In the box: ₹800')).toBeTruthy();
+    expect(screen.getAllByRole('button', { name: 'Cancel this entry' })).toHaveLength(1);
+  });
+
+  it('says an office entry was paid by the office, leaves it out of the box and offers no cancel', async () => {
+    const full = await openTestDeviceDb();
+    await prepareDeviceDb(full, deviceMigrations);
+    await runPull(
+      full,
+      source({
+        cash: [
+          { id: 'ca000000-0000-4000-8000-000000000001', site_id: SITE, entry_date: '2026-10-15', category: 'received', amount_paise: 100000, note: null, reverses_id: null, source: 'site' },
+          { id: 'ca000000-0000-4000-8000-000000000002', site_id: SITE, entry_date: '2026-10-16', category: 'material', amount_paise: 40000, note: null, reverses_id: null, source: 'office' },
+        ],
+      }),
+      { now: () => PULLED },
+    );
+    await render(<SiteCashScreen openDb={() => Promise.resolve(full)} userId={USER_A} siteId={SITE} now={() => NOW} pollMs={0} />);
+
+    expect(await screen.findByText('Paid by the office. Not counted in the box.')).toBeTruthy();
+    expect(screen.getByText('In ₹1,000 · Out ₹0 · Advances ₹0')).toBeTruthy();
     expect(screen.getAllByRole('button', { name: 'Cancel this entry' })).toHaveLength(1);
   });
 

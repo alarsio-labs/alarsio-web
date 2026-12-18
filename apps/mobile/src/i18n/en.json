@@ -486,6 +486,7 @@
     "entryNote": "Note: {{note}}",
     "advance": "Advance · {{worker}}",
     "advanceHint": "Paid from the Advances screen",
+    "officeHint": "Paid by the office. Not counted in the box.",
     "cancelEntry": "Cancel this entry",
     "confirmCancel": "Cancel the entry of {{amount}}? This cannot be undone.",
     "confirmYes": "Yes, cancel it",

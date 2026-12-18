@@ -135,7 +135,7 @@ describe('supabaseMirrorSource (#49)', () => {
     await supabaseMirrorSource(client, { now: () => NOW }).fetchPage('cash_entries', USER_A, 'c-key', 500);
 
     expect(call(calls, 'from')).toEqual(['cash_entries']);
-    expect(String(call(calls, 'select')?.[0])).toBe('id, site_id, entry_date, category, amount_paise, note, reverses_id');
+    expect(String(call(calls, 'select')?.[0])).toBe('id, site_id, entry_date, category, amount_paise, note, reverses_id, source');
     expect(call(calls, 'gt')).toEqual(['id', 'c-key']);
     expect(call(calls, 'order')).toEqual(['id']);
     expect(call(calls, 'gte')).toEqual(['entry_date', '2026-09-01']);
