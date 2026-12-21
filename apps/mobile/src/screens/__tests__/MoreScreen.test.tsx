@@ -27,7 +27,7 @@ describe('MoreScreen', () => {
     const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
     await show();
     await fireEvent.press(screen.getByRole('button', { name: 'Email support' }));
-    expect(open).toHaveBeenCalledWith('mailto:support@alarsio.com');
+    expect(open).toHaveBeenCalledWith('mailto:alarsio.team@gmail.com');
     await fireEvent.press(screen.getByRole('button', { name: 'WhatsApp support' }));
     expect(open).toHaveBeenCalledWith('https://wa.me/917977239722');
   });
