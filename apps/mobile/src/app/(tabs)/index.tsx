@@ -38,7 +38,7 @@ const startSync = config.ok
     }
   : undefined;
 
-// Owners get a read-only Today above the web link; accountants get the link alone (ADR-081).
+// Owners and project managers get a read-only Today above the web link; accountants get the link alone (ADR-081).
 function WebHome({ kind, userId }: { kind: 'web' | 'none'; userId?: string }) {
   const { today, retry } = useOwnerToday(kind === 'web' ? userId : undefined);
   return <WebHomeScreen kind={kind} today={today} onRetry={retry} />;
@@ -48,7 +48,7 @@ export default function Index() {
   // The user the layout's sign-in gate let through. With none, nothing syncs.
   const user = useSessionUser();
   const access = useAccess();
-  // Owners and accountants capture nothing on the phone, so no sync starts for them.
+  // Owners, project managers and accountants capture nothing on the phone, so no sync starts for them.
   if (access !== 'capture') return <WebHome kind={access} userId={user?.id} />;
   return (
     <HomeScreen

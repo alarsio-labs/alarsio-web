@@ -22,7 +22,7 @@ export default function TabsLayout() {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const labelFont = useFontStyle(true);
-  // Owners and accountants capture nothing on the phone: Home and More only (ADR-050).
+  // Only supervisors capture on the phone. Everyone else gets Home and More only (ADR-050).
   const captures = useAccess() === 'capture';
   return (
     <Tabs

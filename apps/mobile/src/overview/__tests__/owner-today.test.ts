@@ -44,10 +44,10 @@ describe('fetchOwnerToday', () => {
     expect(calls.map((c) => c.table)).toEqual(['memberships']);
   });
 
-  it('asks only for the owner memberships of this user, and the views for that day', async () => {
+  it('asks only for the owner and project manager memberships of this user, and the views for that day', async () => {
     const { client, calls } = fake({ memberships: owner });
     await fetchOwnerToday(client, USER, NOW);
-    expect(calls[0]?.filters).toEqual({ user_id: USER, role: 'owner' });
+    expect(calls[0]?.filters).toEqual({ user_id: USER, role: ['owner', 'project_manager'] });
     expect(calls.find((c) => c.table === 'daily_report_status')?.filters).toEqual({ org_id: ['org-1'], report_date: '2026-12-09' });
     expect(calls.find((c) => c.table === 'site_exceptions')?.filters).toEqual({ org_id: ['org-1'], exception_date: '2026-12-09' });
   });

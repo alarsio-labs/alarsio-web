@@ -2171,6 +2171,12 @@ no cache, an owner or accountant sees the capture app and can save a record the 
 supervisor keeps the capture app until the next online check; and the phone reads Identity's `memberships` table
 directly, which `ARCHITECTURE.md` does not name. If Identity wants a view later, the phone's answer does not change.
 
+**Update 21 Dec 2026 (R1 changed for project managers).** On the phone, a project manager only views; only the assigned
+supervisor records. `can_record_on_site` allows only a supervisor, so a project manager's phone records were all refused.
+A project manager now gets the same read-only shell as an owner (Home with Today across their sites, and More), with every
+capture screen hidden. The server rule is unchanged. Known limits: a project manager who is also a supervisor in another
+company keeps the capture app; a cached `capture` answer lasts until the next online check.
+
 ---
 
 ## ADR-051 · The phone holds its author's report statuses, so a send-back reaches the supervisor
