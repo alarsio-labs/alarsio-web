@@ -1,7 +1,7 @@
 // Delete my account (ADR-066). Owner: Identity (Manish).
 // Verify eligibility before removing the avatar through Storage, then commit deletion.
 
-import type { SupabaseClient } from '@supabase/supabase-js';
+import type { AlarsioClient } from '../lib/supabase';
 
 export type DeleteResult = 'deleted' | 'soleOwner' | 'rateLimited' | 'needsRecentSignIn' | 'failed';
 
@@ -14,7 +14,7 @@ function refusal(code: string): Exclude<DeleteResult, 'deleted'> {
 }
 
 export async function callDeleteMyAccount(
-  supabase: SupabaseClient,
+  supabase: AlarsioClient,
   removeAvatar: () => Promise<boolean>,
 ): Promise<DeleteResult> {
   try {

@@ -4,7 +4,7 @@
 // interfaces in photo-store.ts and photo-upload.ts, so it is tested without a
 // phone. Expo APIs checked against the SDK 57 docs.
 
-import type { SupabaseClient } from '@supabase/supabase-js';
+import type { AlarsioClient } from '../lib/supabase';
 import { File } from 'expo-file-system';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
@@ -101,7 +101,7 @@ function codeOf(error: StorageFailure): number | null {
  * is not the photo author's, with that session's token sent as the header
  * (ADR-020, like the push). An existing object is a replay, not an error.
  */
-export function supabasePhotoStorage(supabase: SupabaseClient): PhotoStorage {
+export function supabasePhotoStorage(supabase: AlarsioClient): PhotoStorage {
   return {
     async upload(userId, path, bytes, contentType): Promise<UploadOutcome> {
       const { data } = await supabase.auth.getSession();

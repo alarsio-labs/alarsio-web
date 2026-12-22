@@ -4,7 +4,7 @@
 // the person back to alarsio://auth/callback with a one-time code. The code is swapped for a
 // session here. Needs the internet, like every first sign-in.
 
-import type { SupabaseClient } from '@supabase/supabase-js';
+import type { AlarsioClient } from '../lib/supabase';
 
 export const GOOGLE_REDIRECT = 'alarsio://auth/callback';
 
@@ -17,7 +17,7 @@ export type OpenAuthSession = (url: string, redirectUrl: string) => Promise<{ ty
 const param = (url: string, name: string) =>
   url.match(new RegExp(`[?&#]${name}=([^&#]*)`))?.[1];
 
-export async function signInWithGoogle(supabase: SupabaseClient, open: OpenAuthSession): Promise<GoogleResult> {
+export async function signInWithGoogle(supabase: AlarsioClient, open: OpenAuthSession): Promise<GoogleResult> {
   try {
     const { data, error } = await supabase.auth.signInWithOAuth({
       provider: 'google',

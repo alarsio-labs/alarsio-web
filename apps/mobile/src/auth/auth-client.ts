@@ -8,7 +8,9 @@
 // signed in through a restart with no signal, even after the access token has
 // expired. Only a refresh the server refuses, or a sign-out, ends the session.
 
-import { isAuthRetryableFetchError, type SupabaseClient } from '@supabase/supabase-js';
+import { isAuthRetryableFetchError } from '@supabase/supabase-js';
+
+import type { AlarsioClient } from '../lib/supabase';
 import { AppState } from 'react-native';
 
 export interface SignedInUser {
@@ -78,7 +80,7 @@ export async function readStoredUser(store: SessionStore, key: string): Promise<
   }
 }
 
-export function supabaseAuthClient(supabase: SupabaseClient, store: SessionStore, storageKey: string): AuthClient {
+export function supabaseAuthClient(supabase: AlarsioClient, store: SessionStore, storageKey: string): AuthClient {
   const listeners = new Set<(user: SignedInUser | null, ended?: boolean) => void>();
   const emit = (user: SignedInUser | null, ended = false) => {
     for (const listener of listeners) listener(user, ended);

@@ -226,6 +226,9 @@ tested. The pages need a run against a real project.*
 *Server side of offline filing is in place (#63, ADR-022): `sync_daily_reports` and
 `sync_report_photos` take a report, its edits and its photos from `sync_push`.*
 
+*`sync_daily_reports` refuses a `report_date` that is not `YYYY-MM-DD`, like the other handlers
+(`20261222100000`; `sync_daily_reports_test.sql` covers `yesterday`, `2026-1-5` and a datetime).*
+
 *The phone's report screens are in #81 PR 1 (ADR-036). `report-store.test.ts` and
 `DailyReportScreen.test.tsx` prove a draft is saved to the outbox with no network, found again as
 typed after the app reopens, and never shown as submitted before the server accepts it. "Save as

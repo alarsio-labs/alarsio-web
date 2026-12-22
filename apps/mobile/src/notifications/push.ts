@@ -5,7 +5,7 @@
 // switch in Settings turns them off for this phone. Nothing here is needed for field work, so every
 // failure ends quietly.
 
-import type { SupabaseClient } from '@supabase/supabase-js';
+import type { AlarsioClient } from '../lib/supabase';
 
 export type TokenResult = { kind: 'token'; token: string } | { kind: 'denied' } | { kind: 'failed' };
 
@@ -33,7 +33,7 @@ export async function pushIsOn(store: PushStore): Promise<boolean> {
   return (await store.getItem(OFF_KEY)) !== '1';
 }
 
-export async function turnPushOn(supabase: SupabaseClient, device: PushDevice, store: PushStore): Promise<PushResult> {
+export async function turnPushOn(supabase: AlarsioClient, device: PushDevice, store: PushStore): Promise<PushResult> {
   try {
     const result = await device.getToken();
     // A leftover unregister for this same token would undo the registration below.
@@ -51,7 +51,7 @@ export async function turnPushOn(supabase: SupabaseClient, device: PushDevice, s
 }
 
 /** Stops this phone's notifications for the signed-in person. `remember` keeps the switch off. */
-export async function turnPushOff(supabase: SupabaseClient, store: PushStore, remember: boolean): Promise<void> {
+export async function turnPushOff(supabase: AlarsioClient, store: PushStore, remember: boolean): Promise<void> {
   if (remember) await store.setItem(OFF_KEY, '1');
   const token = await store.getItem(TOKEN_KEY);
   if (!token) return;
@@ -61,7 +61,7 @@ export async function turnPushOff(supabase: SupabaseClient, store: PushStore, re
   await unregisterPending(supabase, store, token);
 }
 
-async function unregisterPending(supabase: SupabaseClient, store: PushStore, token: string): Promise<void> {
+async function unregisterPending(supabase: AlarsioClient, store: PushStore, token: string): Promise<void> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     const answer = await Promise.race([
@@ -79,13 +79,13 @@ async function unregisterPending(supabase: SupabaseClient, store: PushStore, tok
 }
 
 /** Finishes an unregister that did not complete at sign-out. Runs before register_push_token. */
-export async function retryPendingUnregister(supabase: SupabaseClient, store: PushStore): Promise<void> {
+export async function retryPendingUnregister(supabase: AlarsioClient, store: PushStore): Promise<void> {
   const token = await store.getItem(PENDING_KEY);
   if (token) await unregisterPending(supabase, store, token);
 }
 
 /** On every sign-in: register this phone unless the person switched notifications off. */
-export async function syncPush(supabase: SupabaseClient, device: PushDevice, store: PushStore): Promise<void> {
+export async function syncPush(supabase: AlarsioClient, device: PushDevice, store: PushStore): Promise<void> {
   if (await pushIsOn(store)) await turnPushOn(supabase, device, store);
   // With notifications off, an old unregister still has to finish.
   else await retryPendingUnregister(supabase, store);

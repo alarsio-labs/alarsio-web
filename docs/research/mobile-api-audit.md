@@ -112,6 +112,8 @@ Severity: **blocks pilot** · **wrong data** · **minor**.
 - Severity: **minor** (no bug today; all names checked by hand above).
 - Fix: generate `packages/types/src/database.ts` from the schema and type the client.
 
+**Fixed in PR #432** (`pnpm gen:types`; the client is typed; two type errors fixed, listed in the PR).
+
 ## Sync payloads vs server handlers
 
 All 10 entities in `sync/entities.ts:4` match the list in `sync_push`
@@ -160,6 +162,7 @@ supervisor (`can_record_on_site`). Advances and cash also allow owners and accou
   sent the report back. The replay would quietly resubmit it. This is very narrow.
 - The `sync_daily_reports` handler has no YYYY-MM-DD check on `report_date`, though the other
   handlers do. The phone always sends a valid date, so this only needs a server-side hardening.
+  **Fixed in PR #432** (migration `20261222100000`).
 
 ## Not covered
 

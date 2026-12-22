@@ -11,7 +11,7 @@
 // app. Capture is never blocked on the network.
 
 import { isAppRole, type AppRole } from '@alarsio/types';
-import type { SupabaseClient } from '@supabase/supabase-js';
+import type { AlarsioClient } from '../lib/supabase';
 
 export type CaptureAccess = 'capture' | 'web' | 'none';
 
@@ -34,7 +34,7 @@ export function captureAccessFor(roles: readonly AppRole[]): CaptureAccess {
 }
 
 /** The user's roles across every company they belong to. Throws when the read fails. */
-export async function fetchRoles(supabase: SupabaseClient, userId: string): Promise<AppRole[]> {
+export async function fetchRoles(supabase: AlarsioClient, userId: string): Promise<AppRole[]> {
   const { data, error } = await supabase.from('memberships').select('role').eq('user_id', userId);
   if (error) throw new Error(error.message);
   const roles: AppRole[] = [];
@@ -45,7 +45,7 @@ export async function fetchRoles(supabase: SupabaseClient, userId: string): Prom
   return roles;
 }
 
-export async function fetchCaptureAccess(supabase: SupabaseClient, userId: string): Promise<CaptureAccess> {
+export async function fetchCaptureAccess(supabase: AlarsioClient, userId: string): Promise<CaptureAccess> {
   return captureAccessFor(await fetchRoles(supabase, userId));
 }
 
