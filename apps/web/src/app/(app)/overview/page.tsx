@@ -147,7 +147,7 @@ export default async function OverviewPage({
   const payRes =
     isOwner !== true
       ? null
-      : await supabase.from("payment_requests").select("amount_paise").eq("org_id", org).eq("status", "pending").order("requested_at").limit(PAY_LIMIT);
+      : await supabase.from("payment_request_status").select("amount_paise").eq("org_id", org).eq("status", "pending").order("requested_at").limit(PAY_LIMIT);
   const owedRes =
     isOwner !== true
       ? null

@@ -1,7 +1,7 @@
 import type { SiteRow } from "../reports/rows";
 
 // The owner's money cards (ADR-085): payment requests waiting for an answer, from
-// payment_requests, and what is still owed to parties, from party_balances. Whole paise.
+// payment_request_status, and what is still owed to parties, from party_balances. Whole paise.
 export type WaitingRow = { amount_paise: number };
 export type BalanceRow = { site_id: string; balance_paise: number };
 
