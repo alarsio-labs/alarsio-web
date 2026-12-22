@@ -417,6 +417,7 @@
       "date_future": "The date cannot be in the future.",
       "date_old": "The date cannot be more than a year ago.",
       "kind_invalid": "Choose what kind of entry this is.",
+      "opening_not_first": "Opening stock can only be the first entry for a material. Use Received or Adjustment instead.",
       "material_not_found": "This material is not on this phone. Refresh and try again.",
       "generic": "Could not save on this phone. Try again."
     }

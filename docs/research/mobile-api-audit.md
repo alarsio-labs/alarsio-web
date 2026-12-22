@@ -126,6 +126,8 @@ supervisor (`can_record_on_site`). Advances and cash also allow owners and accou
   has `transaction_count = 0`, or add that column to the pull) and no queued movement in the outbox.
   Refuse it in `buildMovement` with a clear message.
 
+**Fixed in PR #429** (phone reads the mirror balance and outbox; a balance back at exactly 0 after movements is still offered, and the server refuses it).
+
 ### B8. Fixing a refused check-in puts the reason on the wrong leg
 
 - File: `apps/mobile/src/attendance/visit-store.ts:66-77` (`resendWithReason`).
@@ -135,6 +137,8 @@ supervisor (`can_record_on_site`). Advances and cash also allow owners and accou
 - Role: supervisor. Case: check-in outside the geofence without a reason, then a check-out.
 - Severity: **minor**. Not tested by hand; from code reading.
 - Fix: put the reason on the leg the server named in its reject reason, or ask for both.
+
+**Fixed in PR #429** (the server reject does not name a leg, so the phone picks the leg outside the fence that has no reason).
 
 ### Lower-risk notes (no fix proposed)
 
