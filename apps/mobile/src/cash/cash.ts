@@ -8,7 +8,7 @@
 
 import { AMOUNT_MAX_PAISE, NOTE_MAX, cleanNote, isCalendarDay, parseAmount, type AmountErrorCode } from '../advances/advance';
 import i18n from '../i18n';
-import type { OutboxStatus } from '../sync/entities';
+import { isRefused, type OutboxStatus } from '../sync/entities';
 
 const t = i18n.t.bind(i18n);
 
@@ -141,9 +141,6 @@ export interface CashBalance {
   boxPaise: number;
 }
 
-/** A record the server refused is not in the books. */
-const counts = (line: CashLine) => line.status !== 'rejected' && line.status !== 'conflict';
-
 /** Records not yet confirmed by the server: they still count in the balance, but are not final (ADR-009). */
 export const isWaiting = (line: CashLine) =>
   line.status === 'pending' || line.status === 'syncing' || line.status === 'failed';
@@ -154,7 +151,7 @@ export function cashBalance(lines: readonly CashLine[], month: string): CashBala
   let outPaise = 0;
   let advancesPaise = 0;
   for (const line of lines) {
-    if (!line.entryDate.startsWith(month) || !counts(line) || line.office) continue;
+    if (!line.entryDate.startsWith(month) || isRefused(line.status) || line.office) continue;
     if (line.source === 'advance') {
       if (!line.cancelled) advancesPaise += line.amountPaise;
     } else if (line.category !== null) {

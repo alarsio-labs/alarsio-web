@@ -247,14 +247,14 @@ describe('advance store', () => {
       await expect(reverseAdvance(db, USER_A, SITE, reversal, NOW)).rejects.toMatchObject({ code: 'advance_not_found' });
     });
 
-    it('cancels once, but again after the server refused the cancellation', async () => {
+    it.each(['rejected', 'conflict'])('cancels once, but again after the cancellation is %s', async (status) => {
       const id = await saveAdvance(db, USER_A, SITE, draft(), NOW);
       await markSynced(id);
       const reversal = await reverseAdvance(db, USER_A, SITE, id, NOW);
 
       await expect(reverseAdvance(db, USER_A, SITE, id, NOW)).rejects.toMatchObject({ code: 'already_cancelled' });
 
-      await db.run(`update outbox set status = 'rejected', reason = 'invalid_input' where record_id = ?`, [reversal]);
+      await db.run(`update outbox set status = ?, reason = 'invalid_input' where record_id = ?`, [status, reversal]);
       await expect(reverseAdvance(db, USER_A, SITE, id, NOW)).resolves.toEqual(expect.any(String));
     });
   });
