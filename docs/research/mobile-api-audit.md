@@ -94,12 +94,16 @@ Severity: **blocks pilot** · **wrong data** · **minor**.
 - Severity: **minor**.
 - Fix: read `site_details` (it has `approval_status`) and filter `approval_status = 'approved'`.
 
+**Fixed in PR #N** (reads `site_details`; only approved, active sites are listed).
+
 ### B6. Owner today counts at most 2000 exceptions
 
 - File: `apps/mobile/src/overview/owner-today.ts:55`.
 - What breaks: with more than 2000 rows for the day, the attention count is silently low.
 - Severity: **minor** (unlikely at 2–20 sites).
 - Fix: none now; or ask PostgREST for a count per site.
+
+**Fixed in PR #N** (one exact count per site, no row limit; no new view).
 
 ### M4. No generated database types
 

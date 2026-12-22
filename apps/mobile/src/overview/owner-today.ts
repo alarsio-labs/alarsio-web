@@ -49,12 +49,11 @@ export async function fetchOwnerToday(supabase: SupabaseClient, userId: string, 
   if (orgs.length === 0) return null;
 
   const day = istToday(now);
-  const [sites, reports, exceptions] = await Promise.all([
-    supabase.from('site_directory').select('id, name, status').in('org_id', orgs).order('name').order('id').limit(200),
+  const [sites, reports] = await Promise.all([
+    supabase.from('site_details').select('id, name, status, approval_status').in('org_id', orgs).order('name').order('id').limit(200),
     supabase.from('daily_report_status').select('site_id, status, flagged').in('org_id', orgs).eq('report_date', day).limit(500),
-    supabase.from('site_exceptions').select('site_id').in('org_id', orgs).eq('exception_date', day).limit(2000),
   ]);
-  for (const res of [sites, reports, exceptions]) if (res.error) throw new Error(res.error.message);
+  for (const res of [sites, reports]) if (res.error) throw new Error(res.error.message);
 
   const reportBySite = new Map(
     strict(reports.data, (r) => {
@@ -62,13 +61,31 @@ export async function fetchOwnerToday(supabase: SupabaseClient, userId: string, 
       return text(r.site_id) && state && typeof r.flagged === 'boolean' ? { id: r.site_id, state, flagged: r.flagged } : null;
     }).map((r) => [r.id, r]),
   );
-  const attention = new Map<string, number>();
-  for (const id of strict(exceptions.data, (r) => (text(r.site_id) ? r.site_id : null))) attention.set(id, (attention.get(id) ?? 0) + 1);
+  // Only an approved, active site can take a record, so only it can be "not filed".
+  const open = strict(sites.data, (r) =>
+    text(r.id) && text(r.name) && text(r.status) && text(r.approval_status)
+      ? { id: r.id, name: r.name, active: r.status === 'active' && r.approval_status === 'approved' }
+      : null,
+  ).filter((s) => s.active);
 
-  return strict(sites.data, (r) =>
-    text(r.id) && text(r.name) && text(r.status) ? { id: r.id, name: r.name, status: r.status } : null,
-  )
-    .filter((s) => s.status === 'active')
+  // One exact count per site: a row read stops at the server's row limit and would count low.
+  const attention = new Map(
+    await Promise.all(
+      open.map(async (s): Promise<[string, number]> => {
+        const res = await supabase
+          .from('site_exceptions')
+          .select('site_id', { count: 'exact', head: true })
+          .in('org_id', orgs)
+          .eq('site_id', s.id)
+          .eq('exception_date', day);
+        if (res.error) throw new Error(res.error.message);
+        if (typeof res.count !== 'number') throw new Error('unreadable');
+        return [s.id, res.count];
+      }),
+    ),
+  );
+
+  return open
     .map((s): TodayRow => {
       const rep = reportBySite.get(s.id);
       return { siteId: s.id, siteName: s.name, report: rep?.state ?? 'not_filed', flagged: rep?.flagged ?? false, attention: attention.get(s.id) ?? 0 };
