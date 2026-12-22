@@ -104,7 +104,7 @@ describe('materials in airplane mode, end to end (#82)', () => {
       {
         entity: 'material_transactions',
         record_id: recordId,
-        payload: { material_id: CEMENT, kind: 'usage', quantity: 12.5, occurred_on: '2026-10-20' },
+        payload: { material_id: CEMENT, kind: 'usage', quantity: 12.5, occurred_on: '2026-10-20', saved_on: '2026-10-20' },
       },
     ]);
     expect(await countByStatus(db, USER_A)).toMatchObject({ synced: 1, pending: 0, failed: 0 });

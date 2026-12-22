@@ -182,7 +182,7 @@ describe('SiteMaterialsScreen (#82)', () => {
 
     const rows = await outboxRows(db);
     expect(rows).toHaveLength(1);
-    expect(JSON.parse(rows[0]!.payload)).toEqual({ material_id: CEMENT, kind: 'usage', quantity: 12.5, occurred_on: '2026-10-20' });
+    expect(JSON.parse(rows[0]!.payload)).toEqual({ material_id: CEMENT, kind: 'usage', quantity: 12.5, occurred_on: '2026-10-20', saved_on: '2026-10-20' });
   });
 
   describe('material requests (ADR-063)', () => {
