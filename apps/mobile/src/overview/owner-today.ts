@@ -1,7 +1,7 @@
 // The owner's read-only "Today across sites" (ADR-081). Online only: it reads the same published
 // views as the web /overview (ADR-041) as the signed-in user, and keeps nothing on the phone.
 
-import type { SupabaseClient } from '@supabase/supabase-js';
+import type { AlarsioClient } from '../lib/supabase';
 
 export type ReportState = 'not_filed' | 'waiting' | 'sent_back' | 'reviewed';
 
@@ -42,7 +42,7 @@ function rank(r: TodayRow): number {
 }
 
 /** The rows for today, or null when the user is neither owner nor project manager. RLS limits a project manager to their sites. Throws when any read fails. */
-export async function fetchOwnerToday(supabase: SupabaseClient, userId: string, now: Date = new Date()): Promise<TodayRow[] | null> {
+export async function fetchOwnerToday(supabase: AlarsioClient, userId: string, now: Date = new Date()): Promise<TodayRow[] | null> {
   const owned = await supabase.from('memberships').select('org_id').eq('user_id', userId).in('role', ['owner', 'project_manager']);
   if (owned.error) throw new Error(owned.error.message);
   const orgs = strict(owned.data, (r) => (text(r.org_id) ? r.org_id : null));
