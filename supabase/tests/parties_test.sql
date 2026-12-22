@@ -522,4 +522,33 @@ begin
   perform test_assert(r = 'rejected / unknown_entity', 'a misspelt entity is still unknown: ' || r);
 end $$;
 
+-- --------------------------------------------------------- the back-date limit
+
+do $$
+declare r text;
+  a uuid := 'a0000000-0000-0000-0000-00000000000a';
+  sup uuid := 'b0000000-0000-0000-0000-00000000000b';
+  sharma uuid := 'd1000000-0000-0000-0000-000000000001';
+  today date := (now() at time zone 'Asia/Kolkata')::date;
+  bill jsonb;
+begin
+  perform test_as(a);
+  perform public.set_backdate_limit('51000000-0000-0000-0000-000000000001', sup, 0);
+  execute 'reset role';
+  bill := jsonb_build_object('site_id', '51000000-0000-0000-0000-000000000001', 'party_id', sharma,
+                             'entry_date', today - 1, 'amount_paise', 700);
+
+  r := public.pl_bill(sup, 'e1000000-0000-0000-0000-000000000040', sharma, 700, today - 1);
+  perform test_assert(r like 'PS410:%', 'limit 0: a bill dated yesterday is refused: ' || r);
+  r := public.pl_bill(sup, 'e1000000-0000-0000-0000-000000000041', sharma, 700, today);
+  perform test_assert(r = 'ok', 'limit 0: a bill dated today is recorded: ' || r);
+  r := public.pl_bill(a, 'e1000000-0000-0000-0000-000000000042', sharma, 700, today - 1);
+  perform test_assert(r = 'ok', 'the owner has no limit: ' || r);
+  r := public.pl_push(sup, 'party_entries', 'e1000000-0000-0000-0000-000000000043', bill);
+  perform test_assert(r = 'rejected / outside_edit_window', 'through sync_push the bill is rejected: ' || r);
+  r := public.pl_push(sup, 'party_entries', 'e1000000-0000-0000-0000-000000000044',
+                      bill || jsonb_build_object('saved_on', today - 1));
+  perform test_assert(r like 'accepted%', 'a bill saved on the phone yesterday is accepted: ' || r);
+end $$;
+
 rollback;

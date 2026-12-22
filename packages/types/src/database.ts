@@ -1175,6 +1175,7 @@ export type Database = {
         Row: {
           assigned_at: string;
           assigned_by: string;
+          backdate_limit_days: number | null;
           id: string;
           org_id: string;
           site_id: string;
@@ -1186,6 +1187,7 @@ export type Database = {
         Insert: {
           assigned_at?: string;
           assigned_by?: string;
+          backdate_limit_days?: number | null;
           id?: string;
           org_id: string;
           site_id: string;
@@ -1196,6 +1198,7 @@ export type Database = {
         Update: {
           assigned_at?: string;
           assigned_by?: string;
+          backdate_limit_days?: number | null;
           id?: string;
           org_id?: string;
           site_id?: string;
@@ -3137,6 +3140,10 @@ export type Database = {
         };
         Returns: undefined;
       };
+      check_backdate_limit: {
+        Args: { p_record_date: string; p_saved_on?: string; p_site_id: string };
+        Returns: undefined;
+      };
       clear_my_staff_access: {
         Args: Record<PropertyKey, never>;
         Returns: undefined;
@@ -3308,6 +3315,10 @@ export type Database = {
       };
       send_back_daily_report: {
         Args: { p_reason: string; p_report_id: string };
+        Returns: undefined;
+      };
+      set_backdate_limit: {
+        Args: { p_days: number; p_site_id: string; p_user_id: string };
         Returns: undefined;
       };
       site_visit_matches: {
