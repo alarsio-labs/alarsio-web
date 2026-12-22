@@ -37,7 +37,7 @@ const SITE_2 = '51000000-0000-4000-8000-000000000002';
 const NOW = new Date('2026-10-20T03:40:00.000Z'); // 09:10 IST, Tue 20 Oct
 const TODAY = '2026-10-20';
 const worker = (n: number) => `77000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
-const EMPTY = { headcount: '', workDone: '', blockers: '', seriousBlocker: false, safetyIncident: false, nextDayPlan: '' };
+const EMPTY = { headcount: '', workDone: '', blockers: '', seriousBlocker: false, safetyIncident: false, nextDayPlan: '', work: {} };
 const FULL = { ...EMPTY, headcount: '12', workDone: 'Slab' };
 
 describe('HomeScreen as Today (A8)', () => {

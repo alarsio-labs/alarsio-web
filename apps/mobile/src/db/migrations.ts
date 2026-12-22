@@ -407,4 +407,23 @@ export const deviceMigrations: readonly DeviceMigration[] = [
         add column source text not null default 'site' check (source in ('site', 'office'));
     `,
   },
+  {
+    // ADR-086. The open work items, and the quantities on the server's copy of a report.
+    version: 20,
+    name: 'mirror work items',
+    sql: `
+      alter table mirror_report_status add column work_quantities text;
+      create table mirror_work_items (
+        id text primary key, site_id text not null, name text not null, unit text not null
+      );
+    `,
+  },
+  {
+    // ADR-086. Closed items are held too, so a quantity already entered for one stays visible.
+    version: 21,
+    name: 'mirror work item closed',
+    sql: `
+      alter table mirror_work_items add column closed integer not null default 0;
+    `,
+  },
 ];

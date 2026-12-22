@@ -88,9 +88,11 @@ const SOURCES: Record<MirrorKind, { table: Relation; columns: string; key: strin
   report_status: {
     table: 'daily_report_status',
     columns:
-      'id, site_id, report_date, status, review_note, reviewed_at, headcount, blockers, serious_blocker, safety_incident, work_done, next_day_plan',
+      'id, site_id, report_date, status, review_note, reviewed_at, headcount, blockers, serious_blocker, safety_incident, work_done, next_day_plan, work_quantities',
     key: 'id',
   },
+  // Daily Reporting's published view (ADR-086).
+  work_items: { table: 'site_work_progress', columns: 'id, site_id, name, unit, closed', key: 'id' },
 };
 
 export interface MirrorSourceOptions {
