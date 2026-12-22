@@ -63,9 +63,9 @@ export const EXPORT_TABLES: readonly ExportTable[] = [
   {
     table: "site_assignments",
     group: "Sites",
-    about: "Which team member is assigned to which site, and when.",
+    about: "Which team member is assigned to which site, when, and the back-date limit set for them.",
     orgColumn: "org_id",
-    columns: ["id", "org_id", "site_id", "user_id", "assigned_by", "assigned_at", "unassigned_at", "unassigned_by"]
+    columns: ["id", "org_id", "site_id", "user_id", "assigned_by", "assigned_at", "unassigned_at", "unassigned_by", "backdate_limit_days"]
   },
   // Workforce
   {
