@@ -60,6 +60,7 @@ describe("advanceErrorCode", () => {
     ["22023", "advance_date"],
     ["23514", "advance_rule"],
     ["23505", "advance_exists"],
+    ["PS410", "advance_backdated"],
     ["XX000", "generic"],
     [undefined, "generic"],
   ])("maps %s to %s", (state, code) => {
