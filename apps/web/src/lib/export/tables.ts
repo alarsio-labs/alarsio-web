@@ -211,6 +211,21 @@ export const EXPORT_TABLES: readonly ExportTable[] = [
     orgColumn: "org_id",
     columns: ["id", "org_id", "site_id", "entry_date", "category", "amount_paise", "note", "reverses_id", "recorded_by", "created_at", "source"]
   },
+  // Party ledger (ADR-085)
+  {
+    table: "parties",
+    group: "Party ledger",
+    about: "The suppliers and other parties you owe money to.",
+    orgColumn: "org_id",
+    columns: ["id", "org_id", "name", "created_by", "created_at"]
+  },
+  {
+    table: "party_entries",
+    group: "Party ledger",
+    about: "Bills from each party and the payments made to them. Amounts are in paise (100 paise = ₹1).",
+    orgColumn: "org_id",
+    columns: ["id", "org_id", "site_id", "party_id", "entry_date", "kind", "amount_paise", "note", "reverses_id", "recorded_by", "created_at"]
+  },
   // Wage Summaries
   {
     table: "wage_periods",

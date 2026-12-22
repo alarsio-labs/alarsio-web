@@ -142,8 +142,33 @@ describe('outbox', () => {
       const all = await rows(db);
       expect(all).toHaveLength(2);
       expect((await row(db, 1))!.seq).toBe(seqBefore);
-      expect(JSON.parse((await row(db, 1))!.payload)).toEqual({ qty: 5 });
+      expect(JSON.parse((await row(db, 1))!.payload)).toEqual({ qty: 5, saved_on: '2026-10-20' });
       expect(all.map((r) => r.record_id)).toEqual([ID(1), ID(2)]);
+    });
+
+    it('stamps the India day of the save on the records the server can refuse as back-dated (ADR-085)', async () => {
+      const stamped = ['attendance_days', 'attendance_entries', 'attendance_corrections', 'cash_entries', 'worker_advances', 'material_transactions'] as const;
+      for (const [n, entity] of stamped.entries()) {
+        await enqueue(db, { ...entry(n + 1, { site_id: null }), entity }, T0);
+      }
+      await enqueue(db, { ...entry(9, { site_id: null }), entity: 'daily_reports' }, T0);
+
+      const all = await rows(db);
+      expect(all.slice(0, 6).map((r) => JSON.parse(r.payload).saved_on)).toEqual(Array(6).fill('2026-10-20'));
+      expect(JSON.parse(all[6]!.payload)).not.toHaveProperty('saved_on');
+    });
+
+    it('stamps the day of the latest save, in India time, and takes a later save over an earlier one', async () => {
+      const lateEvening = new Date('2026-10-20T19:00:00.000Z'); // 00:30 IST on the 21st
+      await enqueue(db, entry(1, { qty: 1 }), T0);
+      expect(JSON.parse((await row(db, 1))!.payload).saved_on).toBe('2026-10-20');
+      await enqueue(db, entry(1, { qty: 1 }), lateEvening);
+      expect(JSON.parse((await row(db, 1))!.payload).saved_on).toBe('2026-10-21');
+    });
+
+    it('replaces a saved_on a caller passes in: the phone decides, not the screen', async () => {
+      await enqueue(db, entry(1, { qty: 1, saved_on: '2020-01-01' }), T0);
+      expect(JSON.parse((await row(db, 1))!.payload).saved_on).toBe('2026-10-20');
     });
 
     it('treats an upper-case id as the same record', async () => {
@@ -184,7 +209,7 @@ describe('outbox', () => {
 
       const first = await claimBatch(db, USER_A, T0);
       expect(first).toHaveLength(MAX_BATCH);
-      expect(first[0]).toEqual({ entity: 'material_transactions', recordId: ID(1), payload: { qty: 1 } });
+      expect(first[0]).toEqual({ entity: 'material_transactions', recordId: ID(1), payload: { qty: 1, saved_on: '2026-10-20' } });
       expect(first[MAX_BATCH - 1]!.recordId).toBe(ID(MAX_BATCH));
       expect((await countByStatus(db)).syncing).toBe(MAX_BATCH);
 
@@ -278,7 +303,7 @@ describe('outbox', () => {
       expect(await row(db, 1)).toMatchObject({ status: 'pending', dirty: 0 });
       const next = await claimBatch(db, USER_A, at(3));
       expect(next).toEqual([
-        { entity: 'material_transactions', recordId: ID(1), payload: { status: 'submitted' } },
+        { entity: 'material_transactions', recordId: ID(1), payload: { status: 'submitted', saved_on: '2026-10-20' } },
       ]);
     });
 
@@ -427,7 +452,7 @@ describe('outbox', () => {
       expect(await row(db, 1)).toMatchObject({ status: 'pending', dirty: 0 });
       expect(await claimBatch(db, USER_A, at(3))).toEqual([]);
       expect(await claimBatch(db, USER_B, at(3))).toEqual([
-        { entity: 'material_transactions', recordId: ID(1), payload: { v: 'B' } },
+        { entity: 'material_transactions', recordId: ID(1), payload: { v: 'B', saved_on: '2026-10-20' } },
       ]);
     });
 
@@ -437,7 +462,7 @@ describe('outbox', () => {
 
       expect(await claimBatch(db, USER_A, at(2))).toEqual([]);
       expect(await claimBatch(db, USER_B, at(2))).toEqual([
-        { entity: 'material_transactions', recordId: ID(1), payload: { qty: 7 } },
+        { entity: 'material_transactions', recordId: ID(1), payload: { qty: 7, saved_on: '2026-10-20' } },
       ]);
     });
 

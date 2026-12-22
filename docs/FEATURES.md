@@ -423,8 +423,8 @@ ledger table. It adds no row and ticks none.*
 *The cash book is #258 (ADR-058) and is not one of the nine modules until the team agrees. Server side: `cash_entries`
 (append-only), `apply_cash_entry`, `sync_cash_entries` and the views `cash_book_totals` and `cash_book_days` (migrations
 `20261128150000_cash_entries.sql`, `20261128160000_sync_cash_entries.sql`, `20261213100000_cash_book_days.sql` and
-`20261216120000_cash_entries_office_tag.sql`, `cash_entries_test.sql`). Each entry is tagged `site` or `office`; an office entry stays in the book but does not move the site's box (ADR-085). The phone screen
-is a second PR. It adds no row above and ticks none.*
+`20261216120000_cash_entries_office_tag.sql`; test `cash_entries_test.sql`). Each entry is tagged `site` or `office`; an office entry stays in the book but does not move the site's box (ADR-085). The phone screen
+is a second PR. It adds no row above and ticks none. Party ledger, part 1 (ADR-085): `parties` and the append-only `party_entries` (bills, a credit), `apply_party`, `apply_party_bill`, the sync handlers and the views `party_balances`, `party_directory` and `party_ledger_lines`, in `20261223100000_party_ledger.sql` and `parties_test.sql`. Payments, photos and the phone screens follow.*
 
 ## Money control (proposed, ADR-085)
 
@@ -432,6 +432,7 @@ is a second PR. It adds no row above and ticks none.*
 - [ ] **Identity & Access · Manish.** The owner can hide rates and amounts per user and limit back-date edits per user per site. The server enforces both. `0` means today only. The owner is exempt from the day limit. Keep the four roles.
   - #407 server side, step 1 (migration `20261222110000_site_assignments_backdate_limit.sql`, `backdate_limit_test.sql`): the column, `set_backdate_limit` and `check_backdate_limit`. Not ticked: no write path calls the check yet, and the phone and web reasons come later.
   - #407 step 2 (migration `20261222120000_back_date_limit_write_paths.sql`, `backdate_write_paths_test.sql`): attendance days, entries, corrections and `mark_all_present`, cash entries, advances and material movements call `check_backdate_limit`. `sync_push` reads the phone's `saved_on` and answers `rejected / outside_edit_window` (`PS410`). Still not ticked: the phone and web do not send `saved_on` or show the reason yet.
+  - #407 step 3 (phone): `enqueue` stamps `saved_on` (the India day of the save) on attendance, cash, advance and material records. `sync.reason.outside_edit_window` says why a record was refused, in English and Hindi. Still not ticked: the web does not show the reason or set the limit yet.
 - [ ] **Audit, Retention & Guards · Anuradha.** The owner sees Pending and Checked edits or reversals in a queue drawn from the audit trail.
 - [ ] **Daily Reporting · Anuradha.** Give each DPR work item a target quantity and show % done from reported quantities. Owner Today shows progress and missing reports.
   - Work items, quantities and % done are built (#436, above). Progress and missing reports on owner Today are #437.
