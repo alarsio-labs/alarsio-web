@@ -147,15 +147,15 @@ describe('outbox', () => {
     });
 
     it('stamps the India day of the save on the records the server can refuse as back-dated (ADR-085)', async () => {
-      const stamped = ['attendance_days', 'attendance_entries', 'attendance_corrections', 'cash_entries', 'worker_advances', 'material_transactions'] as const;
+      const stamped = ['attendance_days', 'attendance_entries', 'attendance_corrections', 'cash_entries', 'worker_advances', 'material_transactions', 'party_entries'] as const;
       for (const [n, entity] of stamped.entries()) {
         await enqueue(db, { ...entry(n + 1, { site_id: null }), entity }, T0);
       }
       await enqueue(db, { ...entry(9, { site_id: null }), entity: 'daily_reports' }, T0);
 
       const all = await rows(db);
-      expect(all.slice(0, 6).map((r) => JSON.parse(r.payload).saved_on)).toEqual(Array(6).fill('2026-10-20'));
-      expect(JSON.parse(all[6]!.payload)).not.toHaveProperty('saved_on');
+      expect(all.slice(0, stamped.length).map((r) => JSON.parse(r.payload).saved_on)).toEqual(Array(stamped.length).fill('2026-10-20'));
+      expect(JSON.parse(all[stamped.length]!.payload)).not.toHaveProperty('saved_on');
     });
 
     it('stamps the day of the latest save, in India time, and takes a later save over an earlier one', async () => {
