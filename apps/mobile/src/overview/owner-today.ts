@@ -25,6 +25,9 @@ export interface WorkItem {
 
 const WORK_LIMIT = 1000;
 
+// Rounded down, in whole thousandths like the web's percentDone, so 29 of 100 is not 28%.
+const percentDone = (done: number, target: number) => Math.floor((Math.round(done * 1000) * 100) / Math.round(target * 1000));
+
 const REPORT_STATE: Record<string, ReportState> = { submitted: 'waiting', rejected: 'sent_back', reviewed: 'reviewed' };
 
 const text = (v: unknown): v is string => typeof v === 'string';
@@ -84,8 +87,7 @@ export async function fetchOwnerToday(supabase: AlarsioClient, userId: string, n
   );
   const items = strict(work.data, (r) =>
     text(r.id) && text(r.site_id) && text(r.name) && typeof r.target_quantity === 'number' && typeof r.done_quantity === 'number' && typeof r.behind === 'boolean'
-      ? // Rounded down, so 99.6% never reads as finished.
-        { siteId: r.site_id, item: { id: r.id, name: r.name, percent: Math.floor((r.done_quantity / r.target_quantity) * 100), behind: r.behind } }
+      ? { siteId: r.site_id, item: { id: r.id, name: r.name, percent: percentDone(r.done_quantity, r.target_quantity), behind: r.behind } }
       : null,
   );
   // A cut-off list could leave a site out of "DPR not filled", so it is a failed read.

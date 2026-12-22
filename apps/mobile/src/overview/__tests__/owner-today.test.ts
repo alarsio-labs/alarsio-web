@@ -159,6 +159,11 @@ describe('fetchOwnerToday work progress (#437)', () => {
     expect(calls.find((c) => c.table === 'site_work_progress')?.filters).toEqual({ org_id: ['org-1'], closed: false, start_date: '2026-12-09' });
   });
 
+  it('does not lose 1% on 29 of 100', async () => {
+    const { client } = fake({ memberships: owner, site_details: sites, site_work_progress: ok([{ ...item, target_quantity: 100, done_quantity: 29 }]) });
+    expect((await fetchOwnerToday(client, USER, NOW))?.[0]?.work[0]?.percent).toBe(29);
+  });
+
   it.each([
     ['errors', { data: null, error: { message: 'offline' } }, 'offline'],
     ['has an unreadable row', ok([{ ...item, behind: null }]), 'unreadable'],
