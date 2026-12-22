@@ -3,10 +3,11 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { fetchOwnerToday, istToday } from '../owner-today';
 
 const USER = '11111111-0000-4000-8000-00000000000a';
-type Result = { data: unknown; error: { message: string } | null };
+type Result = { data: unknown; error: { message: string } | null; count?: number | null };
+type Answer = Result | ((filters: Record<string, unknown>) => Result);
 
 // A fake client: each table answers with its result, and every filter is recorded.
-function fake(tables: Record<string, Result>) {
+function fake(tables: Record<string, Answer>) {
   const calls: { table: string; filters: Record<string, unknown> }[] = [];
   const client = {
     from(table: string) {
@@ -18,7 +19,10 @@ function fake(tables: Record<string, Result>) {
         limit: () => q,
         eq: (col: string, v: unknown) => ((call.filters[col] = v), q),
         in: (col: string, v: unknown) => ((call.filters[col] = v), q),
-        then: (resolve: (r: Result) => unknown) => resolve(tables[table] ?? { data: [], error: null }),
+        then: (resolve: (r: Result) => unknown) => {
+          const answer = tables[table] ?? { data: [], error: null, count: 0 };
+          return resolve(typeof answer === 'function' ? answer(call.filters) : answer);
+        },
       };
       return q;
     },
@@ -28,6 +32,8 @@ function fake(tables: Record<string, Result>) {
 
 const ok = (data: unknown): Result => ({ data, error: null });
 const owner = ok([{ org_id: 'org-1' }]);
+// site_exceptions answers a per-site count request, as PostgREST does for head + exact.
+const counts = (bySite: Record<string, number>): Answer => (f) => ({ data: null, error: null, count: bySite[String(f.site_id)] ?? 0 });
 const NOW = new Date('2026-12-08T20:00:00Z'); // 01:30 on the 9th in India
 
 describe('istToday', () => {
@@ -45,27 +51,30 @@ describe('fetchOwnerToday', () => {
   });
 
   it('asks only for the owner and project manager memberships of this user, and the views for that day', async () => {
-    const { client, calls } = fake({ memberships: owner });
+    const { client, calls } = fake({
+      memberships: owner,
+      site_details: ok([{ id: 's1', name: 'Alpha', status: 'active', approval_status: 'approved' }]),
+    });
     await fetchOwnerToday(client, USER, NOW);
     expect(calls[0]?.filters).toEqual({ user_id: USER, role: ['owner', 'project_manager'] });
     expect(calls.find((c) => c.table === 'daily_report_status')?.filters).toEqual({ org_id: ['org-1'], report_date: '2026-12-09' });
-    expect(calls.find((c) => c.table === 'site_exceptions')?.filters).toEqual({ org_id: ['org-1'], exception_date: '2026-12-09' });
+    expect(calls.find((c) => c.table === 'site_exceptions')?.filters).toEqual({ org_id: ['org-1'], site_id: 's1', exception_date: '2026-12-09' });
   });
 
   it('builds a row per active site: filed, flagged, not filed, and attendance items', async () => {
     const { client } = fake({
       memberships: owner,
-      site_directory: ok([
-        { id: 's1', name: 'Alpha', status: 'active' },
-        { id: 's2', name: 'Beta', status: 'active' },
-        { id: 's3', name: 'Gamma', status: 'active' },
-        { id: 's4', name: 'Old', status: 'archived' },
+      site_details: ok([
+        { id: 's1', name: 'Alpha', status: 'active', approval_status: 'approved' },
+        { id: 's2', name: 'Beta', status: 'active', approval_status: 'approved' },
+        { id: 's3', name: 'Gamma', status: 'active', approval_status: 'approved' },
+        { id: 's4', name: 'Old', status: 'archived', approval_status: 'approved' },
       ]),
       daily_report_status: ok([
         { site_id: 's1', status: 'reviewed', flagged: false },
         { site_id: 's3', status: 'submitted', flagged: true },
       ]),
-      site_exceptions: ok([{ site_id: 's1' }, { site_id: 's1' }, { site_id: 's2' }]),
+      site_exceptions: counts({ s1: 2, s2: 1 }),
     });
     expect(await fetchOwnerToday(client, USER, NOW)).toEqual([
       { siteId: 's3', siteName: 'Gamma', report: 'waiting', flagged: true, attention: 0 },
@@ -74,10 +83,39 @@ describe('fetchOwnerToday', () => {
     ]);
   });
 
+  it('does not list a site that is pending or rejected as not filed (B5)', async () => {
+    const { client } = fake({
+      memberships: owner,
+      site_details: ok([
+        { id: 's1', name: 'Alpha', status: 'active', approval_status: 'approved' },
+        { id: 's2', name: 'Beta', status: 'active', approval_status: 'pending' },
+        { id: 's3', name: 'Gamma', status: 'active', approval_status: 'rejected' },
+      ]),
+    });
+    expect((await fetchOwnerToday(client, USER, NOW))?.map((r) => r.siteId)).toEqual(['s1']);
+  });
+
+  it('counts above the 2000 row limit exactly (B6)', async () => {
+    const { client } = fake({
+      memberships: owner,
+      site_details: ok([{ id: 's1', name: 'Alpha', status: 'active', approval_status: 'approved' }]),
+      site_exceptions: counts({ s1: 2500 }),
+    });
+    expect((await fetchOwnerToday(client, USER, NOW))?.[0]?.attention).toBe(2500);
+  });
+
+  it('fails when a count errors or comes back without a number', async () => {
+    const site = ok([{ id: 's1', name: 'Alpha', status: 'active', approval_status: 'approved' }]);
+    const bad = fake({ memberships: owner, site_details: site, site_exceptions: { data: null, error: { message: 'offline' } } });
+    await expect(fetchOwnerToday(bad.client, USER, NOW)).rejects.toThrow('offline');
+    const none = fake({ memberships: owner, site_details: site, site_exceptions: { data: null, error: null, count: null } });
+    await expect(fetchOwnerToday(none.client, USER, NOW)).rejects.toThrow('unreadable');
+  });
+
   it('shows a sent-back report as sent back, not as not filed', async () => {
     const { client } = fake({
       memberships: owner,
-      site_directory: ok([{ id: 's1', name: 'Alpha', status: 'active' }]),
+      site_details: ok([{ id: 's1', name: 'Alpha', status: 'active', approval_status: 'approved' }]),
       daily_report_status: ok([{ site_id: 's1', status: 'rejected', flagged: false }]),
     });
     expect((await fetchOwnerToday(client, USER, NOW))?.[0]?.report).toBe('sent_back');
@@ -86,7 +124,7 @@ describe('fetchOwnerToday', () => {
   it('fails when a read errors, instead of showing every site as not filed', async () => {
     const { client } = fake({
       memberships: owner,
-      site_directory: ok([{ id: 's1', name: 'Alpha', status: 'active' }]),
+      site_details: ok([{ id: 's1', name: 'Alpha', status: 'active', approval_status: 'approved' }]),
       daily_report_status: { data: null, error: { message: 'offline' } },
     });
     await expect(fetchOwnerToday(client, USER, NOW)).rejects.toThrow('offline');
@@ -95,7 +133,7 @@ describe('fetchOwnerToday', () => {
   it('fails when one report row is unreadable, instead of dropping it', async () => {
     const { client } = fake({
       memberships: owner,
-      site_directory: ok([{ id: 's1', name: 'Alpha', status: 'active' }]),
+      site_details: ok([{ id: 's1', name: 'Alpha', status: 'active', approval_status: 'approved' }]),
       daily_report_status: ok([{ site_id: 's1', status: 'something_new', flagged: false }]),
     });
     await expect(fetchOwnerToday(client, USER, NOW)).rejects.toThrow('unreadable');
