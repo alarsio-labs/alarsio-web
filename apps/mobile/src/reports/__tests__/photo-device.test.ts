@@ -182,7 +182,7 @@ describe('photo device adapters (#81 PR 2)', () => {
   });
 
   describe('supabasePhotoStorage', () => {
-    function client(opts: { sessionUser?: string | null; error?: { status?: number; statusCode?: string; message?: string } | null; throws?: boolean }) {
+    function client(opts: { sessionUser?: string | null; error?: { status?: number; statusCode?: string; message?: string; error?: string; code?: string } | null; throws?: boolean }) {
       const uploads: { bucket: string; path: string; options: Record<string, unknown> }[] = [];
       const bodies: unknown[] = [];
       const supabase = {
@@ -245,6 +245,13 @@ describe('photo device adapters (#81 PR 2)', () => {
 
     it.each([[400], [401], [403], [413], [415]])('treats a %i answer as a refusal, not a retry', async (status) => {
       expect(await send(client({ error: { status } }))).toBe(status === 401 ? 'retry' : 'refused');
+    });
+
+    it('retries a 400 that says the token is bad, but not other 400s', async () => {
+      expect(await send(client({ error: { statusCode: '400', error: 'InvalidJWT', message: 'exp claim timestamp check failed' } }))).toBe('retry');
+      expect(await send(client({ error: { status: 400, code: 'InvalidJWT' } }))).toBe('retry');
+      expect(await send(client({ error: { status: 400, message: 'invalid JWT: token is expired' } }))).toBe('retry');
+      expect(await send(client({ error: { status: 400, message: 'mime type text/plain is not supported' } }))).toBe('refused');
     });
 
     it('retries a server error, a rate limit and a network failure', async () => {

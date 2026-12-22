@@ -130,7 +130,8 @@
     "confirmTitle": "Sign out?",
     "confirmBody": "Signing out clears offline data from this phone. You will need your email and password to sign in again.",
     "stay": "Stay signed in",
-    "helpLabel": "Help and about"
+    "helpLabel": "Help and about",
+    "googleOnly": "You sign in with Google, so this account has no password here. Change or delete it on the web."
   },
   "useWeb": {
     "onWeb": "Reviews, wages and the overview are on the web at alarsio.com.",
@@ -857,6 +858,7 @@
     "keep": "Keep my account",
     "wrongPassword": "The password is wrong, or there is no connection. Nothing was changed.",
     "soleOwner": "Make another person an owner on the web first.",
+    "needsRecentSignIn": "For your safety, sign out, sign in again with your email and password, then try within 5 minutes.",
     "rateLimited": "Try again later.",
     "failed": "Could not finish deleting your account. Try again.",
     "done": "Your account was deleted."

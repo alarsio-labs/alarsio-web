@@ -12,6 +12,7 @@ import { Text } from '../ui/Text';
 import { TextField } from '../ui/TextField';
 import { useToast } from '../ui/Toast';
 import { ScreenTitle } from './ScreenTitle';
+import { UseWebNotice } from './UseWebNotice';
 
 export interface ChangePasswordScreenProps {
   user: SignedInUser;
@@ -62,6 +63,15 @@ export function ChangePasswordScreen({ user, checkPassword, changePassword, netI
       if (live.current) setBusy(false);
     }
   };
+
+  if (user.noPassword) {
+    return (
+      <Screen>
+        <ScreenTitle screen="change_password" />
+        <UseWebNotice />
+      </Screen>
+    );
+  }
 
   return (
     <Screen>

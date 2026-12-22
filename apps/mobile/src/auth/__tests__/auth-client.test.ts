@@ -210,6 +210,28 @@ describe('signOut', () => {
   });
 });
 
+describe('a person with no password', () => {
+  const identities = (...providers: string[]) => providers.map((provider) => ({ provider }));
+  const sessionOf = (ids?: unknown) => ({ data: { session: { user: { ...A, identities: ids } } }, error: null });
+
+  it.each([
+    ['Google only', identities('google'), true],
+    ['email', identities('email'), false],
+    ['email and Google', identities('google', 'email'), false],
+    ['identities not known', undefined, false],
+    ['an empty list', [], false],
+  ])('%s', async (_name, ids, noPassword) => {
+    const { supabase } = fakeSupabase({ getSession: jest.fn(async () => sessionOf(ids)) });
+    const user = await supabaseAuthClient(supabase, memoryStore(), KEY).currentUser();
+    expect(user?.noPassword === true).toBe(noPassword);
+  });
+
+  it('is known offline too, from the stored session', async () => {
+    const stored = JSON.stringify({ user: { ...A, identities: identities('google') } });
+    await expect(readStoredUser(memoryStore({ [KEY]: stored }), KEY)).resolves.toEqual({ ...A, noPassword: true });
+  });
+});
+
 describe('readStoredUser', () => {
   it('ignores junk and a user without a uuid', async () => {
     await expect(readStoredUser(memoryStore({ [KEY]: 'not json' }), KEY)).resolves.toBeNull();

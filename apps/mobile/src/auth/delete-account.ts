@@ -3,11 +3,13 @@
 
 import type { SupabaseClient } from '@supabase/supabase-js';
 
-export type DeleteResult = 'deleted' | 'soleOwner' | 'rateLimited' | 'failed';
+export type DeleteResult = 'deleted' | 'soleOwner' | 'rateLimited' | 'needsRecentSignIn' | 'failed';
 
 function refusal(code: string): Exclude<DeleteResult, 'deleted'> {
   if (code === 'PT422') return 'soleOwner';
   if (code === 'PT429') return 'rateLimited';
+  // The server wants a password sign-in in the last 5 minutes.
+  if (code === 'PT401') return 'needsRecentSignIn';
   return 'failed';
 }
 
