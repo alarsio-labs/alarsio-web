@@ -233,6 +233,13 @@ export const EXPORT_TABLES: readonly ExportTable[] = [
     orgColumn: "org_id",
     columns: ["id", "org_id", "site_id", "party_id", "amount_paise", "note", "status", "requested_by", "requested_at", "reviewed_by", "reviewed_at", "reason", "cash_entry_id", "party_entry_id", "undone_by", "undone_at"]
   },
+  {
+    table: "money_photos",
+    group: "Party ledger",
+    about: "Photos attached to bills and payment requests. The file names only, not the pictures.",
+    orgColumn: "org_id",
+    columns: ["id", "org_id", "site_id", "bill_id", "request_id", "storage_path", "size_bytes", "content_type", "uploaded_by", "created_at"]
+  },
   // Wage Summaries
   {
     table: "wage_periods",

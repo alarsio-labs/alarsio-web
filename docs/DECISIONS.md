@@ -2939,3 +2939,22 @@ daily rate. This records how it is stored.
 
 Limit: audit snapshots drop `work_quantities` (ADR-071 keeps no JSON objects). The values before an
 edit are in `daily_report_revisions`; #438 reads them there.
+
+## ADR-088 · Photos of bills and payment requests
+**Date:** 2026-12-22 · **Status:** Proposed · **Owner:** Nikhil
+
+ADR-085 M9 leaves bill and request photos for a follow-up. This is the server part.
+
+- P1. **One table.** `money_photos` holds photos of bills and of payment requests. Each photo is of
+  one of them, at its site. A bill or request has at most 3; a file is at most 10 MB, JPEG, PNG or
+  WebP.
+- P2. **Its own private bucket, `money-photos`.** Who may see a money photo differs from who may see
+  a report photo. A file is taken or read only when a row names its path.
+- P3. **Reading follows the money entry.** The policy asks whether the caller can read the bill or
+  request. If hiding amounts (M5) hides those rows, the photos go with them. If it hides only the
+  amount fields, this policy must change too, because a photo of a bill shows the amount.
+- P4. **Only added.** The person who recorded the bill or asked for the payment adds photos. No one
+  changes or removes one; only the tenant purge deletes it, after the files are removed.
+
+Limit: audit snapshots keep the photo's site and uploader, not which bill or request it is of
+(ADR-071 allow-list). The row itself is never changed.

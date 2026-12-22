@@ -28,6 +28,7 @@ const NOTES: Readonly<Record<string, string>> = {
   profiles: "Only your own profile: each user's profile is private to them.",
   daily_reports: "A draft is visible only to its author, so other users' drafts are not included.",
   report_photos: "Photo files are not included; storage_path names each file in the report-photos bucket.",
+  money_photos: "Photo files are not included; storage_path names each file in the money-photos bucket.",
   invites: "Invite tokens are never exported.",
   audit_log: "Only event identifiers, actor identifiers, operation and occurrence time are included."
 };

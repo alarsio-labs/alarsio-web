@@ -103,6 +103,8 @@ that the draft, cached profile photo, and session are gone from the device.
 
 - [ ] The `report-photos` bucket exists after the push, is **private**, 10 MB, JPEG/PNG/WebP only
       (migration `20261016220000`). Check it in the dashboard; do not make it public.
+- [ ] The `money-photos` bucket exists, is **private**, 10 MB, JPEG/PNG/WebP only (migration
+      `20261224120000`).
 
 ### Backups
 
