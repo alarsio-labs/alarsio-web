@@ -85,7 +85,8 @@ export class ReportError extends Error {
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const WHOLE = /^\d{1,4}$/;
-const QUANTITY = /^\d{1,9}(\.\d{1,3})?$/;
+// Also "12." and ".5", which a decimal keyboard leaves half typed.
+const QUANTITY = /^(\d{1,9}(\.\d{0,3})?|\.\d{1,3})$/;
 
 /** Characters as Postgres char_length counts them (code points), not UTF-16 units. */
 export function charCount(text: string): number {
@@ -113,6 +114,10 @@ function headcountOf(text: string): number | null {
   if (n > REPORT_LIMITS.headcount) throw new ReportError('headcount_invalid');
   return n;
 }
+
+/** For the autosave: a quantity that cannot be read is left out, so it does not cost the rest of the draft. */
+export const savableQuantities = (typed: Record<string, string>): Record<string, string> =>
+  Object.fromEntries(Object.entries(typed).filter(([, text]) => text.trim() === '' || QUANTITY.test(text.trim())));
 
 /**
  * The saved quantities with what was typed laid over them, so an item the form no longer shows

@@ -890,7 +890,7 @@ describe('pull (#49)', () => {
 
 describe('pull: open work items (ADR-086)', () => {
   let db: DeviceDb;
-  const item = (n: number, siteId = SITE_1) => ({ id: ID('11000000', n), site_id: siteId, name: `Work ${n}`, unit: 'sqft' });
+  const item = (n: number, siteId = SITE_1) => ({ id: ID('11000000', n), site_id: siteId, name: `Work ${n}`, unit: 'sqft', closed: false });
 
   beforeEach(async () => {
     db = await openTestDeviceDb();
