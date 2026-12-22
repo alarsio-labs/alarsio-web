@@ -24,6 +24,7 @@ import {
   ReportError,
   reportErrorText,
   reportStatusText,
+  savableQuantities,
   sentBackNote,
   type DayAttendance,
   type ReportFields,
@@ -197,9 +198,12 @@ export function DailyReportScreen({
     const text = JSON.stringify(typed);
     if (text === saved.current) return;
     busy.current = true;
-    saveReport(open, who, current.site, which, typed, 'draft', { reason: '' }, clock())
+    const work = savableQuantities(typed.work);
+    const allKept = Object.keys(work).length === Object.keys(typed.work).length;
+    saveReport(open, who, current.site, which, { ...typed, work }, 'draft', { reason: '' }, clock())
       .then(() => {
-        saved.current = text;
+        // With a quantity left out the form still counts as unsaved, so a re-read does not wipe it.
+        if (allKept) saved.current = text;
       })
       .catch(() => undefined)
       .finally(() => {
@@ -354,7 +358,8 @@ export function DailyReportScreen({
         multiline
         editable={editable}
       />
-      {load.workItems.map((item) => (
+      {/* A closed item shows only where this report already has a quantity for it. */}
+      {load.workItems.filter((item) => !item.closed || form.work[item.id] !== undefined).map((item) => (
         <TextField
           key={item.id}
           label={t('dailyReport.quantity', { name: item.name, unit: item.unit })}
