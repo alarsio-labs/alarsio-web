@@ -123,7 +123,7 @@ describe('movement store', () => {
       const rows = await listRecords(db, USER_A, 'material_transactions');
       expect(rows).toHaveLength(1);
       expect(rows[0]).toMatchObject({ recordId, status: 'pending' });
-      expect(rows[0]!.payload).toEqual({ material_id: CEMENT, kind: 'receipt', quantity: 12.5, occurred_on: '2026-10-20' });
+      expect(rows[0]!.payload).toEqual({ material_id: CEMENT, kind: 'receipt', quantity: 12.5, occurred_on: '2026-10-20', saved_on: '2026-10-20' });
       expect(movement).toMatchObject({ materialId: CEMENT, kind: 'receipt', quantityMilli: 12500 });
     });
 

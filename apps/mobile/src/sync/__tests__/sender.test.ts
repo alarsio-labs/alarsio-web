@@ -345,7 +345,7 @@ describe('runSync', () => {
     expect(pushes[0]).toEqual({
       version: 1,
       device_id: await getDeviceId(db),
-      records: [1, 2, 3].map((n) => ({ entity: 'material_transactions', record_id: ID(n), payload: { qty: n } })),
+      records: [1, 2, 3].map((n) => ({ entity: 'material_transactions', record_id: ID(n), payload: { qty: n, saved_on: '2026-10-20' } })),
     });
     expect((await countByStatus(db)).synced).toBe(3);
   });
