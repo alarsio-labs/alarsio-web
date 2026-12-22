@@ -189,6 +189,7 @@ export function SitePartiesScreen({ openDb, userId, siteId, now = () => new Date
   const patch = (change: Partial<Form>) => setForm((f) => (f ? ({ ...f, ...change } as Form) : f));
 
   const nameOf = (partyId: string) => ready?.data.parties.find((p) => p.id === partyId)?.name ?? t('siteParties.unknownParty');
+  const refused = new Set(ready?.data.parties.filter((p) => isRefused(p.status)).map((p) => p.id));
   const isNew = useNewRows(ready?.data.lines.map((l) => l.recordId));
   const dirty = form !== null && (form.kind === 'party' ? form.name !== '' : form.amount !== '' || form.note !== '');
   const owedTo = (partyId: string) => ready?.data.parties.find((p) => p.id === partyId)?.balance.owedPaise ?? 0;
@@ -414,6 +415,10 @@ export function SitePartiesScreen({ openDb, userId, siteId, now = () => new Date
                     </Text>
                   )}
                   <StatusBadge tone={status.tone} label={status.text} />
+                  {/* The server never gets this party, so the bill would wait for ever. */}
+                  {line.status !== 'synced' && refused.has(line.partyId) && (
+                    <Text color={tone.attention.text}>{t('siteParties.partyRefused')}</Text>
+                  )}
                   {line.cancelled && <StatusBadge tone="wait" label={t('siteParties.cancelled')} />}
                   {line.canCancel && confirming !== line.recordId && (
                     <Button kind="secondary" label={t('siteParties.cancelBill')} onPress={() => setConfirming(line.recordId)} />

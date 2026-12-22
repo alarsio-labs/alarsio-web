@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
+  BACKDATE_CHOICES,
   HISTORY_LIMIT,
   assignmentErrorCode,
+  backdateErrorCode,
+  backdateLabel,
+  cleanBackdateLimit,
   eligibleMembers,
   memberLabel,
   splitAssignments,
@@ -34,6 +38,7 @@ const row = (over: Partial<AssignmentRecord> = {}): AssignmentRecord => ({
   assigned_at: "2026-10-01T09:00:00+00:00",
   unassigned_at: null,
   unassigned_by: null,
+  backdate_limit_days: null,
   ...over
 });
 
@@ -67,6 +72,15 @@ describe("toAssignmentRecord", () => {
     expect(toAssignmentRecord(row())).toEqual(row());
     const closed = row({ unassigned_at: "2026-10-05T09:00:00+00:00", unassigned_by: U4 });
     expect(toAssignmentRecord(closed)).toEqual(closed);
+  });
+
+  it("keeps the back-date limit, and refuses one that is negative, fractional or not a number", () => {
+    expect(toAssignmentRecord(row({ backdate_limit_days: 0 }))?.backdate_limit_days).toBe(0);
+    expect(toAssignmentRecord(row({ backdate_limit_days: 7 }))?.backdate_limit_days).toBe(7);
+    expect(toAssignmentRecord(row())?.backdate_limit_days).toBeNull();
+    for (const bad of [-1, 1.5, "3", undefined]) {
+      expect(toAssignmentRecord({ ...row(), backdate_limit_days: bad }), String(bad)).toBeNull();
+    }
   });
 
   it("refuses a malformed row, and one that is half closed", () => {
@@ -181,5 +195,32 @@ describe("utcDate", () => {
 describe("HISTORY_LIMIT", () => {
   it("is 200", () => {
     expect(HISTORY_LIMIT).toBe(200);
+  });
+});
+
+describe("the back-date limit", () => {
+  it("says it in plain words", () => {
+    expect(backdateLabel(null)).toBe("No limit");
+    expect(backdateLabel(0)).toBe("Today only");
+    expect(backdateLabel(1)).toBe("Up to 1 day back");
+    expect(backdateLabel(7)).toBe("Up to 7 days back");
+    expect(BACKDATE_CHOICES[0]).toBe(0);
+  });
+
+  it("reads a form value: empty is no limit, whole days are that limit, the rest is refused", () => {
+    expect(cleanBackdateLimit("")).toEqual({ ok: true, days: null });
+    expect(cleanBackdateLimit("0")).toEqual({ ok: true, days: 0 });
+    expect(cleanBackdateLimit("30")).toEqual({ ok: true, days: 30 });
+    for (const bad of ["-1", "1.5", "abc", "1000", " 3", null, 3, undefined]) {
+      expect(cleanBackdateLimit(bad), String(bad)).toEqual({ ok: false });
+    }
+  });
+
+  it("maps only the answers an owner can act on", () => {
+    expect(backdateErrorCode("42501")).toBe("backdate_forbidden");
+    expect(backdateErrorCode("22023")).toBe("backdate_value");
+    expect(backdateErrorCode("P0002")).toBe("backdate_person");
+    expect(backdateErrorCode("XX000")).toBe("generic");
+    expect(backdateErrorCode(undefined)).toBe("generic");
   });
 });

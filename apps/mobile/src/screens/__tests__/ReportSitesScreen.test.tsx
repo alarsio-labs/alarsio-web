@@ -32,7 +32,7 @@ const KOTHRUD = { id: '51000000-0000-4000-8000-000000000001', orgId: ORG };
 const BANER = { id: '51000000-0000-4000-8000-000000000002', orgId: ORG };
 const NOW = new Date('2026-10-20T12:30:00.000Z'); // 18:00 IST
 const TODAY = '2026-10-20';
-const FULL = { headcount: '12', workDone: 'Slab', blockers: '', seriousBlocker: false, safetyIncident: false, nextDayPlan: '' };
+const FULL = { headcount: '12', workDone: 'Slab', blockers: '', seriousBlocker: false, safetyIncident: false, nextDayPlan: '', work: {} };
 
 async function seedSites(db: DeviceDb, user: string) {
   for (const [site, name] of [

@@ -94,3 +94,5 @@ ADR-034 is used twice (Sites web, and Attendance on the phone). Both are listed 
 | ADR-082 | Add workers by pasting lines: new workers only, default trade and pay | Proposed | Workforce |
 | ADR-083 | Owner Today on the web: two days, absent names, cement left, cash this week | Proposed | Identity & Access |
 | ADR-084 | Positioning: the owner's view and one trusted record; offline is a quality rule | Proposed | Platform |
+| ADR-085 | Money control scope | Accepted | Site cash book, Identity & Access, Audit, Daily Reporting |
+| ADR-086 | DPR work items: dates, quantities on the report, progress view | Proposed | Daily Reporting |

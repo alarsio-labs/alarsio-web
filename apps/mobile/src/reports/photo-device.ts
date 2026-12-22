@@ -4,7 +4,7 @@
 // interfaces in photo-store.ts and photo-upload.ts, so it is tested without a
 // phone. Expo APIs checked against the SDK 57 docs.
 
-import type { SupabaseClient } from '@supabase/supabase-js';
+import type { AlarsioClient } from '../lib/supabase';
 import { File } from 'expo-file-system';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
@@ -85,7 +85,11 @@ export const expoPhotoFiles: PhotoFiles = {
 
 const BUCKET = 'report-photos';
 
-type StorageFailure = { status?: number | string; statusCode?: number | string; message?: string };
+type StorageFailure = { status?: number | string; statusCode?: number | string; message?: string; error?: string; code?: string };
+
+function isTokenFailure(error: StorageFailure): boolean {
+  return [error.error, error.code, error.message].some((text) => typeof text === 'string' && /jwt/i.test(text));
+}
 
 function codeOf(error: StorageFailure): number | null {
   const n = Number(error.statusCode ?? error.status);
@@ -97,7 +101,7 @@ function codeOf(error: StorageFailure): number | null {
  * is not the photo author's, with that session's token sent as the header
  * (ADR-020, like the push). An existing object is a replay, not an error.
  */
-export function supabasePhotoStorage(supabase: SupabaseClient): PhotoStorage {
+export function supabasePhotoStorage(supabase: AlarsioClient): PhotoStorage {
   return {
     async upload(userId, path, bytes, contentType): Promise<UploadOutcome> {
       const { data } = await supabase.auth.getSession();
@@ -115,8 +119,11 @@ export function supabasePhotoStorage(supabase: SupabaseClient): PhotoStorage {
           headers: { Authorization: `Bearer ${session.access_token}` },
         });
         if (!error) return 'uploaded';
-        const code = codeOf(error as StorageFailure);
+        const failure = error as StorageFailure;
+        const code = codeOf(failure);
         if (code === 409) return 'exists';
+        // Storage reports an expired or bad token as 400 InvalidJWT. A fresh session fixes it.
+        if (isTokenFailure(failure)) return 'retry';
         // Policy, size and type refusals cannot be cured by trying again; 401 is an
         // expired token, which a later run's fresh session fixes.
         if (code !== null && code >= 400 && code < 500 && code !== 401 && code !== 408 && code !== 429) return 'refused';

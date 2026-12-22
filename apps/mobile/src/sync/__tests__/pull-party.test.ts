@@ -5,7 +5,7 @@ import { openTestDeviceDb } from '../../db/test-support/sqljs-device-db';
 import { readParties, readSitePartyEntries, runPull, type MirrorKind, type MirrorSource } from '../pull';
 import { SyncTransportError } from '../sender';
 
-// ADR-085: the party mirrors, read from parties and party_entries under RLS.
+// ADR-085: the party mirrors, read from party_directory and party_ledger_lines under RLS.
 
 const USER_A = '11111111-0000-4000-8000-00000000000a';
 const USER_B = '22222222-0000-4000-8000-00000000000b';
@@ -45,7 +45,7 @@ function fakeSource(data: Partial<Record<MirrorKind, Rows>>, user: string | null
 
 describe('party mirrors (ADR-085)', () => {
   let db: DeviceDb;
-  const parties = [{ id: SHARMA, name: 'Sharma Traders' }, { id: GUPTA, name: 'gupta cement' }];
+  const parties = [{ id: SHARMA, org_id: ORG, name: 'Sharma Traders' }, { id: GUPTA, org_id: ORG, name: 'gupta cement' }];
   const pull = async (entries: Rows, user: string | null = USER_A) =>
     runPull(db, fakeSource({ sites: [site(SITE_1)], parties, party_entries: entries }, user).source, { now: () => T0 });
 
@@ -140,7 +140,7 @@ describe('party mirrors (ADR-085)', () => {
 
   it('keeps the old rows for a party with a blank name', async () => {
     await pull([entryRow()]);
-    const { source } = fakeSource({ sites: [site(SITE_1)], parties: [{ id: SHARMA, name: '  ' }], party_entries: [] });
+    const { source } = fakeSource({ sites: [site(SITE_1)], parties: [{ id: SHARMA, org_id: ORG, name: '  ' }], party_entries: [] });
 
     expect((await runPull(db, source, { now: () => T0 })).kind).toBe('done');
     expect(await readParties(db, USER_A)).toHaveLength(2);

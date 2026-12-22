@@ -160,6 +160,7 @@ describe('SiteCashScreen (#258)', () => {
     const rows = await outboxRows(db);
     expect(rows).toHaveLength(1);
     expect(JSON.parse(rows[0]!.payload)).toEqual({
+      saved_on: '2026-10-20',
       site_id: SITE,
       entry_date: '2026-10-20',
       category: 'received',

@@ -408,9 +408,20 @@ export const deviceMigrations: readonly DeviceMigration[] = [
     `,
   },
   {
+    // ADR-086. The open work items, and the quantities on the server's copy of a report.
+    version: 20,
+    name: 'mirror work items',
+    sql: `
+      alter table mirror_report_status add column work_quantities text;
+      create table mirror_work_items (
+        id text primary key, site_id text not null, name text not null, unit text not null
+      );
+      `,
+    },
+    {
     // ADR-085. The outbox may now hold parties and party_entries, rebuilt like version 16 (SQLite cannot
     // change a CHECK), with the site column and indexes of version 18. The mirrors are replaced whole by each pull.
-    version: 20,
+    version: 21,
     name: 'parties and bills',
     sql: `
       create table outbox_new (
@@ -446,8 +457,9 @@ export const deviceMigrations: readonly DeviceMigration[] = [
       create index outbox_author_entity_site_seq on outbox (author_id, entity, site_id, seq);
       create index outbox_author_entity_seq on outbox (author_id, entity, seq);
       create table mirror_parties (
-        id   text primary key check (length(id) = 36),
-        name text not null
+        id     text primary key check (length(id) = 36),
+        org_id text not null check (length(org_id) = 36),
+        name   text not null
       );
       create table mirror_party_entries (
         id           text primary key check (length(id) = 36),
@@ -463,9 +475,9 @@ export const deviceMigrations: readonly DeviceMigration[] = [
     `,
   },
   {
-    // ADR-085. The outbox may now hold payment_requests, rebuilt like version 20. The mirror is replaced
+    // ADR-085. The outbox may now hold payment_requests, rebuilt like version 21. The mirror is replaced
     // whole by each pull; `status` is the office's decision, which the phone only reads.
-    version: 21,
+    version: 22,
     name: 'payment requests',
     sql: `
       create table outbox_new (

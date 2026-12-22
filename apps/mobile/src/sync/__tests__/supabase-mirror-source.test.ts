@@ -144,14 +144,14 @@ describe('supabaseMirrorSource (#49)', () => {
   it('reads every party, and every bill with no date window, each paged by id (ADR-085)', async () => {
     const parties = fakeClient(signedInA);
     await supabaseMirrorSource(parties.client, { now: () => NOW }).fetchPage('parties', USER_A, 'p-key', 500);
-    expect(call(parties.calls, 'from')).toEqual(['parties']);
-    expect(String(call(parties.calls, 'select')?.[0])).toBe('id, name');
+    expect(call(parties.calls, 'from')).toEqual(['party_directory']);
+    expect(String(call(parties.calls, 'select')?.[0])).toBe('id, org_id, name');
     expect(call(parties.calls, 'gt')).toEqual(['id', 'p-key']);
     expect(call(parties.calls, 'order')).toEqual(['id']);
 
     const entries = fakeClient(signedInA);
     await supabaseMirrorSource(entries.client, { now: () => NOW }).fetchPage('party_entries', USER_A, null, 500);
-    expect(call(entries.calls, 'from')).toEqual(['party_entries']);
+    expect(call(entries.calls, 'from')).toEqual(['party_ledger_lines']);
     expect(String(call(entries.calls, 'select')?.[0])).toBe('id, site_id, party_id, entry_date, kind, amount_paise, note, reverses_id');
     expect(call(entries.calls, 'gte')).toBeUndefined(); // a balance is the whole account
     expect(call(entries.calls, 'order')).toEqual(['id']);
@@ -165,7 +165,7 @@ describe('supabaseMirrorSource (#49)', () => {
     expect(call(calls, 'from')).toEqual(['daily_report_status']);
     // Only what the phone shows: no headcount, blockers or reviewer.
     expect(call(calls, 'select')).toEqual([
-      'id, site_id, report_date, status, review_note, reviewed_at, headcount, blockers, serious_blocker, safety_incident, work_done, next_day_plan',
+      'id, site_id, report_date, status, review_note, reviewed_at, headcount, blockers, serious_blocker, safety_incident, work_done, next_day_plan, work_quantities',
     ]);
     // RLS also shows a manager other people's reports; the phone keeps only its author's.
     expect(call(calls, 'eq')).toEqual(['author_id', USER_A]);

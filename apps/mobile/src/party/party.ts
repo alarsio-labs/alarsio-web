@@ -1,6 +1,6 @@
 // A party (a supplier the business owes) and its bills, as the phone holds them, and the payloads
 // sync_parties and sync_party_entries accept. Owner: Offline Sync (Nikhil). ADR-085. Server side:
-// 20261217100000_party_ledger.sql.
+// 20261223100000_party_ledger.sql.
 //
 // Money is whole paise in an integer. Nothing here touches the database or the clock: callers
 // pass the day in. A balance is never stored; it is worked out from the lines each time.

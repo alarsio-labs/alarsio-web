@@ -16,11 +16,23 @@ import {
   type SyncEntity,
   type SyncResultRow,
 } from './entities';
+import { istDate } from './pull';
 import { requestSyncSoon } from './request-sync';
 
 export const MAX_BATCH = 100;
 const BACKOFF_BASE_MS = 30_000;
 const BACKOFF_MAX_MS = 30 * 60_000;
+// Records the server can refuse as back-dated (ADR-085 M5). Each carries the India day it was
+// last saved on the phone, so a save made on a weak signal is judged by when it was made.
+const STAMPED: readonly SyncEntity[] = [
+  'attendance_days',
+  'attendance_entries',
+  'attendance_corrections',
+  'cash_entries',
+  'worker_advances',
+  'material_transactions',
+  'party_entries',
+];
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export type Payload = Record<string, unknown>;
@@ -90,6 +102,7 @@ export async function enqueue(db: DeviceDb, entry: NewOutboxEntry, now: Date = n
   }
 
   const at = now.toISOString();
+  const payload = STAMPED.includes(entry.entity) ? { ...entry.payload, saved_on: istDate(at) } : entry.payload;
   // In a transaction, so a save made while a pull is writing waits for it. A
   // plain write would join the pull's open transaction and be rolled back with
   // it if the pull fails, or lost with it if the app is killed before it commits.
@@ -113,8 +126,8 @@ export async function enqueue(db: DeviceDb, entry: NewOutboxEntry, now: Date = n
         entry.entity,
         entry.recordId.toLowerCase(),
         entry.authorId.toLowerCase(),
-        JSON.stringify(entry.payload),
-        siteIdOf(entry.payload),
+        JSON.stringify(payload),
+        siteIdOf(payload),
         at,
         at,
       ],

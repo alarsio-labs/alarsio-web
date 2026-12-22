@@ -133,8 +133,8 @@ do $$ begin
         and ((tgname = 'payment_requests_block_change' and tgtype & 2 <> 0 and tgtype & 8 <> 0 and tgtype & 16 <> 0)
           or (tgname = 'payment_requests_block_truncate' and tgtype & 2 <> 0 and tgtype & 32 <> 0))) = 2
     and (select count(*) from pg_trigger where tgrelid = 'public.payment_requests'::regclass
-        and tgname = 'payment_requests_check_amount' and tgtype & 2 <> 0 and tgtype & 4 <> 0) = 1,
-    'the history guard (update, delete, truncate) and the overpay check are attached, before the write');
+        and tgname = 'payment_requests_check_amount' and tgtype & 2 = 0 and tgtype & 4 <> 0) = 1,
+    'the history guard runs before the write, the overpay check after the insert policy');
   perform test_assert(
     not has_function_privilege('authenticated', 'public.party_owed_paise(uuid, uuid)', 'execute'),
     'no client can read what a party is owed through the helper');
@@ -601,6 +601,88 @@ begin
   exception when others then r := sqlstate;
   end;
   perform test_assert(r = '42501', 'nor the ledger row it links: ' || r);
+end $$;
+
+-- ------------------------------------------------- ADR-085 M9 and M5
+
+do $$
+declare
+  r text; q public.payment_requests;
+  own uuid := 'a0000000-0000-0000-0000-00000000000a';
+  acc uuid := 'd0000000-0000-0000-0000-00000000000d';
+  bob uuid := 'b0000000-0000-0000-0000-00000000000b';
+  frank uuid := 'f0000000-0000-0000-0000-00000000000f';
+  eve uuid := 'e0000000-0000-0000-0000-00000000000e';
+  s1 uuid := '51000000-0000-0000-0000-000000000001';
+  patel uuid := 'd1000000-0000-0000-0000-0000000000a1';
+  rq uuid := 'f1000000-0000-0000-0000-000000000050';
+  rq2 uuid := 'f1000000-0000-0000-0000-000000000052';
+  cancel text;
+  n bigint;
+begin
+  -- A caller who may not ask learns nothing about what is owed, however they try.
+  r := public.pq_push(frank, 'f1000000-0000-0000-0000-000000000051',
+         public.pq_payload(999999, 'Probe', jsonb_build_object('party_id', patel)));
+  perform test_assert(r = 'rejected / permission_denied', 'no amount check before permission: ' || r);
+  r := public.pq_sql(frank, format(
+    'insert into public.payment_requests (id, org_id, site_id, party_id, amount_paise, requested_by) values (%L, %L, %L, %L, 999999, %L)',
+    'f1000000-0000-0000-0000-000000000051', 'aaaaaaaa-0000-0000-0000-000000000001', s1, patel, frank));
+  perform test_assert(r = '42501', 'nor by a direct insert: ' || r);
+
+  -- Cancelling the bill behind a pending request leaves nothing to pay, and the refusal names no amount.
+  r := public.pq_sql(own, format('select public.apply_party_bill(gen_random_uuid(), %L, %L, %L, 10000, null, %L)',
+         s1, patel, current_date - 3, 'b1000000-0000-0000-0000-0000000000a1'));
+  perform test_assert(r = 'ok', 'the bill is cancelled: ' || r);
+  r := public.pq_review(own, 'f1000000-0000-0000-0000-000000000043', 'paid');
+  perform test_assert(r = '23514: the request is more than the site owes this party', 'refused with no amount: ' || r);
+  perform test_assert(
+    (select count(*) from pg_trigger where tgrelid = 'public.party_entries'::regclass
+        and tgname = 'party_entries_lock_balance' and not tgisinternal) = 1,
+    'a bill reversal waits for a payment in progress');
+
+  -- Cash that paid a request is not cancelled by itself, only by Undo.
+  perform public.pq_push(bob, rq, public.pq_payload(100));
+  r := public.pq_review(own, rq, 'paid');
+  perform test_assert(r = 'ok', 'paid: ' || r);
+  select * into q from public.payment_requests where id = rq;
+  cancel := format('select public.apply_cash_entry(gen_random_uuid(), %L, %L, ''other'', 100, null, %L, ''office'')',
+                   s1, current_date - 1, q.cash_entry_id);
+  r := public.pq_sql(own, cancel);
+  perform test_assert(r = '23514', 'the owner cannot cancel it: ' || r);
+  r := public.pq_sql(acc, cancel);
+  perform test_assert(r = '23514', 'nor an accountant: ' || r);
+  perform test_assert(not exists (select 1 from public.cash_entries where reverses_id = q.cash_entry_id),
+    'no reversal was written');
+  r := public.pq_undo(own, rq);
+  perform test_assert(r = 'ok', 'Undo still reverses both: ' || r);
+
+  -- The back-date limit covers paying and undoing (M5).
+  perform test_as(own);
+  perform public.set_backdate_limit(s1, acc, 0);
+  execute 'reset role';
+  perform public.pq_push(bob, rq2, public.pq_payload(100));
+  r := public.pq_review(acc, rq2, 'paid');
+  perform test_assert(r like 'PS410:%', 'an accountant cannot pay on an earlier day: ' || r);
+  perform test_assert((select status from public.payment_requests where id = rq2) = 'pending', 'it stays pending');
+  r := public.pq_review(own, rq2, 'paid');
+  perform test_assert(r = 'ok', 'the owner is exempt: ' || r);
+  r := public.pq_undo(acc, rq2);
+  perform test_assert(r like 'PS410:%', 'nor undo one: ' || r);
+  perform test_assert((select status from public.payment_requests where id = rq2) = 'paid', 'it stays paid');
+
+  -- The published view follows the table's RLS.
+  perform test_assert(
+    (select reloptions @> array['security_invoker=true'] from pg_class where oid = 'public.payment_request_status'::regclass)
+    and not has_table_privilege('anon', 'public.payment_request_status', 'select'),
+    'payment_request_status is security_invoker and closed to anon');
+  perform test_as(bob);
+  select count(*) into n from public.payment_request_status where id = rq;
+  execute 'reset role';
+  perform test_assert(n = 1, 'the site''s supervisor reads it');
+  perform test_as(eve);
+  select count(*) into n from public.payment_request_status;
+  execute 'reset role';
+  perform test_assert(n = 0, 'another organisation reads nothing');
 end $$;
 
 rollback;

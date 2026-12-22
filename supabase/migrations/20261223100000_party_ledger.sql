@@ -13,10 +13,11 @@
 --      through sync_parties and sync_party_entries. A bill is cancelled by the person who
 --      recorded it or by the office (owner, accountant of the site), not by another supervisor.
 --   4. party_balances: credit, debit and balance per party and site, net of reversals.
+--   5. party_directory and party_ledger_lines: what the phone pulls.
 --
 -- Photos are not here. A bill's photo goes in its own bucket in a later migration.
 --
--- sync_push below is 20261129130000 with two more entities, and purge_closed_tenant is
+-- sync_push below is 20261222120000 with two more entities, and purge_closed_tenant is
 -- 20261206090000 with the two new tables, so a closed tenant still purges.
 
 -- ------------------------------------------------------------- 1. parties
@@ -291,6 +292,9 @@ begin
     raise exception 'party % is not known here', p_party_id using errcode = '23503';
   end if;
 
+  -- ADR-085 M5: a back-dated bill or reversal is limited per user per site.
+  perform public.check_backdate_limit(p_site_id, p_entry_date);
+
   if p_reverses_id is not null then
     -- A reversal cancels one bill of this site and party for its whole amount, on its day.
     -- It cannot itself be cancelled.
@@ -369,6 +373,22 @@ select t.org_id,
 
 revoke all on public.party_balances from public, anon, authenticated;
 grant select on public.party_balances to authenticated;
+
+-- ------------------------------------------------------ views for the phone
+-- security_invoker, so each caller gets the same rows the table policies give.
+create view public.party_directory
+with (security_invoker = true) as
+select p.id, p.org_id, p.name
+  from public.parties p;
+
+create view public.party_ledger_lines
+with (security_invoker = true) as
+select e.id, e.org_id, e.site_id, e.party_id, e.entry_date, e.kind, e.amount_paise, e.note,
+       e.reverses_id, e.recorded_by, e.created_at
+  from public.party_entries e;
+
+revoke all on public.party_directory, public.party_ledger_lines from public, anon, authenticated;
+grant select on public.party_directory, public.party_ledger_lines to authenticated;
 
 -- ------------------------------------------------------------ sync handlers
 -- Thin, like sync_cash_entries: read the payload and call the writer. sync_push turns what it
@@ -454,7 +474,7 @@ revoke all on function public.sync_party_entries(uuid, jsonb) from public, anon;
 grant execute on function public.sync_party_entries(uuid, jsonb) to authenticated;
 
 -- ---------------------------------------------------------------- sync_push
--- 20261129130000 with 'parties' and 'party_entries' added. create or replace keeps the grants.
+-- 20261222120000 with 'parties' and 'party_entries' added. create or replace keeps the grants.
 
 create or replace function public.sync_push(p_batch jsonb)
 returns jsonb
@@ -557,13 +577,22 @@ begin
       v_result := ('rejected', 'unknown_entity');
     elsif jsonb_typeof(v_record -> 'payload') is distinct from 'object' then
       v_result := ('rejected', 'invalid_payload');
+    -- The phone's save date (ADR-085 M5), when it sends one, is YYYY-MM-DD and nothing else.
+    elsif v_record -> 'payload' ? 'saved_on'
+          and (jsonb_typeof(v_record -> 'payload' -> 'saved_on') is distinct from 'string'
+               or (v_record -> 'payload' ->> 'saved_on') !~ '^\d{4}-\d{2}-\d{2}$') then
+      v_result := ('rejected', 'invalid_payload');
     else
       begin
         -- v_entity is one of c_entities, and %I quotes it, so this is not
         -- injectable.
+        -- The back-date check reads the phone's save date from this setting. It lives for
+        -- this record only: an exception below undoes it, and an accepted record clears it.
+        perform set_config('alarsio.saved_on', coalesce(v_record -> 'payload' ->> 'saved_on', ''), true);
         execute format('select * from public.%I($1, $2)', 'sync_' || v_entity)
           into v_result
           using v_record_id, v_record -> 'payload';
+        perform set_config('alarsio.saved_on', '', true);
 
         if v_result.verdict is null then
           raise exception 'sync handler for % returned no verdict', v_entity;
@@ -605,6 +634,10 @@ begin
         -- internal PS001 above is matched exactly, so the order is safe.
         when sqlstate 'PS409' then
           v_result := ('conflict', 'locked');
+        -- The write is outside the user's back-date edit window (ADR-085 M5). Sending it
+        -- again cannot help, so it is a refusal, not a retry.
+        when sqlstate 'PS410' then
+          v_result := ('rejected', 'outside_edit_window');
         when others then
           v_result := ('retryable_error', 'server_error');
       end;

@@ -12,6 +12,7 @@ import {
   readApprovedDay,
   readMaterials,
   readReportStatus,
+  readWorkItems,
   readRosterOn,
   readSites,
   runPull,
@@ -70,7 +71,7 @@ const approvedDay = (n: number, siteId = SITE_1, workDate = '2026-10-20', status
 
 type Rows = Record<string, unknown>[];
 // A test that is not about approved days, report statuses, advances or cash entries leaves them out: the server then returns none.
-type Data = Omit<Record<MirrorKind, Rows>, 'approved_days' | 'report_status' | 'month_entries' | 'advances' | 'cash_entries' | 'parties' | 'party_entries' | 'payment_requests'> & {
+type Data = Omit<Record<MirrorKind, Rows>, 'approved_days' | 'report_status' | 'month_entries' | 'advances' | 'cash_entries' | 'parties' | 'party_entries' | 'payment_requests' | 'work_items'> & {
   approved_days?: Rows;
   report_status?: Rows;
   month_entries?: Rows;
@@ -79,6 +80,7 @@ type Data = Omit<Record<MirrorKind, Rows>, 'approved_days' | 'report_status' | '
   parties?: Rows;
   party_entries?: Rows;
   payment_requests?: Rows;
+  work_items?: Rows;
 };
 const KEY: Record<MirrorKind, string> = {
   sites: 'id',
@@ -92,6 +94,7 @@ const KEY: Record<MirrorKind, string> = {
   parties: 'id',
   party_entries: 'id',
   payment_requests: 'id',
+  work_items: 'id',
 };
 
 const reportStatus = (n: number, siteId = SITE_1, reportDate = '2026-10-20', status = 'rejected', note: unknown = 'Add photos of the slab') => ({
@@ -839,6 +842,7 @@ describe('pull (#49)', () => {
         nextDayPlan: 'Shuttering on level 3',
         seriousBlocker: false,
         safetyIncident: true,
+        work: {},
       });
       expect(await readReportStatus(db, USER_A, SITE_1, '2026-10-19')).toMatchObject({ status: 'submitted', reviewNote: null, reviewedAt: null });
     });
@@ -881,5 +885,30 @@ describe('pull (#49)', () => {
       await pullReports([reportStatus(1, SITE_1, DAY, 'rejected', '   ')]);
       expect((await readReportStatus(db, USER_A, SITE_1, DAY))?.reviewNote).toBeNull();
     });
+  });
+});
+
+describe('pull: open work items (ADR-086)', () => {
+  let db: DeviceDb;
+  const item = (n: number, siteId = SITE_1) => ({ id: ID('11000000', n), site_id: siteId, name: `Work ${n}`, unit: 'sqft' });
+
+  beforeEach(async () => {
+    db = await openTestDeviceDb();
+    await prepareDeviceDb(db, deviceMigrations);
+  });
+
+  it('holds the items of the sites it holds, and keeps them when that one source fails', async () => {
+    const { source, state } = fakeSource({ ...oneOfEach(), work_items: [item(2), item(1), item(3, SITE_2)] });
+    await runPull(db, source, { now: () => T0 });
+    const held = await readWorkItems(db, USER_A, SITE_1);
+    expect(held.map((w) => w.name)).toEqual(['Work 1', 'Work 2']);
+    expect(await readWorkItems(db, USER_A, SITE_2)).toEqual([]);
+
+    state.fail = { kind: 'work_items', error: new SyncTransportError('server:42P01') };
+    expect((await runPull(db, source, { now: () => T0 })).kind).toBe('done');
+    expect(await readWorkItems(db, USER_A, SITE_1)).toEqual(held);
+
+    await clearMirrors(db);
+    expect(await db.all('select * from mirror_work_items')).toEqual([]);
   });
 });

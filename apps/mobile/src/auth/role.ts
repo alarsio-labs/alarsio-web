@@ -1,7 +1,8 @@
 // Which app a signed-in user gets. Owner: Identity (Manish), added for the pilot polish.
 //
-// The phone is the capture app: supervisors and project managers record the
-// site day. Owners and accountants work on the web. The role comes from the
+// The phone is the capture app: only supervisors record the site day (the server's
+// can_record_on_site refuses anyone else). Owners, project managers and accountants
+// view on the phone and work on the web. The role comes from the
 // user's own memberships rows, which RLS already lets them read (the web reads
 // the same rows). Nothing here is authority: RLS and sync_push still refuse any
 // record the user may not make.
@@ -10,7 +11,7 @@
 // app. Capture is never blocked on the network.
 
 import { isAppRole, type AppRole } from '@alarsio/types';
-import type { SupabaseClient } from '@supabase/supabase-js';
+import type { AlarsioClient } from '../lib/supabase';
 
 export type CaptureAccess = 'capture' | 'web' | 'none';
 
@@ -25,15 +26,15 @@ export interface AccessStore {
   multiRemove(keys: readonly string[]): Promise<void>;
 }
 
-/** capture if any role is a capturing role; web if every role is owner or accountant; none with no roles. */
+/** capture if any role is supervisor; web (read-only view) for any other role; none with no roles. */
 export function captureAccessFor(roles: readonly AppRole[]): CaptureAccess {
   if (roles.length === 0) return 'none';
-  if (roles.some((r) => r === 'supervisor' || r === 'project_manager')) return 'capture';
+  if (roles.includes('supervisor')) return 'capture';
   return 'web';
 }
 
 /** The user's roles across every company they belong to. Throws when the read fails. */
-export async function fetchRoles(supabase: SupabaseClient, userId: string): Promise<AppRole[]> {
+export async function fetchRoles(supabase: AlarsioClient, userId: string): Promise<AppRole[]> {
   const { data, error } = await supabase.from('memberships').select('role').eq('user_id', userId);
   if (error) throw new Error(error.message);
   const roles: AppRole[] = [];
@@ -44,7 +45,7 @@ export async function fetchRoles(supabase: SupabaseClient, userId: string): Prom
   return roles;
 }
 
-export async function fetchCaptureAccess(supabase: SupabaseClient, userId: string): Promise<CaptureAccess> {
+export async function fetchCaptureAccess(supabase: AlarsioClient, userId: string): Promise<CaptureAccess> {
   return captureAccessFor(await fetchRoles(supabase, userId));
 }
 

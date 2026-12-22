@@ -9,6 +9,7 @@
 // every source arrived and parsed; otherwise the old mirror stays whole. The
 // server is reached through a MirrorSource, so every path is tested offline.
 
+import { isQuantities, type Quantities } from '../reports/quantities';
 import { isCashCategory, type CashCategory } from '../cash/cash';
 import type { DeviceDb } from '../db/device-db';
 import type { Decision } from '../party/party';
@@ -19,7 +20,7 @@ export const PULL_PAGE_SIZE = 1000;
 /** A safety stop, far above any real size, so a misbehaving server cannot loop a pull forever. */
 const MAX_PAGES = 1000;
 
-export type MirrorKind = 'sites' | 'materials' | 'roster' | 'approved_days' | 'report_status' | 'month_entries' | 'advances' | 'cash_entries' | 'parties' | 'party_entries' | 'payment_requests';
+export type MirrorKind = 'sites' | 'materials' | 'roster' | 'approved_days' | 'report_status' | 'month_entries' | 'advances' | 'cash_entries' | 'parties' | 'party_entries' | 'payment_requests' | 'work_items';
 
 /** The column each source is ordered and paged by. */
 const KEY_FIELD: Record<MirrorKind, string> = {
@@ -34,6 +35,7 @@ const KEY_FIELD: Record<MirrorKind, string> = {
   parties: 'id',
   party_entries: 'id',
   payment_requests: 'id',
+  work_items: 'id',
 };
 
 export interface MirrorSource {
@@ -130,6 +132,15 @@ export interface ReportStatus {
   nextDayPlan: string | null;
   seriousBlocker: boolean;
   safetyIncident: boolean;
+  work: Quantities;
+}
+
+/** An open work item a report takes a quantity for (ADR-086). */
+export interface WorkItem {
+  id: string;
+  siteId: string;
+  name: string;
+  unit: string;
 }
 
 /** The status of an attendance day (attendance_days). */
@@ -230,6 +241,7 @@ export async function runPull(
   let cash: MirroredCashEntry[] | null;
   let party: { parties: MirroredParty[]; entries: MirroredPartyEntry[] } | null;
   let requests: MirroredRequest[] | null;
+  let work: WorkItem[] | null;
   try {
     userId = await source.currentUserId();
     if (userId === null) return { kind: 'signed_out' };
@@ -249,6 +261,7 @@ export async function runPull(
     const partyEntries = await fetchOptional(source, 'party_entries', userId, pageSize, toMirroredPartyEntry);
     party = parties && partyEntries ? { parties, entries: partyEntries } : null;
     requests = await fetchOptional(source, 'payment_requests', userId, pageSize, toMirroredRequest);
+    work = await fetchOptional(source, 'work_items', userId, pageSize, toWorkItem);
 
     // Still the same user? A sign-out that landed while the pages were coming in
     // must not be undone by a write of that user's data afterwards. This narrows
@@ -273,6 +286,7 @@ export async function runPull(
   cash = cash?.filter((c) => siteIds.has(c.siteId)) ?? null;
   party = party && { parties: party.parties, entries: party.entries.filter((e) => siteIds.has(e.siteId)) };
   requests = requests?.filter((r) => siteIds.has(r.siteId)) ?? null;
+  work = work?.filter((w) => siteIds.has(w.siteId)) ?? null;
 
   const owner = userId.toLowerCase();
   try {
@@ -283,9 +297,10 @@ export async function runPull(
     const keepCash = cash === null && before?.userId === owner;
     const keepParty = party === null && before?.userId === owner;
     const keepRequests = requests === null && before?.userId === owner;
+    const keepWork = work === null && before?.userId === owner;
     const monthRefreshedAt = now().toISOString();
     await db.transaction(async () => {
-      await deleteMirrors(db, keepMonth, keepAdvances, keepCash, keepParty, keepRequests);
+      await deleteMirrors(db, keepMonth, keepAdvances, keepCash, keepParty, keepRequests, keepWork);
       for (const s of sites) {
         await db.run(
           `insert into mirror_sites (id, org_id, name, address, latitude, longitude, geofence_radius_m, status)
@@ -317,8 +332,8 @@ export async function runPull(
       for (const r of reports) {
         await db.run(
           `insert into mirror_report_status (id, site_id, report_date, status, review_note, reviewed_at,
-             headcount, work_done, blockers, serious_blocker, safety_incident, next_day_plan)
-           values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+             headcount, work_done, blockers, serious_blocker, safety_incident, next_day_plan, work_quantities)
+           values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           [
             r.id,
             r.siteId,
@@ -332,6 +347,7 @@ export async function runPull(
             r.seriousBlocker ? 1 : 0,
             r.safetyIncident ? 1 : 0,
             r.nextDayPlan,
+            JSON.stringify(r.work),
           ],
         );
       }
@@ -368,7 +384,7 @@ export async function runPull(
       }
       if (keepParty) await db.run(`delete from mirror_party_entries where site_id not in (select id from mirror_sites)`);
       for (const p of party?.parties ?? []) {
-        await db.run(`insert into mirror_parties (id, name) values (?, ?)`, [p.id, p.name]);
+        await db.run(`insert into mirror_parties (id, org_id, name) values (?, ?, ?)`, [p.id, p.orgId, p.name]);
       }
       const freshEntries = party?.entries ?? [];
       for (let i = 0; i < freshEntries.length; i += 100) {
@@ -388,6 +404,10 @@ export async function runPull(
            values ${chunk.map(() => '(?, ?, ?, ?, ?, ?, ?, ?)').join(', ')}`,
           chunk.flatMap((r) => [r.id, r.siteId, r.partyId, r.amountPaise, r.note, r.status, r.reason, r.requestedAt]),
         );
+      }
+      if (keepWork) await db.run(`delete from mirror_work_items where site_id not in (select id from mirror_sites)`);
+      for (const w of work ?? []) {
+        await db.run(`insert into mirror_work_items (id, site_id, name, unit) values (?, ?, ?, ?)`, [w.id, w.siteId, w.name, w.unit]);
       }
       await db.run(`insert into mirror_state (id, user_id, refreshed_at, month_refreshed_at) values (1, ?, ?, ?)`, [
         owner,
@@ -563,10 +583,11 @@ interface ReportStatusRow {
   serious_blocker: number | null;
   safety_incident: number | null;
   next_day_plan: string | null;
+  work_quantities: string | null;
 }
 
 const REPORT_STATUS_COLUMNS = `id, site_id, report_date, status, review_note, reviewed_at, headcount, work_done,
-  blockers, serious_blocker, safety_incident, next_day_plan`;
+  blockers, serious_blocker, safety_incident, next_day_plan, work_quantities`;
 
 const reportStatusOf = (row: ReportStatusRow): ReportStatus => ({
   id: row.id,
@@ -581,6 +602,7 @@ const reportStatusOf = (row: ReportStatusRow): ReportStatus => ({
   nextDayPlan: row.next_day_plan,
   seriousBlocker: row.serious_blocker === 1,
   safetyIncident: row.safety_incident === 1,
+  work: row.work_quantities === null ? {} : (JSON.parse(row.work_quantities) as Quantities),
 });
 
 /**
@@ -603,6 +625,16 @@ export async function readReportStatuses(db: DeviceDb, userId: string): Promise<
   if (!(await ownedBy(db, userId))) return [];
   const rows = await db.all<ReportStatusRow>(`select ${REPORT_STATUS_COLUMNS} from mirror_report_status order by id`);
   return rows.map(reportStatusOf);
+}
+
+/** The site's open work items from the last pull, by name. None when the mirror is not this user's. */
+export async function readWorkItems(db: DeviceDb, userId: string, siteId: string): Promise<WorkItem[]> {
+  if (!(await ownedBy(db, userId))) return [];
+  const rows = await db.all<{ id: string; site_id: string; name: string; unit: string }>(
+    `select id, site_id, name, unit from mirror_work_items where site_id = ? order by name, id`,
+    [siteId.toLowerCase()],
+  );
+  return rows.map((r) => ({ id: r.id, siteId: r.site_id, name: r.name, unit: r.unit }));
 }
 
 /**
@@ -725,7 +757,7 @@ export async function readSiteCashEntries(db: DeviceDb, userId: string, siteId: 
 /** Every party the mirror holds, by name. Empty for anyone but the mirror's owner. */
 export async function readParties(db: DeviceDb, userId: string): Promise<MirroredParty[]> {
   if (!(await ownedBy(db, userId))) return [];
-  return db.all<MirroredParty>(`select id, name from mirror_parties order by lower(name), id`);
+  return db.all<MirroredParty>(`select id, org_id as "orgId", name from mirror_parties order by lower(name), id`);
 }
 
 /** The bills, payments and cancellations the mirror holds for a site, newest day first. Empty for anyone but the mirror's owner. */
@@ -868,7 +900,7 @@ async function fetchOptional<T>(
   }
 }
 
-async function deleteMirrors(db: DeviceDb, keepMonth = false, keepAdvances = false, keepCash = false, keepParty = false, keepRequests = false): Promise<void> {
+async function deleteMirrors(db: DeviceDb, keepMonth = false, keepAdvances = false, keepCash = false, keepParty = false, keepRequests = false, keepWork = false): Promise<void> {
   await db.run(`delete from mirror_sites`);
   await db.run(`delete from mirror_materials`);
   await db.run(`delete from mirror_roster`);
@@ -882,6 +914,7 @@ async function deleteMirrors(db: DeviceDb, keepMonth = false, keepAdvances = fal
     await db.run(`delete from mirror_party_entries`);
   }
   if (!keepRequests) await db.run(`delete from mirror_payment_requests`);
+  if (!keepWork) await db.run(`delete from mirror_work_items`);
   await db.run(`delete from mirror_state`);
 }
 
@@ -1102,6 +1135,7 @@ function toMirroredAdvance(v: unknown): MirroredAdvance {
 
 export interface MirroredParty {
   id: string;
+  orgId: string;
   name: string;
 }
 
@@ -1118,8 +1152,8 @@ export interface MirroredPartyEntry {
 }
 
 function toMirroredParty(v: unknown): MirroredParty {
-  if (!isRow(v) || !isId(v.id) || !isText(v.name) || v.name.trim() === '') return bad('parties');
-  return { id: v.id.toLowerCase(), name: v.name };
+  if (!isRow(v) || !isId(v.id) || !isId(v.org_id) || !isText(v.name) || v.name.trim() === '') return bad('parties');
+  return { id: v.id.toLowerCase(), orgId: v.org_id.toLowerCase(), name: v.name };
 }
 
 function toMirroredPartyEntry(v: unknown): MirroredPartyEntry {
@@ -1237,7 +1271,8 @@ function toReportStatus(v: unknown): ReportStatus {
     !(v.blockers === null || isText(v.blockers)) ||
     !(v.next_day_plan === null || isText(v.next_day_plan)) ||
     typeof v.serious_blocker !== 'boolean' ||
-    typeof v.safety_incident !== 'boolean'
+    typeof v.safety_incident !== 'boolean' ||
+    !(v.work_quantities === undefined || v.work_quantities === null || isQuantities(v.work_quantities))
   ) {
     return bad('report_status');
   }
@@ -1257,5 +1292,11 @@ function toReportStatus(v: unknown): ReportStatus {
     nextDayPlan: nonBlank(v.next_day_plan),
     seriousBlocker: v.serious_blocker,
     safetyIncident: v.safety_incident,
+    work: v.work_quantities ?? {},
   };
+}
+
+function toWorkItem(v: unknown): WorkItem {
+  if (!isRow(v) || !isId(v.id) || !isId(v.site_id) || !isText(v.name) || !isText(v.unit)) return bad('work_items');
+  return { id: v.id.toLowerCase(), siteId: v.site_id.toLowerCase(), name: v.name, unit: v.unit };
 }

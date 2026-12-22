@@ -19,6 +19,7 @@ const SITE = '51000000-0000-4000-8000-000000000001';
 const SITE_2 = '51000000-0000-4000-8000-000000000002';
 const CEMENT = 'a1000000-0000-4000-8000-000000000001';
 const SAND = 'a1000000-0000-4000-8000-000000000002';
+const BRICK = 'a1000000-0000-4000-8000-000000000004';
 const OTHER_SITE_STEEL = 'a1000000-0000-4000-8000-000000000003';
 const PULLED = new Date('2026-10-20T08:00:00.000Z');
 const BEFORE = new Date('2026-10-20T07:00:00.000Z');
@@ -32,13 +33,14 @@ const material = (id: string, siteId: string, name: string, balance: number, thr
 });
 
 /** A server where USER_A holds two sites and three materials. */
-function mirrorSource(user = USER_A): MirrorSource {
+function mirrorSource(user = USER_A, extraMaterials: ReturnType<typeof material>[] = []): MirrorSource {
   const data = {
     sites: [site(SITE, 'Kothrud'), site(SITE_2, 'Baner')],
     materials: [
       material(CEMENT, SITE, 'Cement', 40, 10),
       material(SAND, SITE, 'Sand', 3, null),
       material(OTHER_SITE_STEEL, SITE_2, 'Steel', 100, null),
+      ...extraMaterials,
     ],
     roster: [],
     approved_days: [],
@@ -49,6 +51,7 @@ function mirrorSource(user = USER_A): MirrorSource {
     parties: [],
     party_entries: [],
     payment_requests: [],
+    work_items: [],
   };
   return {
     currentUserId: async () => user,
@@ -72,6 +75,51 @@ describe('movement store', () => {
     ...over,
   });
 
+  describe('opening stock (B7)', () => {
+    const opening = (over: Partial<Parameters<typeof saveMovement>[2]> = {}) => receipt({ materialId: BRICK, kind: 'opening', quantity: '50', ...over });
+
+    beforeEach(async () => {
+      await runPull(db, mirrorSource(USER_A, [material(BRICK, SITE, 'Brick', 0, null)]), { now: () => PULLED });
+    });
+
+    const canOpen = async (id = BRICK) => (await loadSiteMaterials(db, USER_A, SITE)).materials.find((m) => m.id === id)!.canOpen;
+
+    it('lets the first opening of an empty material through, once', async () => {
+      expect(await canOpen()).toBe(true);
+      await saveMovement(db, USER_A, opening(), BEFORE);
+      expect(await listRecords(db, USER_A, 'material_transactions')).toHaveLength(1);
+      expect(await canOpen()).toBe(false);
+    });
+
+    it('refuses a second opening that is still queued, and writes nothing more', async () => {
+      await saveMovement(db, USER_A, opening(), BEFORE);
+      await expect(saveMovement(db, USER_A, opening({ quantity: '5' }), BEFORE)).rejects.toMatchObject({ code: 'opening_not_first' });
+      expect(await listRecords(db, USER_A, 'material_transactions')).toHaveLength(1);
+    });
+
+    it('refuses an opening after a receipt, queued or already accepted', async () => {
+      const { recordId } = await saveMovement(db, USER_A, opening({ kind: 'receipt', quantity: '4' }), BEFORE);
+      await expect(saveMovement(db, USER_A, opening(), BEFORE)).rejects.toMatchObject({ code: 'opening_not_first' });
+      await claimBatch(db, USER_A, BEFORE);
+      await applyVerdicts(db, [{ entity: 'material_transactions', record_id: recordId, verdict: 'accepted', reason: null }], BEFORE);
+      expect(await canOpen()).toBe(false);
+      await expect(saveMovement(db, USER_A, opening(), BEFORE)).rejects.toMatchObject({ code: 'opening_not_first' });
+    });
+
+    it('refuses an opening when the server balance is not zero', async () => {
+      expect(await canOpen(CEMENT)).toBe(false);
+      await expect(saveMovement(db, USER_A, receipt({ kind: 'opening' }), BEFORE)).rejects.toMatchObject({ code: 'opening_not_first' });
+    });
+
+    it('allows an opening again after the earlier movement was refused by the server', async () => {
+      const { recordId } = await saveMovement(db, USER_A, opening({ kind: 'receipt', quantity: '4' }), BEFORE);
+      await claimBatch(db, USER_A, BEFORE);
+      await applyVerdicts(db, [{ entity: 'material_transactions', record_id: recordId, verdict: 'rejected', reason: 'invalid_input' }], BEFORE);
+      expect(await canOpen()).toBe(true);
+      await saveMovement(db, USER_A, opening(), BEFORE);
+    });
+  });
+
   describe('saveMovement', () => {
     it('queues one material_transactions record under the signed-in user, with exactly the handler payload', async () => {
       const { recordId, movement } = await saveMovement(db, USER_A, receipt({ occurredOn: '2026-10-20' }), BEFORE);
@@ -79,7 +127,7 @@ describe('movement store', () => {
       const rows = await listRecords(db, USER_A, 'material_transactions');
       expect(rows).toHaveLength(1);
       expect(rows[0]).toMatchObject({ recordId, status: 'pending' });
-      expect(rows[0]!.payload).toEqual({ material_id: CEMENT, kind: 'receipt', quantity: 12.5, occurred_on: '2026-10-20' });
+      expect(rows[0]!.payload).toEqual({ material_id: CEMENT, kind: 'receipt', quantity: 12.5, occurred_on: '2026-10-20', saved_on: '2026-10-20' });
       expect(movement).toMatchObject({ materialId: CEMENT, kind: 'receipt', quantityMilli: 12500 });
     });
 

@@ -4,6 +4,7 @@
 // SecureStore holds the key, and AsyncStorage holds the authenticated ciphertext.
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import type { Database } from '@alarsio/types';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import aesjs from 'aes-js';
 import * as Crypto from 'expo-crypto';
@@ -91,12 +92,15 @@ export const AUTH_STORAGE_KEY = 'alarsio-auth';
 /** The one encrypted store the client uses, shared with the sign-in code. */
 export const authStorage = new LargeSecureStore();
 
-let client: SupabaseClient | null = null;
+/** The client type every module takes: the schema's tables and functions are typed. */
+export type AlarsioClient = SupabaseClient<Database>;
+
+let client: AlarsioClient | null = null;
 
 /** The shared client, created on first use from the app's public config. */
-export function getSupabase(config: PublicConfig, beforeSessionRead?: () => Promise<void>): SupabaseClient {
+export function getSupabase(config: PublicConfig, beforeSessionRead?: () => Promise<void>): AlarsioClient {
   if (!client) {
-    client = createClient(config.supabaseUrl, config.supabasePublishableKey, {
+    client = createClient<Database>(config.supabaseUrl, config.supabasePublishableKey, {
       auth: {
         storage: {
           async getItem(key: string) {

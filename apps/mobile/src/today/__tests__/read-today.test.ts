@@ -23,7 +23,7 @@ const NOW = new Date('2026-12-06T04:00:00.000Z'); // 09:30 IST
 const uuid = (prefix: string, n: number) => `${prefix}-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const siteId = (i: number) => uuid('51000000', i + 1);
 const workerId = (i: number, w: number) => uuid('52000000', i * 10 + w);
-const FIELDS = { headcount: '5', workDone: 'Slab', blockers: '', seriousBlocker: false, safetyIncident: false, nextDayPlan: '' };
+const FIELDS = { headcount: '5', workDone: 'Slab', blockers: '', seriousBlocker: false, safetyIncident: false, nextDayPlan: '', work: {} };
 const PRESENT = { status: 'present', overtimeHours: 0, note: null } as const;
 const FIX = { kind: 'located', lat: 12.9, lng: 77.6, reason: null } as const;
 
