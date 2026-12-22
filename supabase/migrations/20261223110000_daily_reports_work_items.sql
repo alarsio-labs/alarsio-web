@@ -96,8 +96,10 @@ $$;
 
 revoke all on function public.daily_reports_check_work() from public, anon, authenticated;
 
+-- After, not before: RLS refuses a caller who may not write before the items, hidden from them too,
+-- are looked up, so they hear "permission denied" and not "invalid input".
 create trigger daily_reports_check_work
-  before insert or update of work_quantities on public.daily_reports
+  after insert or update of work_quantities on public.daily_reports
   for each row execute function public.daily_reports_check_work();
 
 -- The guard of 20261101100000, now counting work_quantities as report content.

@@ -173,6 +173,20 @@ begin
   perform test_assert(r = 'conflict:reviewed', 'a reviewed report keeps its quantities, got ' || r);
 end $$;
 
+-- ----------------------------------------------- after being taken off a site
+
+do $$
+declare
+  r text;
+begin
+  update public.site_assignments
+     set unassigned_at = now(), unassigned_by = 'a0000000-0000-0000-0000-00000000000a'
+   where user_id = 'b0000000-0000-0000-0000-00000000000b';
+  r := public.wi_push(gen_random_uuid(), public.wi_report(-3)
+         || jsonb_build_object('work_quantities', jsonb_build_object('11000000-0000-0000-0000-000000000001', 1)));
+  perform test_assert(r = 'rejected:permission_denied', 'a removed supervisor is told it is permission, got ' || r);
+end $$;
+
 -- ---------------------------------------------------- progress and "behind"
 
 do $$
