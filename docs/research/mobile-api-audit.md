@@ -57,6 +57,8 @@ Severity: **blocks pilot** · **wrong data** · **minor**.
 - Fix: treat a body with `error`/`code` `InvalidJWT` (or message containing `jwt`) as `retry`.
   Add a test case beside `photo-device.test.ts:242`.
 
+**Fixed in PR #430** (a body naming `jwt` is retried; the exact Storage error body was not checked against live Storage).
+
 ### B3. Sign-out while offline leaves this phone's push token on the old user's profile
 
 - File: `apps/mobile/src/notifications/push.ts:53` and `:56-58`; called from `apps/mobile/src/auth/app-auth.ts:57`.
@@ -68,6 +70,8 @@ Severity: **blocks pilot** · **wrong data** · **minor**.
 - Fix: keep the token in a "to unregister" key and retry it on the next sign-in, before
   `register_push_token`. Or accept and document it.
 
+**Fixed in PR #430** (the token waits in a pending key and is retried on the next sign-in; it cannot clear another person's token, because the server call only touches the caller's profile).
+
 ### B4. Google-only users cannot delete their account or change password on the phone
 
 - Files: `apps/mobile/src/auth/app-auth.ts:101` (`checkPassword`), `apps/mobile/src/auth/delete-account.ts:8-12`.
@@ -78,6 +82,8 @@ Severity: **blocks pilot** · **wrong data** · **minor**.
 - Severity: **minor** (invited supervisors use email and password).
 - Fix: hide both actions for users without an `email` identity and point them to the web;
   map `PT401` to its own message.
+
+**Fixed in PR #430** (hidden when the account has no email identity; `PT401` has its own message).
 
 ### B5. Owner today shows sites waiting for approval as "not filed"
 

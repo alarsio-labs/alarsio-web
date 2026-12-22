@@ -14,6 +14,7 @@ describe('callDeleteMyAccount', () => {
   it.each([
     ['PT422', 'soleOwner'],
     ['PT429', 'rateLimited'],
+    ['PT401', 'needsRecentSignIn'],
     ['28000', 'failed'],
     ['XX000', 'failed'],
   ])('maps %s to %s', async (code, expected) => {

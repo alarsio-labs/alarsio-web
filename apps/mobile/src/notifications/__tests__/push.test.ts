@@ -81,6 +81,65 @@ describe('turnPushOff', () => {
   });
 });
 
+describe('an unregister that did not finish', () => {
+  const PENDING = 'alarsio.push.unregister';
+  const offline = () => ({ rpc: jest.fn().mockRejectedValue(new TypeError('Network request failed')) }) as unknown as SupabaseClient;
+
+  it('keeps the token to try again when sign-out is offline or the server refuses', async () => {
+    const store = memoryStore({ 'alarsio.push.token': TOKEN });
+    await turnPushOff(offline(), store, false);
+    expect(store.data[PENDING]).toBe(TOKEN);
+    expect(store.data['alarsio.push.token']).toBeUndefined();
+
+    const refused = memoryStore({ 'alarsio.push.token': TOKEN });
+    await turnPushOff(fakeSupabase({ code: '42501' }).supabase, refused, false);
+    expect(refused.data[PENDING]).toBe(TOKEN);
+  });
+
+  it('forgets the token once the server confirms', async () => {
+    const store = memoryStore({ 'alarsio.push.token': TOKEN });
+    await turnPushOff(fakeSupabase().supabase, store, false);
+    expect(store.data[PENDING]).toBeUndefined();
+  });
+
+  it('is finished on the next sign-in, before the new token is registered', async () => {
+    const OLD = 'ExponentPushToken[oldoldoldold]';
+    const { rpc, supabase } = fakeSupabase();
+    const store = memoryStore({ [PENDING]: OLD });
+
+    await syncPush(supabase, device({ kind: 'token', token: TOKEN }), store);
+
+    expect(rpc.mock.calls).toEqual([
+      ['unregister_push_token', { p_token: OLD }],
+      ['register_push_token', { p_token: TOKEN }],
+    ]);
+    expect(store.data[PENDING]).toBeUndefined();
+  });
+
+  it('is finished even when notifications are switched off on this phone', async () => {
+    const { rpc, supabase } = fakeSupabase();
+    const store = memoryStore({ [PENDING]: TOKEN, 'alarsio.push.off': '1' });
+    await syncPush(supabase, device({ kind: 'token', token: TOKEN }), store);
+    expect(rpc.mock.calls).toEqual([['unregister_push_token', { p_token: TOKEN }]]);
+    expect(store.data[PENDING]).toBeUndefined();
+  });
+
+  it('stays for the next try while still offline', async () => {
+    const OLD = 'ExponentPushToken[oldoldoldold]';
+    const store = memoryStore({ [PENDING]: OLD });
+    await syncPush(offline(), device({ kind: 'token', token: TOKEN }), store);
+    expect(store.data[PENDING]).toBe(OLD);
+  });
+
+  it('does not unregister a token this phone is registering again', async () => {
+    const { rpc, supabase } = fakeSupabase();
+    const store = memoryStore({ [PENDING]: TOKEN });
+    await syncPush(supabase, device({ kind: 'token', token: TOKEN }), store);
+    expect(rpc.mock.calls).toEqual([['register_push_token', { p_token: TOKEN }]]);
+    expect(store.data[PENDING]).toBeUndefined();
+  });
+});
+
 describe('syncPush', () => {
   it('registers on sign-in unless the person switched notifications off', async () => {
     const { rpc, supabase } = fakeSupabase();

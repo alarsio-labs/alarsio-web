@@ -14,6 +14,8 @@ import { AppState } from 'react-native';
 export interface SignedInUser {
   id: string;
   email: string;
+  /** Set only when the account is known to have no email sign-in, e.g. Google only. Such a person has no password. */
+  noPassword?: true;
 }
 
 export type SignInResult = { ok: true; user: SignedInUser } | { ok: false; message: string };
@@ -49,9 +51,18 @@ export function signInErrorMessage(error: { code?: string; status?: number; name
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-function toUser(user: { id?: unknown; email?: unknown } | null | undefined): SignedInUser | null {
+type RawUser = { id?: unknown; email?: unknown; identities?: unknown };
+
+/** True only when the identity list is known and none of them is an email sign-in. */
+function lacksPassword(identities: unknown): boolean {
+  if (!Array.isArray(identities) || identities.length === 0) return false;
+  return !identities.some((i) => typeof i === 'object' && i !== null && (i as { provider?: unknown }).provider === 'email');
+}
+
+function toUser(user: RawUser | null | undefined): SignedInUser | null {
   if (!user || typeof user.id !== 'string' || !UUID.test(user.id)) return null;
-  return { id: user.id, email: typeof user.email === 'string' ? user.email : '' };
+  const email = typeof user.email === 'string' ? user.email : '';
+  return lacksPassword(user.identities) ? { id: user.id, email, noPassword: true } : { id: user.id, email };
 }
 
 /** The user in the stored session, read without the network. */
@@ -61,7 +72,7 @@ export async function readStoredUser(store: SessionStore, key: string): Promise<
     if (!raw) return null;
     const parsed: unknown = JSON.parse(raw);
     if (typeof parsed !== 'object' || parsed === null) return null;
-    return toUser((parsed as { user?: { id?: unknown; email?: unknown } }).user);
+    return toUser((parsed as { user?: RawUser }).user);
   } catch {
     return null;
   }

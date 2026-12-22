@@ -24,6 +24,8 @@ export type PushResult = 'on' | 'denied' | 'failed';
 
 const OFF_KEY = 'alarsio.push.off';
 const TOKEN_KEY = 'alarsio.push.token';
+/** A token whose unregister call did not finish. Tried again on the next sign-in. */
+const PENDING_KEY = 'alarsio.push.unregister';
 /** Sign-out must not wait on a bad connection. */
 const UNREGISTER_WAIT_MS = 3000;
 
@@ -34,6 +36,9 @@ export async function pushIsOn(store: PushStore): Promise<boolean> {
 export async function turnPushOn(supabase: SupabaseClient, device: PushDevice, store: PushStore): Promise<PushResult> {
   try {
     const result = await device.getToken();
+    // A leftover unregister for this same token would undo the registration below.
+    if (result.kind === 'token' && (await store.getItem(PENDING_KEY)) === result.token) await store.removeItem(PENDING_KEY);
+    await retryPendingUnregister(supabase, store);
     if (result.kind !== 'token') return result.kind;
     const { error } = await supabase.rpc('register_push_token', { p_token: result.token });
     if (error) return 'failed';
@@ -50,18 +55,38 @@ export async function turnPushOff(supabase: SupabaseClient, store: PushStore, re
   if (remember) await store.setItem(OFF_KEY, '1');
   const token = await store.getItem(TOKEN_KEY);
   if (!token) return;
+  // Keep the token until the server confirms, so an offline sign-out can try again later.
+  await store.setItem(PENDING_KEY, token);
   await store.removeItem(TOKEN_KEY);
+  await unregisterPending(supabase, store, token);
+}
+
+async function unregisterPending(supabase: SupabaseClient, store: PushStore, token: string): Promise<void> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
   try {
-    await Promise.race([
+    const answer = await Promise.race([
       supabase.rpc('unregister_push_token', { p_token: token }),
-      new Promise((resolve) => setTimeout(resolve, UNREGISTER_WAIT_MS)),
+      new Promise<null>((resolve) => {
+        timer = setTimeout(() => resolve(null), UNREGISTER_WAIT_MS);
+      }),
     ]);
+    if (answer && !answer.error) await store.removeItem(PENDING_KEY);
   } catch {
-    // Offline: the next person to sign in on this phone takes the token over.
+    // Offline: the token stays in PENDING_KEY and the next sign-in tries again.
+  } finally {
+    clearTimeout(timer);
   }
+}
+
+/** Finishes an unregister that did not complete at sign-out. Runs before register_push_token. */
+export async function retryPendingUnregister(supabase: SupabaseClient, store: PushStore): Promise<void> {
+  const token = await store.getItem(PENDING_KEY);
+  if (token) await unregisterPending(supabase, store, token);
 }
 
 /** On every sign-in: register this phone unless the person switched notifications off. */
 export async function syncPush(supabase: SupabaseClient, device: PushDevice, store: PushStore): Promise<void> {
   if (await pushIsOn(store)) await turnPushOn(supabase, device, store);
+  // With notifications off, an old unregister still has to finish.
+  else await retryPendingUnregister(supabase, store);
 }
