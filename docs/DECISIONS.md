@@ -2797,7 +2797,7 @@ Mobile data is cheap, and contractors do not buy "works offline". They buy two t
 Rejected: deleting rule 6 (field capture would lose its guard against lost data), and keeping "offline first" as the vision (it is not why a contractor buys).
 
 ## ADR-085 · Money control scope
-**Date:** 2026-12-17 · **Status:** Proposed · **Owner:** Manish
+**Date:** 2026-12-17 · **Status:** Accepted · **Owner:** Manish
 
 Site teams need to record supplier bills and ask the office to pay. The owner needs to see what is
 owed, what is waiting, and how much cash is at each site. This proposal (#405) needs agreement from
@@ -2861,14 +2861,16 @@ Manish, Nikhil and Anuradha before #414, #415, #416 or #417 can merge.
     and reversals (`entry_date`), worker advances (`paid_on`), material transactions
     (`occurred_on`) and supplier bills and reversals (M2). Daily reports are out. They keep their
     own revision and review flow (ADR-042). The check runs in each owning module's write function
-    and sync handler (rule 3). Identity publishes one helper that returns the decision.
+    and sync handler (rule 3). Sites publishes one helper that returns the decision.
   - **Which "today".** Online, use the server's India date now. For a record saved offline, use the
     India date the phone saved it, which the outbox row carries. This way a record saved on time
     is not refused because the signal came back late. The server refuses a stamp later than its
     own date, or more than 7 days old, so a long-stuck outbox needs the owner. The phone clock can
-    be set back to cheat. We accept that and rely on M6. Confirm the 7 days on the call.
-  - **Refusals.** Existing locks still apply. A refusal returns a fixed code and a short reason in
-    English and Hindi (for example, "Your limit is today only for this site"). The phone keeps the
+    be set back to cheat. We accept that and rely on M6. The 7 days was agreed on the call.
+  - **Refusals.** Existing locks still apply. A refusal returns a fixed code (`PS410`, sync reason
+    `outside_edit_window`, agreed with Nikhil) and a short reason in English and Hindi that says the
+    date is outside the user's edit window for this site and to ask the owner. It never shows the
+    limit number or an amount. The phone keeps the
     refused record visible with that reason and does not retry it. The web shows the same text.
     A retry of an accepted record still succeeds.
 - M6. **Edit review.** Anuradha owns the queue in Audit. Show the owner successful edits and
