@@ -91,8 +91,8 @@ const SOURCES: Record<MirrorKind, { table: Relation; columns: string; key: strin
       'id, site_id, report_date, status, review_note, reviewed_at, headcount, blockers, serious_blocker, safety_incident, work_done, next_day_plan, work_quantities',
     key: 'id',
   },
-  // Daily Reporting's published view (ADR-086), open items only.
-  work_items: { table: 'site_work_progress', columns: 'id, site_id, name, unit', key: 'id' },
+  // Daily Reporting's published view (ADR-086).
+  work_items: { table: 'site_work_progress', columns: 'id, site_id, name, unit, closed', key: 'id' },
 };
 
 export interface MirrorSourceOptions {
@@ -158,7 +158,6 @@ export function supabaseMirrorSource(
       if (kind === 'report_status') {
         query = query.eq('author_id', session.user.id).gte('report_date', windowFirstDay(now(), REPORT_LOOKBACK_DAYS));
       }
-      if (kind === 'work_items') query = query.eq('closed', false);
       if (after !== null) query = query.gt(key, after);
       const { data, error } = await query
         .order(key)

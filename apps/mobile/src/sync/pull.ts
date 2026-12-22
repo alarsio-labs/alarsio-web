@@ -131,12 +131,13 @@ export interface ReportStatus {
   work: Quantities;
 }
 
-/** An open work item a report takes a quantity for (ADR-086). */
+/** A work item a report takes a quantity for (ADR-086). */
 export interface WorkItem {
   id: string;
   siteId: string;
   name: string;
   unit: string;
+  closed: boolean;
 }
 
 /** The status of an attendance day (attendance_days). */
@@ -369,7 +370,7 @@ export async function runPull(
       }
       if (keepWork) await db.run(`delete from mirror_work_items where site_id not in (select id from mirror_sites)`);
       for (const w of work ?? []) {
-        await db.run(`insert into mirror_work_items (id, site_id, name, unit) values (?, ?, ?, ?)`, [w.id, w.siteId, w.name, w.unit]);
+        await db.run(`insert into mirror_work_items (id, site_id, name, unit, closed) values (?, ?, ?, ?, ?)`, [w.id, w.siteId, w.name, w.unit, w.closed ? 1 : 0]);
       }
       await db.run(`insert into mirror_state (id, user_id, refreshed_at, month_refreshed_at) values (1, ?, ?, ?)`, [
         owner,
@@ -589,14 +590,14 @@ export async function readReportStatuses(db: DeviceDb, userId: string): Promise<
   return rows.map(reportStatusOf);
 }
 
-/** The site's open work items from the last pull, by name. None when the mirror is not this user's. */
+/** The site's work items from the last pull, by name. None when the mirror is not this user's. */
 export async function readWorkItems(db: DeviceDb, userId: string, siteId: string): Promise<WorkItem[]> {
   if (!(await ownedBy(db, userId))) return [];
-  const rows = await db.all<{ id: string; site_id: string; name: string; unit: string }>(
-    `select id, site_id, name, unit from mirror_work_items where site_id = ? order by name, id`,
+  const rows = await db.all<{ id: string; site_id: string; name: string; unit: string; closed: number }>(
+    `select id, site_id, name, unit, closed from mirror_work_items where site_id = ? order by name, id`,
     [siteId.toLowerCase()],
   );
-  return rows.map((r) => ({ id: r.id, siteId: r.site_id, name: r.name, unit: r.unit }));
+  return rows.map((r) => ({ id: r.id, siteId: r.site_id, name: r.name, unit: r.unit, closed: r.closed === 1 }));
 }
 
 /**
@@ -1097,6 +1098,8 @@ function toReportStatus(v: unknown): ReportStatus {
 }
 
 function toWorkItem(v: unknown): WorkItem {
-  if (!isRow(v) || !isId(v.id) || !isId(v.site_id) || !isText(v.name) || !isText(v.unit)) return bad('work_items');
-  return { id: v.id.toLowerCase(), siteId: v.site_id.toLowerCase(), name: v.name, unit: v.unit };
+  if (!isRow(v) || !isId(v.id) || !isId(v.site_id) || !isText(v.name) || !isText(v.unit) || typeof v.closed !== 'boolean') {
+    return bad('work_items');
+  }
+  return { id: v.id.toLowerCase(), siteId: v.site_id.toLowerCase(), name: v.name, unit: v.unit, closed: v.closed };
 }

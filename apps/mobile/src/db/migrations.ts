@@ -418,4 +418,12 @@ export const deviceMigrations: readonly DeviceMigration[] = [
       );
     `,
   },
+  {
+    // ADR-086. Closed items are held too, so a quantity already entered for one stays visible.
+    version: 21,
+    name: 'mirror work item closed',
+    sql: `
+      alter table mirror_work_items add column closed integer not null default 0;
+    `,
+  },
 ];
