@@ -1,7 +1,7 @@
 // The signed-in person's own name and phone (ADR-068). Owner: Identity (Manish).
 // Read and written straight on `profiles`: RLS limits every query to the person's own row.
 
-import type { SupabaseClient } from '@supabase/supabase-js';
+import type { AlarsioClient } from '../lib/supabase';
 
 export interface Profile {
   fullName: string;
@@ -38,14 +38,14 @@ function toProfile(row: { full_name?: unknown; phone?: unknown } | null): Profil
 }
 
 /** Throws when the read fails, e.g. offline. */
-export async function fetchProfile(supabase: SupabaseClient, userId: string): Promise<Profile> {
+export async function fetchProfile(supabase: AlarsioClient, userId: string): Promise<Profile> {
   const { data, error } = await supabase.from('profiles').select(COLUMNS).eq('id', userId).maybeSingle();
   if (error) throw new Error(error.message);
   return toProfile(data);
 }
 
 /** Throws when the save fails; the row is read back, so a refused update never looks saved. */
-export async function saveProfile(supabase: SupabaseClient, userId: string, profile: Profile): Promise<Profile> {
+export async function saveProfile(supabase: AlarsioClient, userId: string, profile: Profile): Promise<Profile> {
   const { data, error } = await supabase
     .from('profiles')
     .update({ full_name: profile.fullName, phone: profile.phone })

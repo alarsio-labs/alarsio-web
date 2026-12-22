@@ -91,7 +91,7 @@ describe('day register store (#79)', () => {
     const rows = await outbox(db);
     expect(rows.map((r) => r.entity)).toEqual(['attendance_days', 'attendance_entries', 'attendance_entries']);
     expect(rows.every((r) => r.author_id === USER_A && r.status === 'pending')).toBe(true);
-    expect(JSON.parse(rows[0]!.payload)).toEqual({ org_id: ORG, site_id: SITE.id, attendance_date: DATE });
+    expect(JSON.parse(rows[0]!.payload)).toEqual({ org_id: ORG, site_id: SITE.id, attendance_date: DATE, saved_on: '2026-10-20' });
     expect(JSON.parse(rows[1]!.payload)).toMatchObject({ worker_id: W1, status: 'present', overtime_hours: 0, note: null });
   });
 
@@ -159,6 +159,7 @@ describe('day register store (#79)', () => {
       const c = (await outbox(db)).find((r) => r.entity === 'attendance_corrections')!;
       expect(c.status).toBe('pending');
       expect(JSON.parse(c.payload)).toEqual({
+        saved_on: '2026-10-20',
         org_id: ORG,
         site_id: SITE.id,
         attendance_date: DATE,

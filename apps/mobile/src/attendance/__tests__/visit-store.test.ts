@@ -19,6 +19,9 @@ const ORG = '0a0a0a0a-0000-4000-8000-0000000000a1';
 const SITE_1 = '51000000-0000-4000-8000-000000000001';
 const SITE_2 = '51000000-0000-4000-8000-000000000002';
 const HERE: Placement = { kind: 'located', lat: 18.5204, lng: 73.8567, reason: null };
+// The site sits at HERE with a 100 m fence; FAR is about 1.1 km north of it.
+const SITE_FENCE = { latitude: 18.5204, longitude: 73.8567, geofenceRadiusM: 100 };
+const FAR: Placement = { kind: 'located', lat: 18.5304, lng: 73.8567, reason: null };
 const T_IN = new Date('2026-10-20T03:40:00.000Z');
 const T_OUT = new Date('2026-10-20T12:00:00.000Z');
 const at = (seconds: number) => new Date(T_IN.getTime() + seconds * 1000);
@@ -167,19 +170,49 @@ describe('visit store', () => {
       expect(JSON.parse(rows[0]!.payload).check_in_reason).toBe('I was at the next plot');
     });
 
-    it('puts the reason on the check-out leg when there is one, and leaves the check-in untouched', async () => {
+    it('puts the reason on the check-out leg when it was the one outside, and leaves the check-in untouched', async () => {
+      const recordId = await checkIn();
+      const open = (await findOpenVisit(db, USER_A, SITE_1))!;
+      await saveCheckOut(db, USER_A, recordId, checkOutVisit(open.visit, FAR, T_OUT), T_OUT);
+      await claimBatch(db, USER_A, at(10));
+      await applyVerdicts(db, [verdict(recordId, 'rejected', 'invalid_input')], at(11));
+
+      await resendWithReason(db, USER_A, recordId, 'left early for the bank', at(12), SITE_FENCE);
+
+      const [row] = await db.all<{ payload: string }>('select payload from outbox');
+      const payload = JSON.parse(row!.payload);
+      expect(payload.check_out_reason).toBe('left early for the bank');
+      expect(payload.check_in_reason).toBeNull();
+    });
+
+    it('puts the reason on the refused check-in even after a check-out was saved (B8)', async () => {
+      const recordId = await saveCheckIn(db, USER_A, checkInVisit({ id: SITE_1, orgId: ORG }, FAR, T_IN), T_IN);
+      const open = (await findOpenVisit(db, USER_A, SITE_1))!;
+      await saveCheckOut(db, USER_A, recordId, checkOutVisit(open.visit, HERE, T_OUT), T_OUT);
+      await claimBatch(db, USER_A, at(10));
+      await applyVerdicts(db, [verdict(recordId, 'rejected', 'invalid_input')], at(11));
+
+      await resendWithReason(db, USER_A, recordId, 'was at the supplier', at(12), SITE_FENCE);
+
+      const [row] = await db.all<{ payload: string }>('select payload from outbox');
+      const payload = JSON.parse(row!.payload);
+      expect(payload.check_in_reason).toBe('was at the supplier');
+      expect(payload.check_out_reason).toBeNull();
+    });
+
+    it('with no site to measure against, gives the reason to every leg that has none', async () => {
       const recordId = await checkIn();
       const open = (await findOpenVisit(db, USER_A, SITE_1))!;
       await saveCheckOut(db, USER_A, recordId, checkOutVisit(open.visit, HERE, T_OUT), T_OUT);
       await claimBatch(db, USER_A, at(10));
       await applyVerdicts(db, [verdict(recordId, 'rejected', 'invalid_input')], at(11));
 
-      await resendWithReason(db, USER_A, recordId, 'left early for the bank', at(12));
+      await resendWithReason(db, USER_A, recordId, 'not sure which', at(12));
 
       const [row] = await db.all<{ payload: string }>('select payload from outbox');
       const payload = JSON.parse(row!.payload);
-      expect(payload.check_out_reason).toBe('left early for the bank');
-      expect(payload.check_in_reason).toBeNull();
+      expect(payload.check_in_reason).toBe('not sure which');
+      expect(payload.check_out_reason).toBe('not sure which');
     });
 
     it('refuses a blank reason and does not re-queue a visit that was not refused', async () => {

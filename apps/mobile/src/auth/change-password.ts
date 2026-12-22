@@ -1,7 +1,7 @@
 // Change my password from the phone. Online only, never queued. Owner: Identity (Manish).
 // The screen checks the current password first; this ends the person's other sessions after the change.
 
-import type { SupabaseClient } from '@supabase/supabase-js';
+import type { AlarsioClient } from '../lib/supabase';
 
 export const MIN_PASSWORD_LENGTH = 12;
 
@@ -9,7 +9,7 @@ export type ChangePasswordResult = 'changed' | 'weak' | 'failed' | 'othersStillS
 
 export const isStrongEnough = (password: string): boolean => password.length >= MIN_PASSWORD_LENGTH && password.trim() !== '';
 
-export async function callChangePassword(supabase: SupabaseClient, newPassword: string): Promise<ChangePasswordResult> {
+export async function callChangePassword(supabase: AlarsioClient, newPassword: string): Promise<ChangePasswordResult> {
   if (!isStrongEnough(newPassword)) return 'weak';
   try {
     const { error } = await supabase.auth.updateUser({ password: newPassword });

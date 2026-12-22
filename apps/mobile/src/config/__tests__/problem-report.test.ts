@@ -46,7 +46,7 @@ describe('problemReportBody', () => {
 describe('problemReportUrl', () => {
   it('is a mailto to support with an encoded subject and body', () => {
     const url = problemReportUrl(info);
-    expect(url.startsWith('mailto:support@alarsio.com?subject=Alarsio%20app%20problem&body=')).toBe(true);
+    expect(url.startsWith('mailto:alarsio.team@gmail.com?subject=Alarsio%20app%20problem&body=')).toBe(true);
     expect(decodeURIComponent(url.split('&body=')[1])).toBe(problemReportBody(info));
   });
 });

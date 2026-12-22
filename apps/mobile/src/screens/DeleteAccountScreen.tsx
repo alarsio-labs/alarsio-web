@@ -17,6 +17,7 @@ import { TextField } from '../ui/TextField';
 import { useToast } from '../ui/Toast';
 import { useTheme } from '../ui/useTheme';
 import { ScreenTitle } from './ScreenTitle';
+import { UseWebNotice } from './UseWebNotice';
 
 export interface DeleteAccountScreenProps {
   user: SignedInUser;
@@ -30,7 +31,12 @@ export interface DeleteAccountScreenProps {
 
 const GOES = ['goesAccess', 'goesSites', 'goesName', 'goesSignIn', 'goesInvites', 'goesPhoto'] as const;
 const STAYS = ['staysRecords', 'staysAudit', 'staysHistory'] as const;
-const FAILED = { soleOwner: 'delete.soleOwner', rateLimited: 'delete.rateLimited', failed: 'delete.failed' } as const;
+const FAILED = {
+  soleOwner: 'delete.soleOwner',
+  rateLimited: 'delete.rateLimited',
+  needsRecentSignIn: 'delete.needsRecentSignIn',
+  failed: 'delete.failed',
+} as const;
 
 export function DeleteAccountScreen({ user, unsentCounts, checkPassword, deleteAccount, signOut, netInfo }: DeleteAccountScreenProps) {
   const { t } = useTranslation();
@@ -67,6 +73,15 @@ export function DeleteAccountScreen({ user, unsentCounts, checkPassword, deleteA
       if (live.current) setBusy(false);
     }
   };
+
+  if (user.noPassword) {
+    return (
+      <Screen>
+        <ScreenTitle screen="delete_account" />
+        <UseWebNotice />
+      </Screen>
+    );
+  }
 
   return (
     <Screen>

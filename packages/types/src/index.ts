@@ -6,5 +6,5 @@ export function isAppRole(value: unknown): value is AppRole {
   return typeof value === "string" && (APP_ROLES as readonly string[]).includes(value);
 }
 
-// Replaced by `supabase gen types typescript` output once a project is linked.
-// Until then, hand-written types stay out of this file.
+// Generated from the migrations by `pnpm gen:types`. Never edit database.ts by hand.
+export type { Database, Json } from "./database";

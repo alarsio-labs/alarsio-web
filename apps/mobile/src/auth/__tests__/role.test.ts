@@ -30,7 +30,9 @@ function memoryStore(initial: Record<string, string> = {}): AccessStore & { data
 describe('captureAccessFor', () => {
   it.each<[string, AppRole[], CaptureAccess]>([
     ['supervisor', ['supervisor'], 'capture'],
-    ['project manager', ['project_manager'], 'capture'],
+    ['project manager only', ['project_manager'], 'web'],
+    ['project manager and owner', ['project_manager', 'owner'], 'web'],
+    ['project manager in one company and supervisor in another', ['project_manager', 'supervisor'], 'capture'],
     ['owner only', ['owner'], 'web'],
     ['accountant only', ['accountant'], 'web'],
     ['owner and accountant', ['owner', 'accountant'], 'web'],

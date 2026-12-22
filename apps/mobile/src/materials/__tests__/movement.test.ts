@@ -118,13 +118,19 @@ describe('buildMovement', () => {
     expect(() => buildMovement(input({ occurredOn: '2016-10-19' }), TODAY)).toThrow(expect.objectContaining({ code: 'date_old' }));
   });
 
+  it('refuses opening stock when the material already has a movement, and takes it when not', () => {
+    expect(() => buildMovement(input({ kind: 'opening', hasMovement: true }), TODAY)).toThrow(expect.objectContaining({ code: 'opening_not_first' }));
+    expect(buildMovement(input({ kind: 'opening', hasMovement: false }), TODAY).kind).toBe('opening');
+    expect(buildMovement(input({ kind: 'receipt', hasMovement: true }), TODAY).kind).toBe('receipt');
+  });
+
   it('refuses a bad quantity with that quantity\'s own code, and an unknown kind', () => {
     expect(() => buildMovement(input({ quantity: '' }), TODAY)).toThrow(expect.objectContaining({ code: 'quantity_required' }));
     expect(() => buildMovement(input({ kind: 'sale' as never }), TODAY)).toThrow(expect.objectContaining({ code: 'kind_invalid' }));
   });
 
   it('has a fixed sentence for every error code, so no raw error reaches the screen', () => {
-    expect(MOVEMENT_ERROR_CODES).toHaveLength(13);
+    expect(MOVEMENT_ERROR_CODES).toHaveLength(14);
     for (const code of MOVEMENT_ERROR_CODES) {
       const text = movementErrorText(code);
       expect(text.length).toBeGreaterThan(10);

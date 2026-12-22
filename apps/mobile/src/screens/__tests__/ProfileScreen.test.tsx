@@ -64,6 +64,21 @@ describe('ProfileScreen', () => {
     expect(await screen.findByText('Supervisor')).toBeTruthy();
   });
 
+  it('offers change password and delete account to a person with a password', async () => {
+    await show();
+    expect(screen.getByText('Change password')).toBeTruthy();
+    expect(screen.getByText('Delete account')).toBeTruthy();
+    expect(screen.queryByText(/sign in with Google/)).toBeNull();
+  });
+
+  it('hides change password and delete account for a Google-only person, and points to the web', async () => {
+    await show({ user: { ...user, noPassword: true } });
+    expect(screen.queryByText('Change password')).toBeNull();
+    expect(screen.queryByText('Delete account')).toBeNull();
+    expect(screen.getByText(/sign in with Google/)).toBeTruthy();
+    expect(screen.getByText('Open alarsio.com')).toBeTruthy();
+  });
+
   it('says "Not added" when there is no phone', async () => {
     await show({ fetchProfile: async () => ({ fullName: 'Asha Rao', phone: null }) });
     expect(await screen.findByText('Not added')).toBeTruthy();

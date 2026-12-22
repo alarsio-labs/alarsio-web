@@ -4,7 +4,7 @@ export const LEGAL = {
   entity: "Alarsio",
   address: "SRMCEM Campus, Tiwariganj, Lucknow 226028",
   officerName: "Anuradha Tiwari",
-  officerEmail: "support@alarsio.com",
+  officerEmail: "alarsio.team@gmail.com",
   courtsCity: "Lucknow, Uttar Pradesh"
 } as const;
 

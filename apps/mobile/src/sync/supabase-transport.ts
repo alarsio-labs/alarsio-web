@@ -1,7 +1,9 @@
 // The real SyncTransport: sync_push over Supabase RPC, as the signed-in user.
 // Owner: Offline Sync (Nikhil). Issue #47.
 
-import type { SupabaseClient } from '@supabase/supabase-js';
+import type { Json } from '@alarsio/types';
+
+import type { AlarsioClient } from '../lib/supabase';
 
 import type { SyncResultRow } from './entities';
 import {
@@ -12,7 +14,7 @@ import {
   type SyncTransport,
 } from './sender';
 
-export function supabaseTransport(supabase: SupabaseClient): SyncTransport {
+export function supabaseTransport(supabase: AlarsioClient): SyncTransport {
   return {
     async currentUserId() {
       const { data } = await supabase.auth.getSession();
@@ -29,7 +31,7 @@ export function supabaseTransport(supabase: SupabaseClient): SyncTransport {
         throw new SyncTransportError(SESSION_CHANGED);
       }
       const { data, error } = await supabase
-        .rpc('sync_push', { p_batch: batch })
+        .rpc('sync_push', { p_batch: toJson(batch) })
         .setHeader('Authorization', `Bearer ${session.access_token}`);
       if (error) {
         // A PostgREST error carries a SQLSTATE in `code` (28000: not signed in,
@@ -39,6 +41,12 @@ export function supabaseTransport(supabase: SupabaseClient): SyncTransport {
       return parseResponse(data);
     },
   };
+}
+
+// Outbox payloads are `Record<string, unknown>` but always JSON: they were read back from SQLite
+// as text. Typing every payload builder as Json is a larger change, so the one conversion is here.
+function toJson(batch: SyncBatch): Json {
+  return batch as unknown as Json;
 }
 
 function parseResponse(data: unknown): PushResponse {
