@@ -3,18 +3,22 @@ import { Button } from "@/components/app/button";
 import { Card } from "@/components/app/card";
 import { Notice } from "@/components/app/notice";
 import {
+  BACKDATE_CHOICES,
   HISTORY_LIMIT,
+  backdateLabel,
   eligibleMembers,
   memberLabel,
   utcDate,
   type AssignmentRecord,
   type MemberName
 } from "@/lib/sites/assignments";
-import { assignSupervisor, removeSupervisor } from "../actions";
+import { assignSupervisor, removeSupervisor, setBackdateLimit } from "../actions";
 
 type Props = {
   org: string;
   siteId: string;
+  /** Draws the back-date control. Presentation only: the database checks the caller. */
+  isOwner: boolean;
   archived: boolean;
   /** null when the member names could not be read: rows then show "Unknown member". */
   members: MemberName[] | null;
@@ -25,7 +29,7 @@ type Props = {
 
 const roleOf = (members: readonly MemberName[], userId: string) => members.find((m) => m.user_id === userId)?.role;
 
-export function Supervisors({ org, siteId, archived, members, open, closed, capped }: Props) {
+export function Supervisors({ org, siteId, isOwner, archived, members, open, closed, capped }: Props) {
   const known = members ?? [];
   const who = (userId: string) => memberLabel(known, userId);
   const eligible = members && !archived ? eligibleMembers(members, open) : [];
@@ -51,6 +55,24 @@ export function Supervisors({ org, siteId, archived, members, open, closed, capp
                 <span className="mt-0.5 block text-neutral-600">
                   Assigned {utcDate(a.assigned_at)} by {who(a.assigned_by)}
                 </span>
+                <span className="mt-0.5 block text-neutral-600">Back-date limit: {backdateLabel(a.backdate_limit_days)}</span>
+                {isOwner && !archived && (
+                  <form action={setBackdateLimit} className="mt-2 flex flex-wrap items-end gap-2">
+                    <input type="hidden" name="org_id" value={org} />
+                    <input type="hidden" name="site_id" value={siteId} />
+                    <input type="hidden" name="user_id" value={a.user_id} />
+                    <label className="au-field-row">
+                      <span className="ax-eyebrow">Back-date limit for {who(a.user_id)}</span>
+                      <select name="days" defaultValue={a.backdate_limit_days === null ? "" : String(a.backdate_limit_days)} className={inputClass}>
+                        <option value="">No limit</option>
+                        {[...new Set([...BACKDATE_CHOICES, ...(a.backdate_limit_days === null ? [] : [a.backdate_limit_days])])]
+                          .sort((x, y) => x - y)
+                          .map((d) => <option key={d} value={d}>{backdateLabel(d)}</option>)}
+                      </select>
+                    </label>
+                    <Button type="submit" variant="secondary" aria-label={`Save back-date limit for ${who(a.user_id)}`}>Save limit</Button>
+                  </form>
+                )}
               </span>
               {!archived && (
                 <form action={removeSupervisor}>
