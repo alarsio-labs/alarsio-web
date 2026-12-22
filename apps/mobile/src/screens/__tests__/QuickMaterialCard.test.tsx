@@ -80,7 +80,7 @@ describe('QuickMaterialCard', () => {
     expect(screen.getByText(/Used 5 bag · Cement · 2026-10-20/)).toBeTruthy();
     const rows = await outboxRows(db);
     expect(rows).toHaveLength(1);
-    expect(JSON.parse(rows[0]!.payload)).toEqual({ material_id: CEMENT, kind: 'usage', quantity: 5, occurred_on: '2026-10-20' });
+    expect(JSON.parse(rows[0]!.payload)).toEqual({ material_id: CEMENT, kind: 'usage', quantity: 5, occurred_on: '2026-10-20', saved_on: '2026-10-20' });
     // Ready for the next entry: the quantity is cleared.
     expect(screen.getByLabelText('Quantity of Cement').props.value).toBe('');
   });

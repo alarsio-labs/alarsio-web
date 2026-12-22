@@ -20,6 +20,7 @@ import { useToast } from '../ui/Toast';
 import { useTheme } from '../ui/useTheme';
 import { ProfileEditForm } from './ProfileEditForm';
 import { ScreenTitle } from './ScreenTitle';
+import { UseWebNotice } from './UseWebNotice';
 import { useSignOutFlow, type SignOutFlowProps } from './use-sign-out-flow';
 
 export interface ProfileScreenProps extends SignOutFlowProps {
@@ -173,9 +174,15 @@ export function ProfileScreen({ user, fetchRoles, fetchProfile, saveProfile, ava
         </Card>
       )}
 
-      <Button kind="secondary" label={t('profile.changePassword')} disabled={!online} onPress={onChangePassword} />
+      {user.noPassword ? (
+        <UseWebNotice />
+      ) : (
+        <Button kind="secondary" label={t('profile.changePassword')} disabled={!online} onPress={onChangePassword} />
+      )}
       <Button kind="secondary" label={t('common.signOut')} onPress={() => void signOutFlow.start()} />
-      <Button kind="ghost" label={t('profile.deleteAccount')} disabled={!online} onPress={onDeleteAccount} />
+      {user.noPassword ? null : (
+        <Button kind="ghost" label={t('profile.deleteAccount')} disabled={!online} onPress={onDeleteAccount} />
+      )}
       {signOutFlow.dialog}
     </Screen>
   );

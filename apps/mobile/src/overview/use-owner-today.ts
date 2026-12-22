@@ -10,7 +10,7 @@ export type OwnerTodayState =
   | { state: 'ready'; rows: TodayRow[] }
   | { state: 'offline' | 'error' };
 
-/** Loads the owner's Today once, and again on retry. `null` when there is no user or the user is not an owner. */
+/** Loads the owner's Today once, and again on retry. `null` when there is no user or the user is neither owner nor project manager. */
 export function useOwnerToday(userId: string | undefined): { today: OwnerTodayState | null; retry: () => void } {
   const [config] = useState(readPublicConfig);
   const [answer, setAnswer] = useState<OwnerTodayState | null>({ state: 'loading' });

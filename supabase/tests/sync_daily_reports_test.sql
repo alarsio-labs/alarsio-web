@@ -299,6 +299,12 @@ declare
     v_base - 'site_id',                                         -- missing site
     v_base - 'org_id',                                          -- missing org
     v_base || '{"report_date": "not a date"}',
+    -- the date cast alone takes these and reads them on the server's clock.
+    v_base || '{"report_date": "yesterday"}',
+    v_base || '{"report_date": "today"}',
+    v_base || '{"report_date": "2026-1-5"}',
+    v_base || '{"report_date": "20261013"}',
+    v_base || '{"report_date": "2026-10-13T10:00:00Z"}',
     v_base || '{"site_id": "not-a-uuid"}',
     v_base || '{"headcount": "12"}',                            -- a string, not a number
     v_base || '{"headcount": 12.5}',

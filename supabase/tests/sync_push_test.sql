@@ -61,8 +61,8 @@ begin
     when 'insert_then_stale' then
       insert into public.sync_test_rows values (p_record_id, p_payload);
       raise exception 'approved' using errcode = 'PS409';
-    -- Another code in the same private class: only PS409 is mapped, not the class.
-    when 'other_ps'       then raise exception 'ps' using errcode = 'PS410';
+    -- Another code in the same private class: only PS409 (and PS410, tested in backdate_write_paths_test.sql) is mapped, not the class.
+    when 'other_ps'       then raise exception 'ps' using errcode = 'PS499';
     when 'null'           then return null;
     else null;
   end case;
