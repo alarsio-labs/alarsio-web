@@ -29,5 +29,6 @@ export function paymentErrorCode(sqlstate: string | undefined): MessageCode {
   if (sqlstate === "55000") return "payment_decided";
   if (sqlstate === "23514") return "payment_overpay";
   if (sqlstate === "22023") return "payment_date";
+  if (sqlstate === "PS410") return "payment_backdated";
   return "generic";
 }

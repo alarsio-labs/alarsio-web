@@ -42,7 +42,7 @@ export default async function PaymentsPage({
 
   const [{ data: requestData }, { data: partyData }, { data: siteData }] = await Promise.all([
     supabase
-      .from("payment_requests")
+      .from("payment_request_status")
       .select("id, site_id, party_id, amount_paise, note, status, requested_at, reviewed_at, reason")
       .eq("org_id", org)
       .order("requested_at", { ascending: false })

@@ -88,6 +88,7 @@ describe("markPaid", () => {
     ["55000", "payment_decided"],
     ["23514", "payment_overpay"],
     ["22023", "payment_date"],
+    ["PS410", "payment_backdated"],
     ["XX000", "generic"],
   ])("shows a fixed message for SQLSTATE %s", async (state, code) => {
     db.rpcResult = { error: { code: state } };
