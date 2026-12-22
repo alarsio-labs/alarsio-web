@@ -7,6 +7,7 @@
 import i18n from '../i18n';
 import type { OutboxStatus } from '../sync/entities';
 import { reasonText } from '../sync/status-text';
+import { isQuantities, type Quantities } from './quantities';
 
 const t = i18n.t.bind(i18n);
 
@@ -29,6 +30,8 @@ export interface ReportFields {
   seriousBlocker: boolean;
   safetyIncident: boolean;
   nextDayPlan: string;
+  /** Quantity done per work item id, as typed. */
+  work: Record<string, string>;
 }
 
 export interface Report {
@@ -43,6 +46,8 @@ export interface Report {
   seriousBlocker: boolean;
   safetyIncident: boolean;
   nextDayPlan: string | null;
+  /** Only the items a quantity was entered for. */
+  work: Quantities;
   /** Write-only on the server: used for the revision, never stored (ADR-013 R6). */
   editReason: string | null;
 }
@@ -61,6 +66,7 @@ export type ReportErrorCode =
   | 'blockers_too_long'
   | 'plan_too_long'
   | 'blocker_text_required'
+  | 'quantity_invalid'
   | 'reason_required'
   | 'reason_too_long'
   | 'already_submitted'
@@ -79,6 +85,7 @@ export class ReportError extends Error {
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const WHOLE = /^\d{1,4}$/;
+const QUANTITY = /^\d{1,9}(\.\d{1,3})?$/;
 
 /** Characters as Postgres char_length counts them (code points), not UTF-16 units. */
 export function charCount(text: string): number {
@@ -105,6 +112,22 @@ function headcountOf(text: string): number | null {
   const n = Number(t);
   if (n > REPORT_LIMITS.headcount) throw new ReportError('headcount_invalid');
   return n;
+}
+
+/**
+ * The saved quantities with what was typed laid over them, so an item the form no longer shows
+ * (closed since) keeps its value. Clearing a saved one sends 0: the server only adds or replaces.
+ */
+function quantitiesOf(typed: Record<string, string>, saved: Quantities): Quantities {
+  const work = { ...saved };
+  for (const [id, text] of Object.entries(typed)) {
+    const t = text.trim();
+    if (t === '') {
+      if (id in work) work[id] = 0;
+    } else if (QUANTITY.test(t)) work[id] = Number(t);
+    else throw new ReportError('quantity_invalid');
+  }
+  return work;
 }
 
 /**
@@ -161,6 +184,7 @@ export function buildReport(
     seriousBlocker: fields.seriousBlocker,
     safetyIncident: fields.safetyIncident,
     nextDayPlan,
+    work: quantitiesOf(fields.work, previous?.work ?? {}),
     editReason: null,
   };
 
@@ -186,6 +210,7 @@ export function buildPayload(r: Report): Record<string, unknown> {
     serious_blocker: r.seriousBlocker,
     safety_incident: r.safetyIncident,
     next_day_plan: r.nextDayPlan,
+    work_quantities: Object.keys(r.work).length > 0 ? r.work : null,
     edit_reason: r.editReason,
   };
 }
@@ -209,7 +234,9 @@ export function parsePayload(p: unknown): Report | null {
     typeof v.serious_blocker !== 'boolean' ||
     typeof v.safety_incident !== 'boolean' ||
     !isTextOrNull(v.next_day_plan) ||
-    !isTextOrNull(v.edit_reason)
+    !isTextOrNull(v.edit_reason) ||
+    // Missing on a report saved before work quantities.
+    !(v.work_quantities === undefined || v.work_quantities === null || isQuantities(v.work_quantities))
   ) {
     return null;
   }
@@ -224,6 +251,7 @@ export function parsePayload(p: unknown): Report | null {
     seriousBlocker: v.serious_blocker,
     safetyIncident: v.safety_incident,
     nextDayPlan: v.next_day_plan,
+    work: v.work_quantities ?? {},
     editReason: v.edit_reason,
   };
 }
@@ -250,6 +278,7 @@ export function fieldsOf(r: Report | null): ReportFields {
     seriousBlocker: r?.seriousBlocker ?? false,
     safetyIncident: r?.safetyIncident ?? false,
     nextDayPlan: r?.nextDayPlan ?? '',
+    work: Object.fromEntries(Object.entries(r?.work ?? {}).map(([id, q]) => [id, String(q)])),
   };
 }
 

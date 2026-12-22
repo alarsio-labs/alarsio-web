@@ -18,7 +18,7 @@ const USER_B = '22222222-0000-4000-8000-00000000000b';
 const ORG = '0a0a0a0a-0000-4000-8000-0000000000a1';
 const SITE = { id: '51000000-0000-4000-8000-000000000001', orgId: ORG };
 const T = new Date('2026-10-20T12:30:00.000Z');
-const FIELDS = { headcount: '12', workDone: 'Slab', blockers: '', seriousBlocker: false, safetyIncident: false, nextDayPlan: '' };
+const FIELDS = { headcount: '12', workDone: 'Slab', blockers: '', seriousBlocker: false, safetyIncident: false, nextDayPlan: '', work: {} };
 
 function fakeFiles(): PhotoFiles & { kept: Map<string, number>; removed: string[] } {
   const kept = new Map<string, number>();
@@ -86,7 +86,7 @@ describe('photo uploader (#81 PR 2)', () => {
       server: null,
       report: {
         orgId: ORG, siteId: SITE.id, reportDate: '2026-10-20', status: 'draft', headcount: 12, workDone: 'Slab',
-        blockers: null, seriousBlocker: false, safetyIncident: false, nextDayPlan: null, editReason: null,
+        blockers: null, seriousBlocker: false, safetyIncident: false, nextDayPlan: null, work: {}, editReason: null,
       },
     };
     photoId = await addPhoto(db, USER_A, report, 'file:///cache/p.jpg', files, T);

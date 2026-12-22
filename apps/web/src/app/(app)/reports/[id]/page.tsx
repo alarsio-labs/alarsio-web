@@ -15,6 +15,8 @@ import { reportTag } from "@/lib/reports/screen";
 import { t as tr, type Lang } from "@/lib/i18n";
 import { getLang } from "@/lib/i18n/server";
 import { reviewReport, sendBackReport } from "./actions";
+import { formatQty } from "@/lib/materials/stock";
+import { quantitiesOf } from "@/lib/work/rows";
 
 const PHOTO_URL_SECONDS = 300;
 
@@ -28,6 +30,24 @@ function Block({ title, text }: { title: string; text: string | null }) {
     <div className="at-change mt-4 first:mt-0">
       <h3 className="ax-eyebrow">{title}</h3>
       <p className="whitespace-pre-wrap">{text && text.trim() ? text : "–"}</p>
+    </div>
+  );
+}
+
+type WorkName = { id: string; name: string; unit: string };
+
+function Quantities({ lang, items, value }: { lang: Lang; items: WorkName[]; value: unknown }) {
+  const done = quantitiesOf(value);
+  const listed = items.flatMap((i) => (done[i.id] === undefined ? [] : [{ ...i, quantity: done[i.id] as number }]));
+  if (listed.length === 0) return null;
+  return (
+    <div className="at-change mt-4">
+      <h3 className="ax-eyebrow">{tr(lang, "rp.quantities")}</h3>
+      <ul>
+        {listed.map((i) => (
+          <li key={i.id}>{tr(lang, "rp.quantity", { name: i.name, quantity: formatQty(i.quantity), unit: i.unit })}</li>
+        ))}
+      </ul>
     </div>
   );
 }
@@ -59,7 +79,7 @@ export default async function ReportPage({
   const { data: reportData } = await supabase
     .from("daily_reports")
     .select(
-      "id, site_id, report_date, author_id, status, headcount, work_done, blockers, serious_blocker, safety_incident, next_day_plan, submitted_at, reviewed_at, review_note"
+      "id, site_id, report_date, author_id, status, headcount, work_done, blockers, serious_blocker, safety_incident, next_day_plan, submitted_at, reviewed_at, review_note, work_quantities"
     )
     .eq("id", id)
     .eq("org_id", org)
@@ -69,22 +89,24 @@ export default async function ReportPage({
   if (!isReportRow(reportData)) redirect(`/reports?org=${org}`);
   const report = reportData;
 
-  const [{ data: siteData }, { data: canReview }, { data: revData }, { data: photoData }] = await Promise.all([
+  const [{ data: siteData }, { data: canReview }, { data: revData }, { data: photoData }, { data: workData, error: workError }] = await Promise.all([
     supabase.from("site_directory").select("id, name, status").eq("id", report.site_id).maybeSingle(),
     supabase.rpc("can_review_site", { p_site_id: report.site_id }),
     supabase
       .from("daily_report_revisions")
       .select(
-        "id, revision_no, headcount, work_done, blockers, serious_blocker, safety_incident, next_day_plan, reason, edited_at, sent_back_reason, sent_back_at"
+        "id, revision_no, headcount, work_done, blockers, serious_blocker, safety_incident, next_day_plan, reason, edited_at, sent_back_reason, sent_back_at, work_quantities"
       )
       .eq("report_id", id)
       .order("revision_no", { ascending: true }),
-    supabase.from("report_photos").select("id, storage_path, caption").eq("report_id", id).order("created_at", { ascending: true })
+    supabase.from("report_photos").select("id, storage_path, caption").eq("report_id", id).order("created_at", { ascending: true }),
+    supabase.from("site_work_items").select("id, name, unit").eq("site_id", report.site_id).order("created_at")
   ]);
 
   const site = isSiteRow(siteData) ? siteData : null;
   const revisions = rows(revData, isRevisionRow);
   const photos = rows(photoData, isPhotoRow);
+  const workNames = (workData ?? []) as WorkName[];
 
   // Signed under the viewer's own session, so storage RLS applies. A file the
   // phone has not uploaded yet has no object, so it gets no URL.
@@ -124,6 +146,7 @@ export default async function ReportPage({
 
       <Card title={t("rp.report")} id="rp-report">
         <Block title={t("rp.workDone")} text={report.work_done} />
+        {workError ? <Notice kind="error">{t("work.loadFailed")}</Notice> : <Quantities lang={lang} items={workNames} value={report.work_quantities} />}
         <Block title={t("rp.blockers")} text={report.blockers} />
         <Block title={t("rp.nextPlan")} text={report.next_day_plan} />
       </Card>
@@ -201,6 +224,7 @@ export default async function ReportPage({
                 <p className="mt-3 ax-eyebrow">{t("rp.beforeEdit")}</p>
                 <p className="mt-1">{t("rp.workers", { n: r.headcount ?? "–" })}{r.serious_blocker && ` · ${t("rp.seriousLower")}`}{r.safety_incident && ` · ${t("rp.safetyLower")}`}</p>
                 <Block title={t("rp.workDone")} text={r.work_done} />
+                <Quantities lang={lang} items={workNames} value={r.work_quantities} />
                 <Block title={t("rp.blockers")} text={r.blockers} />
                 <Block title={t("rp.nextPlan")} text={r.next_day_plan} />
               </li>

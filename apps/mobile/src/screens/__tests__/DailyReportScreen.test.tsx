@@ -69,7 +69,7 @@ function findScrollView(node: Node | null): Node | null {
   return null;
 }
 
-const FULL = { headcount: '12', workDone: 'Slab poured on level 2', blockers: '', seriousBlocker: false, safetyIncident: false, nextDayPlan: '' };
+const FULL = { headcount: '12', workDone: 'Slab poured on level 2', blockers: '', seriousBlocker: false, safetyIncident: false, nextDayPlan: '', work: {} };
 
 describe('DailyReportScreen (#81)', () => {
   let db: DeviceDb;
@@ -95,6 +95,18 @@ describe('DailyReportScreen (#81)', () => {
   const type = async (label: string, text: string) => fireEvent.changeText(await screen.findByLabelText(label), text);
 
   describe('with no signal (AC 1, 2)', () => {
+    it('takes a quantity for each open work item and saves it with the draft (ADR-086)', async () => {
+      const item = '11000000-0000-4000-8000-000000000001';
+      await seedSite(db, USER_A);
+      await db.run(`insert into mirror_work_items (id, site_id, name, unit) values (?, ?, 'Brickwork', 'sqft')`, [item, SITE]);
+      await show();
+      await type('Brickwork done today (sqft)', '40.5');
+      await press('Save draft');
+
+      await screen.findByText('Saved on this phone, waiting to send');
+      expect(JSON.parse((await outboxRows(db))[0]!.payload)).toMatchObject({ work_quantities: { [item]: 40.5 } });
+    });
+
     it('puts the screen and site in the header', async () => {
       await seedSite(db, USER_A);
       await show();

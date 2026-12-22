@@ -99,6 +99,7 @@ function fromMirror(s: MirrorReportStatus): StoredReport | null {
       seriousBlocker: s.seriousBlocker,
       safetyIncident: s.safetyIncident,
       nextDayPlan: s.nextDayPlan,
+      work: s.work,
       editReason: null,
     },
     status: s.status === 'reviewed' ? 'conflict' : 'synced',

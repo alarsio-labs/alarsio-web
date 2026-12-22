@@ -306,6 +306,7 @@ export type Database = {
           recorded_by: string;
           reverses_id: string | null;
           site_id: string;
+          source: string;
         };
         ComputedFields: never;
         Insert: {
@@ -319,6 +320,7 @@ export type Database = {
           recorded_by: string;
           reverses_id?: string | null;
           site_id: string;
+          source?: string;
         };
         Update: {
           amount_paise?: number;
@@ -331,6 +333,7 @@ export type Database = {
           recorded_by?: string;
           reverses_id?: string | null;
           site_id?: string;
+          source?: string;
         };
         Relationships: [
           {
@@ -401,6 +404,7 @@ export type Database = {
           serious_blocker: boolean;
           site_id: string;
           work_done: string | null;
+          work_quantities: Json | null;
         };
         ComputedFields: never;
         Insert: {
@@ -421,6 +425,7 @@ export type Database = {
           serious_blocker: boolean;
           site_id: string;
           work_done?: string | null;
+          work_quantities?: Json | null;
         };
         Update: {
           blockers?: string | null;
@@ -440,6 +445,7 @@ export type Database = {
           serious_blocker?: boolean;
           site_id?: string;
           work_done?: string | null;
+          work_quantities?: Json | null;
         };
         Relationships: [
           {
@@ -480,6 +486,7 @@ export type Database = {
           submitted_by: string | null;
           updated_at: string;
           work_done: string | null;
+          work_quantities: NonNullable<Json>;
         };
         ComputedFields: never;
         Insert: {
@@ -503,6 +510,7 @@ export type Database = {
           submitted_by?: string | null;
           updated_at?: string;
           work_done?: string | null;
+          work_quantities?: NonNullable<Json>;
         };
         Update: {
           author_id?: string;
@@ -525,6 +533,7 @@ export type Database = {
           submitted_by?: string | null;
           updated_at?: string;
           work_done?: string | null;
+          work_quantities?: NonNullable<Json>;
         };
         Relationships: [
           {
@@ -1011,6 +1020,7 @@ export type Database = {
         Row: {
           assigned_at: string;
           assigned_by: string;
+          backdate_limit_days: number | null;
           id: string;
           org_id: string;
           site_id: string;
@@ -1022,6 +1032,7 @@ export type Database = {
         Insert: {
           assigned_at?: string;
           assigned_by?: string;
+          backdate_limit_days?: number | null;
           id?: string;
           org_id: string;
           site_id: string;
@@ -1032,6 +1043,7 @@ export type Database = {
         Update: {
           assigned_at?: string;
           assigned_by?: string;
+          backdate_limit_days?: number | null;
           id?: string;
           org_id?: string;
           site_id?: string;
@@ -1156,6 +1168,78 @@ export type Database = {
           },
           {
             foreignKeyName: "site_visits_site_fk";
+            columns: ["site_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "sites";
+            referencedColumns: ["id", "org_id"];
+          },
+        ];
+      };
+      site_work_items: {
+        Row: {
+          closed: boolean;
+          created_at: string;
+          created_by: string;
+          end_date: string;
+          id: string;
+          name: string;
+          org_id: string;
+          site_id: string;
+          start_date: string;
+          target_quantity: number;
+          unit: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          closed?: boolean;
+          created_at?: string;
+          created_by?: string;
+          end_date: string;
+          id?: string;
+          name: string;
+          org_id: string;
+          site_id: string;
+          start_date: string;
+          target_quantity: number;
+          unit: string;
+        };
+        Update: {
+          closed?: boolean;
+          created_at?: string;
+          created_by?: string;
+          end_date?: string;
+          id?: string;
+          name?: string;
+          org_id?: string;
+          site_id?: string;
+          start_date?: string;
+          target_quantity?: number;
+          unit?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "site_work_items_site_fk";
+            columns: ["site_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "site_details";
+            referencedColumns: ["id", "org_id"];
+          },
+          {
+            foreignKeyName: "site_work_items_site_fk";
+            columns: ["site_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "site_directory";
+            referencedColumns: ["id", "org_id"];
+          },
+          {
+            foreignKeyName: "site_work_items_site_fk";
+            columns: ["site_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "site_geofence";
+            referencedColumns: ["id", "org_id"];
+          },
+          {
+            foreignKeyName: "site_work_items_site_fk";
             columns: ["site_id", "org_id"];
             isOneToOne: false;
             referencedRelation: "sites";
@@ -1993,6 +2077,7 @@ export type Database = {
           status: string;
           submitted_at: string | null;
           work_done: string | null;
+          work_quantities: NonNullable<Json>;
         };
         ComputedFields: never;
         Insert: {
@@ -2014,6 +2099,7 @@ export type Database = {
           status?: string | null;
           submitted_at?: string | null;
           work_done?: string | null;
+          work_quantities?: Json | null;
         };
         Update: {
           author_id?: string | null;
@@ -2034,6 +2120,7 @@ export type Database = {
           status?: string | null;
           submitted_at?: string | null;
           work_done?: string | null;
+          work_quantities?: Json | null;
         };
         Relationships: [
           {
@@ -2275,6 +2362,53 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "organizations";
             referencedColumns: ["id"];
+          },
+        ];
+      };
+      site_work_progress: {
+        Row: {
+          behind: boolean | null;
+          closed: boolean;
+          daily_quantity_needed: number | null;
+          done_quantity: number;
+          end_date: string;
+          id: string;
+          name: string;
+          org_id: string;
+          site_id: string;
+          start_date: string;
+          target_quantity: number;
+          unit: string;
+        };
+        ComputedFields: never;
+        Relationships: [
+          {
+            foreignKeyName: "site_work_items_site_fk";
+            columns: ["site_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "site_details";
+            referencedColumns: ["id", "org_id"];
+          },
+          {
+            foreignKeyName: "site_work_items_site_fk";
+            columns: ["site_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "site_directory";
+            referencedColumns: ["id", "org_id"];
+          },
+          {
+            foreignKeyName: "site_work_items_site_fk";
+            columns: ["site_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "site_geofence";
+            referencedColumns: ["id", "org_id"];
+          },
+          {
+            foreignKeyName: "site_work_items_site_fk";
+            columns: ["site_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "sites";
+            referencedColumns: ["id", "org_id"];
           },
         ];
       };
@@ -2634,6 +2768,7 @@ export type Database = {
           p_note?: string;
           p_reverses_id?: string;
           p_site_id: string;
+          p_source?: string;
         };
         Returns: undefined;
       };
@@ -2733,6 +2868,7 @@ export type Database = {
             Database["public"]["Tables"]["cash_entries"]["ComputedFields"]
           >;
           p_site_id: string;
+          p_source: string;
           p_uid: string;
         };
         Returns: boolean;
@@ -2743,6 +2879,10 @@ export type Database = {
           p_role: Database["public"]["Enums"]["app_role"];
           p_user_id: string;
         };
+        Returns: undefined;
+      };
+      check_backdate_limit: {
+        Args: { p_record_date: string; p_saved_on?: string; p_site_id: string };
         Returns: undefined;
       };
       clear_my_staff_access: {
@@ -2772,6 +2912,7 @@ export type Database = {
           p_serious_blocker: boolean;
           p_site_id: string;
           p_status: string;
+          p_work?: Json;
           p_work_done: string;
         };
         Returns: boolean;
@@ -2899,6 +3040,10 @@ export type Database = {
       };
       send_back_daily_report: {
         Args: { p_reason: string; p_report_id: string };
+        Returns: undefined;
+      };
+      set_backdate_limit: {
+        Args: { p_days: number; p_site_id: string; p_user_id: string };
         Returns: undefined;
       };
       site_visit_matches: {

@@ -2915,3 +2915,26 @@ Manish, Nikhil and Anuradha before #414, #415, #416 or #417 can merge.
 Rejected: a separate supplier and payment module (it would split linked ledger writes), prepayment
 (record the bill first), a new role or permissions matrix, a general approvals engine, and BOQ for
 DPR progress.
+
+## ADR-086 · DPR work items
+**Date:** 2026-12-22 · **Status:** Proposed · **Owner:** Anuradha
+
+ADR-085 M7 gives a site work items with a name, a unit and a target. Issue #436 adds dates and a
+daily rate. This records how it is stored.
+
+- W1. **Dates.** An item has a start date and an end date (end not before start). The rate needed is
+  the quantity left divided by the days left, counting today (India date). An item is "Behind" when
+  less is done than the share of days already passed, or work is left after the end date. A closed
+  or finished item is never behind.
+- W2. **Quantities live on the report.** `daily_reports.work_quantities` maps an item to the quantity
+  done that day, not a child table. The report's own rules then cover it: a reason after submit, the
+  old values in `daily_report_revisions`, and a reviewed report is final. A trigger refuses another
+  site's item or a negative value. A push without the key changes nothing; a key adds or replaces
+  that item only, so clearing a quantity sends 0.
+- W3. **Nothing is deleted.** `site_work_items` has no delete; an item is closed. Its unit cannot
+  change. The owner or a project manager of the site writes it; anyone with the site reads it.
+- W4. **One calculation.** The view `site_work_progress` works out done, rate and behind, so web and
+  phone do not repeat it. Done counts submitted reports, including sent-back and reviewed ones.
+
+Limit: audit snapshots drop `work_quantities` (ADR-071 keeps no JSON objects). The values before an
+edit are in `daily_report_revisions`; #438 reads them there.
