@@ -436,7 +436,8 @@ is a second PR. It adds no row above and ticks none. Party ledger, part 1 (ADR-0
   - #407 step 4 (web): the advances action says why a back-dated advance was refused (`PS410`). The owner sees each person's limit on the site page and sets it with `set_backdate_limit` (`setBackdateLimit`). #407 is done except supplier bills, which wait for #415. The row stays unticked: hiding rates and amounts per user is a separate issue.
 - [ ] **Audit, Retention & Guards · Anuradha.** The owner sees Pending and Checked edits or reversals in a queue drawn from the audit trail.
 - [ ] **Daily Reporting · Anuradha.** Give each DPR work item a target quantity and show % done from reported quantities. Owner Today shows progress and missing reports.
-  - Work items, quantities and % done are built (#436, above). Progress and missing reports on owner Today are #437.
+  - Work items, quantities and % done are built (#436, above).
+  - #437: web `/overview` and the phone owner card show "DPR not filled today" with the sites and their count, and each running item's % done and "Behind" mark (ADR-086 W5, W6; no migration). Unticked: not yet run on a phone or against the team project (#58).
 
 ---
 

@@ -19,6 +19,7 @@ function fake(tables: Record<string, Answer>) {
         limit: () => q,
         eq: (col: string, v: unknown) => ((call.filters[col] = v), q),
         in: (col: string, v: unknown) => ((call.filters[col] = v), q),
+        lte: (col: string, v: unknown) => ((call.filters[col] = v), q),
         then: (resolve: (r: Result) => unknown) => {
           const answer = tables[table] ?? { data: [], error: null, count: 0 };
           return resolve(typeof answer === 'function' ? answer(call.filters) : answer);
@@ -77,9 +78,9 @@ describe('fetchOwnerToday', () => {
       site_exceptions: counts({ s1: 2, s2: 1 }),
     });
     expect(await fetchOwnerToday(client, USER, NOW)).toEqual([
-      { siteId: 's3', siteName: 'Gamma', report: 'waiting', flagged: true, attention: 0 },
-      { siteId: 's2', siteName: 'Beta', report: 'not_filed', flagged: false, attention: 1 },
-      { siteId: 's1', siteName: 'Alpha', report: 'reviewed', flagged: false, attention: 2 },
+      { siteId: 's3', siteName: 'Gamma', report: 'waiting', flagged: true, attention: 0, work: [] },
+      { siteId: 's2', siteName: 'Beta', report: 'not_filed', flagged: false, attention: 1, work: [] },
+      { siteId: 's1', siteName: 'Alpha', report: 'reviewed', flagged: false, attention: 2, work: [] },
     ]);
   });
 
@@ -142,5 +143,28 @@ describe('fetchOwnerToday', () => {
   it('fails when the membership read errors', async () => {
     const { client } = fake({ memberships: { data: null, error: { message: 'denied' } } });
     await expect(fetchOwnerToday(client, USER, NOW)).rejects.toThrow('denied');
+  });
+});
+
+describe('fetchOwnerToday work progress (#437)', () => {
+  const sites = ok([{ id: 's1', name: 'Alpha', status: 'active', approval_status: 'approved' }]);
+  const item = { id: 'w1', site_id: 's1', name: 'Plaster', target_quantity: 1000, done_quantity: 996, behind: true };
+
+  it('asks only for open work started by the India date, and rounds % done down', async () => {
+    const { client, calls } = fake({ memberships: owner, site_details: sites, site_work_progress: ok([item]) });
+    expect((await fetchOwnerToday(client, USER, NOW))?.[0]).toMatchObject({
+      report: 'not_filed',
+      work: [{ id: 'w1', name: 'Plaster', percent: 99, behind: true }],
+    });
+    expect(calls.find((c) => c.table === 'site_work_progress')?.filters).toEqual({ org_id: ['org-1'], closed: false, start_date: '2026-12-09' });
+  });
+
+  it.each([
+    ['errors', { data: null, error: { message: 'offline' } }, 'offline'],
+    ['has an unreadable row', ok([{ ...item, behind: null }]), 'unreadable'],
+    ['is cut off at the limit', ok(Array.from({ length: 1000 }, () => item)), 'too many work items'],
+  ])('fails when the work read %s, instead of saying all filled', async (_, answer, message) => {
+    const { client } = fake({ memberships: owner, site_details: sites, site_work_progress: answer });
+    await expect(fetchOwnerToday(client, USER, NOW)).rejects.toThrow(message);
   });
 });

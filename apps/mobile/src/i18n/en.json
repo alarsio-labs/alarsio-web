@@ -149,7 +149,11 @@
     "reviewed": "Report reviewed",
     "flagged": "Flagged",
     "attention_one": "{{count}} attendance item to look at",
-    "attention_other": "{{count}} attendance items to look at"
+    "attention_other": "{{count}} attendance items to look at",
+    "dpr": "DPR not filled today: {{count}}",
+    "dprAllFilled": "Every site with running work has filed today's report.",
+    "work": "{{name}} · {{percent}}% done",
+    "behind": "Behind"
   },
   "tabs": {
     "today": "Today",

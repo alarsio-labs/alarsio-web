@@ -1,10 +1,11 @@
 import { redirect } from "next/navigation";
 import { getAuthUser, supabaseServer } from "@/lib/supabase/server";
 import { UUID } from "@/lib/uuid";
-import { isSiteRow } from "@/lib/reports/rows";
+import { WORK_COLUMNS, isWorkProgressRow } from "@/lib/work/rows";
+import { dprSites } from "@/lib/overview/dpr";
 import { parseOverviewParams, previousDay } from "@/lib/overview/params";
 import { istToday } from "@/lib/attendance/time";
-import { isAbsentRow, isAlertRow, isApprovedDayRow, isOverviewExceptionRow, isOverviewReportRow, isRosterNameRow, strictRows } from "@/lib/overview/rows";
+import { isAbsentRow, isAlertRow, isApprovedDayRow, isOverviewExceptionRow, isOverviewReportRow, isOverviewSiteRow, isRosterNameRow, strictRows } from "@/lib/overview/rows";
 import { absentBySite } from "@/lib/overview/absent";
 import { CEMENT_WORD, cementBySite, cementRows } from "@/lib/overview/cement";
 import { cashWeek, isCashDayRow, weekStart } from "@/lib/overview/cash";
@@ -37,6 +38,7 @@ const ABSENT_LIMIT = 1000;
 const ROSTER_LIMIT = 5000;
 const CEMENT_LIMIT = 500;
 const CASH_LIMIT = 5000;
+const WORK_LIMIT = 1000;
 
 export async function generateMetadata() {
   return { title: tr(await getLang(), "link.overview") };
@@ -60,24 +62,25 @@ export default async function OverviewPage({
   if (!user) redirect(`/sign-in?next=${encodeURIComponent(`/overview?org=${org}`)}`);
 
   const { date } = parseOverviewParams(params, new Date());
+  const today = istToday(new Date());
 
   // Everything below runs as the signed-in user, and only through published views
   // (ADR-041): RLS shows an owner every site of the organisation, a project manager
   // only the sites they are assigned to (ADR-061), and nothing of another organisation. Supervisors and accountants are sent away below
   // (pre-launch audit issue 16); RLS would show them only their sites, or none.
-  const [{ data: isMember }, { data: canManage }, { data: isOwner }, siteRes, reportRes, exceptionRes, approvedRes, alertRes, absentRes, cementRes] = await Promise.all([
+  const [{ data: isMember }, { data: canManage }, { data: isOwner }, siteRes, reportRes, exceptionRes, approvedRes, alertRes, absentRes, cementRes, workRes] = await Promise.all([
     supabase.rpc("is_org_member", { p_org_id: org }),
     // The overview is a manager's page: a supervisor or accountant is sent to their own home
     // (via /dashboard), as their menus already suggest. Presentation only; RLS stays the boundary.
     supabase.rpc("can_manage_sites", { p_org_id: org }),
     // Only the owner may export (export_org_data checks again); this only draws the button.
     supabase.rpc("is_org_owner", { p_org_id: org }),
-    supabase.from("site_directory").select("id, name, status").eq("org_id", org).order("name").order("id").limit(SITE_LIMIT),
+    supabase.from("site_details").select("id, name, status, approval_status").eq("org_id", org).order("name").order("id").limit(SITE_LIMIT),
     supabase
       .from("daily_report_status")
       .select("id, site_id, report_date, status, headcount, serious_blocker, safety_incident, flagged, submitted_at")
       .eq("org_id", org)
-      .in("report_date", [date, previousDay(date)])
+      .in("report_date", [date, previousDay(date), today])
       .order("site_id")
       .limit(REPORT_LIMIT),
     supabase
@@ -114,7 +117,18 @@ export default async function OverviewPage({
       .ilike("name", `%${CEMENT_WORD}%`)
       .order("site_id")
       .order("material_id")
-      .limit(CEMENT_LIMIT)
+      .limit(CEMENT_LIMIT),
+    // Open work that has started (#437). Always today's, whichever day the board shows.
+    supabase
+      .from("site_work_progress")
+      .select(WORK_COLUMNS)
+      .eq("org_id", org)
+      .eq("closed", false)
+      .lte("start_date", today)
+      .order("site_id")
+      .order("name")
+      .order("id")
+      .limit(WORK_LIMIT)
   ]);
   if (isMember !== true || canManage !== true) redirect("/dashboard");
 
@@ -126,7 +140,6 @@ export default async function OverviewPage({
       : await supabase.from("worker_roster").select("worker_id, name").eq("org_id", org).in("site_id", absentSiteIds).order("worker_id").limit(ROSTER_LIMIT);
 
   // Cash this week (ADR-083 T5): the owner's card only, seven India days ending today.
-  const today = istToday(new Date());
   const cashRes =
     isOwner !== true
       ? null
@@ -144,7 +157,7 @@ export default async function OverviewPage({
   // missing one: show nothing but the error, never a board where either would read
   // as "not filed" or "no attendance" (ADR-041 D8, ADR-043 D4).
   const read = {
-    sites: strictRows(siteRes.data, isSiteRow),
+    sites: strictRows(siteRes.data, isOverviewSiteRow),
     reports: strictRows(reportRes.data, isOverviewReportRow),
     exceptions: strictRows(exceptionRes.data, isOverviewExceptionRow),
     approvedDays: strictRows(approvedRes.data, isApprovedDayRow),
@@ -152,10 +165,11 @@ export default async function OverviewPage({
     absentMarks,
     roster: rosterRes ? strictRows(rosterRes.data, isRosterNameRow) : [],
     cement: cementRows(cementRes.data),
+    work: strictRows(workRes.data, isWorkProgressRow),
     cash: cashRes ? strictRows(cashRes.data, isCashDayRow) : []
   };
   const failed =
-    [siteRes, reportRes, exceptionRes, approvedRes, alertRes, absentRes, rosterRes, cementRes, cashRes].some((r) => r?.error) ||
+    [siteRes, reportRes, exceptionRes, approvedRes, alertRes, absentRes, rosterRes, cementRes, cashRes, workRes].some((r) => r?.error) ||
     Object.values(read).some((r) => r === null);
   const sites = read.sites ?? [];
   const reports = read.reports ?? [];
@@ -173,12 +187,17 @@ export default async function OverviewPage({
     buildBoard({
       sites,
       reports: reports.filter((r) => r.report_date === date),
-      previousReports: reports.filter((r) => r.report_date !== date),
+      previousReports: reports.filter((r) => r.report_date === previousDay(date)),
       exceptions,
       approvedDays,
       alerts
     })
   );
+  const work = read.work ?? [];
+  const dpr = dprSites(sites, work, new Set(reports.filter((r) => r.report_date === today).map((r) => r.site_id)));
+  const dprMissing = dpr.filter((s) => !s.filled);
+  // A cut-off read could hide a site or a report, so it never reads as all filled.
+  const dprCut = work.length === WORK_LIMIT || sites.length === SITE_LIMIT;
   const stats = overviewStats(board);
   const details = overviewStatDetails(board);
   const yesterday = previousDay(today);
@@ -193,7 +212,8 @@ export default async function OverviewPage({
     absentRowsOfDay.length === ABSENT_LIMIT && t("ov.cap.absent", { n: ABSENT_LIMIT }),
     roster.length === ROSTER_LIMIT && t("ov.cap.roster", { n: ROSTER_LIMIT }),
     cementRowsRead.length === CEMENT_LIMIT && t("ov.cap.cement", { n: CEMENT_LIMIT }),
-    cashRowsRead.length === CASH_LIMIT && t("ov.cap.cash", { n: CASH_LIMIT })
+    cashRowsRead.length === CASH_LIMIT && t("ov.cap.cash", { n: CASH_LIMIT }),
+    work.length === WORK_LIMIT && t("ov.cap.work", { n: WORK_LIMIT })
   ].filter((c): c is string => typeof c === "string");
 
   return (
@@ -273,6 +293,43 @@ export default async function OverviewPage({
           </div>
 
           {isOn("AI_ASK") && isOwner === true && <AskCard org={org} />}
+
+          <Card title={`${t("ov.dpr")} · ${dprMissing.length}`} id="ov-dpr">
+            {dprMissing.length === 0 ? (
+              <p>{dprCut ? t("ov.dpr.cut") : dpr.length === 0 ? t("ov.dpr.noWork") : t("ov.dpr.allFilled")}</p>
+            ) : (
+              <ul className="ov-alerts">
+                {dprMissing.map((s) => (
+                  <li key={s.siteId} className="ov-alert ov-alert-warn">
+                    <span className="ov-alert-text">
+                      <span className="ov-alert-title">{s.siteName}</span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
+
+          {dpr.length > 0 && (
+            <Card title={t("ov.work")} id="ov-work">
+              <ul className="ov-alerts">
+                {dpr.map((s) => (
+                  <li key={s.siteId} className={`ov-alert ${s.items.some((i) => i.behind) ? "ov-alert-warn" : "ov-alert-ok"}`}>
+                    <span className="ov-alert-text">
+                      <span className="ov-alert-title">{s.siteName}</span>
+                      {s.items.map((i) => (
+                        <span key={i.id} className="ov-alert-sub">
+                          {t("ov.work.line", { name: i.name, percent: i.percent })}{" "}
+                          {i.behind && <StatusTag tone="attention">{t("work.behind")}</StatusTag>}
+                        </span>
+                      ))}
+                    </span>
+                    <ButtonLink href={`/sites/${encodeURIComponent(s.siteId)}?org=${q}`} variant="secondary">{t("common.open")}</ButtonLink>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          )}
 
           <div className="ov-columns">
             <Card title={t("ov.bySite")} id="ov-sites">
