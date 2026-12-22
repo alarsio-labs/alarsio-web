@@ -35,6 +35,13 @@ describe("progress", () => {
     expect(percentDone(996, 1000)).toBe(99);
   });
 
+  it("does not lose a point to floating point", () => {
+    expect(percentDone(29, 100)).toBe(29);
+    expect(percentDone(57, 100)).toBe(57);
+    expect(percentDone(58, 100)).toBe(58);
+    expect(percentDone(0.3, 1)).toBe(30);
+  });
+
   it("reads only numbers from a report's quantities", () => {
     expect(quantitiesOf({ a: 2, b: "3" })).toEqual({ a: 2 });
     expect(quantitiesOf(null)).toEqual({});

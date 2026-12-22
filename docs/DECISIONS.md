@@ -2929,7 +2929,8 @@ daily rate. This records how it is stored.
 - W2. **Quantities live on the report.** `daily_reports.work_quantities` maps an item to the quantity
   done that day, not a child table. The report's own rules then cover it: a reason after submit, the
   old values in `daily_report_revisions`, and a reviewed report is final. A trigger refuses another
-  site's item or a negative value. A push without the key changes nothing; a key adds or replaces
+  site's item or a negative value. A closed item still accepts a quantity, so a report saved
+  offline before the item closed is not refused. A push without the key changes nothing; a key adds or replaces
   that item only, so clearing a quantity sends 0.
 - W3. **Nothing is deleted.** `site_work_items` has no delete; an item is closed. Its unit cannot
   change. The owner or a project manager of the site writes it; anyone with the site reads it.

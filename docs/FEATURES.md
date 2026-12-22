@@ -201,7 +201,7 @@ has not run on a device or against the team project (#58).*
 - [x] Serious blockers flagged to managers on submit (in-app flag only; no push, email or SMS)
 - [ ] A manager approves or sends back a report, with a comment
 - [ ] Work targets per site, quantities done on the daily report, % done, daily quantity needed and "Behind"
-  *#436, ADR-086 (migration `20261223100000_daily_reports_work_items.sql`, device migration 20). `work_items_test.sql`
+  *#436, ADR-086 (migration `20261223110000_daily_reports_work_items.sql`, device migration 20). `work_items_test.sql`
   proves who may set targets, the quantity checks, the reason and revision after submit, and the progress sums.
   Unticked: not yet run on a phone (needs a new EAS build) or against the team project (#58).*
   *PRD P0, CUJ-5. Added with #114 (ADR-042). Before this, a manager could only mark a report reviewed (ADR-013 R5).

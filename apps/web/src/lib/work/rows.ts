@@ -30,7 +30,8 @@ export function isWorkProgressRow(v: unknown): v is WorkProgressRow {
 }
 
 /** Rounded down, so 99.6% never reads as finished. */
-export const percentDone = (done: number, target: number): number => Math.floor((done / target) * 100);
+export const percentDone = (done: number, target: number): number =>
+  Math.floor((Math.round(done * 1000) * 100) / Math.round(target * 1000));
 
 /** A report's work_quantities column: item id to the quantity done that day. */
 export function quantitiesOf(value: unknown): Record<string, number> {
