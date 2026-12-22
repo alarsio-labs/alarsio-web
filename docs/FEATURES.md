@@ -422,6 +422,13 @@ ledger table. It adds no row and ticks none.*
 `20261216120000_cash_entries_office_tag.sql`, `cash_entries_test.sql`). Each entry is tagged `site` or `office`; an office entry stays in the book but does not move the site's box (ADR-085). The phone screen
 is a second PR. It adds no row above and ticks none.*
 
+## Money control (proposed, ADR-085)
+
+- [ ] **Site cash book · Nikhil.** Tag cash Site or Office. Office entries appear in the book and leave site cash unchanged. Record supplier bills on the phone, see what is owed, and reverse mistakes. A supervisor saves a payment request on a weak signal and sees the decision after sync. The owner or assigned accountant marks it paid, declines with a reason, or undoes both ledger entries together. Requests and payments are capped at what the site owes the supplier. Owner Today shows site cash and pending requests. Bill and request photos follow the first ledger and request releases.
+- [ ] **Identity & Access · Manish.** The owner can hide rates and amounts per user and limit back-date edits per user per site. The server enforces both. `0` means today only. The owner is exempt from the day limit. Keep the four roles.
+- [ ] **Audit, Retention & Guards · Anuradha.** The owner sees Pending and Checked edits or reversals in a queue drawn from the audit trail.
+- [ ] **Daily Reporting · Anuradha.** Give each DPR work item a target quantity and show % done from reported quantities. Owner Today shows progress and missing reports.
+
 ---
 
 ## Owner asks a question (ADR-064, not a module)
@@ -475,5 +482,8 @@ Approvals engine · Procurement and purchase orders · Projects and BOQ ·
 Property sales and bookings · Financial reporting and P&L · Punch list ·
 Notifications beyond the two push events above · Statutory registers · Worker self-service login · UPI payments ·
 WhatsApp/SMS · Accounting integrations
+
+Vehicles, fuel, store, GST invoices, performance and increments, team tasks,
+transport, and worker Aadhaar/PAN storage are parked (proposed, ADR-085).
 
 **If an issue asks for one of these, close it and link to this section.**

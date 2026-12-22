@@ -2795,3 +2795,121 @@ Mobile data is cheap, and contractors do not buy "works offline". They buy two t
 - P5. **Nothing is removed.** The outbox, `sync_push`, the mirrors, the banners and the sync text stay as they are. ADR-009 and the sync ADRs stand.
 
 Rejected: deleting rule 6 (field capture would lose its guard against lost data), and keeping "offline first" as the vision (it is not why a contractor buys).
+
+## ADR-085 · Money control scope
+**Date:** 2026-12-17 · **Status:** Proposed · **Owner:** Manish
+
+Site teams need to record supplier bills and ask the office to pay. The owner needs to see what is
+owed, what is waiting, and how much cash is at each site. This proposal (#405) needs agreement from
+Manish, Nikhil and Anuradha before #414, #415, #416 or #417 can merge.
+
+- M1. **Ownership.** The options are a separate supplier and payment module or an extension of
+  the Site cash book (ADR-058). Recommend the cash book, owned by Nikhil. Paying and undoing a
+  request touch both ledgers, so one owner keeps them in step. Keep the nine-module list. The
+  cash book owns `cash_entries`, `parties` (supplier names unique per organisation, ignoring case),
+  `party_entries` (bills credit what is owed, payments debit it), and `payment_requests` (site,
+  party, amount, optional note and decision). A bill or request uses a supplier in the site's
+  organisation. A bill records what the site owes for a purchase. ADR-063 still limits material
+  requests to quantities, with no supplier or cost. Only Materials records stock moves through
+  `apply_material_transaction`. Procurement, purchase orders and general Approvals stay post-MVP.
+  This flow never calls, joins or reads them (rule 4).
+- M2. **Ledger and access.** Cash and party rows are append-only. A correction adds one reversal
+  with the original date and amount (rule 5). Each table has one owning writer module (rule 3). Cash
+  writes go through `apply_cash_entry`. Cash book publishes `apply_party` and `apply_party_bill` for
+  names, bills and bill reversals. `record_party_payment` stays private. Request fields are set on
+  creation and only the cash book's review and undo functions can change decision fields. Writes are
+  audited. RLS stays on and all calls run as the signed-in user without a service-role key (rules 1
+  and 2). Definer functions check the caller. The owner can see all sites in the organisation.
+  Assigned accountants and supervisors can see the cash and party ledgers and requests for their
+  sites, subject to M5. Ledger and request access is limited to those three roles. Organisation
+  members can see supplier names. The owner, an assigned accountant or an assigned supervisor can
+  add a supplier or bill where they can record cash. A supervisor can reverse only their own bill.
+  The owner or an assigned accountant can reverse any bill at the site.
+- M3. **Site or Office cash.** Keep #414's `cash_entries.source` with `site` as the default for
+  existing rows and phone capture. Only the owner or an assigned accountant can record `office`.
+  Cash lines show the tag and a reversal keeps it. `cash_book_days` and `cash_book_totals` are
+  `security_invoker` and count only Site cash entries, net of reversals, with advances still
+  deducted from the box. The phone and owner Today use the same rule.
+- M4. **Ask, pay, decline or undo.** Only an assigned `supervisor` can ask at an approved, open
+  site. The owner or an assigned `accountant` uses `review_payment_request` online to mark the
+  requested amount paid or decline with a reason. The bill comes first. Check the site's current
+  balance for that supplier when the request arrives and again when paying. Refuse an amount above
+  that balance. Mark paid records a payment made outside Alarsio. It adds one `other` cash entry
+  (Office by default, with Site available) and one supplier payment. It links both and marks the
+  request `paid` in one transaction. A failure leaves it `pending`.
+  `undo_payment_request` adds both reversals on the original date and marks it `undone` in one
+  transaction. Paying and undoing require a site that is still open for cash entries. A repeat of
+  the same decision or undo is harmless. A declined or undone request is final. Ask again with a new
+  request if needed.
+- M5. **Per-user limits.** Manish owns both settings in Identity. Keep `owner`, `project_manager`,
+  `supervisor` and `accountant`. Only the owner sets the per-user, per-organisation “hide rates and
+  amounts” switch. It starts off and can only remove read access. Enforce it on the server for wage
+  rates and amounts, cash, advances, bills, payment requests and totals, including direct reads,
+  exports, audit and phone pulls. A user who can capture may enter an amount they already know. Gate
+  money reads on the phone on a fresh server permission check and clear cached money from the read
+  mirrors when access is removed. Keep unsent field data protected in the outbox.
+  - **Back-date limit (#407).** The owner sets one limit per user per site. `0` means today only,
+    `N` includes today and the previous `N` days, and unset keeps existing access. The owner is
+    exempt. The cap is a guard against mistakes, not fraud. M6 shows the owner every edit.
+  - **Where it lives.** One new nullable column, `site_assignments.backdate_limit_days`
+    (`smallint`, at least 0). Sites owns the table and Identity owns the setting. Only the owner
+    can set it, through one narrow `SECURITY DEFINER` function that checks the caller. It ends with
+    the assignment. A user with no active assignment cannot record on the site anyway.
+  - **What it covers.** Any write whose record date is before the check date, whether a new record,
+    a correction or a reversal. Otherwise a new back-dated row would skip the limit. The tables
+    and dates are: attendance days, entries and corrections (`attendance_date`), cash entries
+    and reversals (`entry_date`), worker advances (`paid_on`), material transactions
+    (`occurred_on`) and supplier bills and reversals (M2). Daily reports are out. They keep their
+    own revision and review flow (ADR-042). The check runs in each owning module's write function
+    and sync handler (rule 3). Identity publishes one helper that returns the decision.
+  - **Which "today".** Online, use the server's India date now. For a record saved offline, use the
+    India date the phone saved it, which the outbox row carries. This way a record saved on time
+    is not refused because the signal came back late. The server refuses a stamp later than its
+    own date, or more than 7 days old, so a long-stuck outbox needs the owner. The phone clock can
+    be set back to cheat. We accept that and rely on M6. Confirm the 7 days on the call.
+  - **Refusals.** Existing locks still apply. A refusal returns a fixed code and a short reason in
+    English and Hindi (for example, "Your limit is today only for this site"). The phone keeps the
+    refused record visible with that reason and does not retry it. The web shows the same text.
+    A retry of an accepted record still succeeds.
+- M6. **Edit review.** Anuradha owns the queue in Audit. Show the owner successful edits and
+  reversals as Pending or Checked, with the actor, site, time and permitted before and after values.
+  Store who checked which audit event and when in an Audit-owned review record. A check leaves both
+  the source record and `audit_log` intact and does not gate the edit. Use the existing audit
+  retention window and keep the queue owner-only.
+- M7. **DPR progress.** Anuradha owns site work items in Daily Reporting. The owner or assigned
+  project manager sets a name, unit and positive target quantity. Site reporters save quantities
+  done through the existing DPR outbox and revision flow. Show % done as cumulative reported
+  quantity divided by target, times 100. Use the latest submitted quantity for each item and day.
+  Owner Today shows progress and flags a missing DPR on a site with active work. This needs only
+  quantities in Daily Reporting. BOQ, priced items, estimates and contracts stay post-MVP.
+- M8. **Field sync.** Keep #416's supplier and bill capture in the signed-in user's SQLite outbox
+  and its last good account on a failed pull, subject to M5. Save requests there too, with a stable
+  ID (rule 6, ADR-084). Send the supplier and any bill needed to cover the request first. Show
+  waiting until the server accepts. If a supplier or bill fails, show what needs fixing and keep the
+  request on the phone. The same ID and content replay safely. Changed content with the same ID is
+  a conflict. Pull the latest office decision when signal returns. Keep capture short and in
+  English and Hindi.
+- M9. **Changes before merge.**
+  - **#414.** Keep the tag and balance rules. Deploy the migration before the APK. Update the
+    site's cash phones before recording Office entries, since older phones count them as Site cash.
+  - **#415.** Keep `party_balances`, `sync_parties` and `sync_party_entries`. Add `party_directory`
+    and `party_ledger_lines` as `security_invoker` views for the phone's pulls.
+  - **#416.** Pull those views and scope supplier choices and duplicate names to the site's
+    organisation. Show the sync state of suppliers and blocked bills. Keep a bill open when a
+    reversal conflicts. Show the money screens and Cancel action only where M2 permits them.
+  - **#417.** Keep `sync_payment_requests` and add the `security_invoker` view
+    `payment_request_status`. Check the caller's site and capture rights before checking the amount,
+    and keep amounts out of refusal messages. Accept exact request retries even if two pushes race.
+    Serialize the paid balance check and write with other payments and bill reversals for the same
+    site and supplier. Block standalone reversal of linked cash in the database. Only Undo may
+    reverse those rows, and the cash screen must hide Cancel.
+  - After acceptance, land #414, then #415, then #416 and #417. Separate follow-ups add the phone
+    request form and status pull, web review page, Today pending count and bill or request photos.
+    Deploy the server changes before shipping the phone screens that use them.
+- M10. **Parked.** Vehicles, fuel, store, GST invoices, performance and increments, team tasks,
+  transport and worker Aadhaar/PAN storage are out of scope. The cash category for transport still
+  labels expenses.
+
+Rejected: a separate supplier and payment module (it would split linked ledger writes), prepayment
+(record the bill first), a new role or permissions matrix, a general approvals engine, and BOQ for
+DPR progress.
