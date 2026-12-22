@@ -30,6 +30,16 @@ export type MovementDraft = Omit<MovementInput, 'occurredOn'> & {
 };
 
 /**
+ * Opening stock is the first entry of a material (the server keeps one, before any other).
+ * The pull does not carry a movement count, so the phone reads it from what it holds: a
+ * non-zero server balance, or any movement of this user that is not refused. A balance that
+ * went back to exactly zero is not seen here: the server still has the last word.
+ */
+export function openingAllowed(serverBalanceMilli: number, mine: readonly StoredMovement[]): boolean {
+  return serverBalanceMilli === 0 && mine.every((s) => s.status === 'rejected' || s.status === 'conflict');
+}
+
+/**
  * Validates a movement against what this phone holds, then queues it under the user.
  * Throws MovementError, writing nothing, for anything the rules refuse. A material
  * this user's copy does not hold is refused: a supervisor cannot add one (ADR-015).
@@ -41,9 +51,12 @@ export async function saveMovement(
   now: Date = new Date(),
 ): Promise<{ recordId: string; movement: Movement }> {
   const today = istDate(now.toISOString());
-  const movement = buildMovement({ ...draft, occurredOn: draft.occurredOn ?? today }, today);
   const owned = await readMaterials(db, userId);
-  if (!owned.some((m) => m.id === movement.materialId.toLowerCase())) throw new MovementError('material_not_found');
+  const material = owned.find((m) => m.id === draft.materialId.toLowerCase());
+  const hasMovement =
+    material !== undefined && !openingAllowed(material.balanceMilli, await listMovements(db, userId, [material.id]));
+  const movement = buildMovement({ ...draft, occurredOn: draft.occurredOn ?? today, hasMovement }, today);
+  if (!material) throw new MovementError('material_not_found');
   const recordId = newRecordId();
   await enqueue(
     db,
@@ -93,6 +106,8 @@ export interface SiteMaterial {
   state: StockState;
   /** This user's movements of it that the server has not been told about. */
   unsent: number;
+  /** Whether "opening stock" may still be offered for it. */
+  canOpen: boolean;
 }
 
 export interface RecentMovement extends StoredMovement {
@@ -137,6 +152,7 @@ export async function loadSiteMaterials(db: DeviceDb, userId: string, siteId: st
       estimateMilli,
       state: stockState(estimateMilli, m.thresholdMilli),
       unsent,
+      canOpen: openingAllowed(m.balanceMilli, mine),
     };
   });
   const byId = new Map(mirrored.map((m) => [m.id, m]));
