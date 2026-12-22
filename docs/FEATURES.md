@@ -15,7 +15,7 @@ Status: `⬜ not started` · `🟡 in progress` · `✅ done` · `⛔ blocked`
 | 2 | **Sites** | Manish | 🟡 | `sites`, `site_assignments` |
 | 3 | **Workforce** | Manish | 🟡 | `workers`, `worker_site_assignments`, `worker_wage_rates` |
 | 4 | **Attendance & Site Presence** | Manish | 🟡 | `site_visits`, `attendance_days`, `attendance_entries`, `attendance_corrections` |
-| 5 | **Daily Reporting** | Anuradha | 🟡 | `daily_reports`, `daily_report_revisions`, `report_photos` |
+| 5 | **Daily Reporting** | Anuradha | 🟡 | `daily_reports`, `daily_report_revisions`, `report_photos`, `site_work_items` |
 | 6 | **Materials & Inventory** | Nikhil | 🟡 | `materials`, `material_transactions` |
 | 7 | **Wage Summaries** | Manish | 🟡 | `wage_periods`, `wage_lines`, `wage_line_days`, `wage_adjustments`, `wage_period_reopens` |
 | 8 | **Offline Sync** | Nikhil | 🟡 | device SQLite outbox, `sync_push` |
@@ -200,6 +200,10 @@ has not run on a device or against the team project (#58).*
 - [x] A submitted report cannot be changed quietly — edits keep history
 - [x] Serious blockers flagged to managers on submit (in-app flag only; no push, email or SMS)
 - [ ] A manager approves or sends back a report, with a comment
+- [ ] Work targets per site, quantities done on the daily report, % done, daily quantity needed and "Behind"
+  *#436, ADR-086 (migration `20261223110000_daily_reports_work_items.sql`, device migration 20). `work_items_test.sql`
+  proves who may set targets, the quantity checks, the reason and revision after submit, and the progress sums.
+  Unticked: not yet run on a phone (needs a new EAS build) or against the team project (#58).*
   *PRD P0, CUJ-5. Added with #114 (ADR-042). Before this, a manager could only mark a report reviewed (ADR-013 R5).
   `daily_reports_send_back_test.sql` proves who may send back, the reason rules, that a reviewed report stays
   final, and that only the author resubmits, with a reason and a revision naming the send-back.
@@ -432,6 +436,7 @@ is a second PR. It adds no row above and ticks none. Party ledger, part 1 (ADR-0
   - #407 step 4 (web): the advances action says why a back-dated advance was refused (`PS410`). The owner sees each person's limit on the site page and sets it with `set_backdate_limit` (`setBackdateLimit`). #407 is done except supplier bills, which wait for #415. The row stays unticked: hiding rates and amounts per user is a separate issue.
 - [ ] **Audit, Retention & Guards · Anuradha.** The owner sees Pending and Checked edits or reversals in a queue drawn from the audit trail.
 - [ ] **Daily Reporting · Anuradha.** Give each DPR work item a target quantity and show % done from reported quantities. Owner Today shows progress and missing reports.
+  - Work items, quantities and % done are built (#436, above). Progress and missing reports on owner Today are #437.
 
 ---
 

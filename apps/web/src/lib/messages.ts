@@ -93,6 +93,11 @@ const MESSAGES = {
   advance_rule: "That worker was not on this site that day, or this advance cannot be cancelled.",
   advance_backdated: "That date is too far back for you. Ask the owner to record or cancel it.",
   advance_exists: "That advance was already recorded differently, or already cancelled. Reload the page and check.",
+  work_name: "Give the work a name of 1 to 120 characters.",
+  work_unit: "Give a unit of 1 to 20 characters.",
+  work_target: "The target must be a number above 0, with up to 3 decimals.",
+  work_dates: "Enter a start date and an end date on or after it.",
+  work_forbidden: "You cannot change work targets on this site.",
   generic: "Something went wrong. Try again."
 } as const;
 

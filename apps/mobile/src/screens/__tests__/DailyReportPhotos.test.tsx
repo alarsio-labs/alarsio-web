@@ -29,7 +29,7 @@ const ORG = '0a0a0a0a-0000-4000-8000-0000000000a1';
 const SITE = '51000000-0000-4000-8000-000000000001';
 const NOW = new Date('2026-10-20T12:30:00.000Z');
 const TODAY = '2026-10-20';
-const FULL = { headcount: '12', workDone: 'Slab', blockers: '', seriousBlocker: false, safetyIncident: false, nextDayPlan: '' };
+const FULL = { headcount: '12', workDone: 'Slab', blockers: '', seriousBlocker: false, safetyIncident: false, nextDayPlan: '', work: {} };
 
 async function seedSite(db: DeviceDb, user: string) {
   await db.run(

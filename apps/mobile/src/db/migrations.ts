@@ -407,4 +407,15 @@ export const deviceMigrations: readonly DeviceMigration[] = [
         add column source text not null default 'site' check (source in ('site', 'office'));
     `,
   },
+  {
+    // ADR-086. The open work items, and the quantities on the server's copy of a report.
+    version: 20,
+    name: 'mirror work items',
+    sql: `
+      alter table mirror_report_status add column work_quantities text;
+      create table mirror_work_items (
+        id text primary key, site_id text not null, name text not null, unit text not null
+      );
+    `,
+  },
 ];

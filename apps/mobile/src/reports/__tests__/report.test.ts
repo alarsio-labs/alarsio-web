@@ -30,6 +30,7 @@ const fields = (over: Partial<ReportFields> = {}): ReportFields => ({
   seriousBlocker: false,
   safetyIncident: false,
   nextDayPlan: 'Cure the slab',
+  work: {},
   ...over,
 });
 
@@ -48,7 +49,7 @@ const submitted = (over: Partial<ReportFields> = {}): Report =>
 
 describe('report model (#81)', () => {
   describe('the payload sync_daily_reports reads (ADR-022 H2)', () => {
-    it('has exactly the eleven keys of the handler, each with its JSON type', () => {
+    it('has exactly the twelve keys of the handler, each with its JSON type', () => {
       const payload = buildPayload(submitted());
 
       expect(Object.keys(payload).sort()).toEqual(
@@ -64,6 +65,7 @@ describe('report model (#81)', () => {
           'site_id',
           'status',
           'work_done',
+          'work_quantities',
         ].sort(),
       );
       expect(payload).toEqual({
@@ -77,6 +79,7 @@ describe('report model (#81)', () => {
         serious_blocker: false,
         safety_incident: false,
         next_day_plan: 'Cure the slab',
+        work_quantities: null,
         edit_reason: null,
       });
     });
@@ -306,6 +309,7 @@ describe('headcount from the day’s attendance (#109, ADR-038)', () => {
       seriousBlocker: false,
       safetyIncident: false,
       nextDayPlan: '',
+      work: {},
     });
   });
 
@@ -391,5 +395,31 @@ describe('a report a manager sent back (#137)', () => {
   it('shows on the card too, and only with the mirror view', () => {
     expect(reportCardStatus(base)).toEqual({ tone: 'attention', text: 'Sent back: Add photos of the slab' });
     expect(reportCardStatus({ report: { status: 'submitted' }, status: 'synced', reason: null })).toEqual({ tone: 'ok', text: 'Submitted' });
+  });
+});
+
+describe('work quantities (ADR-086)', () => {
+  const ITEM = '11000000-0000-4000-8000-000000000001';
+  const OTHER = '11000000-0000-4000-8000-000000000002';
+
+  it('sends what was typed as numbers, and null when nothing was', () => {
+    expect(buildPayload(submitted({ work: { [ITEM]: ' 12.5 ', [OTHER]: '' } })).work_quantities).toEqual({ [ITEM]: 12.5 });
+    expect(buildPayload(submitted()).work_quantities).toBeNull();
+  });
+
+  it.each(['-1', 'ten', '1.2345'])('refuses the quantity %s', (text) => {
+    expect(code(() => submitted({ work: { [ITEM]: text } }))).toBe('quantity_invalid');
+  });
+
+  it('sends 0 for a cleared quantity, keeps one the form no longer shows, and reads both back', () => {
+    const previous = submitted({ work: { [ITEM]: '12', [OTHER]: '3' } });
+    const next = buildReport(SITE, DAY, fields({ work: { [ITEM]: '' } }), 'submitted', { previous, reason: 'measured again' });
+    expect(next.work).toEqual({ [ITEM]: 0, [OTHER]: 3 });
+    expect(parsePayload(buildPayload(next))?.work).toEqual(next.work);
+  });
+
+  it('reads a report saved before quantities existed', () => {
+    const { work_quantities: _, ...old } = buildPayload(submitted());
+    expect(parsePayload(old)?.work).toEqual({});
   });
 });

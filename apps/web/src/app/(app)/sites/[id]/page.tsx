@@ -18,6 +18,10 @@ import { requireSiteManager, showSiteReview } from "../guard";
 import { SiteForm } from "../site-form";
 import { Approval } from "./approval";
 import { Supervisors } from "./supervisors";
+import { WorkItems } from "./work-items";
+import { getLang } from "@/lib/i18n/server";
+import { WORK_COLUMNS, isWorkProgressRow } from "@/lib/work/rows";
+import { strictRows } from "@/lib/overview/rows";
 import { archiveSite, setSiteStatus, updateSite } from "../actions";
 
 export const metadata = { title: "Site" };
@@ -40,8 +44,8 @@ export default async function SitePage({
   // The people on this site: names through Identity's published function (ADR-044),
   // the rows from the table Sites owns. A row that cannot be read is a failure, not a
   // gap; names that cannot be read leave the rows shown as "Unknown member".
-  // All four reads start together; the checks below run once they are back.
-  const [{ data, error: readError }, namesResult, rowsResult, canReview, ownerResult] = await Promise.all([
+  // All reads start together; the checks below run once they are back.
+  const [{ data, error: readError }, namesResult, rowsResult, canReview, workResult, lang, ownerResult] = await Promise.all([
     supabase
       .from("sites")
       .select("id, name, address, status, latitude, longitude, geofence_radius_m, archived_at, approval_status, rejection_reason")
@@ -59,6 +63,8 @@ export default async function SitePage({
       .order("unassigned_at", { ascending: false, nullsFirst: true })
       .limit(HISTORY_LIMIT),
     showSiteReview(supabase, org),
+    supabase.from("site_work_progress").select(WORK_COLUMNS).eq("site_id", id).eq("org_id", org).order("closed").order("end_date").order("id"),
+    getLang(),
     // Presentation only: set_backdate_limit() checks the caller itself.
     supabase.rpc("is_org_owner", { p_org_id: org })
   ]);
@@ -74,6 +80,7 @@ export default async function SitePage({
   const names = !namesResult.error && Array.isArray(namesResult.data) ? namesResult.data.map(toMemberName) : [null];
   const members = names.some((m) => m === null) ? null : names.filter((m) => m !== null);
   const capped = rowsResult.data.length >= HISTORY_LIMIT;
+  const work = workResult.error ? null : strictRows(workResult.data, isWorkProgressRow);
 
   const archived = site.status === "archived";
   const confirming = !archived && query.confirm === "archive";
@@ -125,6 +132,7 @@ export default async function SitePage({
             </dl>
           </Card>
           <Supervisors org={org} siteId={site.id} isOwner={isOwner} archived members={members} open={open} closed={closed} capped={capped} />
+          <WorkItems lang={lang} org={org} siteId={site.id} archived items={work} />
         </>
       ) : confirming ? (
         // A destructive action keeps its confirm step and the ordinary buttons: there is no red button.
@@ -161,6 +169,8 @@ export default async function SitePage({
           </Card>
 
           <Supervisors org={org} siteId={site.id} isOwner={isOwner} archived={false} members={members} open={open} closed={closed} capped={capped} />
+
+          <WorkItems lang={lang} org={org} siteId={site.id} archived={false} items={work} />
 
           <Card title="Details" id="si-details">
             {map && (
