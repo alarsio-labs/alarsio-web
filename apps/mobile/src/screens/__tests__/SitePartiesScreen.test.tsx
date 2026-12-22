@@ -47,7 +47,7 @@ const source = (parties: Record<string, unknown>[] = [], bills: Record<string, u
   },
 });
 
-const sharma = { id: SHARMA, name: 'Sharma Traders' };
+const sharma = { id: SHARMA, org_id: ORG, name: 'Sharma Traders' };
 const bill = { id: BILL, site_id: SITE, party_id: SHARMA, entry_date: '2026-12-10', kind: 'bill', amount_paise: 500000, note: null, reverses_id: null };
 
 const outboxRows = (db: DeviceDb, entity: string) =>
@@ -113,6 +113,7 @@ describe('SitePartiesScreen (ADR-085)', () => {
     const rows = await outboxRows(db, 'party_entries');
     expect(rows).toHaveLength(1);
     expect(JSON.parse(rows[0]!.payload)).toEqual({
+      saved_on: '2026-12-17',
       site_id: SITE,
       party_id: SHARMA,
       entry_date: '2026-12-17',
@@ -140,7 +141,7 @@ describe('SitePartiesScreen (ADR-085)', () => {
   });
 
   it('refuses a duplicate name and a missing party or amount in plain words, writing nothing', async () => {
-    await pull([sharma, { id: 'd1000000-0000-4000-8000-000000000002', name: 'Gupta Cement' }]);
+    await pull([sharma, { id: 'd1000000-0000-4000-8000-000000000002', org_id: ORG, name: 'Gupta Cement' }]);
     await show();
     await press('Add a party');
     await fireEvent.changeText(await screen.findByLabelText('Party name'), 'SHARMA traders');
@@ -210,8 +211,18 @@ describe('SitePartiesScreen (ADR-085)', () => {
     expect(screen.queryByRole('button', { name: 'Gupta Cement' })).toBeNull();
   });
 
+  it('says why a bill for a refused party cannot be sent', async () => {
+    await pull();
+    const partyId = await saveParty(db, USER_A, SITE, 'Gupta Cement', NOW);
+    await saveBill(db, USER_A, SITE, { partyId, amount: '100', note: '' }, NOW);
+    await db.run(`update outbox set status = 'conflict', reason = 'duplicate' where record_id = ?`, [partyId]);
+    await show();
+
+    expect(await screen.findByText(/cannot be sent because its party was not accepted/)).toBeTruthy();
+  });
+
   it('marks the chosen party as selected for a screen reader, not by colour alone', async () => {
-    await pull([sharma, { id: 'd1000000-0000-4000-8000-000000000002', name: 'Gupta Cement' }]);
+    await pull([sharma, { id: 'd1000000-0000-4000-8000-000000000002', org_id: ORG, name: 'Gupta Cement' }]);
     await show();
     await press('Add a bill');
     await press('Gupta Cement');

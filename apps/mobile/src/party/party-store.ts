@@ -9,7 +9,7 @@
 import type { DeviceDb } from '../db/device-db';
 import type { OutboxStatus } from '../sync/entities';
 import { enqueue, listRecords, newRecordId } from '../sync/outbox';
-import { istDate, readParties, readSitePartyEntries } from '../sync/pull';
+import { istDate, readParties, readSitePartyEntries, readSites } from '../sync/pull';
 import {
   PartyError,
   buildBill,
@@ -40,28 +40,38 @@ export interface KnownParty {
 }
 
 /**
- * The organisation's parties as this phone knows them: saved here, or in the mirror. By name. A party
- * the server refused stays in the list with its reason, so the failure is seen (rule 6).
+ * The parties of this site's organisation as this phone knows them: saved here, or in the mirror. By
+ * name. A party the server refused stays in the list with its reason, so the failure is seen (rule 6).
  */
-async function knownParties(db: DeviceDb, userId: string): Promise<KnownParty[]> {
-  const [rows, mirrored] = await Promise.all([listRecords(db, userId, 'parties', { limit: READ_LIMIT }), readParties(db, userId)]);
+async function knownParties(db: DeviceDb, userId: string, siteId: string): Promise<KnownParty[]> {
+  const [rows, mirrored, sites] = await Promise.all([
+    listRecords(db, userId, 'parties', { limit: READ_LIMIT }),
+    readParties(db, userId),
+    readSites(db, userId),
+  ]);
+  const orgOf = new Map(sites.map((s) => [s.id, s.orgId]));
+  const orgId = orgOf.get(siteId);
   const saved = rows.flatMap((row) => {
     const name = parsePartyPayload(row.payload);
-    return name === null ? [] : [{ id: row.recordId, name, status: row.status, reason: row.reason }];
+    if (name === null || orgOf.get(String(row.payload.site_id)) !== orgId) return [];
+    return [{ id: row.recordId, name, status: row.status, reason: row.reason }];
   });
   // The outbox keeps a synced row under the server's id, so the same party is not listed twice.
   const known = new Set(saved.map((p) => p.id));
-  const synced = mirrored.filter((p) => !known.has(p.id)).map((p) => ({ ...p, status: 'synced' as const, reason: null }));
+  const synced = mirrored
+    .filter((p) => p.orgId === orgId && !known.has(p.id))
+    .map((p) => ({ id: p.id, name: p.name, status: 'synced' as const, reason: null }));
   return [...saved, ...synced].sort((a, b) => a.name.localeCompare(b.name));
 }
 
 /** The parties a new name is checked against, and a new bill may use: not one the server refused. */
-const usableParties = async (db: DeviceDb, userId: string) => (await knownParties(db, userId)).filter((p) => !isRefused(p.status));
+const usableParties = async (db: DeviceDb, userId: string, siteId: string) =>
+  (await knownParties(db, userId, siteId)).filter((p) => !isRefused(p.status));
 
 /** Validates a name, then queues a new party under the user. Throws PartyError, writing nothing, for anything the rules refuse. */
 export async function saveParty(db: DeviceDb, userId: string, siteId: string, rawName: string, now: Date = new Date()): Promise<string> {
   const name = cleanPartyName(rawName);
-  if ((await usableParties(db, userId)).some((p) => sameName(p.name, name))) throw new PartyError('name_taken');
+  if ((await usableParties(db, userId, siteId)).some((p) => sameName(p.name, name))) throw new PartyError('name_taken');
   const recordId = newRecordId();
   await enqueue(db, { entity: 'parties', recordId, authorId: userId, payload: buildPartyPayload(siteId, name) }, now);
   return recordId;
@@ -76,7 +86,7 @@ export type BillDraft = Omit<BillInput, 'entryDate'> & {
 export async function saveBill(db: DeviceDb, userId: string, siteId: string, draft: BillDraft, now: Date = new Date()): Promise<string> {
   const today = istDate(now.toISOString());
   const bill = buildBill({ ...draft, entryDate: draft.entryDate ?? today }, today);
-  if (!(await usableParties(db, userId)).some((p) => p.id === bill.partyId)) throw new PartyError('party_required');
+  if (!(await usableParties(db, userId, siteId)).some((p) => p.id === bill.partyId)) throw new PartyError('party_required');
   const recordId = newRecordId();
   await enqueue(db, { entity: 'party_entries', recordId, authorId: userId, payload: buildBillPayload({ ...bill, siteId, reversesId: null }) }, now);
   return recordId;
@@ -103,7 +113,7 @@ export interface SiteParties {
  */
 export async function loadSiteParties(db: DeviceDb, userId: string, siteId: string): Promise<SiteParties> {
   const [parties, rows, mirrored] = await Promise.all([
-    knownParties(db, userId),
+    knownParties(db, userId, siteId),
     listRecords(db, userId, 'party_entries', { siteId, limit: READ_LIMIT }),
     readSitePartyEntries(db, userId, siteId),
   ]);

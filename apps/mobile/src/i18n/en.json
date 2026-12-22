@@ -546,6 +546,7 @@
     "entryNote": "Note: {{note}}",
     "payment": "Payment",
     "unknownParty": "Unknown party",
+    "partyRefused": "This bill cannot be sent because its party was not accepted. Add it again under another party.",
     "cancelBill": "Cancel this bill",
     "confirmCancel": "Cancel the bill of {{amount}}? This cannot be undone.",
     "confirmYes": "Yes, cancel it",

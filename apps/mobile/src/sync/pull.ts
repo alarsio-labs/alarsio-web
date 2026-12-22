@@ -378,7 +378,7 @@ export async function runPull(
       }
       if (keepParty) await db.run(`delete from mirror_party_entries where site_id not in (select id from mirror_sites)`);
       for (const p of party?.parties ?? []) {
-        await db.run(`insert into mirror_parties (id, name) values (?, ?)`, [p.id, p.name]);
+        await db.run(`insert into mirror_parties (id, org_id, name) values (?, ?, ?)`, [p.id, p.orgId, p.name]);
       }
       const freshEntries = party?.entries ?? [];
       for (let i = 0; i < freshEntries.length; i += 100) {
@@ -741,7 +741,7 @@ export async function readSiteCashEntries(db: DeviceDb, userId: string, siteId: 
 /** Every party the mirror holds, by name. Empty for anyone but the mirror's owner. */
 export async function readParties(db: DeviceDb, userId: string): Promise<MirroredParty[]> {
   if (!(await ownedBy(db, userId))) return [];
-  return db.all<MirroredParty>(`select id, name from mirror_parties order by lower(name), id`);
+  return db.all<MirroredParty>(`select id, org_id as "orgId", name from mirror_parties order by lower(name), id`);
 }
 
 /** The bills, payments and cancellations the mirror holds for a site, newest day first. Empty for anyone but the mirror's owner. */
@@ -1089,6 +1089,7 @@ function toMirroredAdvance(v: unknown): MirroredAdvance {
 
 export interface MirroredParty {
   id: string;
+  orgId: string;
   name: string;
 }
 
@@ -1105,8 +1106,8 @@ export interface MirroredPartyEntry {
 }
 
 function toMirroredParty(v: unknown): MirroredParty {
-  if (!isRow(v) || !isId(v.id) || !isText(v.name) || v.name.trim() === '') return bad('parties');
-  return { id: v.id.toLowerCase(), name: v.name };
+  if (!isRow(v) || !isId(v.id) || !isId(v.org_id) || !isText(v.name) || v.name.trim() === '') return bad('parties');
+  return { id: v.id.toLowerCase(), orgId: v.org_id.toLowerCase(), name: v.name };
 }
 
 function toMirroredPartyEntry(v: unknown): MirroredPartyEntry {

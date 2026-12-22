@@ -38,7 +38,7 @@ function mirrorSource(user = USER_A, bills: Record<string, unknown>[] = []): Mir
     report_status: [],
     advances: [],
     cash_entries: [],
-    parties: [{ id: SHARMA, name: 'Sharma Traders' }],
+    parties: [{ id: SHARMA, org_id: ORG, name: 'Sharma Traders' }],
     party_entries: bills,
     work_items: [],
   };
@@ -83,13 +83,25 @@ describe('party store', () => {
     });
   });
 
+  describe('organisation scope', () => {
+    it("neither offers nor matches the names of another organisation's parties", async () => {
+      const other = '0a0a0a0a-0000-4000-8000-0000000000a2';
+      const theirs = 'd1000000-0000-4000-8000-000000000002';
+      await db.run(`insert into mirror_parties (id, org_id, name) values (?, ?, ?)`, [theirs, other, 'Gupta Cement']);
+
+      expect((await loadSiteParties(db, USER_A, SITE)).parties.map((p) => p.name)).toEqual(['Sharma Traders']);
+      expect(await codeOf(() => saveBill(db, USER_A, SITE, { partyId: theirs, amount: '10', note: '' }, NOW))).toBe('party_required');
+      expect(await codeOf(() => saveParty(db, USER_A, SITE, 'Gupta Cement', NOW))).toBeNull();
+    });
+  });
+
   describe('saveBill', () => {
     it('queues one party_entries record with exactly the handler payload, dated today in India by default', async () => {
       const id = await saveBill(db, USER_A, SITE, { partyId: SHARMA, amount: '2500', note: 'Sand' }, NOW);
 
       const rows = await listRecords(db, USER_A, 'party_entries', { siteId: SITE });
       expect(rows.map((r) => [r.recordId, r.payload])).toEqual([
-        [id, { site_id: SITE, party_id: SHARMA, entry_date: '2026-12-17', amount_paise: 250000, note: 'Sand', reverses_id: null }],
+        [id, { site_id: SITE, party_id: SHARMA, entry_date: '2026-12-17', amount_paise: 250000, note: 'Sand', reverses_id: null, saved_on: '2026-12-17' }],
       ]);
     });
 
@@ -202,7 +214,7 @@ describe('party store', () => {
 
       const rows = await listRecords(db, USER_A, 'party_entries', { siteId: SITE });
       expect(rows.find((r) => r.recordId === id)?.payload).toEqual({
-        site_id: SITE, party_id: SHARMA, entry_date: '2026-12-17', amount_paise: 100000, note: null, reverses_id: bill,
+        site_id: SITE, party_id: SHARMA, entry_date: '2026-12-17', amount_paise: 100000, note: null, reverses_id: bill, saved_on: '2026-12-17',
       });
       const { parties, lines } = await loadSiteParties(db, USER_A, SITE);
       expect(parties[0]?.balance.owedPaise).toBe(500000);

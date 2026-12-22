@@ -86,12 +86,12 @@ const SOURCES: Record<MirrorKind, { table: Relation; columns: string; key: strin
   // Parties (any member reads them) and their bills (under RLS like the cash book), all of them: a balance
   // is the whole account, not a month of it (ADR-085).
   parties: {
-    table: 'parties',
-    columns: 'id, name',
+    table: 'party_directory',
+    columns: 'id, org_id, name',
     key: 'id',
   },
   party_entries: {
-    table: 'party_entries',
+    table: 'party_ledger_lines',
     columns: 'id, site_id, party_id, entry_date, kind, amount_paise, note, reverses_id',
     key: 'id',
   },

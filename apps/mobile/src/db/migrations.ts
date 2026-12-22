@@ -457,8 +457,9 @@ export const deviceMigrations: readonly DeviceMigration[] = [
       create index outbox_author_entity_site_seq on outbox (author_id, entity, site_id, seq);
       create index outbox_author_entity_seq on outbox (author_id, entity, seq);
       create table mirror_parties (
-        id   text primary key check (length(id) = 36),
-        name text not null
+        id     text primary key check (length(id) = 36),
+        org_id text not null check (length(org_id) = 36),
+        name   text not null
       );
       create table mirror_party_entries (
         id           text primary key check (length(id) = 36),
