@@ -14,6 +14,7 @@ import {
   ReportError,
   reportStatusText,
   reportCardStatus,
+  savableQuantities,
   sentBackNote,
   type Report,
   type ReportFields,
@@ -407,7 +408,15 @@ describe('work quantities (ADR-086)', () => {
     expect(buildPayload(submitted()).work_quantities).toBeNull();
   });
 
-  it.each(['-1', 'ten', '1.2345'])('refuses the quantity %s', (text) => {
+  it.each([['12.', 12], ['.5', 0.5]])('reads the half-typed %s', (text, value) => {
+    expect(submitted({ work: { [ITEM]: text } }).work).toEqual({ [ITEM]: value });
+  });
+
+  it('leaves out only what cannot be read, for the autosave', () => {
+    expect(savableQuantities({ [ITEM]: '2,5', [OTHER]: '' })).toEqual({ [OTHER]: '' });
+  });
+
+  it.each(['-1', 'ten', '1.2345', '.', '2,5'])('refuses the quantity %s', (text) => {
     expect(code(() => submitted({ work: { [ITEM]: text } }))).toBe('quantity_invalid');
   });
 

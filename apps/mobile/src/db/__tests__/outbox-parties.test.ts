@@ -10,10 +10,10 @@ const ID_1 = '22222222-0000-4000-8000-000000000001';
 const ID_2 = '22222222-0000-4000-8000-000000000002';
 const ID_3 = '22222222-0000-4000-8000-000000000003';
 
-describe('device migration 21 (parties and bills)', () => {
-  it('keeps every outbox row, its send order, its author and its site on a phone from version 20', async () => {
+describe('device migration 22 (parties and bills)', () => {
+  it('keeps every outbox row, its send order, its author and its site on a phone from version 21', async () => {
     const db = await openTestDeviceDb();
-    await prepareDeviceDb(db, deviceMigrations.slice(0, 20));
+    await prepareDeviceDb(db, deviceMigrations.slice(0, 21));
     await insertOldOutboxRow(db, 'site_visits', ID_1, USER, { site_id: SITE });
     await insertOldOutboxRow(db, 'cash_entries', ID_2, USER, { site_id: SITE, b: 2 });
     await db.run(`update outbox set status = 'rejected', reason = 'permission_denied' where record_id = ?`, [ID_2]);
@@ -31,7 +31,7 @@ describe('device migration 21 (parties and bills)', () => {
 
   it('then accepts a party and a bill, and sends them after the older rows', async () => {
     const db = await openTestDeviceDb();
-    await prepareDeviceDb(db, deviceMigrations.slice(0, 20));
+    await prepareDeviceDb(db, deviceMigrations.slice(0, 21));
     await insertOldOutboxRow(db, 'site_visits', ID_1, USER, {});
     await prepareDeviceDb(db, deviceMigrations);
 
@@ -43,9 +43,9 @@ describe('device migration 21 (parties and bills)', () => {
     expect((await listRecords(db, USER, 'party_entries', { siteId: SITE })).map((r) => r.recordId)).toEqual([ID_3]);
   });
 
-  it('refuses a party on a phone still on version 20', async () => {
+  it('refuses a party on a phone still on version 21', async () => {
     const db = await openTestDeviceDb();
-    await prepareDeviceDb(db, deviceMigrations.slice(0, 20));
+    await prepareDeviceDb(db, deviceMigrations.slice(0, 21));
 
     await expect(insertOldOutboxRow(db, 'parties', ID_2, USER, {})).rejects.toThrow(/CHECK/);
   });

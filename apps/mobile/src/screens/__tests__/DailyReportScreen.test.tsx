@@ -95,6 +95,35 @@ describe('DailyReportScreen (#81)', () => {
   const type = async (label: string, text: string) => fireEvent.changeText(await screen.findByLabelText(label), text);
 
   describe('with no signal (AC 1, 2)', () => {
+    it('keeps the draft when a quantity cannot be read and the screen is left (ADR-086)', async () => {
+      await seedSite(db, USER_A);
+      await db.run(`insert into mirror_work_items (id, site_id, name, unit) values (?, ?, 'Brickwork', 'sqft')`, [
+        '11000000-0000-4000-8000-000000000001',
+        SITE,
+      ]);
+      const view = await show();
+      await type('Headcount', '12');
+      await type('Brickwork done today (sqft)', '2,5');
+      await view.unmount();
+
+      await waitFor(async () => expect(await outboxRows(db)).toHaveLength(1));
+      expect(JSON.parse((await outboxRows(db))[0]!.payload)).toMatchObject({ headcount: 12, work_quantities: null });
+    });
+
+    it('shows a closed item only when this report already has a quantity for it', async () => {
+      const [used, unused] = ['11000000-0000-4000-8000-000000000001', '11000000-0000-4000-8000-000000000002'];
+      await seedSite(db, USER_A);
+      for (const [id, name] of [[used, 'Brickwork'], [unused, 'Plaster']]) {
+        await db.run(`insert into mirror_work_items (id, site_id, name, unit) values (?, ?, ?, 'sqft')`, [id!, SITE, name!]);
+      }
+      await saveReport(db, USER_A, { id: SITE, orgId: ORG }, TODAY, { ...FULL, work: { [used!]: '40' } }, 'draft', {}, NOW);
+      await db.run(`update mirror_work_items set closed = 1`);
+      await show();
+
+      expect(await screen.findByLabelText('Brickwork done today (sqft)')).toBeTruthy();
+      expect(screen.queryByLabelText('Plaster done today (sqft)')).toBeNull();
+    });
+
     it('takes a quantity for each open work item and saves it with the draft (ADR-086)', async () => {
       const item = '11000000-0000-4000-8000-000000000001';
       await seedSite(db, USER_A);

@@ -418,10 +418,18 @@ export const deviceMigrations: readonly DeviceMigration[] = [
       );
       `,
     },
+  {
+    // ADR-086. Closed items are held too, so a quantity already entered for one stays visible.
+    version: 21,
+    name: 'mirror work item closed',
+    sql: `
+      alter table mirror_work_items add column closed integer not null default 0;
+    `,
+  },
     {
     // ADR-085. The outbox may now hold parties and party_entries, rebuilt like version 16 (SQLite cannot
     // change a CHECK), with the site column and indexes of version 18. The mirrors are replaced whole by each pull.
-    version: 21,
+    version: 22,
     name: 'parties and bills',
     sql: `
       create table outbox_new (
