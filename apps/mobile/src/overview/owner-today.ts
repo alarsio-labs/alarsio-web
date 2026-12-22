@@ -41,9 +41,9 @@ function rank(r: TodayRow): number {
   return r.report !== 'reviewed' || r.attention > 0 ? 2 : 3;
 }
 
-/** The rows for today, or null when the user is not an owner. Throws when any read fails. */
+/** The rows for today, or null when the user is neither owner nor project manager. RLS limits a project manager to their sites. Throws when any read fails. */
 export async function fetchOwnerToday(supabase: SupabaseClient, userId: string, now: Date = new Date()): Promise<TodayRow[] | null> {
-  const owned = await supabase.from('memberships').select('org_id').eq('user_id', userId).eq('role', 'owner');
+  const owned = await supabase.from('memberships').select('org_id').eq('user_id', userId).in('role', ['owner', 'project_manager']);
   if (owned.error) throw new Error(owned.error.message);
   const orgs = strict(owned.data, (r) => (text(r.org_id) ? r.org_id : null));
   if (orgs.length === 0) return null;
