@@ -35,6 +35,9 @@ insert into public.party_entries(id, org_id, site_id, party_id, entry_date, kind
 insert into public.payment_requests(id, org_id, site_id, party_id, amount_paise, status, requested_by, reviewed_by, reviewed_at, cash_entry_id, party_entry_id) values
   ('f1000000-0000-0000-0000-000000000001', 'aaaaaaaa-0000-0000-0000-000000000001', '51000000-0000-0000-0000-000000000001', 'd1000000-0000-0000-0000-000000000001', 3000, 'paid', 'a0000000-0000-0000-0000-00000000000a', 'a0000000-0000-0000-0000-00000000000a', now(), 'c1000000-0000-0000-0000-000000000001', 'e1000000-0000-0000-0000-0000000000a1'),
   ('f1000000-0000-0000-0000-000000000002', 'bbbbbbbb-0000-0000-0000-000000000002', '51000000-0000-0000-0000-000000000002', 'd1000000-0000-0000-0000-000000000002', 3500, 'paid', 'a0000000-0000-0000-0000-00000000000a', 'a0000000-0000-0000-0000-00000000000a', now(), 'c1000000-0000-0000-0000-000000000002', 'e1000000-0000-0000-0000-0000000000a2');
+-- One checked edit per organisation (any audit event will do here).
+insert into public.edit_reviews(org_id, audit_id, checked_by)
+  select org_id, min(id), 'a0000000-0000-0000-0000-00000000000a' from public.audit_log where table_name = 'cash_entries' group by org_id;
 do $$
 declare
   v_closed uuid := 'aaaaaaaa-0000-0000-0000-000000000001';
@@ -72,6 +75,8 @@ begin
     and exists (select 1 from public.parties where org_id = v_open), 'the purge removed the closed tenant''s parties and bills, and only those');
   perform test_assert(not exists (select 1 from public.payment_requests where org_id = v_closed)
     and exists (select 1 from public.payment_requests where org_id = v_open), 'the purge removed the closed tenant''s payment requests, and only those');
+  perform test_assert(not exists (select 1 from public.edit_reviews where org_id = v_closed)
+    and exists (select 1 from public.edit_reviews where org_id = v_open), 'the purge removed the closed tenant''s checks, and only those');
   perform test_assert(exists (select 1 from public.audit_log where org_id = v_closed and table_name = 'cash_entries'
     and old_data ->> 'amount_paise' = '1000'), 'minimized audit retains the amount');
   begin

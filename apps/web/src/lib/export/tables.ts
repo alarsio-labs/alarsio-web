@@ -285,6 +285,13 @@ export const EXPORT_TABLES: readonly ExportTable[] = [
     about: "The change history: who changed which record, when, and how.",
     orgColumn: "org_id",
     columns: ["id", "table_name", "row_id", "operation", "actor_id", "org_id", "occurred_at"]
+  },
+  {
+    table: "edit_reviews",
+    group: "Audit",
+    about: "Which edits the owner marked Checked, who did and when. audit_id is the id in audit_log.",
+    orgColumn: "org_id",
+    columns: ["id", "org_id", "audit_id", "checked_by", "checked_at"]
   }
 ];
 

@@ -140,6 +140,12 @@ export default async function OverviewPage({
           .order("day")
           .limit(CASH_LIMIT);
 
+  // Edits the owner has not checked yet (#438): all of them, not only the day shown.
+  const editsRes =
+    isOwner !== true
+      ? null
+      : await supabase.from("edit_review_queue").select("audit_id", { count: "exact", head: true }).eq("org_id", org).is("checked_at", null);
+
   // A failed read is not an empty one, and a row the page cannot read is not a
   // missing one: show nothing but the error, never a board where either would read
   // as "not filed" or "no attendance" (ADR-041 D8, ADR-043 D4).
@@ -155,7 +161,7 @@ export default async function OverviewPage({
     cash: cashRes ? strictRows(cashRes.data, isCashDayRow) : []
   };
   const failed =
-    [siteRes, reportRes, exceptionRes, approvedRes, alertRes, absentRes, rosterRes, cementRes, cashRes].some((r) => r?.error) ||
+    [siteRes, reportRes, exceptionRes, approvedRes, alertRes, absentRes, rosterRes, cementRes, cashRes, editsRes].some((r) => r?.error) ||
     Object.values(read).some((r) => r === null);
   const sites = read.sites ?? [];
   const reports = read.reports ?? [];
@@ -271,6 +277,13 @@ export default async function OverviewPage({
               footEnd={tn(lang, "ov.stat.acrossSites", details.lowStockSites)}
             />
           </div>
+
+          {isOwner === true && (
+            <Card title={t("link.edits")} id="ov-edits">
+              <p>{editsRes?.count ? tn(lang, "ov.edits", editsRes.count) : t("ed.empty.pending")}</p>
+              <ButtonLink href={`/edits?org=${q}`} variant="secondary">{t("common.open")}</ButtonLink>
+            </Card>
+          )}
 
           {isOn("AI_ASK") && isOwner === true && <AskCard org={org} />}
 

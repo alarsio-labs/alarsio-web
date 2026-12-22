@@ -566,6 +566,39 @@ export type Database = {
           },
         ];
       };
+      edit_reviews: {
+        Row: {
+          audit_id: number;
+          checked_at: string;
+          checked_by: string;
+          id: string;
+          org_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          audit_id: number;
+          checked_at?: string;
+          checked_by?: string;
+          id?: string;
+          org_id: string;
+        };
+        Update: {
+          audit_id?: number;
+          checked_at?: string;
+          checked_by?: string;
+          id?: string;
+          org_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "edit_reviews_org_id_fkey";
+            columns: ["org_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       invites: {
         Row: {
           accepted_at: string | null;
@@ -2435,6 +2468,60 @@ export type Database = {
             referencedColumns: ["id", "org_id"];
           },
         ];
+      };
+      edit_events: {
+        Row: {
+          actor_id: string | null;
+          audit_id: number;
+          new_data: Json | null;
+          occurred_at: string;
+          old_data: Json | null;
+          org_id: string | null;
+          row_id: string;
+          site_id: string | null;
+          table_name: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          actor_id?: string | null;
+          audit_id?: number | null;
+          new_data?: Json | null;
+          occurred_at?: string | null;
+          old_data?: Json | null;
+          org_id?: string | null;
+          row_id?: string | null;
+          site_id?: never;
+          table_name?: string | null;
+        };
+        Update: {
+          actor_id?: string | null;
+          audit_id?: number | null;
+          new_data?: Json | null;
+          occurred_at?: string | null;
+          old_data?: Json | null;
+          org_id?: string | null;
+          row_id?: string | null;
+          site_id?: never;
+          table_name?: string | null;
+        };
+        Relationships: [];
+      };
+      edit_review_queue: {
+        Row: {
+          actor_id: string | null;
+          audit_id: number;
+          checked_at: string | null;
+          checked_by: string | null;
+          new_data: Json | null;
+          occurred_at: string;
+          old_data: Json | null;
+          org_id: string | null;
+          row_id: string;
+          site_id: string | null;
+          table_name: string;
+        };
+        ComputedFields: never;
+        Relationships: [];
       };
       material_alerts: {
         Row: {
