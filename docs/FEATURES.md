@@ -314,10 +314,10 @@ proves the CSV and Excel carry the screen's figures to the paisa (the Excel file
 but no file has been opened in Excel itself yet.*
 
 ### 8 · Offline Sync
-- [ ] Every field write saves locally first, with a device-generated id
+- [x] Every field write saves locally first, with a device-generated id
 - [x] Outbox keyed on (entity, record_id)
-- [ ] Status shown: pending, syncing, synced, failed, conflict, rejected
-- [ ] Never shows "submitted" before the server confirms
+- [x] Status shown: pending, syncing, synced, failed, conflict, rejected
+- [x] Never shows "submitted" before the server confirms
 - [x] A repeated push creates no duplicate
 - [x] One bad record does not block the rest of its batch
 
@@ -359,8 +359,9 @@ project (#58).*
 
 *The home screen shows the signed-in user's sync status (#68): counts, an honest
 sync line that never says "submitted", the conflict and rejected records with their
-reason, and Sync now. "Status shown" and "Never shows submitted" stay unticked until
-the capture screens show each record's own status.*
+reason, and Sync now. Each capture screen shows each record's own status; "syncing" is
+shown there as waiting to send, and in the summary as sending. A report photo counts as
+unsent until its file is uploaded, and as needing attention if the server refuses the file.*
 
 *A write to a record a manager has already approved is answered `conflict` / `locked` by
 `sync_push` (SQLSTATE `PS409`, from Attendance's approved-day lock, #96), so a stale phone

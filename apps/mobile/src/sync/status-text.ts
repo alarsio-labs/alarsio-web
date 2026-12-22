@@ -44,6 +44,8 @@ const REASONS = {
   sent_back: 'sync.reason.sent_back',
   locked: 'sync.reason.locked',
   outside_edit_window: 'sync.reason.outside_edit_window',
+  // Set on the phone by listAttention, not by the server.
+  photo_file: 'sync.reason.photo_file',
 } as const;
 
 const isKnownReason = (reason: string): reason is keyof typeof REASONS => reason in REASONS;
