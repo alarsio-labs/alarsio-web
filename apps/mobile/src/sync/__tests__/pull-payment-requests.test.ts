@@ -24,7 +24,7 @@ const site = (id: string) => ({
 
 let n = 0;
 const requestRow = (over: Record<string, unknown> = {}) => ({
-  id: ID('f1000000', (n += 1)), site_id: SITE_1, party_id: SHARMA, amount_paise: 50000, note: null, status: 'pending', reason: null,
+  id: ID('f1000000', (n += 1)), site_id: SITE_1, party_id: SHARMA, amount_paise: 50000, note: null, status: 'pending', reason: null, cash_entry_id: null,
   requested_at: `2026-12-1${n % 10}T08:00:00Z`, ...over,
 });
 

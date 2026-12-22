@@ -97,8 +97,8 @@ const SOURCES: Record<MirrorKind, { table: Relation; columns: string; key: strin
   },
   // Payment requests, under RLS like the cash book: the supervisor sees the answer to their own asks (ADR-085).
   payment_requests: {
-    table: 'payment_requests',
-    columns: 'id, site_id, party_id, amount_paise, note, status, reason, requested_at',
+    table: 'payment_request_status',
+    columns: 'id, site_id, party_id, amount_paise, note, status, reason, requested_at, cash_entry_id',
     key: 'id',
   },
   // Daily Reporting's published view (ADR-025, ADR-042), never daily_reports: ARCHITECTURE rule 4.

@@ -520,7 +520,8 @@ export const deviceMigrations: readonly DeviceMigration[] = [
         note         text,
         status       text not null check (status in ('pending', 'paid', 'declined', 'undone')),
         reason       text,
-        requested_at text not null
+        requested_at text not null,
+        cash_entry_id text
       );
       create index mirror_payment_requests_site on mirror_payment_requests (site_id, requested_at);
     `,

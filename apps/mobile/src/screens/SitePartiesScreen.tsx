@@ -377,6 +377,9 @@ export function SitePartiesScreen({ openDb, userId, siteId, now = () => new Date
                   </Text>
                 )}
                 <StatusBadge tone={badge.tone} label={badge.text} />
+                {request.status !== 'synced' && refused.has(request.partyId) && (
+                  <Text color={tone.attention.text}>{t('siteParties.partyRefused')}</Text>
+                )}
               </Card>
             );
           })}

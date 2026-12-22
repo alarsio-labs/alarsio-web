@@ -52,7 +52,7 @@ const sharma = { id: SHARMA, org_id: ORG, name: 'Sharma Traders' };
 const bill = { id: BILL, site_id: SITE, party_id: SHARMA, entry_date: '2026-12-10', kind: 'bill', amount_paise: 500000, note: null, reverses_id: null };
 
 const asked = (over: Record<string, unknown> = {}) => ({
-  id: 'f1000000-0000-4000-8000-000000000001', site_id: SITE, party_id: SHARMA, amount_paise: 100000, note: null, status: 'pending', reason: null,
+  id: 'f1000000-0000-4000-8000-000000000001', site_id: SITE, party_id: SHARMA, amount_paise: 100000, note: null, status: 'pending', reason: null, cash_entry_id: null,
   requested_at: '2026-12-16T08:00:00Z', ...over,
 });
 

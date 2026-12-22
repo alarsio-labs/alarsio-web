@@ -400,9 +400,9 @@ export async function runPull(
       for (let i = 0; i < freshRequests.length; i += 100) {
         const chunk = freshRequests.slice(i, i + 100);
         await db.run(
-          `insert into mirror_payment_requests (id, site_id, party_id, amount_paise, note, status, reason, requested_at)
-           values ${chunk.map(() => '(?, ?, ?, ?, ?, ?, ?, ?)').join(', ')}`,
-          chunk.flatMap((r) => [r.id, r.siteId, r.partyId, r.amountPaise, r.note, r.status, r.reason, r.requestedAt]),
+          `insert into mirror_payment_requests (id, site_id, party_id, amount_paise, note, status, reason, requested_at, cash_entry_id)
+           values ${chunk.map(() => '(?, ?, ?, ?, ?, ?, ?, ?, ?)').join(', ')}`,
+          chunk.flatMap((r) => [r.id, r.siteId, r.partyId, r.amountPaise, r.note, r.status, r.reason, r.requestedAt, r.cashEntryId]),
         );
       }
       if (keepWork) await db.run(`delete from mirror_work_items where site_id not in (select id from mirror_sites)`);
@@ -801,8 +801,9 @@ export async function readSitePaymentRequests(db: DeviceDb, userId: string, site
     status: Decision;
     reason: string | null;
     requested_at: string;
+    cash_entry_id: string | null;
   }>(
-    `select id, site_id, party_id, amount_paise, note, status, reason, requested_at from mirror_payment_requests
+    `select id, site_id, party_id, amount_paise, note, status, reason, requested_at, cash_entry_id from mirror_payment_requests
       where site_id = ? order by requested_at desc, id`,
     [siteId],
   );
@@ -815,6 +816,7 @@ export async function readSitePaymentRequests(db: DeviceDb, userId: string, site
     status: r.status,
     reason: r.reason,
     requestedAt: r.requested_at,
+    cashEntryId: r.cash_entry_id,
   }));
 }
 
@@ -1196,6 +1198,8 @@ export interface MirroredRequest {
   /** Why it was declined. */
   reason: string | null;
   requestedAt: string;
+  /** The cash entry that paid it. Only Undo reverses that one, so the cash screen offers no Cancel. */
+  cashEntryId: string | null;
 }
 
 function toMirroredRequest(v: unknown): MirroredRequest {
@@ -1210,7 +1214,8 @@ function toMirroredRequest(v: unknown): MirroredRequest {
     !(v.note === null || isText(v.note)) ||
     !(v.status === 'pending' || v.status === 'paid' || v.status === 'declined' || v.status === 'undone') ||
     !(v.reason === null || isText(v.reason)) ||
-    !isText(v.requested_at)
+    !isText(v.requested_at) ||
+    !(v.cash_entry_id === null || isId(v.cash_entry_id))
   ) {
     return bad('payment_requests');
   }
@@ -1223,6 +1228,7 @@ function toMirroredRequest(v: unknown): MirroredRequest {
     status: v.status,
     reason: v.reason,
     requestedAt: v.requested_at,
+    cashEntryId: v.cash_entry_id === null ? null : v.cash_entry_id.toLowerCase(),
   };
 }
 
