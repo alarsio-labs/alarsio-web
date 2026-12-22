@@ -55,7 +55,7 @@ list, publish it deliberately and add it here in the same PR.
 | Owner | Functions others may call | Views others may read |
 | :-- | :-- | :-- |
 | Site cash book (Nikhil) | `apply_cash_entry` gains `p_source` (`site` or `office`). `sync_cash_entries` keeps Site capture. `apply_party` and `apply_party_bill` record suppliers, bills and bill reversals. `sync_parties`, `sync_party_entries` and `sync_payment_requests` handle phone writes. `review_payment_request` and `undo_payment_request` are for the owner or assigned accountant. | `cash_book_totals` and `cash_book_days` count Site entries and site advances. `party_balances` gives credit, debit and balance per supplier and site. `party_directory`, `party_ledger_lines` and `payment_request_status` are for phone pulls. All are `security_invoker` over RLS. Cash book clients can read `cash_entries` under RLS. |
-| Identity & Access (Manish) | Named server checks for hiding rates and amounts per user and limiting back-date edits per user and site. | — |
+| Identity & Access (Manish) | Named server checks for hiding rates and amounts per user and limiting back-date edits per user and site (`site_assignments.backdate_limit_days`, ADR-085 M5). | — |
 | Audit, Retention & Guards (Anuradha) | Owner marks an audit event Checked. | Owner-only edit review queue from `audit_log` and Audit-owned review records. |
 | Daily Reporting (Anuradha) | `sync_daily_reports` carries work quantities through the DPR revision flow. | DPR work item progress and report status for owner Today. |
 

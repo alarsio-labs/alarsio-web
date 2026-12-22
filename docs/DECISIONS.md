@@ -2841,13 +2841,30 @@ Manish, Nikhil and Anuradha before #414, #415, #416 or #417 can merge.
   rates and amounts, cash, advances, bills, payment requests and totals, including direct reads,
   exports, audit and phone pulls. A user who can capture may enter an amount they already know. Gate
   money reads on the phone on a fresh server permission check and clear cached money from the read
-  mirrors when access is removed. Keep unsent field data protected in the outbox. The owner also
-  sets one back-date edit limit per user per site. Use the original record date and the server's
-  India date. `0` means today only, `N` includes today and the previous `N` days, and unset keeps
-  existing access. The owner is exempt from the day limit. Apply it to edits and corrections of
-  attendance and dated site entries, including reversals, on web and sync. Existing locks still
-  apply. Save field edits locally and keep refusals visible with a reason. A retry of an accepted
-  record still succeeds.
+  mirrors when access is removed. Keep unsent field data protected in the outbox.
+  - **Back-date limit (#407).** The owner sets one limit per user per site. `0` means today only,
+    `N` includes today and the previous `N` days, and unset keeps existing access. The owner is
+    exempt. The cap is a guard against mistakes, not fraud. M6 shows the owner every edit.
+  - **Where it lives.** One new nullable column, `site_assignments.backdate_limit_days`
+    (`smallint`, at least 0). Sites owns the table and Identity owns the setting. Only the owner
+    can set it, through one narrow `SECURITY DEFINER` function that checks the caller. It ends with
+    the assignment. A user with no active assignment cannot record on the site anyway.
+  - **What it covers.** Any write whose record date is before the check date, whether a new record,
+    a correction or a reversal. Otherwise a new back-dated row would skip the limit. The tables
+    and dates are: attendance days, entries and corrections (`attendance_date`), cash entries
+    and reversals (`entry_date`), worker advances (`paid_on`), material transactions
+    (`occurred_on`) and supplier bills and reversals (M2). Daily reports are out. They keep their
+    own revision and review flow (ADR-042). The check runs in each owning module's write function
+    and sync handler (rule 3). Identity publishes one helper that returns the decision.
+  - **Which "today".** Online, use the server's India date now. For a record saved offline, use the
+    India date the phone saved it, which the outbox row carries. This way a record saved on time
+    is not refused because the signal came back late. The server refuses a stamp later than its
+    own date, or more than 7 days old, so a long-stuck outbox needs the owner. The phone clock can
+    be set back to cheat. We accept that and rely on M6. Confirm the 7 days on the call.
+  - **Refusals.** Existing locks still apply. A refusal returns a fixed code and a short reason in
+    English and Hindi (for example, "Your limit is today only for this site"). The phone keeps the
+    refused record visible with that reason and does not retry it. The web shows the same text.
+    A retry of an accepted record still succeeds.
 - M6. **Edit review.** Anuradha owns the queue in Audit. Show the owner successful edits and
   reversals as Pending or Checked, with the actor, site, time and permitted before and after values.
   Store who checked which audit event and when in an Audit-owned review record. A check leaves both
