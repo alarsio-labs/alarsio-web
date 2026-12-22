@@ -43,6 +43,16 @@ const fill = async (current: string, next: string, again: string) => {
 const submit = () => fireEvent.press(screen.getByRole('button', { name: 'Change password' }));
 const disabled = () => screen.getByRole('button', { name: 'Change password' }).props.accessibilityState?.disabled;
 
+describe('ChangePasswordScreen for a Google-only person', () => {
+  it('asks for no password and points to the web', async () => {
+    const checkPassword = jest.fn(async () => true);
+    await show({ user: { ...user, noPassword: true }, checkPassword });
+    expect(screen.queryByLabelText('Current password')).toBeNull();
+    expect(screen.getByText(/sign in with Google/)).toBeTruthy();
+    expect(checkPassword).not.toHaveBeenCalled();
+  });
+});
+
 describe('ChangePasswordScreen', () => {
   it('keeps the button off until every field is filled, and while offline', async () => {
     await show();

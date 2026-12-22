@@ -177,6 +177,8 @@ describe('labels', () => {
     expect(reasonText('sent_back')).toBe('A manager sent it back. Open it, fix it and give a reason.');
     // PS409: a lock refused a stale write to an approved record (sync_push, #28).
     expect(reasonText('locked')).toBe('A manager already approved this day, so it was not changed.');
+    // PS410: the back-date limit (ADR-085 M5). The text never says the limit or an amount.
+    expect(reasonText('outside_edit_window')).toBe('You can no longer record or change entries for that date. Ask your manager.');
   });
 
   it('shows an unknown code as it is, and a missing one as refused', () => {

@@ -93,6 +93,7 @@ describe("recordAdvance", () => {
     ["42501", "advance_forbidden"],
     ["23514", "advance_rule"],
     ["23505", "advance_exists"],
+    ["PS410", "advance_backdated"],
     ["22023", "advance_date"],
     ["XX000", "generic"],
   ])("shows a fixed message for SQLSTATE %s", async (state, code) => {

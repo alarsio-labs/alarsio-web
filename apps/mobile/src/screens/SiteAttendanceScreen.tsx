@@ -294,7 +294,7 @@ export function SiteAttendanceScreen({
     once(async () => {
       if (!db) return;
       try {
-        await resendWithReason(db, userId, recordId, reasonText, now());
+        await resendWithReason(db, userId, recordId, reasonText, now(), site);
         setMessage(null);
         finish();
         await refresh();

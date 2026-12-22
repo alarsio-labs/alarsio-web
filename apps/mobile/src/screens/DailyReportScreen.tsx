@@ -30,7 +30,7 @@ import {
   type ReportStatus,
 } from '../reports/report';
 import { findReport, saveReport, type StoredReport } from '../reports/report-store';
-import { istDate, readSites, type MirrorSite } from '../sync/pull';
+import { istDate, readSites, readWorkItems, type MirrorSite, type WorkItem } from '../sync/pull';
 import { radius, space } from '../theme';
 import { Button } from '../ui/Button';
 import { EmptyState } from '../ui/EmptyState';
@@ -68,7 +68,7 @@ type Load =
   | { kind: 'loading' }
   | { kind: 'failed' }
   | { kind: 'missing' }
-  | { kind: 'ready'; site: MirrorSite; stored: StoredReport | null; photoList: StoredPhoto[] };
+  | { kind: 'ready'; site: MirrorSite; stored: StoredReport | null; photoList: StoredPhoto[]; workItems: WorkItem[] };
 
 export function DailyReportScreen({
   openDb,
@@ -135,12 +135,13 @@ export function DailyReportScreen({
       const site = (await readSites(db, userId)).find((s) => s.id === siteId.toLowerCase());
       const stored = site ? await findReport(db, userId, site.id, day) : null;
       const photoList = stored && photos ? await listPhotos(db, userId, stored.recordId) : [];
+      const workItems = site ? await readWorkItems(db, userId, site.id) : [];
       // Only for the first fill, and never in the way of the report: a failed read
       // just leaves the headcount to be typed (ADR-038 D4).
       const counted =
         site && !filled.current ? await readHeadcount(db, userId, site.id, day).catch(() => null) : null;
       if (!alive.current) return;
-      const read = JSON.stringify([site ?? null, stored, photoList]);
+      const read = JSON.stringify([site ?? null, stored, photoList, workItems]);
       if (read === snapshot.current) return;
       snapshot.current = read;
       if (!site) {
@@ -159,7 +160,7 @@ export function DailyReportScreen({
         saved.current = JSON.stringify(opening);
         setForm(opening);
       }
-      setLoad({ kind: 'ready', site, stored, photoList });
+      setLoad({ kind: 'ready', site, stored, photoList, workItems });
     } catch {
       snapshot.current = '';
       // A fixed sentence: the error can name files (ADR-029).
@@ -353,6 +354,16 @@ export function DailyReportScreen({
         multiline
         editable={editable}
       />
+      {load.workItems.map((item) => (
+        <TextField
+          key={item.id}
+          label={t('dailyReport.quantity', { name: item.name, unit: item.unit })}
+          value={form.work[item.id] ?? ''}
+          onChangeText={(value) => set('work')({ ...form.work, [item.id]: value })}
+          keyboardType="decimal-pad"
+          editable={editable}
+        />
+      ))}
       <TextField
         label={t('dailyReport.blockers')}
         value={form.blockers}

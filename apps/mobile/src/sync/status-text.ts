@@ -45,6 +45,7 @@ const REASONS = {
   reviewed: 'sync.reason.reviewed',
   sent_back: 'sync.reason.sent_back',
   locked: 'sync.reason.locked',
+  outside_edit_window: 'sync.reason.outside_edit_window',
 } as const;
 
 const isKnownReason = (reason: string): reason is keyof typeof REASONS => reason in REASONS;

@@ -408,9 +408,20 @@ export const deviceMigrations: readonly DeviceMigration[] = [
     `,
   },
   {
+    // ADR-086. The open work items, and the quantities on the server's copy of a report.
+    version: 20,
+    name: 'mirror work items',
+    sql: `
+      alter table mirror_report_status add column work_quantities text;
+      create table mirror_work_items (
+        id text primary key, site_id text not null, name text not null, unit text not null
+      );
+      `,
+    },
+    {
     // ADR-085. The outbox may now hold parties and party_entries, rebuilt like version 16 (SQLite cannot
     // change a CHECK), with the site column and indexes of version 18. The mirrors are replaced whole by each pull.
-    version: 20,
+    version: 21,
     name: 'parties and bills',
     sql: `
       create table outbox_new (

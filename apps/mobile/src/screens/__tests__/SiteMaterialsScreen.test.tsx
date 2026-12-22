@@ -38,7 +38,7 @@ const SAND = 'a1000000-0000-4000-8000-000000000002';
 const PULLED = new Date('2026-10-20T03:00:00.000Z');
 const NOW = new Date('2026-10-20T03:40:00.000Z'); // 09:10 IST, 40 minutes after the pull
 
-const source = (): MirrorSource => ({
+const source = (sandBalance = 3): MirrorSource => ({
   currentUserId: async () => USER_A,
   fetchPage: async (kind, _u, after) => {
     if (after !== null) return [];
@@ -48,7 +48,7 @@ const source = (): MirrorSource => ({
     if (kind === 'materials') {
       return [
         { material_id: CEMENT, site_id: SITE, name: 'Cement', unit: 'bag', low_stock_threshold: 10, balance: 40 },
-        { material_id: SAND, site_id: SITE, name: 'Sand', unit: 'tonne', low_stock_threshold: null, balance: 3 },
+        { material_id: SAND, site_id: SITE, name: 'Sand', unit: 'tonne', low_stock_threshold: null, balance: sandBalance },
       ];
     }
     return [];
@@ -149,7 +149,24 @@ describe('SiteMaterialsScreen (#82)', () => {
 
     await press('More kinds');
     expect(screen.getByRole('button', { name: 'Adjustment' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Opening stock' })).toBeTruthy();
+    // Cement already has stock on the server, so the server would refuse an opening (B7).
+    expect(screen.queryByRole('button', { name: 'Opening stock' })).toBeNull();
+  });
+
+  it('offers opening stock for a material with no stock and no movement, and stops offering it once one is queued', async () => {
+    await runPull(db, source(0), { now: () => PULLED });
+    await show();
+    await press('Record for Sand');
+    await press('More kinds');
+    await press('Opening stock');
+    await fireEvent.changeText(await screen.findByLabelText('Quantity'), '5');
+    await press('Save');
+    expect(await screen.findByText('Estimate: 5 tonne')).toBeTruthy();
+    expect(await outboxRows(db)).toHaveLength(1);
+
+    await press('Record for Sand');
+    await press('More kinds');
+    expect(screen.queryByRole('button', { name: 'Opening stock' })).toBeNull();
   });
 
   it('records usage with no signal: saved to the outbox, the estimate moves, and it says it is waiting to send', async () => {
@@ -165,7 +182,7 @@ describe('SiteMaterialsScreen (#82)', () => {
 
     const rows = await outboxRows(db);
     expect(rows).toHaveLength(1);
-    expect(JSON.parse(rows[0]!.payload)).toEqual({ material_id: CEMENT, kind: 'usage', quantity: 12.5, occurred_on: '2026-10-20' });
+    expect(JSON.parse(rows[0]!.payload)).toEqual({ material_id: CEMENT, kind: 'usage', quantity: 12.5, occurred_on: '2026-10-20', saved_on: '2026-10-20' });
   });
 
   describe('material requests (ADR-063)', () => {

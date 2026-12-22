@@ -20,7 +20,7 @@ const ORG = '0a0a0a0a-0000-4000-8000-0000000000a1';
 const SITE = { id: '51000000-0000-4000-8000-000000000001', orgId: ORG };
 const DAY = '2026-10-20';
 const T = new Date('2026-10-20T12:30:00.000Z');
-const FIELDS = { headcount: '12', workDone: 'Slab', blockers: '', seriousBlocker: false, safetyIncident: false, nextDayPlan: '' };
+const FIELDS = { headcount: '12', workDone: 'Slab', blockers: '', seriousBlocker: false, safetyIncident: false, nextDayPlan: '', work: {} };
 
 /** The app's own folder on the phone, in memory: what was kept, and what was removed. */
 function fakeFiles(size = 250_000): PhotoFiles & { kept: Map<string, number>; removed: string[] } {
@@ -78,6 +78,7 @@ describe('photo store (#81 PR 2)', () => {
         seriousBlocker: false,
         safetyIncident: false,
         nextDayPlan: null,
+        work: {},
         editReason: null,
       },
     };

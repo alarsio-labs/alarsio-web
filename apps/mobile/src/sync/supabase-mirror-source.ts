@@ -9,7 +9,10 @@
 // check and the query (ADR-020). supabase-js keeps an Authorization header
 // that is already set.
 
+import type { Database } from '@alarsio/types';
 import type { SupabaseClient } from '@supabase/supabase-js';
+
+import type { AlarsioClient } from '../lib/supabase';
 
 import { istDate, type MirrorKind, type MirrorSource } from './pull';
 import { SESSION_CHANGED, SyncTransportError } from './sender';
@@ -31,7 +34,10 @@ export const REPORT_LOOKBACK_DAYS = 14;
 
 // Columns are named, never '*': a column added to a source later is not copied
 // onto phones until someone decides it should be.
-const SOURCES: Record<MirrorKind, { table: string; columns: string; key: string }> = {
+// `table` must be a table or view in the generated schema, so a renamed one fails the typecheck.
+type Relation = keyof Database['public']['Tables'] | keyof Database['public']['Views'];
+
+const SOURCES: Record<MirrorKind, { table: Relation; columns: string; key: string }> = {
   // Sites' published view (ADR-028), never the `sites` table: ARCHITECTURE rule 4.
   sites: {
     table: 'site_details',
@@ -94,9 +100,11 @@ const SOURCES: Record<MirrorKind, { table: string; columns: string; key: string 
   report_status: {
     table: 'daily_report_status',
     columns:
-      'id, site_id, report_date, status, review_note, reviewed_at, headcount, blockers, serious_blocker, safety_incident, work_done, next_day_plan',
+      'id, site_id, report_date, status, review_note, reviewed_at, headcount, blockers, serious_blocker, safety_incident, work_done, next_day_plan, work_quantities',
     key: 'id',
   },
+  // Daily Reporting's published view (ADR-086), open items only.
+  work_items: { table: 'site_work_progress', columns: 'id, site_id, name, unit', key: 'id' },
 };
 
 export interface MirrorSourceOptions {
@@ -122,7 +130,7 @@ function rosterWindowStart(now: Date): string {
 }
 
 export function supabaseMirrorSource(
-  supabase: SupabaseClient,
+  supabase: AlarsioClient,
   { now = () => new Date() }: MirrorSourceOptions = {},
 ): MirrorSource {
   return {
@@ -139,7 +147,10 @@ export function supabaseMirrorSource(
       }
 
       const { table, columns, key } = SOURCES[kind];
-      let query = supabase.from(table).select(columns);
+      // The columns and filters are runtime strings, one set per kind, so the query builder
+      // cannot be typed per table. The table name above is checked; the column lists are not.
+      const untyped: SupabaseClient = supabase;
+      let query = untyped.from(table).select(columns);
       // An archived site, or one the owner has not approved, takes no records (can_record_on_site
       // refuses both, ADR-062), so the phone does not offer it as somewhere to work.
       if (kind === 'sites') query = query.neq('status', 'archived').eq('approval_status', 'approved');
@@ -159,6 +170,7 @@ export function supabaseMirrorSource(
       if (kind === 'report_status') {
         query = query.eq('author_id', session.user.id).gte('report_date', windowFirstDay(now(), REPORT_LOOKBACK_DAYS));
       }
+      if (kind === 'work_items') query = query.eq('closed', false);
       if (after !== null) query = query.gt(key, after);
       const { data, error } = await query
         .order(key)

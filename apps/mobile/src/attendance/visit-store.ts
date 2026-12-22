@@ -5,6 +5,7 @@
 import type { DeviceDb } from '../db/device-db';
 import type { OutboxStatus } from '../sync/entities';
 import { enqueue, listRecords, newRecordId } from '../sync/outbox';
+import type { GeofenceSite } from './geofence';
 import { buildPayload, parsePayload, VisitError, withReason, type Visit } from './visit';
 
 export interface StoredVisit {
@@ -59,8 +60,8 @@ export async function saveCheckOut(
 }
 
 /**
- * Fixes a refused visit: puts the reason on its latest leg and saves it again under
- * the same record id, which re-queues it (ADR-016). Only a refused visit: a
+ * Fixes a refused visit: puts the reason on the leg the server refused (see withReason;
+ * `site` is what the phone measures the legs against) and saves it again under the same record id, which re-queues it (ADR-016). Only a refused visit: a
  * conflict means the server kept its own version, and there is nothing to resend.
  */
 export async function resendWithReason(
@@ -69,9 +70,10 @@ export async function resendWithReason(
   recordId: string,
   reason: string,
   now: Date = new Date(),
+  site: GeofenceSite | null = null,
 ): Promise<void> {
   const own = await ownVisit(db, userId, recordId);
-  const fixed = withReason(own.visit, reason);
+  const fixed = withReason(own.visit, reason, site);
   if (own.status !== 'rejected') throw new VisitError('not_refused');
   await enqueue(db, { entity: 'site_visits', recordId: own.recordId, authorId: userId, payload: buildPayload(fixed) }, now);
 }

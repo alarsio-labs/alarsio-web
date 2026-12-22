@@ -63,9 +63,9 @@ export const EXPORT_TABLES: readonly ExportTable[] = [
   {
     table: "site_assignments",
     group: "Sites",
-    about: "Which team member is assigned to which site, and when.",
+    about: "Which team member is assigned to which site, when, and the back-date limit set for them.",
     orgColumn: "org_id",
-    columns: ["id", "org_id", "site_id", "user_id", "assigned_by", "assigned_at", "unassigned_at", "unassigned_by"]
+    columns: ["id", "org_id", "site_id", "user_id", "assigned_by", "assigned_at", "unassigned_at", "unassigned_by", "backdate_limit_days"]
   },
   // Workforce
   {
@@ -145,7 +145,7 @@ export const EXPORT_TABLES: readonly ExportTable[] = [
     columns: [
       "id", "org_id", "site_id", "report_date", "author_id", "status", "headcount", "work_done", "blockers",
       "serious_blocker", "safety_incident", "next_day_plan", "edit_reason", "submitted_at", "submitted_by",
-      "reviewed_at", "reviewed_by", "review_note", "created_at", "updated_at"
+      "reviewed_at", "reviewed_by", "review_note", "created_at", "updated_at", "work_quantities"
     ]
   },
   {
@@ -156,8 +156,15 @@ export const EXPORT_TABLES: readonly ExportTable[] = [
     columns: [
       "id", "org_id", "site_id", "report_id", "revision_no", "headcount", "work_done", "blockers",
       "serious_blocker", "safety_incident", "next_day_plan", "reason", "edited_by", "edited_at",
-      "sent_back_reason", "sent_back_by", "sent_back_at"
+      "sent_back_reason", "sent_back_by", "sent_back_at", "work_quantities"
     ]
+  },
+  {
+    table: "site_work_items",
+    group: "Daily reports",
+    about: "Work targets per site. The quantities done are on each daily report.",
+    orgColumn: "org_id",
+    columns: ["id", "org_id", "site_id", "name", "unit", "target_quantity", "start_date", "end_date", "closed", "created_by", "created_at"]
   },
   {
     table: "report_photos",
@@ -203,6 +210,28 @@ export const EXPORT_TABLES: readonly ExportTable[] = [
     about: "Cash in and out of each site's cash box. Amounts are in paise (100 paise = ₹1).",
     orgColumn: "org_id",
     columns: ["id", "org_id", "site_id", "entry_date", "category", "amount_paise", "note", "reverses_id", "recorded_by", "created_at", "source"]
+  },
+  // Party ledger (ADR-085)
+  {
+    table: "parties",
+    group: "Party ledger",
+    about: "The suppliers and other parties you owe money to.",
+    orgColumn: "org_id",
+    columns: ["id", "org_id", "name", "created_by", "created_at"]
+  },
+  {
+    table: "party_entries",
+    group: "Party ledger",
+    about: "Bills from each party and the payments made to them. Amounts are in paise (100 paise = ₹1).",
+    orgColumn: "org_id",
+    columns: ["id", "org_id", "site_id", "party_id", "entry_date", "kind", "amount_paise", "note", "reverses_id", "recorded_by", "created_at"]
+  },
+  {
+    table: "payment_requests",
+    group: "Party ledger",
+    about: "Payments a supervisor asked the office to make, and what was answered. Amounts are in paise (100 paise = ₹1).",
+    orgColumn: "org_id",
+    columns: ["id", "org_id", "site_id", "party_id", "amount_paise", "note", "status", "requested_by", "requested_at", "reviewed_by", "reviewed_at", "reason", "cash_entry_id", "party_entry_id", "undone_by", "undone_at"]
   },
   // Wage Summaries
   {

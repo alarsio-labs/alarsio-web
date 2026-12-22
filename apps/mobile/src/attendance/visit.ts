@@ -9,7 +9,7 @@ import i18n from '../i18n';
 import { istDate } from '../sync/pull';
 import type { OutboxStatus } from '../sync/entities';
 import { reasonText } from '../sync/status-text';
-import { roundCoordinate } from './geofence';
+import { estimateGeofence, roundCoordinate, type GeofenceSite } from './geofence';
 
 const t = i18n.t.bind(i18n);
 
@@ -103,14 +103,23 @@ export function checkOutVisit(visit: Visit, placement: Placement, now: Date): Vi
   return { ...visit, checkOut: leg };
 }
 
-/** Puts a reason on the latest leg of a refused visit (ADR-034 D3). */
-export function withReason(visit: Visit, reason: string): Visit {
+/**
+ * Puts a reason on the leg the server refused (ADR-034 D3). The refusal is only "invalid_input":
+ * it does not name a leg. The rule it enforces is "outside the fence, a reason is mandatory", so
+ * the leg is the one with no reason that the phone puts outside the fence. With no site to
+ * measure against, or no such leg, every leg that has no reason gets it (a reason is optional
+ * inside the fence); a visit whose legs all have one gets it on the latest leg.
+ */
+export function withReason(visit: Visit, reason: string, site: GeofenceSite | null = null): Visit {
   const why = trimmed(reason);
   if (why === null) throw new VisitError('reason_required');
   assertLength(why);
-  return visit.checkOut === null
-    ? { ...visit, checkIn: { ...visit.checkIn, reason: why } }
-    : { ...visit, checkOut: { ...visit.checkOut, reason: why } };
+  const legs = [visit.checkIn, ...(visit.checkOut === null ? [] : [visit.checkOut])];
+  const bare = legs.filter((leg) => leg.reason === null);
+  const outside = site === null ? [] : bare.filter((leg) => estimateGeofence(site, { lat: leg.lat, lng: leg.lng }).outside);
+  const targets = outside.length > 0 ? outside : bare.length > 0 ? bare : [legs[legs.length - 1]!];
+  const put = (leg: VisitLeg): VisitLeg => (targets.includes(leg) ? { ...leg, reason: why } : leg);
+  return { ...visit, checkIn: put(visit.checkIn), checkOut: visit.checkOut === null ? null : put(visit.checkOut) };
 }
 
 /**

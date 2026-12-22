@@ -18,6 +18,8 @@ export type AssignmentRecord = {
   assigned_at: string;
   unassigned_at: string | null;
   unassigned_by: string | null;
+  /** Days back this person may record or change, today included as 0. null: no limit (ADR-085). */
+  backdate_limit_days: number | null;
 };
 
 export function toMemberName(v: unknown): MemberName | null {
@@ -49,15 +51,14 @@ export function toAssignmentRecord(v: unknown): AssignmentRecord | null {
   ) {
     return null;
   }
+  const limit = o.backdate_limit_days;
+  if (!(limit === null || (typeof limit === "number" && Number.isInteger(limit) && limit >= 0))) return null;
   // The table's CHECK: closed means both stamps, open means neither.
   const at = o.unassigned_at;
   const by = o.unassigned_by;
-  if (at === null && by === null) {
-    return { id: o.id, user_id: o.user_id, assigned_by: o.assigned_by, assigned_at: o.assigned_at, unassigned_at: null, unassigned_by: null };
-  }
-  if (typeof at === "string" && typeof by === "string" && UUID.test(by)) {
-    return { id: o.id, user_id: o.user_id, assigned_by: o.assigned_by, assigned_at: o.assigned_at, unassigned_at: at, unassigned_by: by };
-  }
+  const base = { id: o.id, user_id: o.user_id, assigned_by: o.assigned_by, assigned_at: o.assigned_at, backdate_limit_days: limit };
+  if (at === null && by === null) return { ...base, unassigned_at: null, unassigned_by: null };
+  if (typeof at === "string" && typeof by === "string" && UUID.test(by)) return { ...base, unassigned_at: at, unassigned_by: by };
   return null;
 }
 
@@ -97,4 +98,29 @@ export function assignmentErrorCode(sqlstate: string | undefined): MessageCode {
 export function utcDate(iso: string): string {
   const ms = Date.parse(iso);
   return Number.isNaN(ms) ? "an unknown date" : new Date(ms).toISOString().slice(0, 10);
+}
+
+/** The limits the owner can pick from. A limit set another way is still shown and kept. */
+export const BACKDATE_CHOICES = [0, 1, 2, 3, 7, 14, 30] as const;
+
+/** The back-date limit as a person reads it. */
+export function backdateLabel(days: number | null): string {
+  if (days === null) return "No limit";
+  if (days === 0) return "Today only";
+  return days === 1 ? "Up to 1 day back" : `Up to ${days} days back`;
+}
+
+/** A form value: "" is no limit, a whole number of days is that limit. Anything else is refused. */
+export function cleanBackdateLimit(value: unknown): { ok: true; days: number | null } | { ok: false } {
+  if (value === "") return { ok: true, days: null };
+  if (typeof value !== "string" || !/^\d{1,3}$/.test(value)) return { ok: false };
+  return { ok: true, days: Number(value) };
+}
+
+/** Only the answers an owner can act on. Anything else is the generic message. */
+export function backdateErrorCode(sqlstate: string | undefined): MessageCode {
+  if (sqlstate === "42501") return "backdate_forbidden";
+  if (sqlstate === "22023") return "backdate_value";
+  if (sqlstate === "P0002") return "backdate_person";
+  return "generic";
 }
