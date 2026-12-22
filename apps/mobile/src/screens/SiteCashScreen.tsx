@@ -296,6 +296,11 @@ export function SiteCashScreen({ openDb, userId, siteId, now = () => new Date(),
                       {t('siteCash.advanceHint')}
                     </Text>
                   )}
+                  {line.office && (
+                    <Text variant="small" color={colors.muted}>
+                      {t('siteCash.officeHint')}
+                    </Text>
+                  )}
                   {line.reversesId !== null && (
                     <Text variant="small" color={colors.muted}>
                       {t('siteCash.cancellation', { amount })}

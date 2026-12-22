@@ -80,7 +80,7 @@ const SOURCES: Record<MirrorKind, { table: Relation; columns: string; key: strin
   // Cash book entries and their cancellations (ADR-058), under RLS like the advances: the owner sees all, an accountant or supervisor their sites.
   cash_entries: {
     table: 'cash_entries',
-    columns: 'id, site_id, entry_date, category, amount_paise, note, reverses_id',
+    columns: 'id, site_id, entry_date, category, amount_paise, note, reverses_id, source',
     key: 'id',
   },
   // Daily Reporting's published view (ADR-025, ADR-042), never daily_reports: ARCHITECTURE rule 4.

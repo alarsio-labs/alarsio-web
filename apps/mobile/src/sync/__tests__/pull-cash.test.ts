@@ -37,6 +37,7 @@ const cashRow = (over: Record<string, unknown> = {}) => ({
   amount_paise: 50000,
   note: null,
   reverses_id: null,
+  source: 'site',
   ...over,
 });
 
@@ -89,6 +90,17 @@ describe('cash book mirror (#258, ADR-058)', () => {
     expect(rows.find((r) => r.id === first.id)).toMatchObject({ amountPaise: 50000, note: 'From owner', category: 'received' });
   });
 
+  it('reads the office tag of an entry back, and treats the rest as site entries', async () => {
+    const office = cashRow({ source: 'office' });
+    const site = cashRow();
+    await pull([office, site]);
+
+    const rows = await readSiteCashEntries(db, USER_A, SITE_1);
+
+    expect(rows.find((r) => r.id === office.id)?.office).toBe(true);
+    expect(rows.find((r) => r.id === site.id)?.office).toBe(false);
+  });
+
   it('drops entries of a site the phone does not hold', async () => {
     await pull([cashRow(), cashRow({ site_id: SITE_2 })]);
     expect(await readSiteCashEntries(db, USER_A, SITE_2)).toEqual([]);
@@ -125,6 +137,8 @@ describe('cash book mirror (#258, ADR-058)', () => {
   it.each([
     ['a zero amount', { amount_paise: 0 }],
     ['an unknown category', { category: 'gift' }],
+    ['an unknown source', { source: 'bank' }],
+    ['no source, as an old server sends', { source: undefined }],
   ])('keeps the old rows, and does not fail the pull, for %s', async (_name, bad) => {
     await pull([cashRow()]);
 

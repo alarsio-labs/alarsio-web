@@ -171,6 +171,8 @@ export interface MirroredCashEntry {
   amountPaise: number;
   note: string | null;
   reversesId: string | null;
+  /** Paid by the office: shown in the book, but not part of the site's box (ADR-085). */
+  office: boolean;
 }
 
 /** What the phone holds for its owner, and when it was refreshed. */
@@ -344,9 +346,9 @@ export async function runPull(
       for (let i = 0; i < freshCash.length; i += 100) {
         const chunk = freshCash.slice(i, i + 100);
         await db.run(
-          `insert into mirror_cash_entries (id, site_id, entry_date, category, amount_paise, note, reverses_id)
-           values ${chunk.map(() => '(?, ?, ?, ?, ?, ?, ?)').join(', ')}`,
-          chunk.flatMap((c) => [c.id, c.siteId, c.entryDate, c.category, c.amountPaise, c.note, c.reversesId]),
+          `insert into mirror_cash_entries (id, site_id, entry_date, category, amount_paise, note, reverses_id, source)
+           values ${chunk.map(() => '(?, ?, ?, ?, ?, ?, ?, ?)').join(', ')}`,
+          chunk.flatMap((c) => [c.id, c.siteId, c.entryDate, c.category, c.amountPaise, c.note, c.reversesId, c.office ? 'office' : 'site']),
         );
       }
       await db.run(`insert into mirror_state (id, user_id, refreshed_at, month_refreshed_at) values (1, ?, ?, ?)`, [
@@ -664,8 +666,9 @@ export async function readSiteCashEntries(db: DeviceDb, userId: string, siteId: 
     amount_paise: number;
     note: string | null;
     reverses_id: string | null;
+    source: 'site' | 'office';
   }>(
-    `select id, site_id, entry_date, category, amount_paise, note, reverses_id from mirror_cash_entries
+    `select id, site_id, entry_date, category, amount_paise, note, reverses_id, source from mirror_cash_entries
       where site_id = ? order by entry_date desc, id`,
     [siteId],
   );
@@ -677,6 +680,7 @@ export async function readSiteCashEntries(db: DeviceDb, userId: string, siteId: 
     amountPaise: r.amount_paise,
     note: r.note,
     reversesId: r.reverses_id,
+    office: r.source === 'office',
   }));
 }
 
@@ -1001,7 +1005,8 @@ function toMirroredCashEntry(v: unknown): MirroredCashEntry {
     !Number.isSafeInteger(v.amount_paise) ||
     v.amount_paise <= 0 ||
     !(v.note === null || isText(v.note)) ||
-    !(v.reverses_id === null || isId(v.reverses_id))
+    !(v.reverses_id === null || isId(v.reverses_id)) ||
+    !(v.source === 'site' || v.source === 'office')
   ) {
     return bad('cash_entries');
   }
@@ -1013,6 +1018,7 @@ function toMirroredCashEntry(v: unknown): MirroredCashEntry {
     amountPaise: v.amount_paise,
     note: v.note,
     reversesId: v.reverses_id === null ? null : v.reverses_id.toLowerCase(),
+    office: v.source === 'office',
   };
 }
 

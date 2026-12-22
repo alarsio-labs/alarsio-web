@@ -127,6 +127,8 @@ export interface CashLine {
   /** The worker an advance was paid to. Empty for a cash entry. */
   workerName: string;
   cancelled: boolean;
+  /** Paid by the office (ADR-085): listed, but not counted in the box, and not cancelled from the phone. */
+  office: boolean;
   /** Only a cash entry the server holds can be cancelled, once. */
   canCancel: boolean;
 }
@@ -146,13 +148,13 @@ const counts = (line: CashLine) => line.status !== 'rejected' && line.status !==
 export const isWaiting = (line: CashLine) =>
   line.status === 'pending' || line.status === 'syncing' || line.status === 'failed';
 
-/** The box for one month (YYYY-MM), from the lines the phone holds. A cancellation takes its entry back out. */
+/** The box for one month (YYYY-MM), from the lines the phone holds. A cancellation takes its entry back out. Office lines are left out. */
 export function cashBalance(lines: readonly CashLine[], month: string): CashBalance {
   let inPaise = 0;
   let outPaise = 0;
   let advancesPaise = 0;
   for (const line of lines) {
-    if (!line.entryDate.startsWith(month) || !counts(line)) continue;
+    if (!line.entryDate.startsWith(month) || !counts(line) || line.office) continue;
     if (line.source === 'advance') {
       if (!line.cancelled) advancesPaise += line.amountPaise;
     } else if (line.category !== null) {
