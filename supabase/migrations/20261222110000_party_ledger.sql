@@ -13,6 +13,7 @@
 --      through sync_parties and sync_party_entries. A bill is cancelled by the person who
 --      recorded it or by the office (owner, accountant of the site), not by another supervisor.
 --   4. party_balances: credit, debit and balance per party and site, net of reversals.
+--   5. party_directory and party_ledger_lines: what the phone pulls.
 --
 -- Photos are not here. A bill's photo goes in its own bucket in a later migration.
 --
@@ -369,6 +370,22 @@ select t.org_id,
 
 revoke all on public.party_balances from public, anon, authenticated;
 grant select on public.party_balances to authenticated;
+
+-- ------------------------------------------------------ views for the phone
+-- security_invoker, so each caller gets the same rows the table policies give.
+create view public.party_directory
+with (security_invoker = true) as
+select p.id, p.org_id, p.name
+  from public.parties p;
+
+create view public.party_ledger_lines
+with (security_invoker = true) as
+select e.id, e.org_id, e.site_id, e.party_id, e.entry_date, e.kind, e.amount_paise, e.note,
+       e.reverses_id, e.recorded_by, e.created_at
+  from public.party_entries e;
+
+revoke all on public.party_directory, public.party_ledger_lines from public, anon, authenticated;
+grant select on public.party_directory, public.party_ledger_lines to authenticated;
 
 -- ------------------------------------------------------------ sync handlers
 -- Thin, like sync_cash_entries: read the payload and call the writer. sync_push turns what it

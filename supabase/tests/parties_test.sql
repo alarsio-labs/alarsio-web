@@ -92,6 +92,16 @@ do $$ begin
     (select reloptions @> array['security_invoker=true'] from pg_class where oid = 'public.party_balances'::regclass),
     'the balances view is security_invoker');
   perform test_assert(
+    (select bool_and(reloptions @> array['security_invoker=true']) from pg_class
+      where oid in ('public.party_directory'::regclass, 'public.party_ledger_lines'::regclass)),
+    'the phone views are security_invoker');
+  perform test_assert(
+    (select bool_and(has_table_privilege('authenticated', v, 'SELECT')
+                     and not has_table_privilege('authenticated', v, 'INSERT, UPDATE, DELETE')
+                     and not has_table_privilege('anon', v, 'SELECT'))
+       from unnest(array['public.party_directory', 'public.party_ledger_lines']) v),
+    'the phone views are read-only and closed to anon');
+  perform test_assert(
     (select count(*) from pg_trigger where tgrelid = 'public.parties'::regclass
         and tgname = 'parties_audit' and not tgisinternal) = 1
     and (select count(*) from pg_trigger where tgrelid = 'public.party_entries'::regclass
@@ -430,6 +440,33 @@ begin
   select count(*) into n from public.party_balances;
   execute 'reset role';
   perform test_assert(n = 0, 'another organisation reads none of them');
+end $$;
+
+-- --------------------------------------------------- the views the phone pulls
+
+do $$
+declare c record; names bigint; lines bigint; all_names bigint; all_lines bigint; site1_lines bigint;
+begin
+  select count(*) into all_names from public.parties where org_id = 'aaaaaaaa-0000-0000-0000-000000000001';
+  select count(*) into all_lines from public.party_entries where org_id = 'aaaaaaaa-0000-0000-0000-000000000001';
+  select count(*) into site1_lines from public.party_entries where site_id = '51000000-0000-0000-0000-000000000001';
+  -- owner, supervisor of site 1, project manager, owner of another organisation
+  for c in select * from (values
+      ('a0000000-0000-0000-0000-00000000000a'::uuid, all_names, all_lines),
+      ('b0000000-0000-0000-0000-00000000000b'::uuid, all_names, site1_lines),
+      ('c0000000-0000-0000-0000-00000000000c'::uuid, all_names, 0::bigint),
+      ('e0000000-0000-0000-0000-00000000000e'::uuid, 0::bigint, 0::bigint)
+    ) as t(uid, want_names, want_lines)
+  loop
+    perform test_as(c.uid);
+    select count(*) into names from public.party_directory
+      where org_id = 'aaaaaaaa-0000-0000-0000-000000000001';
+    select count(*) into lines from public.party_ledger_lines
+      where org_id = 'aaaaaaaa-0000-0000-0000-000000000001';
+    execute 'reset role';
+    perform test_assert(names = c.want_names and lines = c.want_lines,
+      format('%s reads %s names and %s lines through the views', c.uid, names, lines));
+  end loop;
 end $$;
 
 -- ------------------------------------------------------------ through sync_push

@@ -306,6 +306,7 @@ export type Database = {
           recorded_by: string;
           reverses_id: string | null;
           site_id: string;
+          source: string;
         };
         ComputedFields: never;
         Insert: {
@@ -319,6 +320,7 @@ export type Database = {
           recorded_by: string;
           reverses_id?: string | null;
           site_id: string;
+          source?: string;
         };
         Update: {
           amount_paise?: number;
@@ -331,6 +333,7 @@ export type Database = {
           recorded_by?: string;
           reverses_id?: string | null;
           site_id?: string;
+          source?: string;
         };
         Relationships: [
           {
@@ -867,6 +870,167 @@ export type Database = {
           timezone?: string;
         };
         Relationships: [];
+      };
+      parties: {
+        Row: {
+          created_at: string;
+          created_by: string;
+          id: string;
+          name: string;
+          org_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by: string;
+          id?: string;
+          name: string;
+          org_id: string;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string;
+          id?: string;
+          name?: string;
+          org_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "parties_org_id_fkey";
+            columns: ["org_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      party_entries: {
+        Row: {
+          amount_paise: number;
+          created_at: string;
+          entry_date: string;
+          id: string;
+          kind: string;
+          note: string | null;
+          org_id: string;
+          party_id: string;
+          recorded_by: string;
+          reverses_id: string | null;
+          site_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount_paise: number;
+          created_at?: string;
+          entry_date: string;
+          id?: string;
+          kind: string;
+          note?: string | null;
+          org_id: string;
+          party_id: string;
+          recorded_by: string;
+          reverses_id?: string | null;
+          site_id: string;
+        };
+        Update: {
+          amount_paise?: number;
+          created_at?: string;
+          entry_date?: string;
+          id?: string;
+          kind?: string;
+          note?: string | null;
+          org_id?: string;
+          party_id?: string;
+          recorded_by?: string;
+          reverses_id?: string | null;
+          site_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "party_entries_party_fk";
+            columns: ["party_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "parties";
+            referencedColumns: ["id", "org_id"];
+          },
+          {
+            foreignKeyName: "party_entries_party_fk";
+            columns: ["party_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "party_directory";
+            referencedColumns: ["id", "org_id"];
+          },
+          {
+            foreignKeyName: "party_entries_reverses_fk";
+            columns: [
+              "reverses_id",
+              "site_id",
+              "party_id",
+              "entry_date",
+              "kind",
+              "amount_paise",
+            ];
+            isOneToOne: false;
+            referencedRelation: "party_entries";
+            referencedColumns: [
+              "id",
+              "site_id",
+              "party_id",
+              "entry_date",
+              "kind",
+              "amount_paise",
+            ];
+          },
+          {
+            foreignKeyName: "party_entries_reverses_fk";
+            columns: [
+              "reverses_id",
+              "site_id",
+              "party_id",
+              "entry_date",
+              "kind",
+              "amount_paise",
+            ];
+            isOneToOne: false;
+            referencedRelation: "party_ledger_lines";
+            referencedColumns: [
+              "id",
+              "site_id",
+              "party_id",
+              "entry_date",
+              "kind",
+              "amount_paise",
+            ];
+          },
+          {
+            foreignKeyName: "party_entries_site_fk";
+            columns: ["site_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "site_details";
+            referencedColumns: ["id", "org_id"];
+          },
+          {
+            foreignKeyName: "party_entries_site_fk";
+            columns: ["site_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "site_directory";
+            referencedColumns: ["id", "org_id"];
+          },
+          {
+            foreignKeyName: "party_entries_site_fk";
+            columns: ["site_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "site_geofence";
+            referencedColumns: ["id", "org_id"];
+          },
+          {
+            foreignKeyName: "party_entries_site_fk";
+            columns: ["site_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "sites";
+            referencedColumns: ["id", "org_id"];
+          },
+        ];
       };
       profiles: {
         Row: {
@@ -2153,6 +2317,216 @@ export type Database = {
           },
         ];
       };
+      party_balances: {
+        Row: {
+          balance_paise: number | null;
+          credit_paise: number | null;
+          debit_paise: number | null;
+          org_id: string;
+          party_id: string;
+          site_id: string;
+        };
+        ComputedFields: never;
+        Relationships: [
+          {
+            foreignKeyName: "party_entries_party_fk";
+            columns: ["party_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "parties";
+            referencedColumns: ["id", "org_id"];
+          },
+          {
+            foreignKeyName: "party_entries_party_fk";
+            columns: ["party_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "party_directory";
+            referencedColumns: ["id", "org_id"];
+          },
+          {
+            foreignKeyName: "party_entries_site_fk";
+            columns: ["site_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "site_details";
+            referencedColumns: ["id", "org_id"];
+          },
+          {
+            foreignKeyName: "party_entries_site_fk";
+            columns: ["site_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "site_directory";
+            referencedColumns: ["id", "org_id"];
+          },
+          {
+            foreignKeyName: "party_entries_site_fk";
+            columns: ["site_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "site_geofence";
+            referencedColumns: ["id", "org_id"];
+          },
+          {
+            foreignKeyName: "party_entries_site_fk";
+            columns: ["site_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "sites";
+            referencedColumns: ["id", "org_id"];
+          },
+        ];
+      };
+      party_directory: {
+        Row: {
+          id: string;
+          name: string;
+          org_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          id?: string | null;
+          name?: string | null;
+          org_id?: string | null;
+        };
+        Update: {
+          id?: string | null;
+          name?: string | null;
+          org_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "parties_org_id_fkey";
+            columns: ["org_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      party_ledger_lines: {
+        Row: {
+          amount_paise: number;
+          created_at: string;
+          entry_date: string;
+          id: string;
+          kind: string;
+          note: string | null;
+          org_id: string;
+          party_id: string;
+          recorded_by: string;
+          reverses_id: string | null;
+          site_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount_paise?: number | null;
+          created_at?: string | null;
+          entry_date?: string | null;
+          id?: string | null;
+          kind?: string | null;
+          note?: string | null;
+          org_id?: string | null;
+          party_id?: string | null;
+          recorded_by?: string | null;
+          reverses_id?: string | null;
+          site_id?: string | null;
+        };
+        Update: {
+          amount_paise?: number | null;
+          created_at?: string | null;
+          entry_date?: string | null;
+          id?: string | null;
+          kind?: string | null;
+          note?: string | null;
+          org_id?: string | null;
+          party_id?: string | null;
+          recorded_by?: string | null;
+          reverses_id?: string | null;
+          site_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "party_entries_party_fk";
+            columns: ["party_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "parties";
+            referencedColumns: ["id", "org_id"];
+          },
+          {
+            foreignKeyName: "party_entries_party_fk";
+            columns: ["party_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "party_directory";
+            referencedColumns: ["id", "org_id"];
+          },
+          {
+            foreignKeyName: "party_entries_reverses_fk";
+            columns: [
+              "reverses_id",
+              "site_id",
+              "party_id",
+              "entry_date",
+              "kind",
+              "amount_paise",
+            ];
+            isOneToOne: false;
+            referencedRelation: "party_entries";
+            referencedColumns: [
+              "id",
+              "site_id",
+              "party_id",
+              "entry_date",
+              "kind",
+              "amount_paise",
+            ];
+          },
+          {
+            foreignKeyName: "party_entries_reverses_fk";
+            columns: [
+              "reverses_id",
+              "site_id",
+              "party_id",
+              "entry_date",
+              "kind",
+              "amount_paise",
+            ];
+            isOneToOne: false;
+            referencedRelation: "party_ledger_lines";
+            referencedColumns: [
+              "id",
+              "site_id",
+              "party_id",
+              "entry_date",
+              "kind",
+              "amount_paise",
+            ];
+          },
+          {
+            foreignKeyName: "party_entries_site_fk";
+            columns: ["site_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "site_details";
+            referencedColumns: ["id", "org_id"];
+          },
+          {
+            foreignKeyName: "party_entries_site_fk";
+            columns: ["site_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "site_directory";
+            referencedColumns: ["id", "org_id"];
+          },
+          {
+            foreignKeyName: "party_entries_site_fk";
+            columns: ["site_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "site_geofence";
+            referencedColumns: ["id", "org_id"];
+          },
+          {
+            foreignKeyName: "party_entries_site_fk";
+            columns: ["site_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "sites";
+            referencedColumns: ["id", "org_id"];
+          },
+        ];
+      };
       site_details: {
         Row: {
           address: string;
@@ -2634,6 +3008,7 @@ export type Database = {
           p_note?: string;
           p_reverses_id?: string;
           p_site_id: string;
+          p_source?: string;
         };
         Returns: undefined;
       };
@@ -2645,6 +3020,22 @@ export type Database = {
           p_occurred_on: string;
           p_quantity: number;
           p_reason?: string;
+        };
+        Returns: undefined;
+      };
+      apply_party: {
+        Args: { p_id: string; p_name: string; p_site_id: string };
+        Returns: undefined;
+      };
+      apply_party_bill: {
+        Args: {
+          p_amount_paise: number;
+          p_entry_date: string;
+          p_id: string;
+          p_note?: string;
+          p_party_id: string;
+          p_reverses_id?: string;
+          p_site_id: string;
         };
         Returns: undefined;
       };
@@ -2733,6 +3124,7 @@ export type Database = {
             Database["public"]["Tables"]["cash_entries"]["ComputedFields"]
           >;
           p_site_id: string;
+          p_source: string;
           p_uid: string;
         };
         Returns: boolean;
@@ -2832,6 +3224,23 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"];
           user_id: string;
         }[];
+      };
+      party_entry_matches: {
+        Args: {
+          p_amount_paise: number;
+          p_entry_date: string;
+          p_kind: string;
+          p_note: string;
+          p_party_id: string;
+          p_reverses_id: string;
+          p_row: Omit<
+            Database["public"]["Tables"]["party_entries"]["Row"],
+            Database["public"]["Tables"]["party_entries"]["ComputedFields"]
+          >;
+          p_site_id: string;
+          p_uid: string;
+        };
+        Returns: boolean;
       };
       prepare_my_account_deletion: {
         Args: Record<PropertyKey, never>;
@@ -3001,6 +3410,26 @@ export type Database = {
         };
       };
       sync_material_transactions: {
+        Args: { p_payload: Json; p_record_id: string };
+        Returns: Database["public"]["CompositeTypes"]["sync_result"];
+        SetofOptions: {
+          from: "*";
+          to: "sync_result";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      sync_parties: {
+        Args: { p_payload: Json; p_record_id: string };
+        Returns: Database["public"]["CompositeTypes"]["sync_result"];
+        SetofOptions: {
+          from: "*";
+          to: "sync_result";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      sync_party_entries: {
         Args: { p_payload: Json; p_record_id: string };
         Returns: Database["public"]["CompositeTypes"]["sync_result"];
         SetofOptions: {
