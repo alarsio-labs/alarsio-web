@@ -426,6 +426,7 @@ is a second PR. It adds no row above and ticks none.*
 
 - [ ] **Site cash book · Nikhil.** Tag cash Site or Office. Office entries appear in the book and leave site cash unchanged. Record supplier bills on the phone, see what is owed, and reverse mistakes. A supervisor saves a payment request on a weak signal and sees the decision after sync. The owner or assigned accountant marks it paid, declines with a reason, or undoes both ledger entries together. Requests and payments are capped at what the site owes the supplier. Owner Today shows site cash and pending requests. Bill and request photos follow the first ledger and request releases.
 - [ ] **Identity & Access · Manish.** The owner can hide rates and amounts per user and limit back-date edits per user per site. The server enforces both. `0` means today only. The owner is exempt from the day limit. Keep the four roles.
+  - #407 server side, step 1 (migration `20261222110000_site_assignments_backdate_limit.sql`, `backdate_limit_test.sql`): the column, `set_backdate_limit` and `check_backdate_limit`. Not ticked: no write path calls the check yet, and the phone and web reasons come later.
 - [ ] **Audit, Retention & Guards · Anuradha.** The owner sees Pending and Checked edits or reversals in a queue drawn from the audit trail.
 - [ ] **Daily Reporting · Anuradha.** Give each DPR work item a target quantity and show % done from reported quantities. Owner Today shows progress and missing reports.
 
