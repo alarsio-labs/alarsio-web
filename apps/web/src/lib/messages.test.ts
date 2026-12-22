@@ -50,6 +50,9 @@ describe("messageFor", () => {
       "assign_exists",
       "assign_archived",
       "assign_member",
+      "backdate_forbidden",
+      "backdate_value",
+      "backdate_person",
       "assign_not_allowed"
     ];
     const texts = new Set<string | null>();

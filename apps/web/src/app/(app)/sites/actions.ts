@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { supabaseServer } from "@/lib/supabase/server";
 import { UUID } from "@/lib/uuid";
 import { cleanSiteInput, isSiteStatus, siteErrorCode, siteReviewErrorCode } from "@/lib/sites/input";
-import { assignmentErrorCode } from "@/lib/sites/assignments";
+import { assignmentErrorCode, backdateErrorCode, cleanBackdateLimit } from "@/lib/sites/assignments";
 
 // The only writes the sites pages make, to the sites and site_assignments tables
 // (and archive_site()) as the signed-in user. RLS decides who may (can_manage_sites), the CHECKs hold
@@ -172,6 +172,24 @@ export async function removeSupervisor(form: FormData) {
     .select("id");
   if (error) redirect(`${back}&error=${assignmentErrorCode(error.code)}`);
   if (!Array.isArray(data) || data.length === 0) redirect(`${back}&error=assign_not_allowed`);
+
+  revalidatePath("/sites");
+  redirect(`${back}&saved=1`);
+}
+
+// The back-date limit for one person on one site (ADR-085 M5). Only the owner may set it:
+// set_backdate_limit() checks the caller itself. "" clears it, 0 is today only.
+export async function setBackdateLimit(form: FormData) {
+  const { site, back } = siteIds(form);
+  const user = field(form, "user_id");
+  if (user === null || !UUID.test(user)) redirect("/dashboard");
+  const limit = cleanBackdateLimit(form.get("days"));
+  if (!limit.ok) redirect(`${back}&error=backdate_value`);
+
+  const supabase = await supabaseServer();
+  // The setter takes null to clear the limit; the generated type does not say so.
+  const { error } = await supabase.rpc("set_backdate_limit", { p_site_id: site, p_user_id: user, p_days: limit.days as number });
+  if (error) redirect(`${back}&error=${backdateErrorCode(error.code)}`);
 
   revalidatePath("/sites");
   redirect(`${back}&saved=1`);

@@ -41,7 +41,7 @@ export default async function SitePage({
   // the rows from the table Sites owns. A row that cannot be read is a failure, not a
   // gap; names that cannot be read leave the rows shown as "Unknown member".
   // All four reads start together; the checks below run once they are back.
-  const [{ data, error: readError }, namesResult, rowsResult, canReview] = await Promise.all([
+  const [{ data, error: readError }, namesResult, rowsResult, canReview, ownerResult] = await Promise.all([
     supabase
       .from("sites")
       .select("id, name, address, status, latitude, longitude, geofence_radius_m, archived_at, approval_status, rejection_reason")
@@ -51,15 +51,18 @@ export default async function SitePage({
     supabase.rpc("org_member_names", { p_org_id: org }),
     supabase
       .from("site_assignments")
-      .select("id, user_id, assigned_by, assigned_at, unassigned_at, unassigned_by")
+      .select("id, user_id, assigned_by, assigned_at, unassigned_at, unassigned_by, backdate_limit_days")
       .eq("site_id", id)
       .eq("org_id", org)
       // Open rows first, then the most recently removed, so the cap drops only old
       // closed history and never an open assignment that still needs its Remove button.
       .order("unassigned_at", { ascending: false, nullsFirst: true })
       .limit(HISTORY_LIMIT),
-    showSiteReview(supabase, org)
+    showSiteReview(supabase, org),
+    // Presentation only: set_backdate_limit() checks the caller itself.
+    supabase.rpc("is_org_owner", { p_org_id: org })
   ]);
+  const isOwner = ownerResult.data === true;
   // A failed read is not "no such site": say so on the list.
   if (readError) redirect(`${list}&error=generic`);
   const site = toSiteRecord(data);
@@ -121,7 +124,7 @@ export default async function SitePage({
               <div><dt className="ax-eyebrow">Geofence radius</dt><dd>{site.geofence_radius_m} m</dd></div>
             </dl>
           </Card>
-          <Supervisors org={org} siteId={site.id} archived members={members} open={open} closed={closed} capped={capped} />
+          <Supervisors org={org} siteId={site.id} isOwner={isOwner} archived members={members} open={open} closed={closed} capped={capped} />
         </>
       ) : confirming ? (
         // A destructive action keeps its confirm step and the ordinary buttons: there is no red button.
@@ -157,7 +160,7 @@ export default async function SitePage({
             <p className="mt-2 ax-empty">Planned, active, paused and completed can be changed in any order.</p>
           </Card>
 
-          <Supervisors org={org} siteId={site.id} archived={false} members={members} open={open} closed={closed} capped={capped} />
+          <Supervisors org={org} siteId={site.id} isOwner={isOwner} archived={false} members={members} open={open} closed={closed} capped={capped} />
 
           <Card title="Details" id="si-details">
             {map && (
