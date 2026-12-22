@@ -1038,6 +1038,128 @@ export type Database = {
           },
         ];
       };
+      payment_requests: {
+        Row: {
+          amount_paise: number;
+          cash_entry_id: string | null;
+          id: string;
+          note: string | null;
+          org_id: string;
+          party_entry_id: string | null;
+          party_id: string;
+          reason: string | null;
+          requested_at: string;
+          requested_by: string;
+          reviewed_at: string | null;
+          reviewed_by: string | null;
+          site_id: string;
+          status: string;
+          undone_at: string | null;
+          undone_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount_paise: number;
+          cash_entry_id?: string | null;
+          id?: string;
+          note?: string | null;
+          org_id: string;
+          party_entry_id?: string | null;
+          party_id: string;
+          reason?: string | null;
+          requested_at?: string;
+          requested_by: string;
+          reviewed_at?: string | null;
+          reviewed_by?: string | null;
+          site_id: string;
+          status?: string;
+          undone_at?: string | null;
+          undone_by?: string | null;
+        };
+        Update: {
+          amount_paise?: number;
+          cash_entry_id?: string | null;
+          id?: string;
+          note?: string | null;
+          org_id?: string;
+          party_entry_id?: string | null;
+          party_id?: string;
+          reason?: string | null;
+          requested_at?: string;
+          requested_by?: string;
+          reviewed_at?: string | null;
+          reviewed_by?: string | null;
+          site_id?: string;
+          status?: string;
+          undone_at?: string | null;
+          undone_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "payment_requests_cash_entry_id_fkey";
+            columns: ["cash_entry_id"];
+            isOneToOne: false;
+            referencedRelation: "cash_entries";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "payment_requests_party_entry_id_fkey";
+            columns: ["party_entry_id"];
+            isOneToOne: false;
+            referencedRelation: "party_entries";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "payment_requests_party_entry_id_fkey";
+            columns: ["party_entry_id"];
+            isOneToOne: false;
+            referencedRelation: "party_ledger_lines";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "payment_requests_party_fk";
+            columns: ["party_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "parties";
+            referencedColumns: ["id", "org_id"];
+          },
+          {
+            foreignKeyName: "payment_requests_party_fk";
+            columns: ["party_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "party_directory";
+            referencedColumns: ["id", "org_id"];
+          },
+          {
+            foreignKeyName: "payment_requests_site_fk";
+            columns: ["site_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "site_details";
+            referencedColumns: ["id", "org_id"];
+          },
+          {
+            foreignKeyName: "payment_requests_site_fk";
+            columns: ["site_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "site_directory";
+            referencedColumns: ["id", "org_id"];
+          },
+          {
+            foreignKeyName: "payment_requests_site_fk";
+            columns: ["site_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "site_geofence";
+            referencedColumns: ["id", "org_id"];
+          },
+          {
+            foreignKeyName: "payment_requests_site_fk";
+            columns: ["site_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "sites";
+            referencedColumns: ["id", "org_id"];
+          },
+        ];
+      };
       profiles: {
         Row: {
           created_at: string;
@@ -2611,6 +2733,105 @@ export type Database = {
           },
         ];
       };
+      payment_request_status: {
+        Row: {
+          amount_paise: number;
+          cash_entry_id: string | null;
+          id: string;
+          note: string | null;
+          org_id: string;
+          party_id: string;
+          reason: string | null;
+          requested_at: string;
+          requested_by: string;
+          reviewed_at: string | null;
+          site_id: string;
+          status: string;
+          undone_at: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount_paise?: number | null;
+          cash_entry_id?: string | null;
+          id?: string | null;
+          note?: string | null;
+          org_id?: string | null;
+          party_id?: string | null;
+          reason?: string | null;
+          requested_at?: string | null;
+          requested_by?: string | null;
+          reviewed_at?: string | null;
+          site_id?: string | null;
+          status?: string | null;
+          undone_at?: string | null;
+        };
+        Update: {
+          amount_paise?: number | null;
+          cash_entry_id?: string | null;
+          id?: string | null;
+          note?: string | null;
+          org_id?: string | null;
+          party_id?: string | null;
+          reason?: string | null;
+          requested_at?: string | null;
+          requested_by?: string | null;
+          reviewed_at?: string | null;
+          site_id?: string | null;
+          status?: string | null;
+          undone_at?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "payment_requests_cash_entry_id_fkey";
+            columns: ["cash_entry_id"];
+            isOneToOne: false;
+            referencedRelation: "cash_entries";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "payment_requests_party_fk";
+            columns: ["party_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "parties";
+            referencedColumns: ["id", "org_id"];
+          },
+          {
+            foreignKeyName: "payment_requests_party_fk";
+            columns: ["party_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "party_directory";
+            referencedColumns: ["id", "org_id"];
+          },
+          {
+            foreignKeyName: "payment_requests_site_fk";
+            columns: ["site_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "site_details";
+            referencedColumns: ["id", "org_id"];
+          },
+          {
+            foreignKeyName: "payment_requests_site_fk";
+            columns: ["site_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "site_directory";
+            referencedColumns: ["id", "org_id"];
+          },
+          {
+            foreignKeyName: "payment_requests_site_fk";
+            columns: ["site_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "site_geofence";
+            referencedColumns: ["id", "org_id"];
+          },
+          {
+            foreignKeyName: "payment_requests_site_fk";
+            columns: ["site_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "sites";
+            referencedColumns: ["id", "org_id"];
+          },
+        ];
+      };
       site_details: {
         Row: {
           address: string;
@@ -3323,6 +3544,10 @@ export type Database = {
       is_org_owner: { Args: { p_org_id: string }; Returns: boolean };
       is_own_daily_report: { Args: { p_report_id: string }; Returns: boolean };
       is_staff: { Args: Record<PropertyKey, never>; Returns: boolean };
+      lock_party_balance: {
+        Args: { p_party_id: string; p_site_id: string };
+        Returns: undefined;
+      };
       lock_wage_period: { Args: { p_period_id: string }; Returns: undefined };
       mark_all_present: {
         Args: { p_attendance_date: string; p_site_id: string };
@@ -3378,6 +3603,10 @@ export type Database = {
         };
         Returns: boolean;
       };
+      party_owed_paise: {
+        Args: { p_party_id: string; p_site_id: string };
+        Returns: number;
+      };
       prepare_my_account_deletion: {
         Args: Record<PropertyKey, never>;
         Returns: undefined;
@@ -3387,6 +3616,18 @@ export type Database = {
         Returns: number;
       };
       purge_closed_tenant: { Args: { p_org_id: string }; Returns: boolean };
+      record_party_payment: {
+        Args: {
+          p_amount_paise: number;
+          p_entry_date: string;
+          p_id: string;
+          p_note: string;
+          p_party_id: string;
+          p_reverses_id: string;
+          p_site_id: string;
+        };
+        Returns: undefined;
+      };
       record_tenant_closure: { Args: { p_org_id: string }; Returns: undefined };
       register_push_token: { Args: { p_token: string }; Returns: undefined };
       remove_member: {
@@ -3427,6 +3668,16 @@ export type Database = {
       };
       review_material_request: {
         Args: { p_decision: string; p_reason?: string; p_request_id: string };
+        Returns: undefined;
+      };
+      review_payment_request: {
+        Args: {
+          p_decision: string;
+          p_paid_on?: string;
+          p_reason?: string;
+          p_request_id: string;
+          p_source?: string;
+        };
         Returns: undefined;
       };
       review_site: {
@@ -3579,6 +3830,16 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      sync_payment_requests: {
+        Args: { p_payload: Json; p_record_id: string };
+        Returns: Database["public"]["CompositeTypes"]["sync_result"];
+        SetofOptions: {
+          from: "*";
+          to: "sync_result";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
       sync_push: { Args: { p_batch: Json }; Returns: Json };
       sync_push_envelope_error: { Args: { p_reason: string }; Returns: Json };
       sync_report_photos: {
@@ -3618,6 +3879,10 @@ export type Database = {
       test_as: { Args: { u: string }; Returns: undefined };
       test_as_anon: { Args: Record<PropertyKey, never>; Returns: undefined };
       test_assert: { Args: { msg: string; ok: boolean }; Returns: undefined };
+      undo_payment_request: {
+        Args: { p_request_id: string };
+        Returns: undefined;
+      };
       unregister_push_token: { Args: { p_token: string }; Returns: undefined };
       wage_compute_days: {
         Args: { p_end: string; p_org_id: string; p_start: string };

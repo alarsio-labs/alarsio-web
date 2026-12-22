@@ -424,7 +424,7 @@ ledger table. It adds no row and ticks none.*
 (append-only), `apply_cash_entry`, `sync_cash_entries` and the views `cash_book_totals` and `cash_book_days` (migrations
 `20261128150000_cash_entries.sql`, `20261128160000_sync_cash_entries.sql`, `20261213100000_cash_book_days.sql` and
 `20261216120000_cash_entries_office_tag.sql`; test `cash_entries_test.sql`). Each entry is tagged `site` or `office`; an office entry stays in the book but does not move the site's box (ADR-085). The phone screen
-is a second PR. It adds no row above and ticks none. Party ledger, part 1 (ADR-085): `parties` and the append-only `party_entries` (bills, a credit), `apply_party`, `apply_party_bill`, the sync handlers and the views `party_balances`, `party_directory` and `party_ledger_lines`, in `20261223100000_party_ledger.sql` and `parties_test.sql`. Payments, photos and the phone screens follow.*
+is a second PR. It adds no row above and ticks none. Party ledger, part 1 (ADR-085): `parties` and the append-only `party_entries` (bills, a credit), `apply_party`, `apply_party_bill`, the sync handlers and the views `party_balances`, `party_directory` and `party_ledger_lines`, in `20261223100000_party_ledger.sql` and `parties_test.sql`. Part 2 (ADR-085): `payment_requests`, `review_payment_request`, `undo_payment_request` and `sync_payment_requests` in `20261224100000_payment_requests.sql` and `payment_requests_test.sql`, with the view `payment_request_status`. Photos and the phone and web screens for requests follow.*
 
 ## Money control (proposed, ADR-085)
 
