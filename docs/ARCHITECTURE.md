@@ -50,6 +50,15 @@ list, publish it deliberately and add it here in the same PR.
 | Offline Sync | `sync_push(batch)` · types `sync_verdict` and `sync_result`, which every handler returns | — |
 | Audit & Guards | `write_audit` · `enforce_rate_limit(key, limit, window)` · `is_staff()` · `staff_org_usage()` (both `SECURITY DEFINER`; staff only; ADR-052) | — |
 
+### Money control public surface (proposed, ADR-085)
+
+| Owner | Functions others may call | Views others may read |
+| :-- | :-- | :-- |
+| Site cash book (Nikhil) | `apply_cash_entry` gains `p_source` (`site` or `office`). `sync_cash_entries` keeps Site capture. `apply_party` and `apply_party_bill` record suppliers, bills and bill reversals. `sync_parties`, `sync_party_entries` and `sync_payment_requests` handle phone writes. `review_payment_request` and `undo_payment_request` are for the owner or assigned accountant. | `cash_book_totals` and `cash_book_days` count Site entries and site advances. `party_balances` gives credit, debit and balance per supplier and site. `party_directory`, `party_ledger_lines` and `payment_request_status` are for phone pulls. All are `security_invoker` over RLS. Cash book clients can read `cash_entries` under RLS. |
+| Identity & Access (Manish) | Named server checks for hiding rates and amounts per user and limiting back-date edits per user and site (`site_assignments.backdate_limit_days`, ADR-085 M5). | — |
+| Audit, Retention & Guards (Anuradha) | Owner marks an audit event Checked. | Owner-only edit review queue from `audit_log` and Audit-owned review records. |
+| Daily Reporting (Anuradha) | `sync_daily_reports` carries work quantities through the DPR revision flow. | DPR work item progress and report status for owner Today. |
+
 ## The five ways modules may talk
 
 Nothing else is permitted.
@@ -163,9 +172,9 @@ Financial Reporting · Punch List · Notifications
 
 Push notifications for two events are now in scope (ADR-075): a token list on `profiles`, one private `notify_users()` function. No Notifications module, table or inbox is.
 
-Site approval is now in scope (ADR-062): a status on `sites` and `review_site()`. No approvals engine, table or other approval is.
+Site approval is now in scope (ADR-062): a status on `sites` and `review_site()`. A general Approvals engine stays post-MVP.
 
-Material requests are now in scope (ADR-063): one `material_requests` table in Materials and `review_material_request()`. No purchase orders, suppliers, costs or procurement engine are, and approving a request never moves stock.
+Material requests are now in scope (ADR-063): one `material_requests` table in Materials and `review_material_request()`. The request covers quantities and a decision. Supplier bills and payments belong to the Site cash book (proposed, ADR-085). Only `apply_material_transaction` moves stock.
 
 The rest are post-MVP. **No MVP module may reference one.** If your design needs one,
 the design is wrong for this release — raise it in `docs/DECISIONS.md`.

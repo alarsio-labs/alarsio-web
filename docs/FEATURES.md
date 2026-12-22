@@ -63,7 +63,7 @@ Each row is a P0 from `docs/PRD.md`. Tick it only when it is merged **and** test
 - [ ] Create an organisation with name, timezone, currency (INR)
   *#139: the dashboard's Create organisation is a three-step form (name, timezone defaulting to Asia/Kolkata with INR shown fixed, review) that passes `p_timezone` to `create_organization`. `org-form.test.ts` and `dashboard/actions.test.ts` cover an empty or over-long name, a refused timezone, the default and the happy path. Unticked until smoke test S2 runs against the team project.*
 - [ ] Sign in with email + password and a verification link
-  *Web sign-in merged (#51); mobile sign-in in #56 (ADR-031). The phone admits supervisors and project managers; owners and accountants are sent to alarsio.com (ADR-050). Unticked until both run end to end against the team project (#58).*
+  *Web sign-in merged (#51); mobile sign-in in #56 (ADR-031). The phone captures for supervisors only; owners, project managers and accountants get a read-only view and alarsio.com (ADR-050). Unticked until both run end to end against the team project (#58).*
 - [ ] Reset a forgotten password with an email link (web)
   *Covered by ADR-004 (email + password), so no new ADR. Uses Supabase's reset email and `/auth/confirm?type=recovery`; no table or function change. Unticked until the Reset Password email template is set (docs/DEPLOY.md) and a reset runs end to end against the team project.*
 - [ ] Invite a team member by email or copyable link
@@ -225,6 +225,9 @@ tested. The pages need a run against a real project.*
 
 *Server side of offline filing is in place (#63, ADR-022): `sync_daily_reports` and
 `sync_report_photos` take a report, its edits and its photos from `sync_push`.*
+
+*`sync_daily_reports` refuses a `report_date` that is not `YYYY-MM-DD`, like the other handlers
+(`20261222100000`; `sync_daily_reports_test.sql` covers `yesterday`, `2026-1-5` and a datetime).*
 
 *The phone's report screens are in #81 PR 1 (ADR-036). `report-store.test.ts` and
 `DailyReportScreen.test.tsx` prove a draft is saved to the outbox with no network, found again as
@@ -419,6 +422,13 @@ ledger table. It adds no row and ticks none.*
 `20261216120000_cash_entries_office_tag.sql`; test `cash_entries_test.sql`). Each entry is tagged `site` or `office`; an office entry stays in the book but does not move the site's box (ADR-085). The phone screen
 is a second PR. It adds no row above and ticks none. Party ledger, part 1 (ADR-085): `parties` and the append-only `party_entries` (bills, a credit), `apply_party`, `apply_party_bill`, the sync handlers and the view `party_balances`, in `20261217100000_party_ledger.sql` and `parties_test.sql`. Payments, photos and the phone screens follow.*
 
+## Money control (proposed, ADR-085)
+
+- [ ] **Site cash book · Nikhil.** Tag cash Site or Office. Office entries appear in the book and leave site cash unchanged. Record supplier bills on the phone, see what is owed, and reverse mistakes. A supervisor saves a payment request on a weak signal and sees the decision after sync. The owner or assigned accountant marks it paid, declines with a reason, or undoes both ledger entries together. Requests and payments are capped at what the site owes the supplier. Owner Today shows site cash and pending requests. Bill and request photos follow the first ledger and request releases.
+- [ ] **Identity & Access · Manish.** The owner can hide rates and amounts per user and limit back-date edits per user per site. The server enforces both. `0` means today only. The owner is exempt from the day limit. Keep the four roles.
+- [ ] **Audit, Retention & Guards · Anuradha.** The owner sees Pending and Checked edits or reversals in a queue drawn from the audit trail.
+- [ ] **Daily Reporting · Anuradha.** Give each DPR work item a target quantity and show % done from reported quantities. Owner Today shows progress and missing reports.
+
 ---
 
 ## Owner asks a question (ADR-064, not a module)
@@ -472,5 +482,8 @@ Approvals engine · Procurement and purchase orders · Projects and BOQ ·
 Property sales and bookings · Financial reporting and P&L · Punch list ·
 Notifications beyond the two push events above · Statutory registers · Worker self-service login · UPI payments ·
 WhatsApp/SMS · Accounting integrations
+
+Vehicles, fuel, store, GST invoices, performance and increments, team tasks,
+transport, and worker Aadhaar/PAN storage are parked (proposed, ADR-085).
 
 **If an issue asks for one of these, close it and link to this section.**

@@ -2,7 +2,7 @@
 // kept copy in encrypted device storage, and the avatars bucket. Owner: Identity (Manish).
 // Gallery only, so no camera permission. Expo APIs checked against the SDK 57 type files.
 
-import type { SupabaseClient } from '@supabase/supabase-js';
+import type { AlarsioClient } from '../lib/supabase';
 import { File } from 'expo-file-system';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
@@ -89,7 +89,7 @@ export const expoAvatarFiles: AvatarFiles = {
 };
 
 /** The bucket, as the signed-in user: the policy only lets a person reach their own path. */
-export function supabaseAvatarRemote(supabase: SupabaseClient): AvatarRemote {
+export function supabaseAvatarRemote(supabase: AlarsioClient): AvatarRemote {
   const bucket = () => supabase.storage.from(AVATAR_BUCKET);
   return {
     async signedUrl(userId) {

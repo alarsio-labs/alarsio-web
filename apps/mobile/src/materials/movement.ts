@@ -34,6 +34,7 @@ export type MovementErrorCode =
   | 'date_future'
   | 'date_old'
   | 'kind_invalid'
+  | 'opening_not_first'
   | 'material_not_found';
 
 /** Every error code. The sentence for each is in the "siteMaterials.error" words. */
@@ -50,6 +51,7 @@ export const MOVEMENT_ERROR_CODES: readonly MovementErrorCode[] = [
   'date_future',
   'date_old',
   'kind_invalid',
+  'opening_not_first',
   'material_not_found',
 ];
 
@@ -81,6 +83,8 @@ export interface MovementInput {
   quantity: string;
   reason: string;
   occurredOn: string;
+  /** True when the material already has a movement, on the server or queued here. Opening stock is then refused. */
+  hasMovement?: boolean;
 }
 
 export type QuantityResult = { ok: true; milli: number } | { ok: false; code: MovementErrorCode };
@@ -125,6 +129,8 @@ function oldestAllowedDay(today: string): string {
 /** Validates one entry. `today` is the Asia/Kolkata day on the phone (ADR-021 D10). */
 export function buildMovement(input: MovementInput, today: string): Movement {
   if (!isKind(input.kind)) throw new MovementError('kind_invalid');
+  // The server allows one opening, and only before any other movement (material_transactions_one_opening).
+  if (input.kind === 'opening' && input.hasMovement === true) throw new MovementError('opening_not_first');
   const quantity = parseQuantity(input.quantity, input.kind);
   if (!quantity.ok) throw new MovementError(quantity.code);
   if (!isCalendarDay(input.occurredOn)) throw new MovementError('date_invalid');

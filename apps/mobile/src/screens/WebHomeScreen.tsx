@@ -1,5 +1,5 @@
-// The Home tab for owners and accountants (and for accounts with no company yet):
-// the phone is the site capture app; their work is on the web. An owner also sees a
+// The Home tab for owners, project managers and accountants (and for accounts with no company yet):
+// the phone is the site capture app; their work is on the web. An owner or project manager also sees a
 // read-only "Today across sites" above the link (ADR-081). Owner: Identity.
 
 import { useTranslation } from 'react-i18next';

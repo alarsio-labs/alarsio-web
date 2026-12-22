@@ -287,7 +287,7 @@ export function SiteMaterialsScreen({ openDb, userId, siteId, now = () => new Da
                   {t('siteMaterials.record', { name: selected.name })}
                 </Text>
                 <View style={styles.kinds}>
-                  {(moreKinds ? [...DAILY_KINDS, ...MORE_KINDS] : DAILY_KINDS).map((kind) => (
+                  {(moreKinds ? [...DAILY_KINDS, ...MORE_KINDS.filter((k) => k !== 'opening' || selected.canOpen)] : DAILY_KINDS).map((kind) => (
                     <Button
                       key={kind}
                       label={kindLabel(kind)}
