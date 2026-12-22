@@ -36,6 +36,8 @@ export type ReportRow = {
   submitted_at: string | null;
   reviewed_at: string | null;
   review_note: string | null;
+  // Item id to quantity done (ADR-086); read with quantitiesOf.
+  work_quantities?: unknown;
 };
 
 export type RevisionRow = {
@@ -52,6 +54,7 @@ export type RevisionRow = {
   // Set when this edit resubmitted a sent-back report: the send-back it answers.
   sent_back_reason: string | null;
   sent_back_at: string | null;
+  work_quantities?: unknown;
 };
 
 export type PhotoRow = { id: string; storage_path: string; caption: string | null };

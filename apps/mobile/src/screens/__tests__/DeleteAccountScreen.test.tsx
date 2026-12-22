@@ -72,6 +72,16 @@ const confirm = () =>
     }),
   );
 
+describe("DeleteAccountScreen for a Google-only person", () => {
+  it("asks for no password and points to the web", async () => {
+    const checkPassword = jest.fn(async () => true);
+    await show({ user: { ...user, noPassword: true }, checkPassword });
+    expect(screen.queryByLabelText("Type your password to confirm")).toBeNull();
+    expect(screen.queryByText("Delete account")).toBeNull();
+    expect(screen.getByText(/sign in with Google/)).toBeTruthy();
+  });
+});
+
 describe("DeleteAccountScreen", () => {
   it("says what is removed and what stays, and names the audit exception", async () => {
     await show();
@@ -148,6 +158,7 @@ describe("DeleteAccountScreen", () => {
   it.each([
     ["soleOwner", "Make another person an owner on the web first."],
     ["rateLimited", "Try again later."],
+    ["needsRecentSignIn", "For your safety, sign out, sign in again with your email and password, then try within 5 minutes."],
     ["failed", "Could not finish deleting your account. Try again."],
   ] as const)(
     "does not sign out when the server says %s",

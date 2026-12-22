@@ -56,7 +56,7 @@ describe('day slip (#183)', () => {
     await mark(1, 'present');
     await mark(2, 'present');
     await mark(3, 'half_day');
-    await saveReport(db, USER_A, SITE, DAY, { headcount: '3', workDone: 'Slab', blockers: '', seriousBlocker: false, safetyIncident: false, nextDayPlan: '' }, 'draft', {}, T_OUT);
+    await saveReport(db, USER_A, SITE, DAY, { headcount: '3', workDone: 'Slab', blockers: '', seriousBlocker: false, safetyIncident: false, nextDayPlan: '', work: {} }, 'draft', {}, T_OUT);
 
     expect(await buildDaySlip(db, USER_A, SITE, DAY)).toBe(
       ['Site A · 20 Oct', 'Checked in 09:10 · Checked out 17:30', 'On site: 3 · 1 on a half day', 'Daily report: Draft, saved on this phone'].join('\n'),
@@ -83,6 +83,7 @@ describe('day slip (#183)', () => {
       month_entries: [],
       report_status: [],
       advances: [{ id: 'ad000000-0000-4000-8000-000000000001', site_id: SITE.id, worker_id: RAM, paid_on: DAY, amount_paise: 20000, note: null, reverses_id: null }],
+      work_items: [],
       cash_entries: [
         { id: 'ca000000-0000-4000-8000-000000000001', site_id: SITE.id, entry_date: DAY, category: 'wages', amount_paise: 30000, note: null, reverses_id: null, source: 'site' },
         { id: 'ca000000-0000-4000-8000-000000000002', site_id: SITE.id, entry_date: DAY, category: 'received', amount_paise: 100000, note: null, reverses_id: null, source: 'site' },
@@ -98,7 +99,7 @@ describe('day slip (#183)', () => {
       await pull();
       await move('usage', '10');
       await move('receipt', '50');
-      await saveReport(db, USER_A, SITE, DAY, { headcount: '3', workDone: 'Slab', blockers: '', seriousBlocker: false, safetyIncident: false, nextDayPlan: '' }, 'draft', {}, T_OUT);
+      await saveReport(db, USER_A, SITE, DAY, { headcount: '3', workDone: 'Slab', blockers: '', seriousBlocker: false, safetyIncident: false, nextDayPlan: '', work: {} }, 'draft', {}, T_OUT);
       const report = (await findReport(db, USER_A, SITE.id, DAY))!;
       const files: PhotoFiles = { keep: async (_s, id) => ({ uri: `file:///${id}.jpg`, sizeBytes: 1 }), read: async () => new Uint8Array(), remove: async () => undefined };
       await addPhoto(db, USER_A, report, 'file:///a.jpg', files, T_OUT);

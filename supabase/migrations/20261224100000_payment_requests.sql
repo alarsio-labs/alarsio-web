@@ -14,10 +14,13 @@
 --      the phone through sync_payment_requests); only the two functions below change it.
 --   2. review_payment_request() and undo_payment_request(): owner or an accountant of the site.
 --   3. record_party_payment(): the party ledger's payment writer. Internal: no client may call it.
---   4. party_owed_paise() and two guard triggers: the overpay check, and a request's history
+--   4. party_owed_paise() and guard triggers: the overpay check, and a request's history
 --      (no delete, no truncate, no change to who asked, what, or the ledger rows it links).
+--   5. A bill reversal waits for a payment being made (lock_party_balance), and cash that paid a
+--      request is reversed only by Undo.
+--   6. payment_request_status: the published view the screens read.
 --
--- sync_push below is 20261217100000 with one more entity, and purge_closed_tenant is the same
+-- sync_push below is 20261223100000 with one more entity, and purge_closed_tenant is the same
 -- with the new table deleted first (it points at both ledgers), so a closed tenant still purges.
 
 -- ------------------------------------------------------ 1. payment_requests
@@ -110,7 +113,7 @@ $$;
 revoke all on function public.party_owed_paise(uuid, uuid) from public, anon, authenticated;
 
 -- A request above what is owed is refused when it is made, however it arrives (sync or direct).
--- 23514 reaches the phone as a refused record with invalid_input. Review checks again at "paid".
+-- It runs after the insert policy, so only a caller who may ask here learns anything. 23514 reaches the phone as a refused record with invalid_input. Review checks again at "paid".
 -- A party this organisation does not hold is left to the foreign key (23503, the phone retries).
 create function public.payment_requests_check_amount()
 returns trigger
@@ -121,9 +124,7 @@ as $$
 begin
   if exists (select 1 from public.parties p where p.id = new.party_id and p.org_id = new.org_id)
      and new.amount_paise > public.party_owed_paise(new.site_id, new.party_id) then
-    raise exception 'a payment of % is more than the % this party is owed at the site',
-      new.amount_paise, public.party_owed_paise(new.site_id, new.party_id)
-      using errcode = '23514';
+    raise exception 'the request is more than the site owes this party' using errcode = '23514';
   end if;
   return new;
 end;
@@ -132,8 +133,62 @@ $$;
 revoke all on function public.payment_requests_check_amount() from public, anon, authenticated;
 
 create trigger payment_requests_check_amount
-  before insert on public.payment_requests
+  after insert on public.payment_requests
   for each row execute function public.payment_requests_check_amount();
+
+-- One lock per site and party, held to the end of the transaction. A payment takes it before
+-- reading what is owed, and a bill reversal takes it too, so neither misses the other.
+create function public.lock_party_balance(p_site_id uuid, p_party_id uuid)
+returns void
+language sql
+set search_path = public
+as $$
+  select pg_advisory_xact_lock(hashtextextended(p_site_id::text || p_party_id::text, 0))
+$$;
+
+revoke all on function public.lock_party_balance(uuid, uuid) from public, anon, authenticated;
+
+create function public.party_entries_lock_balance()
+returns trigger
+language plpgsql
+set search_path = public
+as $$
+begin
+  perform public.lock_party_balance(new.site_id, new.party_id);
+  return new;
+end;
+$$;
+
+revoke all on function public.party_entries_lock_balance() from public, anon, authenticated;
+
+create trigger party_entries_lock_balance
+  before insert on public.party_entries
+  for each row when (new.kind = 'bill' and new.reverses_id is not null)
+  execute function public.party_entries_lock_balance();
+
+-- Cash that paid a request is reversed with its party payment, by undo_payment_request(), which
+-- marks the request undone first. Cancelling the cash alone would leave the party paid.
+create function public.cash_entries_keep_paid_request()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if exists (select 1 from public.payment_requests r
+              where r.cash_entry_id = new.reverses_id and r.status = 'paid') then
+    raise exception 'this entry paid a request: undo the payment instead' using errcode = '23514';
+  end if;
+  return new;
+end;
+$$;
+
+revoke all on function public.cash_entries_keep_paid_request() from public, anon, authenticated;
+
+create trigger cash_entries_keep_paid_request
+  before insert on public.cash_entries
+  for each row when (new.reverses_id is not null)
+  execute function public.cash_entries_keep_paid_request();
 
 -- A request is history: it is never deleted (except by the tenant purge), and who asked, what for
 -- and the two ledger rows it links never change once set. Status and the review move through
@@ -253,10 +308,9 @@ begin
   end if;
 
   -- Paid. Both rows or neither: a refusal below (an archived site, a bad tag) rolls this back.
+  perform public.lock_party_balance(v_req.site_id, v_req.party_id);
   if v_req.amount_paise > public.party_owed_paise(v_req.site_id, v_req.party_id) then
-    raise exception 'a payment of % is more than the % this party is owed at the site',
-      v_req.amount_paise, public.party_owed_paise(v_req.site_id, v_req.party_id)
-      using errcode = '23514';
+    raise exception 'the request is more than the site owes this party' using errcode = '23514';
   end if;
   select p.name into v_party from public.parties p where p.id = v_req.party_id;
   perform public.apply_cash_entry(
@@ -308,6 +362,10 @@ begin
   select * into v_cash from public.cash_entries where id = v_req.cash_entry_id;
   select * into v_pay from public.party_entries where id = v_req.party_entry_id;
 
+  -- First, so the cash guard lets the reversal through. A failure below rolls this back.
+  update public.payment_requests set status = 'undone', undone_by = v_uid, undone_at = now()
+   where id = p_request_id;
+
   -- Each reversal repeats its row's day, amount and tag, as the ledgers require.
   perform public.apply_cash_entry(
     gen_random_uuid(), v_cash.site_id, v_cash.entry_date, v_cash.category, v_cash.amount_paise,
@@ -315,14 +373,23 @@ begin
   perform public.record_party_payment(
     gen_random_uuid(), v_pay.site_id, v_pay.party_id, v_pay.entry_date, v_pay.amount_paise,
     null, v_pay.id);
-
-  update public.payment_requests set status = 'undone', undone_by = v_uid, undone_at = now()
-   where id = p_request_id;
 end;
 $$;
 
 revoke all on function public.undo_payment_request(uuid) from public, anon;
 grant execute on function public.undo_payment_request(uuid) to authenticated;
+
+-- -------------------------------------------------- 6. published view
+-- What the screens and other modules read (ADR-085 M9). security_invoker: the table's RLS decides.
+create view public.payment_request_status
+with (security_invoker = true)
+as
+select id, org_id, site_id, party_id, amount_paise, note, status, requested_by, requested_at,
+       reviewed_at, reason, cash_entry_id, undone_at
+  from public.payment_requests;
+
+revoke all on public.payment_request_status from public, anon, authenticated;
+grant select on public.payment_request_status to authenticated;
 
 -- ------------------------------------------------------ sync handler
 create function public.sync_payment_requests(p_record_id uuid, p_payload jsonb)
@@ -358,26 +425,27 @@ begin
 
   -- A replay of the same request is accepted, whatever has happened to it since.
   select * into v_existing from public.payment_requests where id = p_record_id;
-  if found then
-    if v_existing.requested_by = auth.uid()
-       and v_existing.site_id = v_site
-       and v_existing.party_id = v_party
-       and v_existing.amount_paise = v_amount
-       and v_existing.note is not distinct from v_note then
+  if not found then
+    -- Under the caller's RLS, so a site they cannot see is the same refusal as no site.
+    select d.org_id into v_org_id from public.site_directory d where d.id = v_site;
+    if not found then
+      raise exception 'not permitted to request a payment at this site' using errcode = '42501';
+    end if;
+
+    insert into public.payment_requests (id, org_id, site_id, party_id, amount_paise, note, requested_by)
+    values (p_record_id, v_org_id, v_site, v_party, v_amount, v_note, auth.uid())
+    on conflict (id) do nothing;
+    if found then
       return ('accepted', null)::public.sync_result;
     end if;
+    -- Lost a race with the same id.
+    select * into v_existing from public.payment_requests where id = p_record_id;
+  end if;
+
+  if (v_existing.requested_by, v_existing.site_id, v_existing.party_id, v_existing.amount_paise, v_existing.note)
+     is distinct from (auth.uid(), v_site, v_party, v_amount, v_note) then
     raise exception 'request % already holds other content', p_record_id using errcode = '23505';
   end if;
-
-  -- Under the caller's RLS, so a site they cannot see is the same refusal as no site.
-  select d.org_id into v_org_id from public.site_directory d where d.id = v_site;
-  if not found then
-    raise exception 'not permitted to request a payment at this site' using errcode = '42501';
-  end if;
-
-  insert into public.payment_requests (id, org_id, site_id, party_id, amount_paise, note, requested_by)
-  values (p_record_id, v_org_id, v_site, v_party, v_amount, v_note, auth.uid());
-
   return ('accepted', null)::public.sync_result;
 end;
 $$;
@@ -386,7 +454,7 @@ revoke all on function public.sync_payment_requests(uuid, jsonb) from public, an
 grant execute on function public.sync_payment_requests(uuid, jsonb) to authenticated;
 
 -- ----------------------------------------------------------------- sync_push
--- 20261217100000 with payment_requests added to the list. create or replace keeps the revoke.
+-- 20261223100000 with payment_requests added to the list. create or replace keeps the revoke.
 
 create or replace function public.sync_push(p_batch jsonb)
 returns jsonb
@@ -489,13 +557,22 @@ begin
       v_result := ('rejected', 'unknown_entity');
     elsif jsonb_typeof(v_record -> 'payload') is distinct from 'object' then
       v_result := ('rejected', 'invalid_payload');
+    -- The phone's save date (ADR-085 M5), when it sends one, is YYYY-MM-DD and nothing else.
+    elsif v_record -> 'payload' ? 'saved_on'
+          and (jsonb_typeof(v_record -> 'payload' -> 'saved_on') is distinct from 'string'
+               or (v_record -> 'payload' ->> 'saved_on') !~ '^\d{4}-\d{2}-\d{2}$') then
+      v_result := ('rejected', 'invalid_payload');
     else
       begin
         -- v_entity is one of c_entities, and %I quotes it, so this is not
         -- injectable.
+        -- The back-date check reads the phone's save date from this setting. It lives for
+        -- this record only: an exception below undoes it, and an accepted record clears it.
+        perform set_config('alarsio.saved_on', coalesce(v_record -> 'payload' ->> 'saved_on', ''), true);
         execute format('select * from public.%I($1, $2)', 'sync_' || v_entity)
           into v_result
           using v_record_id, v_record -> 'payload';
+        perform set_config('alarsio.saved_on', '', true);
 
         if v_result.verdict is null then
           raise exception 'sync handler for % returned no verdict', v_entity;
@@ -537,6 +614,10 @@ begin
         -- internal PS001 above is matched exactly, so the order is safe.
         when sqlstate 'PS409' then
           v_result := ('conflict', 'locked');
+        -- The write is outside the user's back-date edit window (ADR-085 M5). Sending it
+        -- again cannot help, so it is a refusal, not a retry.
+        when sqlstate 'PS410' then
+          v_result := ('rejected', 'outside_edit_window');
         when others then
           v_result := ('retryable_error', 'server_error');
       end;
@@ -555,7 +636,7 @@ end;
 $$;
 
 -- ----------------------------------------------------- purge_closed_tenant
--- 20261217100000 with the requests deleted first: they point at both ledgers.
+-- 20261223100000 with the requests deleted first: they point at both ledgers.
 -- create or replace keeps the revoke.
 
 create or replace function public.purge_closed_tenant(p_org_id uuid)

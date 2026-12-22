@@ -50,7 +50,7 @@ vi.mock("@/lib/supabase/server", () => ({
   })
 }));
 
-const { createSite, updateSite, setSiteStatus, archiveSite, reviewSite, assignSupervisor, removeSupervisor } = await import("./actions");
+const { createSite, updateSite, setSiteStatus, archiveSite, reviewSite, assignSupervisor, removeSupervisor, setBackdateLimit } = await import("./actions");
 
 const ORG = "aaaaaaaa-0000-4000-8000-000000000001";
 const SITE = "51000000-0000-4000-8000-000000000001";
@@ -448,5 +448,42 @@ describe("removeSupervisor", () => {
   it("never deletes: the mock has no delete, so a delete call would throw", async () => {
     await target(() => removeSupervisor(remove()));
     expect(db.inserts).toEqual([]);
+  });
+});
+
+describe("setBackdateLimit", () => {
+  const limit = (over: Record<string, string> = {}) => form({ org_id: ORG, site_id: SITE, user_id: USER, days: "0", ...over });
+
+  it("sends a bad id to the dashboard and a bad value back with a message, writing nothing", async () => {
+    expect(await target(() => setBackdateLimit(limit({ org_id: "nope" })))).toBe("/dashboard");
+    expect(await target(() => setBackdateLimit(limit({ site_id: "nope" })))).toBe("/dashboard");
+    expect(await target(() => setBackdateLimit(limit({ user_id: "nope" })))).toBe("/dashboard");
+    for (const days of ["-1", "1.5", "abc", "1000"]) {
+      expect(await target(() => setBackdateLimit(limit({ days })))).toBe(`${PAGE}&error=backdate_value`);
+    }
+    nothingWritten();
+  });
+
+  it("calls set_backdate_limit, and writes no table itself", async () => {
+    expect(await target(() => setBackdateLimit(limit({ days: "3" })))).toBe(`${PAGE}&saved=1`);
+    expect(db.rpcs).toEqual([{ name: "set_backdate_limit", args: { p_site_id: SITE, p_user_id: USER, p_days: 3 } }]);
+    expect(db.inserts).toEqual([]);
+    expect(db.updates).toEqual([]);
+  });
+
+  it("sends today only as 0, and no limit as null", async () => {
+    await target(() => setBackdateLimit(limit({ days: "0" })));
+    await target(() => setBackdateLimit(limit({ days: "" })));
+    expect(db.rpcs.map((r) => (r.args as { p_days: unknown }).p_days)).toEqual([0, null]);
+  });
+
+  it.each([
+    ["42501", "backdate_forbidden"],
+    ["22023", "backdate_value"],
+    ["P0002", "backdate_person"],
+    ["XX000", "generic"]
+  ])("shows a fixed message for SQLSTATE %s", async (state, code) => {
+    db.rpcResult = { data: null, error: { code: state } };
+    expect(await target(() => setBackdateLimit(limit()))).toBe(`${PAGE}&error=${code}`);
   });
 });

@@ -30,6 +30,7 @@ const fields = (over: Partial<ReportFields> = {}): ReportFields => ({
   seriousBlocker: false,
   safetyIncident: false,
   nextDayPlan: '',
+  work: {},
   ...over,
 });
 

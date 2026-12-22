@@ -40,23 +40,25 @@ export default async function PaymentsPage({
   ]);
   if (!orgRow || canViewWages !== true) redirect("/dashboard");
 
-  const [{ data: requestData }, { data: partyData }, { data: siteData }] = await Promise.all([
+  // Read apart, so a long history never pushes an old waiting request off the page.
+  const requests = () =>
     supabase
-      .from("payment_requests")
+      .from("payment_request_status")
       .select("id, site_id, party_id, amount_paise, note, status, requested_at, reviewed_at, reason")
-      .eq("org_id", org)
-      .order("requested_at", { ascending: false })
-      .limit(LIMIT),
+      .eq("org_id", org);
+  const [pendingRead, decidedRead, { data: partyData }, { data: siteData }] = await Promise.all([
+    requests().eq("status", "pending").order("requested_at").limit(LIMIT),
+    requests().neq("status", "pending").order("requested_at", { ascending: false }).limit(LIMIT),
     supabase.from("parties").select("id, name").eq("org_id", org),
     supabase.from("site_directory").select("id, name, status").eq("org_id", org)
   ]);
 
-  const requests = rows(requestData, isPaymentRow);
-  const dropped = (Array.isArray(requestData) ? requestData.length : 0) - requests.length;
+  const pending = rows(pendingRead.data, isPaymentRow);
+  const decided = rows(decidedRead.data, isPaymentRow);
+  const dropped = (pendingRead.data?.length ?? 0) + (decidedRead.data?.length ?? 0) - pending.length - decided.length;
+  const readFailed = Boolean(pendingRead.error || decidedRead.error);
   const partyName = new Map(rows(partyData, isPartyRow).map((p) => [p.id, p.name]));
   const siteName = new Map(rows(siteData, isSiteRow).map((s) => [s.id, s.name]));
-  const pending = requests.filter((r) => r.status === "pending").reverse();
-  const decided = requests.filter((r) => r.status !== "pending");
   const error = messageFor(params.error);
   const saved = params.saved === "1";
   const today = todayInIndia();
@@ -81,6 +83,7 @@ export default async function PaymentsPage({
 
       {error && <Notice kind="error">{error}</Notice>}
       {saved && !error && <Notice kind="info">Saved.</Notice>}
+      {readFailed && <Notice kind="error">Payment requests could not be loaded. Reload the page.</Notice>}
       {dropped > 0 && <Notice kind="error">Some rows could not be shown. Reload, and tell the team if this stays.</Notice>}
 
       <Card title={`Waiting for you (${pending.length})`} id="pay-pending">
@@ -92,7 +95,7 @@ export default async function PaymentsPage({
           rows={pending}
           rowKey={(r) => r.id}
           minWidth={900}
-          empty="Nothing is waiting."
+          empty={pendingRead.error ? "Not loaded." : "Nothing is waiting."}
           columns={[
             ...common,
             {
@@ -134,7 +137,7 @@ export default async function PaymentsPage({
           rows={decided}
           rowKey={(r) => r.id}
           minWidth={900}
-          empty="Nothing decided yet."
+          empty={decidedRead.error ? "Not loaded." : "Nothing decided yet."}
           columns={[
             ...common,
             {
@@ -156,7 +159,7 @@ export default async function PaymentsPage({
             }
           ]}
         />
-        {requests.length >= LIMIT && <p className="mt-2 ax-empty">Showing the latest {LIMIT} requests.</p>}
+        {decided.length >= LIMIT && <p className="mt-2 ax-empty">Showing the latest {LIMIT} decided requests.</p>}
       </Card>
     </main>
   );

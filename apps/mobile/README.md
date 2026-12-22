@@ -46,7 +46,7 @@ apps/mobile
 - **Supervisors and project managers** get the capture app: a Today home (a card per site with check in, register and report), a sync bar on every other screen, and Help and about.
 - **Owners and accountants** are shown a screen that points them to alarsio.com. A user with no company yet is told to ask for an invite link.
 - The role comes from the user's own `memberships` rows, which RLS already lets them read. The answer is cached on the phone (`alarsio-access:<userId>`, cleared on sign-out). With no signal and no cache the user gets the capture app; the server still refuses anything they may not record.
-- Support contacts (email, WhatsApp) and web links live only in `src/config/support.ts`. To move to a support@alarsio.com mailbox, change `SUPPORT_EMAIL` there.
+- Support contacts (email, WhatsApp) and web links live only in `src/config/support.ts`. To change the support email, edit `SUPPORT_EMAIL` there.
 - The sync bar (`src/sync/SyncBar.tsx`) reads the outbox counts on the phone and the connection state, and uses the words in `src/sync/status-text.ts`. Tapping it opens Today, where the sync panel and Sync now are.
 - A material entry's date is chosen from the phone's calendar and cannot be in the future.
 

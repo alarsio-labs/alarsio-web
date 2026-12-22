@@ -55,6 +55,7 @@ function mirrorSource(user = USER_A, advances: Record<string, unknown>[] = []): 
     month_entries: [],
     report_status: [],
     cash_entries: [],
+    work_items: [],
   };
   return { currentUserId: async () => user, fetchPage: async (kind, _u, after) => (after === null ? data[kind] : []) };
 }
@@ -83,6 +84,7 @@ describe('advance store', () => {
       expect(rows).toHaveLength(1);
       expect(rows[0]).toMatchObject({ recordId, status: 'pending' });
       expect(rows[0]!.payload).toEqual({
+        saved_on: '2026-10-20',
         site_id: SITE,
         worker_id: RAM,
         paid_on: '2026-10-20',
@@ -220,6 +222,7 @@ describe('advance store', () => {
 
       const rows = await listRecords(db, USER_A, 'worker_advances');
       expect(rows.find((r) => r.recordId === reversalId)!.payload).toEqual({
+        saved_on: '2026-10-20',
         site_id: SITE,
         worker_id: RAM,
         paid_on: '2026-10-18',

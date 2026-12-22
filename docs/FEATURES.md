@@ -15,7 +15,7 @@ Status: `⬜ not started` · `🟡 in progress` · `✅ done` · `⛔ blocked`
 | 2 | **Sites** | Manish | 🟡 | `sites`, `site_assignments` |
 | 3 | **Workforce** | Manish | 🟡 | `workers`, `worker_site_assignments`, `worker_wage_rates` |
 | 4 | **Attendance & Site Presence** | Manish | 🟡 | `site_visits`, `attendance_days`, `attendance_entries`, `attendance_corrections` |
-| 5 | **Daily Reporting** | Anuradha | 🟡 | `daily_reports`, `daily_report_revisions`, `report_photos` |
+| 5 | **Daily Reporting** | Anuradha | 🟡 | `daily_reports`, `daily_report_revisions`, `report_photos`, `site_work_items` |
 | 6 | **Materials & Inventory** | Nikhil | 🟡 | `materials`, `material_transactions` |
 | 7 | **Wage Summaries** | Manish | 🟡 | `wage_periods`, `wage_lines`, `wage_line_days`, `wage_adjustments`, `wage_period_reopens` |
 | 8 | **Offline Sync** | Nikhil | 🟡 | device SQLite outbox, `sync_push` |
@@ -63,7 +63,7 @@ Each row is a P0 from `docs/PRD.md`. Tick it only when it is merged **and** test
 - [ ] Create an organisation with name, timezone, currency (INR)
   *#139: the dashboard's Create organisation is a three-step form (name, timezone defaulting to Asia/Kolkata with INR shown fixed, review) that passes `p_timezone` to `create_organization`. `org-form.test.ts` and `dashboard/actions.test.ts` cover an empty or over-long name, a refused timezone, the default and the happy path. Unticked until smoke test S2 runs against the team project.*
 - [ ] Sign in with email + password and a verification link
-  *Web sign-in merged (#51); mobile sign-in in #56 (ADR-031). The phone admits supervisors and project managers; owners and accountants are sent to alarsio.com (ADR-050). Unticked until both run end to end against the team project (#58).*
+  *Web sign-in merged (#51); mobile sign-in in #56 (ADR-031). The phone captures for supervisors only; owners, project managers and accountants get a read-only view and alarsio.com (ADR-050). Unticked until both run end to end against the team project (#58).*
 - [ ] Reset a forgotten password with an email link (web)
   *Covered by ADR-004 (email + password), so no new ADR. Uses Supabase's reset email and `/auth/confirm?type=recovery`; no table or function change. Unticked until the Reset Password email template is set (docs/DEPLOY.md) and a reset runs end to end against the team project.*
 - [ ] Invite a team member by email or copyable link
@@ -200,6 +200,10 @@ has not run on a device or against the team project (#58).*
 - [x] A submitted report cannot be changed quietly — edits keep history
 - [x] Serious blockers flagged to managers on submit (in-app flag only; no push, email or SMS)
 - [ ] A manager approves or sends back a report, with a comment
+- [ ] Work targets per site, quantities done on the daily report, % done, daily quantity needed and "Behind"
+  *#436, ADR-086 (migration `20261223110000_daily_reports_work_items.sql`, device migration 20). `work_items_test.sql`
+  proves who may set targets, the quantity checks, the reason and revision after submit, and the progress sums.
+  Unticked: not yet run on a phone (needs a new EAS build) or against the team project (#58).*
   *PRD P0, CUJ-5. Added with #114 (ADR-042). Before this, a manager could only mark a report reviewed (ADR-013 R5).
   `daily_reports_send_back_test.sql` proves who may send back, the reason rules, that a reviewed report stays
   final, and that only the author resubmits, with a reason and a revision naming the send-back.
@@ -225,6 +229,9 @@ tested. The pages need a run against a real project.*
 
 *Server side of offline filing is in place (#63, ADR-022): `sync_daily_reports` and
 `sync_report_photos` take a report, its edits and its photos from `sync_push`.*
+
+*`sync_daily_reports` refuses a `report_date` that is not `YYYY-MM-DD`, like the other handlers
+(`20261222100000`; `sync_daily_reports_test.sql` covers `yesterday`, `2026-1-5` and a datetime).*
 
 *The phone's report screens are in #81 PR 1 (ADR-036). `report-store.test.ts` and
 `DailyReportScreen.test.tsx` prove a draft is saved to the outbox with no network, found again as
@@ -417,7 +424,19 @@ ledger table. It adds no row and ticks none.*
 (append-only), `apply_cash_entry`, `sync_cash_entries` and the views `cash_book_totals` and `cash_book_days` (migrations
 `20261128150000_cash_entries.sql`, `20261128160000_sync_cash_entries.sql`, `20261213100000_cash_book_days.sql` and
 `20261216120000_cash_entries_office_tag.sql`; test `cash_entries_test.sql`). Each entry is tagged `site` or `office`; an office entry stays in the book but does not move the site's box (ADR-085). The phone screen
-is a second PR. It adds no row above and ticks none. Party ledger, part 1 (ADR-085): `parties` and the append-only `party_entries` (bills, a credit), `apply_party`, `apply_party_bill`, the sync handlers and the view `party_balances`, in `20261217100000_party_ledger.sql` and `parties_test.sql`. Part 2 (ADR-085): `payment_requests`, `review_payment_request`, `undo_payment_request` and `sync_payment_requests` in `20261218100000_payment_requests.sql` and `payment_requests_test.sql`. Part 3, web (ADR-085): the owner and accountant page `/payments` in `apps/web/src/app/(app)/payments`, where a request is marked paid, declined or undone. Photos and the phone screen for requests follow.*
+is a second PR. It adds no row above and ticks none. Party ledger, part 1 (ADR-085): `parties` and the append-only `party_entries` (bills, a credit), `apply_party`, `apply_party_bill`, the sync handlers and the views `party_balances`, `party_directory` and `party_ledger_lines`, in `20261223100000_party_ledger.sql` and `parties_test.sql`. Part 2 (ADR-085): `payment_requests`, `review_payment_request`, `undo_payment_request` and `sync_payment_requests` in `20261224100000_payment_requests.sql` and `payment_requests_test.sql`, with the view `payment_request_status`. Part 3, web (ADR-085): the owner and accountant page `/payments` in `apps/web/src/app/(app)/payments`, where a request is marked paid, declined or undone. Photos and the phone screen for requests follow.*
+
+## Money control (proposed, ADR-085)
+
+- [ ] **Site cash book · Nikhil.** Tag cash Site or Office. Office entries appear in the book and leave site cash unchanged. Record supplier bills on the phone, see what is owed, and reverse mistakes. A supervisor saves a payment request on a weak signal and sees the decision after sync. The owner or assigned accountant marks it paid, declines with a reason, or undoes both ledger entries together. Requests and payments are capped at what the site owes the supplier. Owner Today shows site cash and pending requests. Bill and request photos follow the first ledger and request releases.
+- [ ] **Identity & Access · Manish.** The owner can hide rates and amounts per user and limit back-date edits per user per site. The server enforces both. `0` means today only. The owner is exempt from the day limit. Keep the four roles.
+  - #407 server side, step 1 (migration `20261222110000_site_assignments_backdate_limit.sql`, `backdate_limit_test.sql`): the column, `set_backdate_limit` and `check_backdate_limit`. Not ticked: no write path calls the check yet, and the phone and web reasons come later.
+  - #407 step 2 (migration `20261222120000_back_date_limit_write_paths.sql`, `backdate_write_paths_test.sql`): attendance days, entries, corrections and `mark_all_present`, cash entries, advances and material movements call `check_backdate_limit`. `sync_push` reads the phone's `saved_on` and answers `rejected / outside_edit_window` (`PS410`). Still not ticked: the phone and web do not send `saved_on` or show the reason yet.
+  - #407 step 3 (phone): `enqueue` stamps `saved_on` (the India day of the save) on attendance, cash, advance and material records. `sync.reason.outside_edit_window` says why a record was refused, in English and Hindi. Still not ticked: the web does not show the reason or set the limit yet.
+  - #407 step 4 (web): the advances action says why a back-dated advance was refused (`PS410`). The owner sees each person's limit on the site page and sets it with `set_backdate_limit` (`setBackdateLimit`). #407 is done except supplier bills, which wait for #415. The row stays unticked: hiding rates and amounts per user is a separate issue.
+- [ ] **Audit, Retention & Guards · Anuradha.** The owner sees Pending and Checked edits or reversals in a queue drawn from the audit trail.
+- [ ] **Daily Reporting · Anuradha.** Give each DPR work item a target quantity and show % done from reported quantities. Owner Today shows progress and missing reports.
+  - Work items, quantities and % done are built (#436, above). Progress and missing reports on owner Today are #437.
 
 ---
 
@@ -472,5 +491,8 @@ Approvals engine · Procurement and purchase orders · Projects and BOQ ·
 Property sales and bookings · Financial reporting and P&L · Punch list ·
 Notifications beyond the two push events above · Statutory registers · Worker self-service login · UPI payments ·
 WhatsApp/SMS · Accounting integrations
+
+Vehicles, fuel, store, GST invoices, performance and increments, team tasks,
+transport, and worker Aadhaar/PAN storage are parked (proposed, ADR-085).
 
 **If an issue asks for one of these, close it and link to this section.**

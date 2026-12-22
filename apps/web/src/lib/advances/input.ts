@@ -61,5 +61,7 @@ export function advanceErrorCode(sqlstate: string | undefined): MessageCode {
   if (sqlstate === "22023") return "advance_date";
   if (sqlstate === "23514") return "advance_rule";
   if (sqlstate === "23505") return "advance_exists";
+  // PS410: the back-date limit (ADR-085 M5). The text never gives the limit.
+  if (sqlstate === "PS410") return "advance_backdated";
   return "generic";
 }
