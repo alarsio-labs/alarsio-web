@@ -218,6 +218,17 @@ describe('cash store', () => {
       await expect(reverseEntry(db, USER_A, SITE, SERVER_CASH, NOW)).resolves.toEqual(expect.any(String));
     });
 
+    it('keeps the entry in the box and cancellable when its cancellation conflicts', async () => {
+      await pull([cashRow()]);
+      const before = (await loadSiteCash(db, USER_A, SITE, NOW)).balance;
+      await setStatus(await reverseEntry(db, USER_A, SITE, SERVER_CASH, NOW), 'conflict');
+
+      const { lines, balance } = await loadSiteCash(db, USER_A, SITE, NOW);
+
+      expect(lines.find((l) => l.recordId === SERVER_CASH)).toMatchObject({ cancelled: false, canCancel: true });
+      expect(balance).toEqual(before);
+    });
+
     it("cannot cancel another user's entry", async () => {
       await pull([cashRow()]);
       await expect(reverseEntry(db, USER_B, SITE, SERVER_CASH, NOW)).rejects.toMatchObject({ code: 'entry_not_found' });

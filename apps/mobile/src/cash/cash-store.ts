@@ -9,6 +9,7 @@
 
 import { loadSiteAdvances } from '../advances/advance-store';
 import type { DeviceDb } from '../db/device-db';
+import { isRefused } from '../sync/entities';
 import { enqueue, listRecords, newRecordId } from '../sync/outbox';
 import { istDate, readSiteCashEntries, readSitePaymentRequests } from '../sync/pull';
 import {
@@ -78,8 +79,8 @@ export async function loadSiteCash(db: DeviceDb, userId: string, siteId: string,
       .filter((m) => !known.has(m.id))
       .map((m) => ({ recordId: m.id, status: 'synced' as const, reason: null, entry: m, office: m.office })),
   ];
-  // A rejected cancellation did not happen, so the entry can be cancelled again.
-  const cancelledIds = new Set(all.filter((s) => s.entry.reversesId !== null && s.status !== 'rejected').map((s) => s.entry.reversesId));
+  // A refused cancellation did not happen, so the entry can be cancelled again.
+  const cancelledIds = new Set(all.filter((s) => s.entry.reversesId !== null && !isRefused(s.status)).map((s) => s.entry.reversesId));
   const paidRequests = new Set(requests.filter((r) => r.status === 'paid').map((r) => r.cashEntryId));
   const entryLines = all.map(({ entry, office, ...row }): CashLine => {
     const cancelled = cancelledIds.has(row.recordId);
