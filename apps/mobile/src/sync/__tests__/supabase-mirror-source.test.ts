@@ -157,6 +157,13 @@ describe('supabaseMirrorSource (#49)', () => {
     expect(call(entries.calls, 'order')).toEqual(['id']);
   });
 
+  it('reads payment requests from the view, with the cash entry that paid each (ADR-085)', async () => {
+    const { client, calls } = fakeClient(signedInA);
+    await supabaseMirrorSource(client, { now: () => NOW }).fetchPage('payment_requests', USER_A, null, 500);
+    expect(call(calls, 'from')).toEqual(['payment_request_status']);
+    expect(String(call(calls, 'select')?.[0])).toContain('cash_entry_id');
+  });
+
   it("reads only the signed-in author's report statuses, from Daily Reporting's view, for two weeks (ADR-051)", async () => {
     const { client, calls } = fakeClient(signedInA);
     await supabaseMirrorSource(client, { now: () => NOW }).fetchPage('report_status', USER_A, 'r-key', 500);

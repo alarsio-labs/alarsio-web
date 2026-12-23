@@ -50,6 +50,7 @@ function mirrorSource(user = USER_A, extraMaterials: ReturnType<typeof material>
     cash_entries: [],
     parties: [],
     party_entries: [],
+    payment_requests: [],
     work_items: [],
   };
   return {

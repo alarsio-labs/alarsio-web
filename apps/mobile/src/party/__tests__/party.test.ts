@@ -3,8 +3,11 @@ import {
   PartyError,
   buildBill,
   buildBillPayload,
+  buildRequest,
+  buildRequestPayload,
   cleanPartyName,
   parseBillPayload,
+  parseRequestPayload,
   partyBalance,
   sameName,
   type BillLine,
@@ -94,6 +97,54 @@ describe('the bill payload', () => {
     ['a note that is a number', { note: 5 }],
   ])('is not read back from a payload with %s', (_name, over) => {
     expect(parseBillPayload({ ...buildBillPayload(stored), ...over })).toBeNull();
+  });
+});
+
+describe('buildRequest', () => {
+  const ask = (over: Record<string, string> = {}) => ({ partyId: PARTY, amount: '500', note: '', ...over });
+
+  it('reads the rupees into exact paise, and stores a blank note as none', () => {
+    expect(buildRequest(ask({ amount: '500.5', note: '  ' }), 100000)).toEqual({ partyId: PARTY, amountPaise: 50050, note: null });
+    expect(buildRequest(ask({ note: ' Cement ' }), 100000).note).toBe('Cement');
+  });
+
+  it('allows exactly what is owed, and refuses a paisa more', () => {
+    expect(buildRequest(ask({ amount: '500' }), 50000).amountPaise).toBe(50000);
+    expect(codeOf(() => buildRequest(ask({ amount: '500.01' }), 50000))).toBe('more_than_owed');
+  });
+
+  it('refuses anything when nothing is owed', () => {
+    expect(codeOf(() => buildRequest(ask(), 0))).toBe('more_than_owed');
+    expect(codeOf(() => buildRequest(ask(), -100))).toBe('more_than_owed');
+  });
+
+  it.each([
+    [{ partyId: '' }, 'party_required'],
+    [{ amount: '' }, 'amount_required'],
+    [{ amount: '0' }, 'amount_zero'],
+    [{ amount: '12.345' }, 'amount_invalid'],
+    [{ note: 'a'.repeat(501) }, 'note_too_long'],
+  ])('refuses %j with %s', (over, code) => {
+    expect(codeOf(() => buildRequest(ask(over), 100000))).toBe(code);
+  });
+});
+
+describe('the request payload', () => {
+  const request = { partyId: PARTY, amountPaise: 50050, note: 'Cement' };
+
+  it('is exactly what sync_payment_requests reads, and reads back whole', () => {
+    expect(buildRequestPayload(SITE, request)).toEqual({ site_id: SITE, party_id: PARTY, amount_paise: 50050, note: 'Cement' });
+    expect(parseRequestPayload(buildRequestPayload(SITE, request))).toEqual(request);
+  });
+
+  it.each([
+    ['no party', { party_id: undefined }],
+    ['an amount of text', { amount_paise: '50050' }],
+    ['a fraction of a paisa', { amount_paise: 1.5 }],
+    ['a zero amount', { amount_paise: 0 }],
+    ['a note that is a number', { note: 5 }],
+  ])('is not read back from a payload with %s', (_name, over) => {
+    expect(parseRequestPayload({ ...buildRequestPayload(SITE, request), ...over })).toBeNull();
   });
 });
 

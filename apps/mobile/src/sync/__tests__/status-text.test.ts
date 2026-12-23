@@ -161,6 +161,7 @@ describe('labels', () => {
     expect(entityLabel('material_transactions')).toBe('Material entry');
     expect(entityLabel('parties')).toBe('Party');
     expect(entityLabel('party_entries')).toBe('Party bill');
+    expect(entityLabel('payment_requests')).toBe('Payment request');
     expect(entityLabel('daily_reports')).toBe('Daily report');
   });
 

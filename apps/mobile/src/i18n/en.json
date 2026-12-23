@@ -230,7 +230,8 @@
       "cash_entries": "Cash entry",
       "material_requests": "Material request",
       "parties": "Party",
-      "party_entries": "Party bill"
+      "party_entries": "Party bill",
+      "payment_requests": "Payment request"
     },
     "reason": {
       "appBug": "The app sent this wrongly. Please report it.",
@@ -495,6 +496,7 @@
     "advance": "Advance · {{worker}}",
     "advanceHint": "Paid from the Advances screen",
     "officeHint": "Paid by the office. Not counted in the box.",
+    "requestHint": "Paid a payment request. Only the office can undo it.",
     "cancelEntry": "Cancel this entry",
     "confirmCancel": "Cancel the entry of {{amount}}? This cannot be undone.",
     "confirmYes": "Yes, cancel it",
@@ -554,6 +556,15 @@
     "keep": "Keep it",
     "cancelled": "Cancelled",
     "cancellation": "Cancels a bill of {{amount}}",
+    "askPayment": "Ask for a payment",
+    "askFor": "Ask the office to pay {{name}}",
+    "requestHint": "The office decides. Owed now: {{amount}}.",
+    "requests": "Payment requests",
+    "request": "{{party}} · {{amount}}",
+    "requestPending": "Waiting for the office",
+    "requestPaid": "Paid",
+    "requestDeclined": "Declined: {{reason}}",
+    "requestUndone": "Payment undone",
     "error": {
       "name_required": "Enter the party's name.",
       "name_too_long": "Keep the name within {{nameMax}} characters.",
@@ -568,6 +579,7 @@
       "date_future": "The date cannot be in the future.",
       "bill_not_found": "This bill can't be cancelled from this phone.",
       "already_cancelled": "This bill is already cancelled.",
+      "more_than_owed": "That is more than is owed to this party.",
       "generic": "Could not save on this phone. Try again."
     }
   },

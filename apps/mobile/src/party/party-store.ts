@@ -9,23 +9,28 @@
 import type { DeviceDb } from '../db/device-db';
 import type { OutboxStatus } from '../sync/entities';
 import { enqueue, listRecords, newRecordId } from '../sync/outbox';
-import { istDate, readParties, readSitePartyEntries, readSites } from '../sync/pull';
+import { istDate, readParties, readSitePartyEntries, readSitePaymentRequests, readSites } from '../sync/pull';
 import {
   PartyError,
   buildBill,
   buildBillPayload,
   buildPartyPayload,
+  buildRequest,
+  buildRequestPayload,
   cleanPartyName,
   isRefused,
   isWaiting,
   isWaitingStatus,
   parseBillPayload,
   parsePartyPayload,
+  parseRequestPayload,
   partyBalance,
   sameName,
   type BillInput,
   type BillLine,
   type PartyBalance,
+  type RequestInput,
+  type RequestLine,
 } from './party';
 
 /** Records read back. The outbox keeps synced rows, so this is a cap, not a filter. */
@@ -92,6 +97,19 @@ export async function saveBill(db: DeviceDb, userId: string, siteId: string, dra
   return recordId;
 }
 
+/**
+ * Validates a payment request for a party this phone knows, then queues it under the user. The office
+ * decides on the web; the phone never writes to the books.
+ */
+export async function saveRequest(db: DeviceDb, userId: string, siteId: string, draft: RequestInput, now: Date = new Date()): Promise<string> {
+  const party = (await loadSiteParties(db, userId, siteId)).parties.find((p) => p.id === draft.partyId && !isRefused(p.status));
+  if (!party) throw new PartyError('party_required');
+  const request = buildRequest(draft, party.balance.owedPaise);
+  const recordId = newRecordId();
+  await enqueue(db, { entity: 'payment_requests', recordId, authorId: userId, payload: buildRequestPayload(siteId, request) }, now);
+  return recordId;
+}
+
 export interface PartyRow extends KnownParty {
   /** What is owed to this party for the bills at this site. */
   balance: PartyBalance;
@@ -101,7 +119,9 @@ export interface SiteParties {
   parties: PartyRow[];
   /** Bills, payments and cancellations at this site, newest day first. */
   lines: BillLine[];
-  /** Parties and lines the server has not confirmed yet. */
+  /** Payment requests at this site, newest first. */
+  requests: RequestLine[];
+  /** Parties, lines and requests the server has not confirmed yet. */
   waiting: number;
 }
 
@@ -112,10 +132,12 @@ export interface SiteParties {
  * their own bills only, and the office (owner, accountant) cancels any, on the web.
  */
 export async function loadSiteParties(db: DeviceDb, userId: string, siteId: string): Promise<SiteParties> {
-  const [parties, rows, mirrored] = await Promise.all([
+  const [parties, rows, mirrored, requestRows, mirroredRequests] = await Promise.all([
     knownParties(db, userId, siteId),
     listRecords(db, userId, 'party_entries', { siteId, limit: READ_LIMIT }),
     readSitePartyEntries(db, userId, siteId),
+    listRecords(db, userId, 'payment_requests', { siteId, limit: READ_LIMIT }),
+    readSitePaymentRequests(db, userId, siteId),
   ]);
   const saved = rows.flatMap((row) => {
     const bill = parseBillPayload(row.payload);
@@ -145,10 +167,27 @@ export async function loadSiteParties(db: DeviceDb, userId: string, siteId: stri
       };
     })
     .sort((a, b) => b.entryDate.localeCompare(a.entryDate));
+  // What the office decided comes from the mirror; the outbox row says only how sending went.
+  const decided = new Map(mirroredRequests.map((m) => [m.id, m]));
+  const sent = requestRows.flatMap((row) => {
+    const request = parseRequestPayload(row.payload);
+    const answer = decided.get(row.recordId);
+    return request === null
+      ? []
+      : [{ ...request, recordId: row.recordId, status: row.status, reason: row.reason, decision: answer?.status ?? null, declineReason: answer?.reason ?? null }];
+  });
+  const sentIds = new Set(sent.map((r) => r.recordId));
+  const requests: RequestLine[] = [
+    ...sent,
+    ...mirroredRequests
+      .filter((m) => !sentIds.has(m.id))
+      .map((m) => ({ recordId: m.id, partyId: m.partyId, amountPaise: m.amountPaise, note: m.note, status: 'synced' as const, reason: null, decision: m.status, declineReason: m.reason })),
+  ];
   return {
     parties: parties.map((p) => ({ ...p, balance: partyBalance(lines, p.id) })),
     lines,
-    waiting: lines.filter(isWaiting).length + parties.filter((p) => isWaitingStatus(p.status)).length,
+    requests,
+    waiting: lines.filter(isWaiting).length + parties.filter((p) => isWaitingStatus(p.status)).length + requests.filter((r) => isWaitingStatus(r.status)).length,
   };
 }
 

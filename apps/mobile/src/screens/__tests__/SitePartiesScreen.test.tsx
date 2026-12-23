@@ -35,7 +35,7 @@ const BILL = 'e1000000-0000-4000-8000-000000000001';
 const PULLED = new Date('2026-12-17T03:00:00.000Z');
 const NOW = new Date('2026-12-17T03:40:00.000Z'); // 09:10 IST
 
-const source = (parties: Record<string, unknown>[] = [], bills: Record<string, unknown>[] = []): MirrorSource => ({
+const source = (parties: Record<string, unknown>[] = [], bills: Record<string, unknown>[] = [], requests: Record<string, unknown>[] = []): MirrorSource => ({
   currentUserId: async () => USER_A,
   fetchPage: async (kind, _u, after) => {
     if (after !== null) return [];
@@ -43,12 +43,18 @@ const source = (parties: Record<string, unknown>[] = [], bills: Record<string, u
       return [{ id: SITE, org_id: ORG, name: 'Kothrud', address: 'Pune', status: 'active', latitude: 18.5, longitude: 73.8, geofence_radius_m: 200 }];
     }
     if (kind === 'parties') return parties;
+    if (kind === 'payment_requests') return requests;
     return kind === 'party_entries' ? bills : [];
   },
 });
 
 const sharma = { id: SHARMA, org_id: ORG, name: 'Sharma Traders' };
 const bill = { id: BILL, site_id: SITE, party_id: SHARMA, entry_date: '2026-12-10', kind: 'bill', amount_paise: 500000, note: null, reverses_id: null };
+
+const asked = (over: Record<string, unknown> = {}) => ({
+  id: 'f1000000-0000-4000-8000-000000000001', site_id: SITE, party_id: SHARMA, amount_paise: 100000, note: null, status: 'pending', reason: null, cash_entry_id: null,
+  requested_at: '2026-12-16T08:00:00Z', ...over,
+});
 
 const outboxRows = (db: DeviceDb, entity: string) =>
   db.all<{ record_id: string; payload: string }>(`select record_id, payload from outbox where entity = ? order by seq`, [entity]);
@@ -62,8 +68,8 @@ describe('SitePartiesScreen (ADR-085)', () => {
 
   const show = async (userId = USER_A, pollMs = 50) =>
     await render(<SitePartiesScreen openDb={() => Promise.resolve(db)} userId={userId} siteId={SITE} now={() => NOW} pollMs={pollMs} />);
-  const pull = (parties: Record<string, unknown>[] = [], bills: Record<string, unknown>[] = []) =>
-    runPull(db, source(parties, bills), { now: () => PULLED });
+  const pull = (parties: Record<string, unknown>[] = [], bills: Record<string, unknown>[] = [], requests: Record<string, unknown>[] = []) =>
+    runPull(db, source(parties, bills, requests), { now: () => PULLED });
   const press = async (name: string | RegExp) => fireEvent.press(await screen.findByRole('button', { name }));
   /** A bill saved on this phone that the server has confirmed: the only kind this phone cancels. */
   const ownBill = async () => {
@@ -121,6 +127,59 @@ describe('SitePartiesScreen (ADR-085)', () => {
       note: 'Sand',
       reverses_id: null,
     });
+  });
+
+  it('asks the office for a payment with no signal: Ask, amount, Save', async () => {
+    await pull([sharma], [bill]);
+    await show();
+    await press('Ask for a payment');
+    expect(await screen.findByText('Ask the office to pay Sharma Traders')).toBeTruthy();
+    expect(screen.getByText('The office decides. Owed now: ₹5,000.')).toBeTruthy();
+    await fireEvent.changeText(screen.getByLabelText('Amount (₹)'), '1000');
+    await fireEvent.changeText(screen.getByLabelText('Note (optional)'), 'For sand');
+    await press('Save');
+
+    expect(await screen.findByText('Payment requests')).toBeTruthy();
+    expect(screen.getByText('Sharma Traders · ₹1,000')).toBeTruthy();
+    expect(screen.getByText('Saved on this phone, waiting to send')).toBeTruthy();
+    expect(screen.getByText('1 waiting to send')).toBeTruthy();
+    const rows = await outboxRows(db, 'payment_requests');
+    expect(rows).toHaveLength(1);
+    expect(JSON.parse(rows[0]!.payload)).toEqual({ site_id: SITE, party_id: SHARMA, amount_paise: 100000, note: 'For sand' });
+    // Nothing was written to the books: the office decides.
+    expect(await outboxRows(db, 'party_entries')).toEqual([]);
+  });
+
+  it('says so, and writes nothing, when the request is more than is owed', async () => {
+    await pull([sharma], [bill]);
+    await show();
+    await press('Ask for a payment');
+    await fireEvent.changeText(await screen.findByLabelText('Amount (₹)'), '5000.01');
+    await press('Save');
+
+    expect(await screen.findByText('That is more than is owed to this party.')).toBeTruthy();
+    expect(await outboxRows(db, 'payment_requests')).toEqual([]);
+  });
+
+  it('offers no request button when nothing is owed to the party', async () => {
+    await pull([sharma]);
+    await show();
+
+    expect(await screen.findByText('Sharma Traders · owed ₹0')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Ask for a payment' })).toBeNull();
+  });
+
+  it.each([
+    ['pending', null, 'Waiting for the office'],
+    ['paid', null, 'Paid'],
+    ['declined', 'Not agreed', 'Declined: Not agreed'],
+    ['undone', null, 'Payment undone'],
+  ])('shows the office answer to a request the server holds: %s', async (status, reason, text) => {
+    await pull([sharma], [bill], [asked({ status, reason })]);
+    await show();
+
+    expect(await screen.findByText('Sharma Traders · ₹1,000')).toBeTruthy();
+    expect(screen.getByText(text)).toBeTruthy();
   });
 
   it('adds a new party, then goes straight to its first bill', async () => {
