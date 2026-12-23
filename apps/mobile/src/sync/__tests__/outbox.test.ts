@@ -705,6 +705,30 @@ describe('outbox', () => {
     });
   });
 
+  describe('a report photo whose file is not on the server (#81)', () => {
+    const photo = async (n: number, state: 'waiting' | 'uploaded' | 'refused') => {
+      await enqueue(db, { entity: 'report_photos', recordId: ID(n), authorId: USER_A, payload: {} }, T0);
+      await db.run(`update outbox set status = 'synced' where record_id = ?`, [ID(n)]);
+      await db.run(
+        `insert into report_photo_files (record_id, author_id, report_id, local_uri, storage_path,
+           content_type, size_bytes, state, created_at, updated_at)
+         values (?, ?, ?, 'file:///p.jpg', 'a/b.jpg', 'image/jpeg', 10, ?, 'x', 'x')`,
+        [ID(n), USER_A, ID(9), state],
+      );
+    };
+
+    it('counts a waiting file as unsent and a refused one as needing attention', async () => {
+      await photo(1, 'waiting');
+      await photo(2, 'uploaded');
+      await photo(3, 'refused');
+
+      expect(await countByStatus(db, USER_A)).toMatchObject({ pending: 1, synced: 1, rejected: 1 });
+      expect(await listAttention(db, USER_A)).toEqual([
+        expect.objectContaining({ recordId: ID(3), status: 'rejected', reason: 'photo_file' }),
+      ]);
+    });
+  });
+
   describe('pruneSynced: old synced rows go, rows a screen needs stay (ADR-073)', () => {
     const daysAgo = (d: number) => new Date(T0.getTime() - d * 86_400_000).toISOString();
     const put = (n: number, entity: string, status: string, age: number, payload: Record<string, unknown> = {}) =>

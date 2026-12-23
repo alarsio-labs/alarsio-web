@@ -242,6 +242,7 @@
       "sent_back": "A manager sent it back. Open it, fix it and give a reason.",
       "locked": "A manager already approved this day, so it was not changed.",
       "outside_edit_window": "You can no longer record or change entries for that date. Ask your manager.",
+      "photo_file": "The photo could not be sent. Take it again.",
       "refused": "Refused",
       "refusedCode": "Refused ({{reason}})"
     },

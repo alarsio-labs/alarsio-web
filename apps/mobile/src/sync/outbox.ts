@@ -313,6 +313,12 @@ export async function getStatus(
   return row ?? null;
 }
 
+// A report photo is two sends: the record, then its file (#81). A file still to go keeps the
+// record waiting, and a refused one needs attention.
+const SEND_STATUS = `case when status = 'synced' and entity = 'report_photos' then coalesce(
+  (select case f.state when 'waiting' then 'pending' when 'refused' then 'rejected' end
+     from report_photo_files f where f.record_id = outbox.record_id), 'synced') else status end`;
+
 /** Rows per status, for every user or, given an author, for that user only. */
 export async function countByStatus(
   db: DeviceDb,
@@ -322,10 +328,10 @@ export async function countByStatus(
   const rows =
     authorId === undefined
       ? await db.all<{ status: OutboxStatus; n: number }>(
-          `select status, count(*) as n from outbox group by status`,
+          `select ${SEND_STATUS} as status, count(*) as n from outbox group by 1`,
         )
       : await db.all<{ status: OutboxStatus; n: number }>(
-          `select status, count(*) as n from outbox where author_id = ? group by status`,
+          `select ${SEND_STATUS} as status, count(*) as n from outbox where author_id = ? group by 1`,
           [authorId.toLowerCase()],
         );
   for (const row of rows) counts[row.status] = row.n;
@@ -373,14 +379,15 @@ export async function listAttention(db: DeviceDb, authorId: string, limit = 50):
     site_id: string | null;
     day: string | null;
   }>(
-    `select entity, record_id, status, reason, updated_at,
+    `select entity, record_id, ${SEND_STATUS} as status,
+            case when status = 'synced' then 'photo_file' else reason end as reason, updated_at,
             coalesce(
               json_extract(payload, '$.site_id'),
               (select m.site_id from mirror_materials m where m.id = json_extract(payload, '$.material_id'))
             ) as site_id,
             coalesce(json_extract(payload, '$.report_date'), json_extract(payload, '$.attendance_date')) as day
        from outbox
-      where status in ('conflict', 'rejected') and author_id = ?
+      where ${SEND_STATUS} in ('conflict', 'rejected') and author_id = ?
       order by updated_at desc, seq desc
       limit ?`,
     [authorId.toLowerCase(), Math.max(1, limit)],
