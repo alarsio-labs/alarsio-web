@@ -9,7 +9,14 @@ import { File } from 'expo-file-system';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 
-import { discardPickerCache, readDeviceFile, removeDeviceFile, reportPhotoId, storeDeviceFile } from '../db/device-files';
+import {
+  deviceFileId,
+  type DeviceFileKind,
+  discardPickerCache,
+  readDeviceFile,
+  removeDeviceFile,
+  storeDeviceFile,
+} from '../db/device-files';
 import { openAppDb } from '../lib/app-db';
 import type { PhotoFiles } from './photo-store';
 import type { PhotoStorage, UploadOutcome } from './photo-upload';
@@ -61,29 +68,32 @@ export async function pickAndCompress(source: 'camera' | 'library'): Promise<Pic
   }
 }
 
-export const expoPhotoFiles: PhotoFiles = {
-  async keep(sourceUri, photoId) {
-    const source = new File(sourceUri);
-    try {
-      const db = await openAppDb();
-      const bytes = await source.bytes();
-      await storeDeviceFile(db, 'report-photos', photoId, bytes);
-      return { uri: `report-photos/${photoId}.jpg`, sizeBytes: bytes.length };
-    } finally {
-      if (source.exists) source.delete();
-    }
-  },
-  async read(uri) {
-    const bytes = await readDeviceFile(await openAppDb(), 'report-photos', reportPhotoId(uri));
-    if (!bytes) throw new Error('The offline report photo is unavailable.');
-    return bytes;
-  },
-  async remove(uri) {
-    await removeDeviceFile(await openAppDb(), 'report-photos', reportPhotoId(uri));
-  },
-};
+/** The phone's encrypted copies of one kind of photo. A kind is also the name of its bucket. */
+export function devicePhotoFiles(kind: DeviceFileKind): PhotoFiles {
+  return {
+    async keep(sourceUri, photoId) {
+      const source = new File(sourceUri);
+      try {
+        const db = await openAppDb();
+        const bytes = await source.bytes();
+        await storeDeviceFile(db, kind, photoId, bytes);
+        return { uri: `${kind}/${photoId}.jpg`, sizeBytes: bytes.length };
+      } finally {
+        if (source.exists) source.delete();
+      }
+    },
+    async read(uri) {
+      const bytes = await readDeviceFile(await openAppDb(), kind, deviceFileId(uri));
+      if (!bytes) throw new Error('The offline photo is unavailable.');
+      return bytes;
+    },
+    async remove(uri) {
+      await removeDeviceFile(await openAppDb(), kind, deviceFileId(uri));
+    },
+  };
+}
 
-const BUCKET = 'report-photos';
+export const expoPhotoFiles = devicePhotoFiles('report-photos');
 
 type StorageFailure = { status?: number | string; statusCode?: number | string; message?: string; error?: string; code?: string };
 
@@ -101,7 +111,7 @@ function codeOf(error: StorageFailure): number | null {
  * is not the photo author's, with that session's token sent as the header
  * (ADR-020, like the push). An existing object is a replay, not an error.
  */
-export function supabasePhotoStorage(supabase: AlarsioClient): PhotoStorage {
+export function supabasePhotoStorage(supabase: AlarsioClient, bucket: DeviceFileKind = 'report-photos'): PhotoStorage {
   return {
     async upload(userId, path, bytes, contentType): Promise<UploadOutcome> {
       const { data } = await supabase.auth.getSession();
@@ -113,7 +123,7 @@ export function supabasePhotoStorage(supabase: AlarsioClient): PhotoStorage {
       try {
         // React Native's fetch sends an ArrayBuffer, not a Uint8Array, as a file body.
         const body = bytes.slice().buffer as ArrayBuffer;
-        const { error } = await supabase.storage.from(BUCKET).upload(path, body, {
+        const { error } = await supabase.storage.from(bucket).upload(path, body, {
           contentType,
           upsert: false,
           headers: { Authorization: `Bearer ${session.access_token}` },

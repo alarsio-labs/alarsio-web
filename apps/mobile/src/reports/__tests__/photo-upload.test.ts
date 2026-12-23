@@ -106,6 +106,17 @@ describe('photo uploader (#81 PR 2)', () => {
     expect(storage.calls).toEqual([]);
   });
 
+  it('works on the queue table it is given, so another kind of photo can use it', async () => {
+    await answer('accepted');
+    await db.run('create table other_photo_files as select * from report_photo_files', []);
+
+    const other = { table: 'other_photo_files', entity: 'report_photos' } as const;
+    expect(await runPhotoUploads(db, USER_A, fakeStorage(), files, T, other)).toEqual({ uploaded: 1, refused: 0, retry: 0 });
+
+    expect(await db.all('select state from other_photo_files', [])).toEqual([{ state: 'uploaded' }]);
+    expect((await state()).state).toBe('waiting');
+  });
+
   it('uploads the file once the metadata is accepted, under its path, then removes the local copy', async () => {
     await answer('accepted');
     const storage = fakeStorage();
