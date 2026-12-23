@@ -129,6 +129,8 @@ export interface CashLine {
   cancelled: boolean;
   /** Paid by the office (ADR-085): listed, but not counted in the box, and not cancelled from the phone. */
   office: boolean;
+  /** It paid a payment request, so only the office's Undo reverses it (ADR-085). */
+  paidRequest: boolean;
   /** Only a cash entry the server holds can be cancelled, once. */
   canCancel: boolean;
 }

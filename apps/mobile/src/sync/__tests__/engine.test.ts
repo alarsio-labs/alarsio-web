@@ -509,6 +509,24 @@ describe('startSyncEngine', () => {
       handle.stop();
     });
 
+    it('reads the counts again after afterRun, which can finish a send', async () => {
+      const f = fakeEnv();
+      const handle = startSyncEngine(db, countingTransport().transport, {
+        userId: USER_A,
+        afterRun: async () => {
+          await enqueue(db, { entity: 'material_transactions', recordId: ID(8), authorId: USER_A, payload: {} });
+        },
+      }, f.env);
+      let pending = 0;
+      handle.subscribe((status) => {
+        pending = status.counts.pending;
+      });
+      await handle.syncNow();
+
+      expect(pending).toBe(1);
+      handle.stop();
+    });
+
     it('does not call afterRun while signed out', async () => {
       const f = fakeEnv();
       const afterRun = jest.fn(async () => undefined);

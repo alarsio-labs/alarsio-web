@@ -11,7 +11,7 @@ import { loadSiteAdvances } from '../advances/advance-store';
 import type { DeviceDb } from '../db/device-db';
 import { isRefused } from '../sync/entities';
 import { enqueue, listRecords, newRecordId } from '../sync/outbox';
-import { istDate, readSiteCashEntries } from '../sync/pull';
+import { istDate, readSiteCashEntries, readSitePaymentRequests } from '../sync/pull';
 import {
   CashError,
   buildEntry,
@@ -61,10 +61,11 @@ export interface SiteCash {
  * the outbox, plus the advances paid here. A row that is not an entry is skipped.
  */
 export async function loadSiteCash(db: DeviceDb, userId: string, siteId: string, now: Date = new Date()): Promise<SiteCash> {
-  const [rows, mirrored, advances] = await Promise.all([
+  const [rows, mirrored, advances, requests] = await Promise.all([
     listRecords(db, userId, 'cash_entries', { siteId, limit: READ_LIMIT }),
     readSiteCashEntries(db, userId, siteId),
     loadSiteAdvances(db, userId, siteId),
+    readSitePaymentRequests(db, userId, siteId),
   ]);
   const saved = rows.flatMap((row) => {
     const entry = parsePayload(row.payload);
@@ -80,8 +81,10 @@ export async function loadSiteCash(db: DeviceDb, userId: string, siteId: string,
   ];
   // A refused cancellation did not happen, so the entry can be cancelled again.
   const cancelledIds = new Set(all.filter((s) => s.entry.reversesId !== null && !isRefused(s.status)).map((s) => s.entry.reversesId));
+  const paidRequests = new Set(requests.filter((r) => r.status === 'paid').map((r) => r.cashEntryId));
   const entryLines = all.map(({ entry, office, ...row }): CashLine => {
     const cancelled = cancelledIds.has(row.recordId);
+    const paidRequest = paidRequests.has(row.recordId);
     return {
       ...row,
       source: 'cash',
@@ -93,7 +96,8 @@ export async function loadSiteCash(db: DeviceDb, userId: string, siteId: string,
       workerName: '',
       cancelled,
       office,
-      canCancel: entry.reversesId === null && row.status === 'synced' && !cancelled && !office,
+      paidRequest,
+      canCancel: entry.reversesId === null && row.status === 'synced' && !cancelled && !office && !paidRequest,
     };
   });
   // The advance's own cancellation record is not a line: a cancelled advance shows struck out.
@@ -113,6 +117,7 @@ export async function loadSiteCash(db: DeviceDb, userId: string, siteId: string,
         workerName: a.workerName,
         cancelled: a.cancelled,
         office: false,
+        paidRequest: false,
         canCancel: false,
       }),
     );

@@ -6,6 +6,7 @@
 // (ADR-020). It never throws: a failure is a state, kept for the next run.
 
 import type { DeviceDb } from '../db/device-db';
+import type { SyncEntity } from '../sync/entities';
 import { backoffMs } from '../sync/outbox';
 import type { PhotoFiles } from './photo-store';
 
@@ -22,6 +23,14 @@ export interface UploadRunResult {
   refused: number;
   retry: number;
 }
+
+/** The phone's queue of one kind of photo. The table name comes from code, never from input. */
+export interface PhotoQueue {
+  table: string;
+  entity: SyncEntity;
+}
+
+const REPORT_PHOTOS: PhotoQueue = { table: 'report_photo_files', entity: 'report_photos' };
 
 const BATCH = 20;
 
@@ -44,6 +53,7 @@ export async function runPhotoUploads(
   storage: PhotoStorage,
   files: PhotoFiles,
   now: Date = new Date(),
+  queue: PhotoQueue = REPORT_PHOTOS,
 ): Promise<UploadRunResult> {
   const result: UploadRunResult = { uploaded: 0, refused: 0, retry: 0 };
   if (!userId) return result;
@@ -51,13 +61,13 @@ export async function runPhotoUploads(
 
   const due = await db.all<DueRow>(
     `select f.record_id, f.local_uri, f.storage_path, f.content_type, f.attempts
-       from report_photo_files f
-       join outbox o on o.entity = 'report_photos' and o.record_id = f.record_id
+       from ${queue.table} f
+       join outbox o on o.entity = ? and o.record_id = f.record_id
       where f.author_id = ? and f.state = 'waiting' and o.status = 'synced'
         and (f.next_attempt_at is null or f.next_attempt_at <= ?)
       order by f.created_at, f.record_id
       limit ?`,
-    [author, now.toISOString(), BATCH],
+    [queue.entity, author, now.toISOString(), BATCH],
   );
 
   for (const row of due) {
@@ -66,7 +76,7 @@ export async function runPhotoUploads(
     if (outcome === 'retry') {
       const attempts = row.attempts + 1;
       await db.run(
-        `update report_photo_files set attempts = ?, next_attempt_at = ?, updated_at = ? where record_id = ?`,
+        `update ${queue.table} set attempts = ?, next_attempt_at = ?, updated_at = ? where record_id = ?`,
         [attempts, new Date(now.getTime() + backoffMs(attempts)).toISOString(), at, row.record_id],
       );
       result.retry += 1;
@@ -74,7 +84,7 @@ export async function runPhotoUploads(
     }
     const state = outcome === 'refused' ? 'refused' : 'uploaded';
     await db.run(
-      `update report_photo_files set state = ?, next_attempt_at = null, updated_at = ? where record_id = ?`,
+      `update ${queue.table} set state = ?, next_attempt_at = null, updated_at = ? where record_id = ?`,
       [state, at, row.record_id],
     );
     if (state === 'uploaded') {

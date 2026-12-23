@@ -12,6 +12,7 @@
 import { isQuantities, type Quantities } from '../reports/quantities';
 import { isCashCategory, type CashCategory } from '../cash/cash';
 import type { DeviceDb } from '../db/device-db';
+import type { Decision } from '../party/party';
 import { SESSION_CHANGED, SyncTransportError } from './sender';
 
 /** The page the phone asks for. A server may return fewer: its own cap can be lower. */
@@ -19,7 +20,7 @@ export const PULL_PAGE_SIZE = 1000;
 /** A safety stop, far above any real size, so a misbehaving server cannot loop a pull forever. */
 const MAX_PAGES = 1000;
 
-export type MirrorKind = 'sites' | 'materials' | 'roster' | 'approved_days' | 'report_status' | 'month_entries' | 'advances' | 'cash_entries' | 'work_items';
+export type MirrorKind = 'sites' | 'materials' | 'roster' | 'approved_days' | 'report_status' | 'month_entries' | 'advances' | 'cash_entries' | 'parties' | 'party_entries' | 'payment_requests' | 'work_items';
 
 /** The column each source is ordered and paged by. */
 const KEY_FIELD: Record<MirrorKind, string> = {
@@ -31,6 +32,9 @@ const KEY_FIELD: Record<MirrorKind, string> = {
   month_entries: 'entry_id',
   advances: 'id',
   cash_entries: 'id',
+  parties: 'id',
+  party_entries: 'id',
+  payment_requests: 'id',
   work_items: 'id',
 };
 
@@ -236,6 +240,8 @@ export async function runPull(
   let months: MonthRow[] | null;
   let advances: MirroredAdvance[] | null;
   let cash: MirroredCashEntry[] | null;
+  let party: { parties: MirroredParty[]; entries: MirroredPartyEntry[] } | null;
+  let requests: MirroredRequest[] | null;
   let work: WorkItem[] | null;
   try {
     userId = await source.currentUserId();
@@ -251,6 +257,11 @@ export async function runPull(
     months = await fetchOptional(source, 'month_entries', userId, pageSize, toMonthEntry);
     advances = await fetchOptional(source, 'advances', userId, pageSize, toMirroredAdvance);
     cash = await fetchOptional(source, 'cash_entries', userId, pageSize, toMirroredCashEntry);
+    // Parties and their bills go together: one without the other is no account (ADR-085).
+    const parties = await fetchOptional(source, 'parties', userId, pageSize, toMirroredParty);
+    const partyEntries = await fetchOptional(source, 'party_entries', userId, pageSize, toMirroredPartyEntry);
+    party = parties && partyEntries ? { parties, entries: partyEntries } : null;
+    requests = await fetchOptional(source, 'payment_requests', userId, pageSize, toMirroredRequest);
     work = await fetchOptional(source, 'work_items', userId, pageSize, toWorkItem);
 
     // Still the same user? A sign-out that landed while the pages were coming in
@@ -274,6 +285,8 @@ export async function runPull(
   months = months?.filter((m) => siteIds.has(m.siteId)) ?? null;
   advances = advances?.filter((a) => siteIds.has(a.siteId)) ?? null;
   cash = cash?.filter((c) => siteIds.has(c.siteId)) ?? null;
+  party = party && { parties: party.parties, entries: party.entries.filter((e) => siteIds.has(e.siteId)) };
+  requests = requests?.filter((r) => siteIds.has(r.siteId)) ?? null;
   work = work?.filter((w) => siteIds.has(w.siteId)) ?? null;
 
   const owner = userId.toLowerCase();
@@ -283,10 +296,12 @@ export async function runPull(
     const keepMonth = months === null && before?.userId === owner;
     const keepAdvances = advances === null && before?.userId === owner;
     const keepCash = cash === null && before?.userId === owner;
+    const keepParty = party === null && before?.userId === owner;
+    const keepRequests = requests === null && before?.userId === owner;
     const keepWork = work === null && before?.userId === owner;
     const monthRefreshedAt = now().toISOString();
     await db.transaction(async () => {
-      await deleteMirrors(db, keepMonth, keepAdvances, keepCash, keepWork);
+      await deleteMirrors(db, keepMonth, keepAdvances, keepCash, keepParty, keepRequests, keepWork);
       for (const s of sites) {
         await db.run(
           `insert into mirror_sites (id, org_id, name, address, latitude, longitude, geofence_radius_m, status)
@@ -366,6 +381,29 @@ export async function runPull(
           `insert into mirror_cash_entries (id, site_id, entry_date, category, amount_paise, note, reverses_id, source)
            values ${chunk.map(() => '(?, ?, ?, ?, ?, ?, ?, ?)').join(', ')}`,
           chunk.flatMap((c) => [c.id, c.siteId, c.entryDate, c.category, c.amountPaise, c.note, c.reversesId, c.office ? 'office' : 'site']),
+        );
+      }
+      if (keepParty) await db.run(`delete from mirror_party_entries where site_id not in (select id from mirror_sites)`);
+      for (const p of party?.parties ?? []) {
+        await db.run(`insert into mirror_parties (id, org_id, name) values (?, ?, ?)`, [p.id, p.orgId, p.name]);
+      }
+      const freshEntries = party?.entries ?? [];
+      for (let i = 0; i < freshEntries.length; i += 100) {
+        const chunk = freshEntries.slice(i, i + 100);
+        await db.run(
+          `insert into mirror_party_entries (id, site_id, party_id, entry_date, kind, amount_paise, note, reverses_id)
+           values ${chunk.map(() => '(?, ?, ?, ?, ?, ?, ?, ?)').join(', ')}`,
+          chunk.flatMap((e) => [e.id, e.siteId, e.partyId, e.entryDate, e.kind, e.amountPaise, e.note, e.reversesId]),
+        );
+      }
+      if (keepRequests) await db.run(`delete from mirror_payment_requests where site_id not in (select id from mirror_sites)`);
+      const freshRequests = requests ?? [];
+      for (let i = 0; i < freshRequests.length; i += 100) {
+        const chunk = freshRequests.slice(i, i + 100);
+        await db.run(
+          `insert into mirror_payment_requests (id, site_id, party_id, amount_paise, note, status, reason, requested_at, cash_entry_id)
+           values ${chunk.map(() => '(?, ?, ?, ?, ?, ?, ?, ?, ?)').join(', ')}`,
+          chunk.flatMap((r) => [r.id, r.siteId, r.partyId, r.amountPaise, r.note, r.status, r.reason, r.requestedAt, r.cashEntryId]),
         );
       }
       if (keepWork) await db.run(`delete from mirror_work_items where site_id not in (select id from mirror_sites)`);
@@ -717,6 +755,72 @@ export async function readSiteCashEntries(db: DeviceDb, userId: string, siteId: 
   }));
 }
 
+/** Every party the mirror holds, by name. Empty for anyone but the mirror's owner. */
+export async function readParties(db: DeviceDb, userId: string): Promise<MirroredParty[]> {
+  if (!(await ownedBy(db, userId))) return [];
+  return db.all<MirroredParty>(`select id, org_id as "orgId", name from mirror_parties order by lower(name), id`);
+}
+
+/** The bills, payments and cancellations the mirror holds for a site, newest day first. Empty for anyone but the mirror's owner. */
+export async function readSitePartyEntries(db: DeviceDb, userId: string, siteId: string): Promise<MirroredPartyEntry[]> {
+  if (!(await ownedBy(db, userId))) return [];
+  const rows = await db.all<{
+    id: string;
+    site_id: string;
+    party_id: string;
+    entry_date: string;
+    kind: 'bill' | 'payment';
+    amount_paise: number;
+    note: string | null;
+    reverses_id: string | null;
+  }>(
+    `select id, site_id, party_id, entry_date, kind, amount_paise, note, reverses_id from mirror_party_entries
+      where site_id = ? order by entry_date desc, id`,
+    [siteId],
+  );
+  return rows.map((r) => ({
+    id: r.id,
+    siteId: r.site_id,
+    partyId: r.party_id,
+    entryDate: r.entry_date,
+    kind: r.kind,
+    amountPaise: r.amount_paise,
+    note: r.note,
+    reversesId: r.reverses_id,
+  }));
+}
+
+/** The payment requests the mirror holds for a site, newest first. Empty for anyone but the mirror's owner. */
+export async function readSitePaymentRequests(db: DeviceDb, userId: string, siteId: string): Promise<MirroredRequest[]> {
+  if (!(await ownedBy(db, userId))) return [];
+  const rows = await db.all<{
+    id: string;
+    site_id: string;
+    party_id: string;
+    amount_paise: number;
+    note: string | null;
+    status: Decision;
+    reason: string | null;
+    requested_at: string;
+    cash_entry_id: string | null;
+  }>(
+    `select id, site_id, party_id, amount_paise, note, status, reason, requested_at, cash_entry_id from mirror_payment_requests
+      where site_id = ? order by requested_at desc, id`,
+    [siteId],
+  );
+  return rows.map((r) => ({
+    id: r.id,
+    siteId: r.site_id,
+    partyId: r.party_id,
+    amountPaise: r.amount_paise,
+    note: r.note,
+    status: r.status,
+    reason: r.reason,
+    requestedAt: r.requested_at,
+    cashEntryId: r.cash_entry_id,
+  }));
+}
+
 /** Every worker the roster mirror holds for a site, once each, by name. */
 export async function readSiteWorkers(db: DeviceDb, userId: string, siteId: string): Promise<RosterWorker[]> {
   if (!(await ownedBy(db, userId))) return [];
@@ -799,7 +903,7 @@ async function fetchOptional<T>(
   }
 }
 
-async function deleteMirrors(db: DeviceDb, keepMonth = false, keepAdvances = false, keepCash = false, keepWork = false): Promise<void> {
+async function deleteMirrors(db: DeviceDb, keepMonth = false, keepAdvances = false, keepCash = false, keepParty = false, keepRequests = false, keepWork = false): Promise<void> {
   await db.run(`delete from mirror_sites`);
   await db.run(`delete from mirror_materials`);
   await db.run(`delete from mirror_roster`);
@@ -808,6 +912,11 @@ async function deleteMirrors(db: DeviceDb, keepMonth = false, keepAdvances = fal
   if (!keepMonth) await db.run(`delete from mirror_month_entries`);
   if (!keepAdvances) await db.run(`delete from mirror_advances`);
   if (!keepCash) await db.run(`delete from mirror_cash_entries`);
+  if (!keepParty) {
+    await db.run(`delete from mirror_parties`);
+    await db.run(`delete from mirror_party_entries`);
+  }
+  if (!keepRequests) await db.run(`delete from mirror_payment_requests`);
   if (!keepWork) await db.run(`delete from mirror_work_items`);
   await db.run(`delete from mirror_state`);
 }
@@ -1024,6 +1133,103 @@ function toMirroredAdvance(v: unknown): MirroredAdvance {
     amountPaise: v.amount_paise,
     note: v.note,
     reversesId: v.reverses_id === null ? null : v.reverses_id.toLowerCase(),
+  };
+}
+
+export interface MirroredParty {
+  id: string;
+  orgId: string;
+  name: string;
+}
+
+export interface MirroredPartyEntry {
+  id: string;
+  siteId: string;
+  partyId: string;
+  /** Asia/Kolkata calendar day. */
+  entryDate: string;
+  kind: 'bill' | 'payment';
+  amountPaise: number;
+  note: string | null;
+  reversesId: string | null;
+}
+
+function toMirroredParty(v: unknown): MirroredParty {
+  if (!isRow(v) || !isId(v.id) || !isId(v.org_id) || !isText(v.name) || v.name.trim() === '') return bad('parties');
+  return { id: v.id.toLowerCase(), orgId: v.org_id.toLowerCase(), name: v.name };
+}
+
+function toMirroredPartyEntry(v: unknown): MirroredPartyEntry {
+  if (
+    !isRow(v) ||
+    !isId(v.id) ||
+    !isId(v.site_id) ||
+    !isId(v.party_id) ||
+    !isText(v.entry_date) ||
+    !isCalendarDay(v.entry_date) ||
+    !(v.kind === 'bill' || v.kind === 'payment') ||
+    !isNum(v.amount_paise) ||
+    !Number.isSafeInteger(v.amount_paise) ||
+    v.amount_paise <= 0 ||
+    !(v.note === null || isText(v.note)) ||
+    !(v.reverses_id === null || isId(v.reverses_id))
+  ) {
+    return bad('party_entries');
+  }
+  return {
+    id: v.id.toLowerCase(),
+    siteId: v.site_id.toLowerCase(),
+    partyId: v.party_id.toLowerCase(),
+    entryDate: v.entry_date,
+    kind: v.kind,
+    amountPaise: v.amount_paise,
+    note: v.note,
+    reversesId: v.reverses_id === null ? null : v.reverses_id.toLowerCase(),
+  };
+}
+
+export interface MirroredRequest {
+  id: string;
+  siteId: string;
+  partyId: string;
+  amountPaise: number;
+  note: string | null;
+  /** The office's decision. */
+  status: Decision;
+  /** Why it was declined. */
+  reason: string | null;
+  requestedAt: string;
+  /** The cash entry that paid it. Only Undo reverses that one, so the cash screen offers no Cancel. */
+  cashEntryId: string | null;
+}
+
+function toMirroredRequest(v: unknown): MirroredRequest {
+  if (
+    !isRow(v) ||
+    !isId(v.id) ||
+    !isId(v.site_id) ||
+    !isId(v.party_id) ||
+    !isNum(v.amount_paise) ||
+    !Number.isSafeInteger(v.amount_paise) ||
+    v.amount_paise <= 0 ||
+    !(v.note === null || isText(v.note)) ||
+    !(v.status === 'pending' || v.status === 'paid' || v.status === 'declined' || v.status === 'undone') ||
+    !(v.reason === null || isText(v.reason)) ||
+    !isText(v.requested_at) ||
+    !(v.cash_entry_id === null || isId(v.cash_entry_id))
+  ) {
+    return bad('payment_requests');
+  }
+  return {
+    id: v.id.toLowerCase(),
+    siteId: v.site_id.toLowerCase(),
+    partyId: v.party_id.toLowerCase(),
+    amountPaise: v.amount_paise,
+    note: v.note,
+    status: v.status,
+    reason: v.reason,
+    requestedAt: v.requested_at,
+    cashEntryId: v.cash_entry_id === null ? null : v.cash_entry_id.toLowerCase(),
   };
 }
 
