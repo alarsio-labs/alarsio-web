@@ -31,6 +31,7 @@ const STAMPED: readonly SyncEntity[] = [
   'cash_entries',
   'worker_advances',
   'material_transactions',
+  'party_entries',
 ];
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 

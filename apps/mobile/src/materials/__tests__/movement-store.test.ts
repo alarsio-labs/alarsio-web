@@ -48,6 +48,8 @@ function mirrorSource(user = USER_A, extraMaterials: ReturnType<typeof material>
     report_status: [],
     advances: [],
     cash_entries: [],
+    parties: [],
+    party_entries: [],
     work_items: [],
   };
   return {
