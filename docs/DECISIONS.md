@@ -2936,6 +2936,12 @@ daily rate. This records how it is stored.
   change. The owner or a project manager of the site writes it; anyone with the site reads it.
 - W4. **One calculation.** The view `site_work_progress` works out done, rate and behind, so web and
   phone do not repeat it. Done counts submitted reports, including sent-back and reviewed ones.
+- W5. **Who owes a report (#437).** A site that is active, approved and has a work item that is not
+  closed and has started. An item at 100% still counts until it is closed. It is filled by any
+  report in `daily_report_status` for the day, so a draft never fills it.
+- W6. **Always today.** Owner Today reads the India date for this, even when the web board shows
+  another day. A failed or cut-off read is an error on the phone and is never "all filled" on either
+  screen. The web sites now come from `site_details`, which also publishes the approval status.
 
 Limit: audit snapshots drop `work_quantities` (ADR-071 keeps no JSON objects). The values before an
 edit are in `daily_report_revisions`; #438 reads them there.

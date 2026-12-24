@@ -159,6 +159,9 @@ describe('labels', () => {
   it('names every sync entity in plain words', () => {
     for (const entity of SYNC_ENTITIES) expect(entityLabel(entity)).not.toBe(entity);
     expect(entityLabel('material_transactions')).toBe('Material entry');
+    expect(entityLabel('parties')).toBe('Party');
+    expect(entityLabel('party_entries')).toBe('Party bill');
+    expect(entityLabel('payment_requests')).toBe('Payment request');
     expect(entityLabel('daily_reports')).toBe('Daily report');
   });
 

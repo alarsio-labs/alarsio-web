@@ -3,7 +3,7 @@
 // read-only "Today across sites" above the link (ADR-081). Owner: Identity.
 
 import { useTranslation } from 'react-i18next';
-import { Linking, StyleSheet } from 'react-native';
+import { Linking, StyleSheet, View } from 'react-native';
 
 import { WEB_URL } from '../config/support';
 import type { ReportState, TodayRow } from '../overview/owner-today';
@@ -35,12 +35,37 @@ const REPORT = {
 function SiteCard({ row }: { row: TodayRow }) {
   const { t } = useTranslation();
   const report = REPORT[row.report];
+  // The card is read as one, so its label carries the work too.
+  const work = row.work.map(
+    (i) => `${t('ownerToday.work', { name: i.name, percent: i.percent })}${i.behind ? `, ${t('ownerToday.behind')}` : ''}`,
+  );
+  const label = [row.siteName, t(report.key), ...work].join('. ');
   return (
-    <Card accessible accessibilityLabel={`${row.siteName}. ${t(report.key)}`}>
+    <Card accessible accessibilityLabel={label}>
       <Text bold>{row.siteName}</Text>
       <StatusBadge tone={report.tone} label={t(report.key)} />
       {row.flagged && <StatusBadge tone="attention" label={t('ownerToday.flagged')} />}
       {row.attention > 0 && <Text variant="small">{t('ownerToday.attention', { count: row.attention })}</Text>}
+      {row.work.map((item) => (
+        <View key={item.id}>
+          <Text variant="small">{t('ownerToday.work', { name: item.name, percent: item.percent })}</Text>
+          {item.behind && <StatusBadge tone="attention" label={t('ownerToday.behind')} />}
+        </View>
+      ))}
+    </Card>
+  );
+}
+
+/** Sites with running work and no report today; left out when no site has running work. */
+function DprCard({ rows }: { rows: TodayRow[] }) {
+  const { t } = useTranslation();
+  const running = rows.filter((r) => r.work.length > 0);
+  if (running.length === 0) return null;
+  const missing = running.filter((r) => r.report === 'not_filed');
+  return (
+    <Card accessible>
+      <Text bold>{t('ownerToday.dpr', { count: missing.length })}</Text>
+      <Text>{missing.length === 0 ? t('ownerToday.dprAllFilled') : missing.map((r) => r.siteName).join(', ')}</Text>
     </Card>
   );
 }
@@ -58,6 +83,7 @@ function TodayList({ today, onRetry }: { today: OwnerTodayState; onRetry: () => 
         <EmptyState title={t('ownerToday.empty')} />
       ) : (
         <>
+          <DprCard rows={today.rows} />
           {today.rows.map((row) => (
             <SiteCard key={row.siteId} row={row} />
           ))}
