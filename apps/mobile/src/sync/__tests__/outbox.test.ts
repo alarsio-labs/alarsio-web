@@ -147,15 +147,15 @@ describe('outbox', () => {
     });
 
     it('stamps the India day of the save on the records the server can refuse as back-dated (ADR-085)', async () => {
-      const stamped = ['attendance_days', 'attendance_entries', 'attendance_corrections', 'cash_entries', 'worker_advances', 'material_transactions'] as const;
+      const stamped = ['attendance_days', 'attendance_entries', 'attendance_corrections', 'cash_entries', 'worker_advances', 'material_transactions', 'party_entries'] as const;
       for (const [n, entity] of stamped.entries()) {
         await enqueue(db, { ...entry(n + 1, { site_id: null }), entity }, T0);
       }
       await enqueue(db, { ...entry(9, { site_id: null }), entity: 'daily_reports' }, T0);
 
       const all = await rows(db);
-      expect(all.slice(0, 6).map((r) => JSON.parse(r.payload).saved_on)).toEqual(Array(6).fill('2026-10-20'));
-      expect(JSON.parse(all[6]!.payload)).not.toHaveProperty('saved_on');
+      expect(all.slice(0, stamped.length).map((r) => JSON.parse(r.payload).saved_on)).toEqual(Array(stamped.length).fill('2026-10-20'));
+      expect(JSON.parse(all[stamped.length]!.payload)).not.toHaveProperty('saved_on');
     });
 
     it('stamps the day of the latest save, in India time, and takes a later save over an earlier one', async () => {
@@ -702,6 +702,56 @@ describe('outbox', () => {
       await enqueue(db, visit(1, SITE_B), T0);
       expect(await listRecords(db, USER_A, 'site_visits', { siteId: SITE_A })).toHaveLength(0);
       expect(await listRecords(db, USER_A, 'site_visits', { siteId: SITE_B })).toHaveLength(1);
+    });
+  });
+
+  describe('a report photo whose file is not on the server (#81)', () => {
+    const photo = async (n: number, state: 'waiting' | 'uploaded' | 'refused') => {
+      await enqueue(db, { entity: 'report_photos', recordId: ID(n), authorId: USER_A, payload: {} }, T0);
+      await db.run(`update outbox set status = 'synced' where record_id = ?`, [ID(n)]);
+      await db.run(
+        `insert into report_photo_files (record_id, author_id, report_id, local_uri, storage_path,
+           content_type, size_bytes, state, created_at, updated_at)
+         values (?, ?, ?, 'file:///p.jpg', 'a/b.jpg', 'image/jpeg', 10, ?, 'x', 'x')`,
+        [ID(n), USER_A, ID(9), state],
+      );
+    };
+
+    it('counts a waiting file as unsent and a refused one as needing attention', async () => {
+      await photo(1, 'waiting');
+      await photo(2, 'uploaded');
+      await photo(3, 'refused');
+
+      expect(await countByStatus(db, USER_A)).toMatchObject({ pending: 1, synced: 1, rejected: 1 });
+      expect(await listAttention(db, USER_A)).toEqual([
+        expect.objectContaining({ recordId: ID(3), status: 'rejected', reason: 'photo_file' }),
+      ]);
+    });
+  });
+
+  describe('a money photo whose file is not on the server (ADR-088)', () => {
+    const photo = async (n: number, state: 'waiting' | 'uploaded' | 'refused') => {
+      await enqueue(db, { entity: 'money_photos', recordId: ID(n), authorId: USER_A, payload: {} }, T0);
+      await db.run(`update outbox set status = 'synced', updated_at = '2000-01-01' where record_id = ?`, [ID(n)]);
+      await db.run(
+        `insert into money_photo_files (record_id, author_id, entry_id, local_uri, storage_path,
+           content_type, size_bytes, state, created_at, updated_at)
+         values (?, ?, ?, 'file:///p.jpg', 'a/b.jpg', 'image/jpeg', 10, ?, 'x', 'x')`,
+        [ID(n), USER_A, ID(9), state],
+      );
+    };
+
+    it('counts a waiting file as unsent, a refused one as needing attention, and keeps the waiting row', async () => {
+      await photo(1, 'waiting');
+      await photo(2, 'uploaded');
+      await photo(3, 'refused');
+
+      expect(await countByStatus(db, USER_A)).toMatchObject({ pending: 1, synced: 1, rejected: 1 });
+      expect(await listAttention(db, USER_A)).toEqual([
+        expect.objectContaining({ entity: 'money_photos', recordId: ID(3), reason: 'photo_file' }),
+      ]);
+      await pruneSynced(db, T0);
+      expect((await rows(db)).map((r) => r.record_id)).toEqual([ID(1)]);
     });
   });
 

@@ -190,7 +190,11 @@ export function startSyncEngine(
     await refreshCounts();
     // After the push, so what the push just got accepted is what the hook sees.
     // Its message can name files and hosts, so a failure is dropped, not shown.
-    if (afterRun && result.kind !== 'signed_out') await afterRun(db, userId).catch(() => undefined);
+    if (afterRun && result.kind !== 'signed_out') {
+      await afterRun(db, userId).catch(() => undefined);
+      // The hook can finish a send the counts include (a photo file), so read them again.
+      await refreshCounts();
+    }
     // Pull after the push, so the server balance already includes what was sent.
     if (mirrorSource && result.kind !== 'signed_out' && pullDue()) {
       forcePull = false;

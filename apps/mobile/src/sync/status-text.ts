@@ -21,6 +21,10 @@ const ENTITY_LABELS = {
   worker_advances: 'sync.entity.worker_advances',
   cash_entries: 'sync.entity.cash_entries',
   material_requests: 'sync.entity.material_requests',
+  parties: 'sync.entity.parties',
+  party_entries: 'sync.entity.party_entries',
+  payment_requests: 'sync.entity.payment_requests',
+  money_photos: 'sync.entity.money_photos',
 } as const satisfies Record<SyncEntity, string>;
 
 export function entityLabel(entity: SyncEntity): string {
@@ -44,6 +48,8 @@ const REASONS = {
   sent_back: 'sync.reason.sent_back',
   locked: 'sync.reason.locked',
   outside_edit_window: 'sync.reason.outside_edit_window',
+  // Set on the phone by listAttention, not by the server.
+  photo_file: 'sync.reason.photo_file',
 } as const;
 
 const isKnownReason = (reason: string): reason is keyof typeof REASONS => reason in REASONS;

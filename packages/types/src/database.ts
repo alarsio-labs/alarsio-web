@@ -566,6 +566,39 @@ export type Database = {
           },
         ];
       };
+      edit_reviews: {
+        Row: {
+          audit_id: number;
+          checked_at: string;
+          checked_by: string;
+          id: string;
+          org_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          audit_id: number;
+          checked_at?: string;
+          checked_by?: string;
+          id?: string;
+          org_id: string;
+        };
+        Update: {
+          audit_id?: number;
+          checked_at?: string;
+          checked_by?: string;
+          id?: string;
+          org_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "edit_reviews_org_id_fkey";
+            columns: ["org_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       invites: {
         Row: {
           accepted_at: string | null;
@@ -846,6 +879,75 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "organizations";
             referencedColumns: ["id"];
+          },
+        ];
+      };
+      money_photos: {
+        Row: {
+          bill_id: string | null;
+          content_type: string;
+          created_at: string;
+          id: string;
+          org_id: string;
+          request_id: string | null;
+          site_id: string;
+          size_bytes: number;
+          storage_path: string;
+          uploaded_by: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          bill_id?: string | null;
+          content_type: string;
+          created_at?: string;
+          id?: string;
+          org_id: string;
+          request_id?: string | null;
+          site_id: string;
+          size_bytes: number;
+          storage_path: string;
+          uploaded_by?: string;
+        };
+        Update: {
+          bill_id?: string | null;
+          content_type?: string;
+          created_at?: string;
+          id?: string;
+          org_id?: string;
+          request_id?: string | null;
+          site_id?: string;
+          size_bytes?: number;
+          storage_path?: string;
+          uploaded_by?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "money_photos_bill_fk";
+            columns: ["bill_id", "site_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "party_entries";
+            referencedColumns: ["id", "site_id", "org_id"];
+          },
+          {
+            foreignKeyName: "money_photos_bill_fk";
+            columns: ["bill_id", "site_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "party_ledger_lines";
+            referencedColumns: ["id", "site_id", "org_id"];
+          },
+          {
+            foreignKeyName: "money_photos_request_fk";
+            columns: ["request_id", "site_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "payment_request_status";
+            referencedColumns: ["id", "site_id", "org_id"];
+          },
+          {
+            foreignKeyName: "money_photos_request_fk";
+            columns: ["request_id", "site_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "payment_requests";
+            referencedColumns: ["id", "site_id", "org_id"];
           },
         ];
       };
@@ -2436,6 +2538,60 @@ export type Database = {
           },
         ];
       };
+      edit_events: {
+        Row: {
+          actor_id: string | null;
+          audit_id: number;
+          new_data: Json | null;
+          occurred_at: string;
+          old_data: Json | null;
+          org_id: string | null;
+          row_id: string;
+          site_id: string | null;
+          table_name: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          actor_id?: string | null;
+          audit_id?: number | null;
+          new_data?: Json | null;
+          occurred_at?: string | null;
+          old_data?: Json | null;
+          org_id?: string | null;
+          row_id?: string | null;
+          site_id?: never;
+          table_name?: string | null;
+        };
+        Update: {
+          actor_id?: string | null;
+          audit_id?: number | null;
+          new_data?: Json | null;
+          occurred_at?: string | null;
+          old_data?: Json | null;
+          org_id?: string | null;
+          row_id?: string | null;
+          site_id?: never;
+          table_name?: string | null;
+        };
+        Relationships: [];
+      };
+      edit_review_queue: {
+        Row: {
+          actor_id: string | null;
+          audit_id: number;
+          checked_at: string | null;
+          checked_by: string | null;
+          new_data: Json | null;
+          occurred_at: string;
+          old_data: Json | null;
+          org_id: string | null;
+          row_id: string;
+          site_id: string | null;
+          table_name: string;
+        };
+        ComputedFields: never;
+        Relationships: [];
+      };
       material_alerts: {
         Row: {
           alert: string | null;
@@ -3543,6 +3699,7 @@ export type Database = {
       is_org_member: { Args: { p_org_id: string }; Returns: boolean };
       is_org_owner: { Args: { p_org_id: string }; Returns: boolean };
       is_own_daily_report: { Args: { p_report_id: string }; Returns: boolean };
+      is_own_money_record: { Args: { p_id: string }; Returns: boolean };
       is_staff: { Args: Record<PropertyKey, never>; Returns: boolean };
       lock_party_balance: {
         Args: { p_party_id: string; p_site_id: string };
@@ -3801,6 +3958,16 @@ export type Database = {
         };
       };
       sync_material_transactions: {
+        Args: { p_payload: Json; p_record_id: string };
+        Returns: Database["public"]["CompositeTypes"]["sync_result"];
+        SetofOptions: {
+          from: "*";
+          to: "sync_result";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      sync_money_photos: {
         Args: { p_payload: Json; p_record_id: string };
         Returns: Database["public"]["CompositeTypes"]["sync_result"];
         SetofOptions: {

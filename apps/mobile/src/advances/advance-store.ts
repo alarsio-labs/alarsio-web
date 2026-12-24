@@ -8,7 +8,7 @@
 
 import type { DeviceDb } from '../db/device-db';
 import { enqueue, listRecords, newRecordId } from '../sync/outbox';
-import type { OutboxStatus } from '../sync/entities';
+import { isRefused, type OutboxStatus } from '../sync/entities';
 import { istDate, readRosterOn, readSiteAdvances, readSiteWorkers } from '../sync/pull';
 import { AdvanceError, buildAdvance, buildPayload, parsePayload, type AdvanceInput, type StoredAdvance } from './advance';
 
@@ -84,9 +84,9 @@ export async function loadSiteAdvances(db: DeviceDb, userId: string, siteId: str
       advance: { siteId: m.siteId, workerId: m.workerId, paidOn: m.paidOn, amountPaise: m.amountPaise, note: m.note, reversesId: m.reversesId },
     }));
   const all = [...parsed, ...fromMirror].sort((a, b) => b.advance.paidOn.localeCompare(a.advance.paidOn));
-  // A rejected cancellation did not happen, so the advance can be cancelled again.
+  // A refused cancellation did not happen, so the advance can be cancelled again.
   const cancelledIds = new Set(
-    all.filter((p) => p.advance.reversesId !== null && p.status !== 'rejected').map((p) => p.advance.reversesId),
+    all.filter((p) => p.advance.reversesId !== null && !isRefused(p.status)).map((p) => p.advance.reversesId),
   );
   return all.map(({ advance, ...row }): SiteAdvance => {
     const cancelled = cancelledIds.has(row.recordId);

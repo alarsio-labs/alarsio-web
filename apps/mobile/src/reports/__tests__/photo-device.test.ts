@@ -1,4 +1,4 @@
-import { supabasePhotoStorage, pickAndCompress, PHOTO_MAX_SIDE, PHOTO_QUALITY, expoPhotoFiles } from '../photo-device';
+import { supabasePhotoStorage, pickAndCompress, PHOTO_MAX_SIDE, PHOTO_QUALITY, devicePhotoFiles, expoPhotoFiles } from '../photo-device';
 import { importLegacyDeviceFiles } from '../../db/device-files';
 import type { DeviceDb } from '../../db/device-db';
 import { deviceMigrations } from '../../db/migrations';
@@ -157,6 +157,14 @@ describe('photo device adapters (#81 PR 2)', () => {
       expect((await expoPhotoFiles.read(kept.uri)).length).toBe(4321);
     });
 
+    it('keeps another kind of photo apart from report photos', async () => {
+      mockFs.files.set('file:///cache/out.jpg', 9);
+      const kept = await devicePhotoFiles('avatars').keep('file:///cache/out.jpg', USER);
+      expect(kept.uri).toBe(`avatars/${USER}.jpg`);
+      expect((await devicePhotoFiles('avatars').read(kept.uri)).length).toBe(9);
+      await expect(expoPhotoFiles.read(kept.uri)).rejects.toThrow('unavailable');
+    });
+
     it('removes the compressed cache file after keeping a copy', async () => {
       mockFs.files.set('file:///cache/out.jpg', 10);
       await expoPhotoFiles.keep('file:///cache/out.jpg', USER);
@@ -226,6 +234,12 @@ describe('photo device adapters (#81 PR 2)', () => {
           options: { contentType: 'image/jpeg', upsert: false, headers: { Authorization: 'Bearer tok-1' } },
         },
       ]);
+    });
+
+    it('uploads to the bucket it is given', async () => {
+      const c = client({});
+      await supabasePhotoStorage(c.supabase, 'avatars').upload(USER, 'p.jpg', new Uint8Array(3), 'image/jpeg');
+      expect(c.uploads[0]!.bucket).toBe('avatars');
     });
 
     it("refuses to upload under someone else's session, or with none, and sends nothing (ADR-020)", async () => {

@@ -16,6 +16,7 @@ const LINKS: { id: LinkId; path: string; section: Section; roles: AppRole[]; sit
   { id: "overview", path: "/overview", section: "today", roles: ["owner", "project_manager"] },
   { id: "reports", path: "/reports", section: "reports", roles: ["owner", "project_manager", "supervisor"], site: true },
   { id: "attendance", path: "/attendance", section: "today", roles: ["owner", "project_manager"], site: true },
+  { id: "edits", path: "/edits", section: "today", roles: ["owner"] },
   { id: "sites", path: "/sites", section: "sites", roles: ["owner", "project_manager"] },
   { id: "materials", path: "/materials", section: "sites", roles: ["owner", "project_manager"], site: true },
   { id: "workers", path: "/workers", section: "sites", roles: ["owner", "project_manager", "accountant"], site: true },
@@ -26,7 +27,7 @@ const LINKS: { id: LinkId; path: string; section: Section; roles: AppRole[]; sit
   // #135: owners could not find the export page (smoke test S15).
   { id: "export", path: "/export", section: "reports", roles: ["owner"] }
 ];
-type LinkId = "overview" | "reports" | "attendance" | "sites" | "materials" | "workers" | "wages" | "advances" | "payments" | "team" | "export";
+type LinkId = "overview" | "reports" | "attendance" | "edits" | "sites" | "materials" | "workers" | "wages" | "advances" | "payments" | "team" | "export";
 
 function linksFor(role: AppRole, query: string, lang: Lang, only?: (l: (typeof LINKS)[number]) => boolean): OrgLink[] {
   return LINKS.filter((l) => l.roles.includes(role) && (only?.(l) ?? true)).map(({ id, path, section }) => ({

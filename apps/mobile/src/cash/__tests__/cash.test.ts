@@ -120,6 +120,7 @@ describe('cashBalance', () => {
     workerName: '',
     cancelled: false,
     office: false,
+    paidRequest: false,
     canCancel: false,
     ...over,
   });

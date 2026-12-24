@@ -33,7 +33,11 @@ jest.mock('../sync/supabase-transport', () => ({ supabaseTransport: () => 'trans
 jest.mock('../sync/supabase-mirror-source', () => ({ supabaseMirrorSource: () => 'mirror-source' }));
 jest.mock('../sync/engine', () => ({ startSyncEngine: jest.fn() }));
 // The photo adapters are native; the wiring only has to hand them to the uploader.
-jest.mock('../reports/photo-device', () => ({ expoPhotoFiles: 'files', supabasePhotoStorage: () => 'storage' }));
+jest.mock('../reports/photo-device', () => ({
+  expoPhotoFiles: 'files',
+  devicePhotoFiles: (kind: string) => kind,
+  supabasePhotoStorage: (_supabase: unknown, bucket = 'report-photos') => (bucket === 'report-photos' ? 'storage' : bucket),
+}));
 jest.mock('../reports/photo-upload', () => ({ runPhotoUploads: jest.fn(async () => ({ uploaded: 0, refused: 0, retry: 0 })) }));
 // The "Wi-Fi only" choice and the kind of connection, for the photo upload gate (ADR-080).
 const mockStore = new Map<string, string>();
@@ -115,6 +119,8 @@ describe('home route wiring', () => {
     const options = jest.mocked(startSyncEngine).mock.calls[0]![2];
     await options.afterRun!(mockDb, USER.id);
     expect(runPhotoUploads).toHaveBeenCalledWith(mockDb, USER.id, 'storage', 'files');
+    // Bill and request photos go to their own bucket and queue (ADR-088).
+    expect(runPhotoUploads).toHaveBeenCalledWith(mockDb, USER.id, 'money-photos', 'money-photos', expect.any(Date), expect.objectContaining({ table: 'money_photo_files', entity: 'money_photos' }));
   });
 
   describe('photo uploads and "Wi-Fi only" (ADR-080)', () => {
@@ -133,7 +139,7 @@ describe('home route wiring', () => {
     it('uploads on mobile data while the setting is off', async () => {
       mockNetType = 'cellular';
       await afterRun();
-      expect(runPhotoUploads).toHaveBeenCalledTimes(1);
+      expect(runPhotoUploads).toHaveBeenCalledTimes(2);
     });
 
     it('holds the photos on mobile data when Wi-Fi only is on', async () => {
@@ -147,7 +153,7 @@ describe('home route wiring', () => {
       mockStore.set('alarsio.photos.wifiOnly', '1');
       mockNetType = 'wifi';
       await afterRun();
-      expect(runPhotoUploads).toHaveBeenCalledTimes(1);
+      expect(runPhotoUploads).toHaveBeenCalledTimes(2);
     });
   });
 

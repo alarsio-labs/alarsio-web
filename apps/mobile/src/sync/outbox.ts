@@ -31,6 +31,7 @@ const STAMPED: readonly SyncEntity[] = [
   'cash_entries',
   'worker_advances',
   'material_transactions',
+  'party_entries',
 ];
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -280,11 +281,20 @@ export async function recoverInterrupted(db: DeviceDb, now: Date = new Date()): 
 
 export const SYNCED_KEEP_DAYS = 90;
 
+// A photo is two sends: the record, then its file (#81, ADR-088). A file still to go keeps the
+// record waiting, and a refused one needs attention.
+const PHOTO_ENTITIES = `('report_photos', 'money_photos')`;
+const PHOTO_FILES = `(select record_id, state from report_photo_files
+  union all select record_id, state from money_photo_files)`;
+const SEND_STATUS = `case when status = 'synced' and entity in ${PHOTO_ENTITIES} then coalesce(
+  (select case f.state when 'waiting' then 'pending' when 'refused' then 'rejected' end
+     from ${PHOTO_FILES} f where f.record_id = outbox.record_id), 'synced') else status end`;
+
 /**
  * Run once on app start, next to `recoverInterrupted` (ADR-073). Deletes `synced`
  * rows not touched for 90 days, so the outbox stops growing for ever. The server
  * keeps the record. Never deletes a row a screen still needs: a visit with no
- * check-out, a draft report, or a report photo whose file is still waiting.
+ * check-out, a draft report, or a photo whose file is still waiting.
  */
 export async function pruneSynced(db: DeviceDb, now: Date = new Date()): Promise<number> {
   const cutoff = new Date(now.getTime() - SYNCED_KEEP_DAYS * 86_400_000).toISOString();
@@ -293,8 +303,8 @@ export async function pruneSynced(db: DeviceDb, now: Date = new Date()): Promise
       where status = 'synced' and updated_at < ?
         and not (entity = 'site_visits' and json_extract(payload, '$.check_out_at') is null)
         and not (entity = 'daily_reports' and json_extract(payload, '$.status') = 'draft')
-        and not (entity = 'report_photos' and exists (
-              select 1 from report_photo_files f where f.record_id = outbox.record_id and f.state = 'waiting'))`,
+        and not (entity in ${PHOTO_ENTITIES} and exists (
+              select 1 from ${PHOTO_FILES} f where f.record_id = outbox.record_id and f.state = 'waiting'))`,
     [cutoff],
   );
   return changes;
@@ -321,10 +331,10 @@ export async function countByStatus(
   const rows =
     authorId === undefined
       ? await db.all<{ status: OutboxStatus; n: number }>(
-          `select status, count(*) as n from outbox group by status`,
+          `select ${SEND_STATUS} as status, count(*) as n from outbox group by 1`,
         )
       : await db.all<{ status: OutboxStatus; n: number }>(
-          `select status, count(*) as n from outbox where author_id = ? group by status`,
+          `select ${SEND_STATUS} as status, count(*) as n from outbox where author_id = ? group by 1`,
           [authorId.toLowerCase()],
         );
   for (const row of rows) counts[row.status] = row.n;
@@ -372,14 +382,15 @@ export async function listAttention(db: DeviceDb, authorId: string, limit = 50):
     site_id: string | null;
     day: string | null;
   }>(
-    `select entity, record_id, status, reason, updated_at,
+    `select entity, record_id, ${SEND_STATUS} as status,
+            case when status = 'synced' then 'photo_file' else reason end as reason, updated_at,
             coalesce(
               json_extract(payload, '$.site_id'),
               (select m.site_id from mirror_materials m where m.id = json_extract(payload, '$.material_id'))
             ) as site_id,
             coalesce(json_extract(payload, '$.report_date'), json_extract(payload, '$.attendance_date')) as day
        from outbox
-      where status in ('conflict', 'rejected') and author_id = ?
+      where ${SEND_STATUS} in ('conflict', 'rejected') and author_id = ?
       order by updated_at desc, seq desc
       limit ?`,
     [authorId.toLowerCase(), Math.max(1, limit)],

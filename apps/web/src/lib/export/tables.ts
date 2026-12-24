@@ -233,6 +233,13 @@ export const EXPORT_TABLES: readonly ExportTable[] = [
     orgColumn: "org_id",
     columns: ["id", "org_id", "site_id", "party_id", "amount_paise", "note", "status", "requested_by", "requested_at", "reviewed_by", "reviewed_at", "reason", "cash_entry_id", "party_entry_id", "undone_by", "undone_at"]
   },
+  {
+    table: "money_photos",
+    group: "Party ledger",
+    about: "Photos attached to bills and payment requests. The file names only, not the pictures.",
+    orgColumn: "org_id",
+    columns: ["id", "org_id", "site_id", "bill_id", "request_id", "storage_path", "size_bytes", "content_type", "uploaded_by", "created_at"]
+  },
   // Wage Summaries
   {
     table: "wage_periods",
@@ -285,6 +292,13 @@ export const EXPORT_TABLES: readonly ExportTable[] = [
     about: "The change history: who changed which record, when, and how.",
     orgColumn: "org_id",
     columns: ["id", "table_name", "row_id", "operation", "actor_id", "org_id", "occurred_at"]
+  },
+  {
+    table: "edit_reviews",
+    group: "Audit",
+    about: "Which edits the owner marked Checked, who did and when. audit_id is the id in audit_log.",
+    orgColumn: "org_id",
+    columns: ["id", "org_id", "audit_id", "checked_by", "checked_at"]
   }
 ];
 

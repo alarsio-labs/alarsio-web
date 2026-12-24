@@ -17,6 +17,7 @@ import {
   photoPath,
   type UploadState,
 } from './photo';
+import { REPORT_PHOTOS, type PhotoQueue } from './photo-upload';
 import { parsePayload, type Report } from './report';
 import type { StoredReport } from './report-store';
 
@@ -50,10 +51,75 @@ async function ownReport(db: DeviceDb, userId: string, recordId: string): Promis
   return found ? parsePayload(found.payload) : null;
 }
 
+/** A queue photos are added to. The names come from code, never from input. */
+export interface AddQueue extends PhotoQueue {
+  /** The queue's column for what the photo belongs to. */
+  parentColumn: 'report_id' | 'entry_id';
+  /** The most photos one parent may have. */
+  max: number;
+}
+
 /**
- * Adds a photo to this user's saved report: keeps the file, queues it, and saves
- * its metadata to send. Anything refused throws a PhotoError and leaves nothing
- * behind. Returns the photo's record id.
+ * Keeps a picked image, queues its file and saves its metadata to send. Anything
+ * refused throws and leaves nothing behind. `parent` is the saved record the photo
+ * belongs to, already checked to be this user's. Returns the photo's record id.
+ */
+export async function queuePhoto(
+  db: DeviceDb,
+  userId: string,
+  queue: AddQueue,
+  parent: { orgId: string; siteId: string; id: string },
+  payload: (file: { storagePath: string; sizeBytes: number }) => Record<string, unknown>,
+  sourceUri: string,
+  files: PhotoFiles,
+  now: Date,
+): Promise<string> {
+  const author = userId.toLowerCase();
+  const parentId = parent.id.toLowerCase();
+  const [count] = await db.all<{ n: number }>(
+    `select count(*) as n from ${queue.table} where author_id = ? and ${queue.parentColumn} = ?`,
+    [author, parentId],
+  );
+  if ((count?.n ?? 0) >= queue.max) throw new PhotoError('too_many');
+
+  const photoId = newRecordId().toLowerCase();
+  const kept = await files.keep(sourceUri, photoId);
+  const storagePath = photoPath(parent, parentId, photoId);
+  const at = now.toISOString();
+  let queued = false;
+  try {
+    checkPhotoSize(kept.sizeBytes);
+    // Two steps, not one transaction: enqueue opens its own, and they do not nest.
+    // The file row first, so a photo whose metadata is saved always has its file.
+    await db.transaction(async () => {
+      await db.run(
+        `insert into ${queue.table}
+           (record_id, author_id, ${queue.parentColumn}, local_uri, storage_path, content_type, size_bytes, created_at, updated_at)
+         values (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [photoId, author, parentId, kept.uri, storagePath, PHOTO_CONTENT_TYPE, kept.sizeBytes, at, at],
+      );
+    });
+    queued = true;
+    await enqueue(
+      db,
+      { entity: queue.entity, recordId: photoId, authorId: userId, payload: payload({ storagePath, sizeBytes: kept.sizeBytes }) },
+      now,
+    );
+  } catch (error) {
+    if (queued) {
+      await db.run(`delete from ${queue.table} where record_id = ?`, [photoId]).catch(() => undefined);
+    }
+    await files.remove(kept.uri).catch(() => undefined);
+    throw error;
+  }
+  return photoId;
+}
+
+const REPORT_QUEUE: AddQueue = { ...REPORT_PHOTOS, parentColumn: 'report_id', max: PHOTO_LIMITS.perReport };
+
+/**
+ * Adds a photo to this user's saved report (see queuePhoto). Returns the photo's
+ * record id.
  */
 export async function addPhoto(
   db: DeviceDb,
@@ -68,48 +134,16 @@ export async function addPhoto(
   if (!own) throw new PhotoError('report_not_saved');
 
   const reportId = report.recordId.toLowerCase();
-  const [count] = await db.all<{ n: number }>(
-    `select count(*) as n from report_photo_files where author_id = ? and report_id = ?`,
-    [userId.toLowerCase(), reportId],
+  return queuePhoto(
+    db,
+    userId,
+    REPORT_QUEUE,
+    { ...own, id: reportId },
+    (file) => buildPhotoPayload({ reportId, ...file }),
+    sourceUri,
+    files,
+    now,
   );
-  if ((count?.n ?? 0) >= PHOTO_LIMITS.perReport) throw new PhotoError('too_many');
-
-  const photoId = newRecordId().toLowerCase();
-  const kept = await files.keep(sourceUri, photoId);
-  const storagePath = photoPath(own, reportId, photoId);
-  const at = now.toISOString();
-  let queued = false;
-  try {
-    checkPhotoSize(kept.sizeBytes);
-    // Two steps, not one transaction: enqueue opens its own, and they do not nest.
-    // The file row first, so a photo whose metadata is saved always has its file.
-    await db.transaction(async () => {
-      await db.run(
-        `insert into report_photo_files
-           (record_id, author_id, report_id, local_uri, storage_path, content_type, size_bytes, created_at, updated_at)
-         values (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        [photoId, userId.toLowerCase(), reportId, kept.uri, storagePath, PHOTO_CONTENT_TYPE, kept.sizeBytes, at, at],
-      );
-    });
-    queued = true;
-    await enqueue(
-      db,
-      {
-        entity: 'report_photos',
-        recordId: photoId,
-        authorId: userId,
-        payload: buildPhotoPayload({ reportId, storagePath, sizeBytes: kept.sizeBytes }),
-      },
-      now,
-    );
-  } catch (error) {
-    if (queued) {
-      await db.run(`delete from report_photo_files where record_id = ?`, [photoId]).catch(() => undefined);
-    }
-    await files.remove(kept.uri).catch(() => undefined);
-    throw error;
-  }
-  return photoId;
 }
 
 /** This user's photos of one report, oldest first, with where each stands. */
