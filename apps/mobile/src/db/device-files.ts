@@ -2,8 +2,8 @@ import { Directory, File, Paths } from 'expo-file-system';
 
 import type { DeviceDb } from './device-db';
 
-export type DeviceFileKind = 'report-photos' | 'avatars';
-const kinds: readonly DeviceFileKind[] = ['report-photos', 'avatars'];
+export type DeviceFileKind = 'report-photos' | 'avatars' | 'money-photos';
+const kinds: readonly DeviceFileKind[] = ['report-photos', 'avatars', 'money-photos'];
 const fileName = /^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.jpg$/i;
 
 export async function storeDeviceFile(db: DeviceDb, kind: DeviceFileKind, id: string, bytes: Uint8Array): Promise<void> {

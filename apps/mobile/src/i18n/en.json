@@ -20,7 +20,7 @@
   "photos": {
     "title": "Photos",
     "wifiOnly": "Upload photos on Wi-Fi only",
-    "body": "Photos in your reports wait on this phone until Wi-Fi is on, so they do not use mobile data. The report itself still sends on any network."
+    "body": "Photos of reports, bills and payment requests wait on this phone until Wi-Fi is on, so they do not use mobile data. The record itself still sends on any network."
   },
   "settings": {
     "legal": "Legal and contact",
@@ -235,7 +235,8 @@
       "material_requests": "Material request",
       "parties": "Party",
       "party_entries": "Party bill",
-      "payment_requests": "Payment request"
+      "payment_requests": "Payment request",
+      "money_photos": "Bill or request photo"
     },
     "reason": {
       "appBug": "The app sent this wrongly. Please report it.",
@@ -569,6 +570,16 @@
     "requestPaid": "Paid",
     "requestDeclined": "Declined: {{reason}}",
     "requestUndone": "Payment undone",
+    "photo": {
+      "add": "Add a photo",
+      "tooMany": "A bill or request can have {{max}} photos at most.",
+      "notFound": "Photos cannot be added here from this phone.",
+      "waitingForEntry": "Photo waiting for its bill or request",
+      "reason": {
+        "permission_denied": "You can't add photos here any more.",
+        "invalid_input": "This photo isn't valid, or there are already three photos."
+      }
+    },
     "error": {
       "name_required": "Enter the party's name.",
       "name_too_long": "Keep the name within {{nameMax}} characters.",

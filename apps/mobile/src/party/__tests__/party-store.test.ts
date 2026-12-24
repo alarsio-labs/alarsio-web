@@ -161,7 +161,7 @@ describe('party store', () => {
       const { requests, waiting } = await loadSiteParties(db, USER_A, SITE);
 
       expect(requests).toEqual([
-        { recordId: id, partyId: SHARMA, amountPaise: 100000, note: null, status: 'pending', reason: null, decision: null, declineReason: null },
+        { recordId: id, partyId: SHARMA, amountPaise: 100000, note: null, status: 'pending', reason: null, decision: null, declineReason: null, canAddPhoto: true },
       ]);
       expect(waiting).toBe(1);
     });

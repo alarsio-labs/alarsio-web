@@ -164,6 +164,7 @@ export async function loadSiteParties(db: DeviceDb, userId: string, siteId: stri
         reversesId: bill.reversesId,
         cancelled,
         canCancel: mine && row.kind === 'bill' && bill.reversesId === null && row.status === 'synced' && !cancelled,
+        canAddPhoto: mine && bill.reversesId === null && !isRefused(row.status) && !cancelled,
       };
     })
     .sort((a, b) => b.entryDate.localeCompare(a.entryDate));
@@ -174,14 +175,24 @@ export async function loadSiteParties(db: DeviceDb, userId: string, siteId: stri
     const answer = decided.get(row.recordId);
     return request === null
       ? []
-      : [{ ...request, recordId: row.recordId, status: row.status, reason: row.reason, decision: answer?.status ?? null, declineReason: answer?.reason ?? null }];
+      : [
+          {
+            ...request,
+            recordId: row.recordId,
+            status: row.status,
+            reason: row.reason,
+            decision: answer?.status ?? null,
+            declineReason: answer?.reason ?? null,
+            canAddPhoto: !isRefused(row.status),
+          },
+        ];
   });
   const sentIds = new Set(sent.map((r) => r.recordId));
   const requests: RequestLine[] = [
     ...sent,
     ...mirroredRequests
       .filter((m) => !sentIds.has(m.id))
-      .map((m) => ({ recordId: m.id, partyId: m.partyId, amountPaise: m.amountPaise, note: m.note, status: 'synced' as const, reason: null, decision: m.status, declineReason: m.reason })),
+      .map((m) => ({ recordId: m.id, partyId: m.partyId, amountPaise: m.amountPaise, note: m.note, status: 'synced' as const, reason: null, decision: m.status, declineReason: m.reason, canAddPhoto: false })),
   ];
   return {
     parties: parties.map((p) => ({ ...p, balance: partyBalance(lines, p.id) })),

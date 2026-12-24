@@ -247,6 +247,10 @@ counts nothing of another user's or a rejected entry, and is typed when the phon
 "File a report" stays **unticked**: no phone screen writes attendance entries until #79 PR 2
 (mark-all, ADR-034 D2), and it has not run on a phone against the team project (#58).*
 
+*The phone adds up to three photos to a saved supplier bill or payment request (ADR-088): saved offline and
+encrypted, sent after the bill or request, never edited or deleted, and held for Wi-Fi when that setting is on;
+unit and screen tested, not run on a handset. The web does not show these photos yet.*
+
 *The phone takes report photos in #105 (ADR-037). "Photos optional, and never blocking submission" was already
 ticked for the database; `photo-store.test.ts`, `photo-upload.test.ts` and `DailyReportPhotos.test.tsx` now prove the
 phone side: a photo is compressed and saved with no network, the report saves and submits whatever the photos' state,
@@ -360,7 +364,7 @@ project (#58).*
 *The home screen shows the signed-in user's sync status (#68): counts, an honest
 sync line that never says "submitted", the conflict and rejected records with their
 reason, and Sync now. Each capture screen shows each record's own status; "syncing" is
-shown there as waiting to send, and in the summary as sending. A report photo counts as
+shown there as waiting to send, and in the summary as sending. A report, bill or request photo counts as
 unsent until its file is uploaded, and as needing attention if the server refuses the file.*
 
 *A write to a record a manager has already approved is answered `conflict` / `locked` by

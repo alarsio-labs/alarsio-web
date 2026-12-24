@@ -185,6 +185,8 @@ export interface RequestLine extends PaymentRequest {
   decision: Decision | null;
   /** Why it was declined. */
   declineReason: string | null;
+  /** Only this phone's own request, unless the server refused it. */
+  canAddPhoto: boolean;
 }
 
 /** One row of a party's account at a site: a bill (money owed), a payment, or the cancellation of either. */
@@ -202,6 +204,8 @@ export interface BillLine {
   cancelled: boolean;
   /** Only a bill the server holds can be cancelled, once. */
   canCancel: boolean;
+  /** Only this phone's own bill, not refused or cancelled. */
+  canAddPhoto: boolean;
 }
 
 export interface PartyBalance {
