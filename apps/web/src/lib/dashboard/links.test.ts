@@ -6,7 +6,7 @@ const labels = (role: Parameters<typeof orgLinks>[0]) => orgLinks(role, "org-1")
 // The same rules the dashboard drew before the v2 restyle, role by role.
 describe("orgLinks", () => {
   it("gives the owner every page, Team and Export included", () => {
-    expect(labels("owner")).toEqual(["Overview", "Daily reports", "Attendance", "Edit review", "Sites", "Materials", "Workers", "Wages", "Advances", "Team", "Export"]);
+    expect(labels("owner")).toEqual(["Overview", "Daily reports", "Attendance", "Edit review", "Sites", "Materials", "Workers", "Wages", "Advances", "Payments", "Team", "Export"]);
   });
 
   it("shows Export to the owner only (#135)", () => {
@@ -21,8 +21,12 @@ describe("orgLinks", () => {
     expect(labels("supervisor")).toEqual(["Daily reports", "Advances"]);
   });
 
-  it("gives an accountant Workers, Wages and Advances, and no reports", () => {
-    expect(labels("accountant")).toEqual(["Workers", "Wages", "Advances"]);
+  it("gives an accountant Workers, Wages, Advances and Payments, and no reports", () => {
+    expect(labels("accountant")).toEqual(["Workers", "Wages", "Advances", "Payments"]);
+  });
+
+  it("keeps Payments from a project manager and a supervisor, who cannot review them", () => {
+    for (const role of ["project_manager", "supervisor"] as const) expect(labels(role)).not.toContain("Payments");
   });
 
   it("keeps Advances from a project manager, who cannot read them", () => {
@@ -34,11 +38,11 @@ describe("orgLinks", () => {
     expect(tabs("owner")).toEqual([
       ["today", ["Overview", "Attendance", "Edit review"]],
       ["sites", ["Sites", "Materials", "Workers"]],
-      ["reports", ["Daily reports", "Wages", "Advances", "Export"]],
+      ["reports", ["Daily reports", "Wages", "Advances", "Payments", "Export"]],
       ["more", ["Team"]]
     ]);
     expect(tabs("supervisor")).toEqual([["reports", ["Daily reports", "Advances"]]]);
-    expect(tabs("accountant")).toEqual([["sites", ["Workers"]], ["reports", ["Wages", "Advances"]]]);
+    expect(tabs("accountant")).toEqual([["sites", ["Workers"]], ["reports", ["Wages", "Advances", "Payments"]]]);
   });
 
   it("puts the organisation on every link", () => {

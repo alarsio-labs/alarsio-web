@@ -24,7 +24,7 @@ function toPaise(v: unknown): number | null {
 }
 
 /** A real calendar day, not later than tomorrow in UTC (the server's own limit). */
-function cleanDay(v: unknown, now: Date): string | null {
+export function cleanDay(v: unknown, now: Date): string | null {
   if (typeof v !== "string" || !DAY.test(v)) return null;
   const day = new Date(`${v}T00:00:00Z`);
   if (Number.isNaN(day.getTime()) || day.toISOString().slice(0, 10) !== v) return null;

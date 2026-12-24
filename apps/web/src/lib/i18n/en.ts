@@ -26,6 +26,8 @@ export const en = {
   "link.wages.note": "Periods, lock, export",
   "link.advances": "Advances",
   "link.advances.note": "Money paid before payday",
+  "link.payments": "Payments",
+  "link.payments.note": "Pay or decline site requests",
   "link.team": "Team",
   "link.team.note": "Invite and manage",
   "link.export": "Export",
