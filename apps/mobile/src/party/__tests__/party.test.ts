@@ -162,6 +162,7 @@ describe('partyBalance', () => {
     reason: null,
     cancelled: false,
     canCancel: false,
+    canAddPhoto: false,
     ...over,
   });
 

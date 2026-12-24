@@ -11,7 +11,8 @@ import { getSupabase } from '../../lib/supabase';
 import { useOwnerToday } from '../../overview/use-owner-today';
 import { HomeScreen } from '../../screens/HomeScreen';
 import { WebHomeScreen } from '../../screens/WebHomeScreen';
-import { expoPhotoFiles, supabasePhotoStorage } from '../../reports/photo-device';
+import { devicePhotoFiles, expoPhotoFiles, supabasePhotoStorage } from '../../reports/photo-device';
+import { MONEY_PHOTOS } from '../../party/money-photo';
 import { photosMayGo } from '../../reports/photo-network';
 import { runPhotoUploads } from '../../reports/photo-upload';
 import { startSyncEngine } from '../../sync/engine';
@@ -28,11 +29,12 @@ const startSync = config.ok
       return startSyncEngine(db, supabaseTransport(supabase), {
         userId,
         mirrorSource: supabaseMirrorSource(supabase),
-        // Daily Reporting's photo files go up after each run, once their metadata is accepted (#81).
+        // Report, bill and request photo files go up after each run, once their metadata is accepted (#81, ADR-088).
         // With "Wi-Fi only" on they wait for Wi-Fi; the next run tries again (ADR-080).
         afterRun: async (database, uid) => {
           if (!(await photosMayGo(AsyncStorage, NetInfo))) return;
           await runPhotoUploads(database, uid, supabasePhotoStorage(supabase), expoPhotoFiles);
+          await runPhotoUploads(database, uid, supabasePhotoStorage(supabase, 'money-photos'), devicePhotoFiles('money-photos'), new Date(), MONEY_PHOTOS);
         },
       });
     }

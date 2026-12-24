@@ -281,11 +281,20 @@ export async function recoverInterrupted(db: DeviceDb, now: Date = new Date()): 
 
 export const SYNCED_KEEP_DAYS = 90;
 
+// A photo is two sends: the record, then its file (#81, ADR-088). A file still to go keeps the
+// record waiting, and a refused one needs attention.
+const PHOTO_ENTITIES = `('report_photos', 'money_photos')`;
+const PHOTO_FILES = `(select record_id, state from report_photo_files
+  union all select record_id, state from money_photo_files)`;
+const SEND_STATUS = `case when status = 'synced' and entity in ${PHOTO_ENTITIES} then coalesce(
+  (select case f.state when 'waiting' then 'pending' when 'refused' then 'rejected' end
+     from ${PHOTO_FILES} f where f.record_id = outbox.record_id), 'synced') else status end`;
+
 /**
  * Run once on app start, next to `recoverInterrupted` (ADR-073). Deletes `synced`
  * rows not touched for 90 days, so the outbox stops growing for ever. The server
  * keeps the record. Never deletes a row a screen still needs: a visit with no
- * check-out, a draft report, or a report photo whose file is still waiting.
+ * check-out, a draft report, or a photo whose file is still waiting.
  */
 export async function pruneSynced(db: DeviceDb, now: Date = new Date()): Promise<number> {
   const cutoff = new Date(now.getTime() - SYNCED_KEEP_DAYS * 86_400_000).toISOString();
@@ -294,8 +303,8 @@ export async function pruneSynced(db: DeviceDb, now: Date = new Date()): Promise
       where status = 'synced' and updated_at < ?
         and not (entity = 'site_visits' and json_extract(payload, '$.check_out_at') is null)
         and not (entity = 'daily_reports' and json_extract(payload, '$.status') = 'draft')
-        and not (entity = 'report_photos' and exists (
-              select 1 from report_photo_files f where f.record_id = outbox.record_id and f.state = 'waiting'))`,
+        and not (entity in ${PHOTO_ENTITIES} and exists (
+              select 1 from ${PHOTO_FILES} f where f.record_id = outbox.record_id and f.state = 'waiting'))`,
     [cutoff],
   );
   return changes;
@@ -312,12 +321,6 @@ export async function getStatus(
   );
   return row ?? null;
 }
-
-// A report photo is two sends: the record, then its file (#81). A file still to go keeps the
-// record waiting, and a refused one needs attention.
-const SEND_STATUS = `case when status = 'synced' and entity = 'report_photos' then coalesce(
-  (select case f.state when 'waiting' then 'pending' when 'refused' then 'rejected' end
-     from report_photo_files f where f.record_id = outbox.record_id), 'synced') else status end`;
 
 /** Rows per status, for every user or, given an author, for that user only. */
 export async function countByStatus(

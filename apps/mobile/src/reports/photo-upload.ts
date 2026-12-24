@@ -30,7 +30,7 @@ export interface PhotoQueue {
   entity: SyncEntity;
 }
 
-const REPORT_PHOTOS: PhotoQueue = { table: 'report_photo_files', entity: 'report_photos' };
+export const REPORT_PHOTOS: PhotoQueue = { table: 'report_photo_files', entity: 'report_photos' };
 
 const BATCH = 20;
 
