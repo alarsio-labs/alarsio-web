@@ -9,6 +9,7 @@ import { isAbsentRow, isAlertRow, isApprovedDayRow, isOverviewExceptionRow, isOv
 import { absentBySite } from "@/lib/overview/absent";
 import { CEMENT_WORD, cementBySite, cementRows } from "@/lib/overview/cement";
 import { cashWeek, isCashDayRow, weekStart } from "@/lib/overview/cash";
+import { isBalanceRow, isWaitingRow, owedBySite, waitingTotal } from "@/lib/overview/money";
 import { formatRupees } from "@/lib/advances/rows";
 import { formatQty } from "@/lib/materials/stock";
 import { buildBoard, sortBoard, type BoardRow } from "@/lib/overview/board";
@@ -38,6 +39,8 @@ const ABSENT_LIMIT = 1000;
 const ROSTER_LIMIT = 5000;
 const CEMENT_LIMIT = 500;
 const CASH_LIMIT = 5000;
+const PAY_LIMIT = 1000;
+const OWED_LIMIT = 5000;
 const WORK_LIMIT = 1000;
 
 export async function generateMetadata() {
@@ -153,6 +156,23 @@ export default async function OverviewPage({
           .order("day")
           .limit(CASH_LIMIT);
 
+  // Money cards (ADR-085): the owner's only. Waiting requests, and the balances above zero.
+  const payRes =
+    isOwner !== true
+      ? null
+      : await supabase.from("payment_request_status").select("amount_paise").eq("org_id", org).eq("status", "pending").order("requested_at").limit(PAY_LIMIT);
+  const owedRes =
+    isOwner !== true
+      ? null
+      : await supabase
+          .from("party_balances")
+          .select("site_id, balance_paise")
+          .eq("org_id", org)
+          .gt("balance_paise", 0)
+          .order("site_id")
+          .order("party_id")
+          .limit(OWED_LIMIT);
+
   // Edits the owner has not checked yet (#438): all of them, not only the day shown.
   const editsRes =
     isOwner !== true
@@ -171,11 +191,13 @@ export default async function OverviewPage({
     absentMarks,
     roster: rosterRes ? strictRows(rosterRes.data, isRosterNameRow) : [],
     cement: cementRows(cementRes.data),
-    work: strictRows(workRes.data, isWorkProgressRow),
-    cash: cashRes ? strictRows(cashRes.data, isCashDayRow) : []
+    cash: cashRes ? strictRows(cashRes.data, isCashDayRow) : [],
+    payments: payRes ? strictRows(payRes.data, isWaitingRow) : [],
+    owed: owedRes ? strictRows(owedRes.data, isBalanceRow) : [],
+    work: strictRows(workRes.data, isWorkProgressRow)
   };
   const failed =
-    [siteRes, reportRes, exceptionRes, approvedRes, alertRes, absentRes, rosterRes, cementRes, cashRes, workRes, editsRes].some((r) => r?.error) ||
+    [siteRes, reportRes, exceptionRes, approvedRes, alertRes, absentRes, rosterRes, cementRes, cashRes, payRes, owedRes, workRes, editsRes].some((r) => r?.error) ||
     Object.values(read).some((r) => r === null);
   const sites = read.sites ?? [];
   const reports = read.reports ?? [];
@@ -189,6 +211,10 @@ export default async function OverviewPage({
   const cement = cementBySite(sites, cementRowsRead);
   const cashRowsRead = read.cash ?? [];
   const cash = cashWeek(sites, cashRowsRead);
+  const paymentRowsRead = read.payments ?? [];
+  const waiting = waitingTotal(paymentRowsRead);
+  const owedRowsRead = read.owed ?? [];
+  const owed = owedBySite(sites, owedRowsRead);
   const board = sortBoard(
     buildBoard({
       sites,
@@ -219,6 +245,8 @@ export default async function OverviewPage({
     roster.length === ROSTER_LIMIT && t("ov.cap.roster", { n: ROSTER_LIMIT }),
     cementRowsRead.length === CEMENT_LIMIT && t("ov.cap.cement", { n: CEMENT_LIMIT }),
     cashRowsRead.length === CASH_LIMIT && t("ov.cap.cash", { n: CASH_LIMIT }),
+    paymentRowsRead.length === PAY_LIMIT && t("ov.cap.pay", { n: PAY_LIMIT }),
+    owedRowsRead.length === OWED_LIMIT && t("ov.cap.owed", { n: OWED_LIMIT }),
     work.length === WORK_LIMIT && t("ov.cap.work", { n: WORK_LIMIT })
   ].filter((c): c is string => typeof c === "string");
 
@@ -468,6 +496,42 @@ export default async function OverviewPage({
                 </>
               )}
             </Card>
+          )}
+
+          {isOwner === true && (
+            <>
+              <Card title={t("ov.pay")} id="ov-pay">
+                <p className="ax-empty">{t("ov.pay.note")}</p>
+                {waiting.count === 0 ? (
+                  <p>{t("ov.pay.none")}</p>
+                ) : (
+                  <>
+                    <p>{t("ov.pay.waiting", { n: waiting.count, amount: formatRupees(waiting.totalPaise) })}</p>
+                    <ButtonLink href={`/payments?org=${q}`}>{t("ov.pay.open")}</ButtonLink>
+                  </>
+                )}
+              </Card>
+              <Card title={t("ov.owed")} id="ov-owed">
+                <p className="ax-empty">{t("ov.owed.note")}</p>
+                {owed.sites.length === 0 ? (
+                  <p>{t("ov.owed.none")}</p>
+                ) : (
+                  <>
+                    <p>{t("ov.owed.total", { amount: formatRupees(owed.totalPaise) })}</p>
+                    <ul className="ov-alerts">
+                      {owed.sites.map((s) => (
+                        <li key={s.siteId} className="ov-alert ov-alert-ok">
+                          <span className="ov-alert-text">
+                            <span className="ov-alert-title">{s.siteName}</span>
+                            <span className="ov-alert-sub">{t("ov.owed.total", { amount: formatRupees(s.owedPaise) })}</span>
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                )}
+              </Card>
+            </>
           )}
 
           {capped.length > 0 && (
