@@ -6,7 +6,7 @@ const labels = (role: Parameters<typeof orgLinks>[0]) => orgLinks(role, "org-1")
 // The same rules the dashboard drew before the v2 restyle, role by role.
 describe("orgLinks", () => {
   it("gives the owner every page, Team and Export included", () => {
-    expect(labels("owner")).toEqual(["Overview", "Daily reports", "Attendance", "Sites", "Materials", "Workers", "Wages", "Advances", "Team", "Export"]);
+    expect(labels("owner")).toEqual(["Overview", "Daily reports", "Attendance", "Edit review", "Sites", "Materials", "Workers", "Wages", "Advances", "Team", "Export"]);
   });
 
   it("shows Export to the owner only (#135)", () => {
@@ -32,7 +32,7 @@ describe("orgLinks", () => {
   it("groups the pages into the phone's tabs, and only those the role can use", () => {
     const tabs = (role: Parameters<typeof orgLinks>[0]) => groupBySection(orgLinks(role, "o")).map((g) => [g.section, g.links.map((l) => l.label)]);
     expect(tabs("owner")).toEqual([
-      ["today", ["Overview", "Attendance"]],
+      ["today", ["Overview", "Attendance", "Edit review"]],
       ["sites", ["Sites", "Materials", "Workers"]],
       ["reports", ["Daily reports", "Wages", "Advances", "Export"]],
       ["more", ["Team"]]

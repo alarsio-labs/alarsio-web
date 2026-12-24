@@ -1,5 +1,5 @@
 import { EXCEPTION_KINDS, type ExceptionKind } from "../attendance/rows";
-import { REPORT_STATUSES, type ReportStatus } from "../reports/rows";
+import { isSiteRow, REPORT_STATUSES, type ReportStatus, type SiteRow } from "../reports/rows";
 
 // Narrowing for the rows /overview reads from four published views. The
 // database is the boundary; these only make the page's types honest, and each
@@ -15,6 +15,8 @@ export type OverviewReportRow = {
   flagged: boolean;
   submitted_at: string | null;
 };
+
+export type OverviewSiteRow = SiteRow & { approval_status: string };
 
 export type OverviewExceptionRow = { site_id: string; kind: ExceptionKind };
 
@@ -39,6 +41,8 @@ export const isOverviewReportRow = (v: unknown): v is OverviewReportRow =>
   (v.headcount === null || typeof v.headcount === "number") &&
   bool(v.serious_blocker) && bool(v.safety_incident) && bool(v.flagged) &&
   (v.submitted_at === null || str(v.submitted_at));
+
+export const isOverviewSiteRow = (v: unknown): v is OverviewSiteRow => isSiteRow(v) && "approval_status" in v && str(v.approval_status);
 
 export const isOverviewExceptionRow = (v: unknown): v is OverviewExceptionRow =>
   rec(v) && str(v.site_id) && EXCEPTION_KINDS.some((k) => k === v.kind);

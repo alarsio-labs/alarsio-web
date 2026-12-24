@@ -416,14 +416,122 @@ export const deviceMigrations: readonly DeviceMigration[] = [
       create table mirror_work_items (
         id text primary key, site_id text not null, name text not null, unit text not null
       );
-    `,
-  },
+      `,
+    },
   {
     // ADR-086. Closed items are held too, so a quantity already entered for one stays visible.
     version: 21,
     name: 'mirror work item closed',
     sql: `
       alter table mirror_work_items add column closed integer not null default 0;
+    `,
+  },
+    {
+    // ADR-085. The outbox may now hold parties and party_entries, rebuilt like version 16 (SQLite cannot
+    // change a CHECK), with the site column and indexes of version 18. The mirrors are replaced whole by each pull.
+    version: 22,
+    name: 'parties and bills',
+    sql: `
+      create table outbox_new (
+        seq             integer primary key autoincrement,
+        entity          text not null check (entity in (
+                          'site_visits', 'attendance_days', 'attendance_entries',
+                          'attendance_corrections', 'daily_reports', 'report_photos',
+                          'material_transactions', 'worker_advances', 'cash_entries',
+                          'material_requests', 'parties', 'party_entries')),
+        record_id       text not null check (length(record_id) = 36),
+        payload         text not null check (json_valid(payload) and json_type(payload) = 'object'),
+        status          text not null default 'pending' check (status in (
+                          'pending', 'syncing', 'synced', 'failed', 'conflict', 'rejected')),
+        reason          text,
+        attempts        integer not null default 0 check (attempts >= 0),
+        next_attempt_at text,
+        dirty           integer not null default 0 check (dirty in (0, 1)),
+        created_at      text not null,
+        updated_at      text not null,
+        author_id       text check (author_id is null or length(author_id) = 36),
+        site_id         text check (site_id is null or length(site_id) = 36),
+        unique (entity, record_id)
+      );
+      insert into outbox_new (seq, entity, record_id, payload, status, reason, attempts,
+                              next_attempt_at, dirty, created_at, updated_at, author_id, site_id)
+        select seq, entity, record_id, payload, status, reason, attempts,
+               next_attempt_at, dirty, created_at, updated_at, author_id, site_id
+          from outbox;
+      drop table outbox;
+      alter table outbox_new rename to outbox;
+      create index outbox_status_seq on outbox (status, seq);
+      create index outbox_author_status_seq on outbox (author_id, status, seq);
+      create index outbox_author_entity_site_seq on outbox (author_id, entity, site_id, seq);
+      create index outbox_author_entity_seq on outbox (author_id, entity, seq);
+      create table mirror_parties (
+        id     text primary key check (length(id) = 36),
+        org_id text not null check (length(org_id) = 36),
+        name   text not null
+      );
+      create table mirror_party_entries (
+        id           text primary key check (length(id) = 36),
+        site_id      text not null check (length(site_id) = 36),
+        party_id     text not null check (length(party_id) = 36),
+        entry_date   text not null check (length(entry_date) = 10),
+        kind         text not null check (kind in ('bill', 'payment')),
+        amount_paise integer not null check (amount_paise > 0),
+        note         text,
+        reverses_id  text check (reverses_id is null or length(reverses_id) = 36)
+      );
+      create index mirror_party_entries_site on mirror_party_entries (site_id, entry_date);
+    `,
+  },
+  {
+    // ADR-085. The outbox may now hold payment_requests, rebuilt like version 22. The mirror is replaced
+    // whole by each pull; `status` is the office's decision, which the phone only reads.
+    version: 23,
+    name: 'payment requests',
+    sql: `
+      create table outbox_new (
+        seq             integer primary key autoincrement,
+        entity          text not null check (entity in (
+                          'site_visits', 'attendance_days', 'attendance_entries',
+                          'attendance_corrections', 'daily_reports', 'report_photos',
+                          'material_transactions', 'worker_advances', 'cash_entries',
+                          'material_requests', 'parties', 'party_entries', 'payment_requests')),
+        record_id       text not null check (length(record_id) = 36),
+        payload         text not null check (json_valid(payload) and json_type(payload) = 'object'),
+        status          text not null default 'pending' check (status in (
+                          'pending', 'syncing', 'synced', 'failed', 'conflict', 'rejected')),
+        reason          text,
+        attempts        integer not null default 0 check (attempts >= 0),
+        next_attempt_at text,
+        dirty           integer not null default 0 check (dirty in (0, 1)),
+        created_at      text not null,
+        updated_at      text not null,
+        author_id       text check (author_id is null or length(author_id) = 36),
+        site_id         text check (site_id is null or length(site_id) = 36),
+        unique (entity, record_id)
+      );
+      insert into outbox_new (seq, entity, record_id, payload, status, reason, attempts,
+                              next_attempt_at, dirty, created_at, updated_at, author_id, site_id)
+        select seq, entity, record_id, payload, status, reason, attempts,
+               next_attempt_at, dirty, created_at, updated_at, author_id, site_id
+          from outbox;
+      drop table outbox;
+      alter table outbox_new rename to outbox;
+      create index outbox_status_seq on outbox (status, seq);
+      create index outbox_author_status_seq on outbox (author_id, status, seq);
+      create index outbox_author_entity_site_seq on outbox (author_id, entity, site_id, seq);
+      create index outbox_author_entity_seq on outbox (author_id, entity, seq);
+      create table mirror_payment_requests (
+        id           text primary key check (length(id) = 36),
+        site_id      text not null check (length(site_id) = 36),
+        party_id     text not null check (length(party_id) = 36),
+        amount_paise integer not null check (amount_paise > 0),
+        note         text,
+        status       text not null check (status in ('pending', 'paid', 'declined', 'undone')),
+        reason       text,
+        requested_at text not null,
+        cash_entry_id text
+      );
+      create index mirror_payment_requests_site on mirror_payment_requests (site_id, requested_at);
     `,
   },
 ];

@@ -21,6 +21,8 @@ export interface ButtonProps {
   accessibilityRole?: 'button' | 'link';
   disabled?: boolean;
   busy?: boolean;
+  /** Tells screen readers this button is the chosen one of a group; colour alone does not. */
+  selected?: boolean;
   style?: StyleProp<ViewStyle>;
 }
 
@@ -33,6 +35,7 @@ export function Button({
   accessibilityRole = 'button',
   disabled = false,
   busy = false,
+  selected,
   style,
 }: ButtonProps) {
   const { colors } = useTheme();
@@ -48,7 +51,7 @@ export function Button({
     <Pressable
       accessibilityRole={accessibilityRole}
       accessibilityLabel={accessibilityLabel ?? label}
-      accessibilityState={{ disabled: disabled || busy, busy }}
+      accessibilityState={{ disabled: disabled || busy, busy, selected }}
       disabled={disabled || busy}
       onPress={onPress}
       style={({ pressed }) => [

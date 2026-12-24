@@ -42,6 +42,8 @@ export interface SiteCashScreenProps {
   openDatePicker?: OpenDatePicker;
   /** How often the screen re-reads the outbox to show a verdict. 0 turns it off. */
   pollMs?: number;
+  /** Opens the site's parties and their bills (ADR-085). */
+  onOpenParties?: () => void;
 }
 
 type Load =
@@ -57,7 +59,7 @@ interface Form {
   entryDate: string;
 }
 
-export function SiteCashScreen({ openDb, userId, siteId, now = () => new Date(), pollMs = 3000, openDatePicker }: SiteCashScreenProps) {
+export function SiteCashScreen({ openDb, userId, siteId, now = () => new Date(), pollMs = 3000, openDatePicker, onOpenParties }: SiteCashScreenProps) {
   const { t } = useTranslation();
   const { colors, tone } = useTheme();
   const [db, setDb] = useState<DeviceDb | null>(null);
@@ -225,6 +227,7 @@ export function SiteCashScreen({ openDb, userId, siteId, now = () => new Date(),
           </Card>
 
           {form === null && <Button label={t('siteCash.record')} onPress={open} />}
+          {form === null && onOpenParties && <Button kind="secondary" label={t('siteCash.openParties')} onPress={onOpenParties} />}
 
           {form && (
             <FadeIn>
@@ -299,6 +302,11 @@ export function SiteCashScreen({ openDb, userId, siteId, now = () => new Date(),
                   {line.office && (
                     <Text variant="small" color={colors.muted}>
                       {t('siteCash.officeHint')}
+                    </Text>
+                  )}
+                  {line.paidRequest && !line.office && (
+                    <Text variant="small" color={colors.muted}>
+                      {t('siteCash.requestHint')}
                     </Text>
                   )}
                   {line.reversesId !== null && (
