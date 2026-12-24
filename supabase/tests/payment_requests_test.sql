@@ -578,7 +578,7 @@ begin
   end;
   perform test_assert(r = '42501', 'a request is not deleted, even by the table owner: ' || r);
   begin
-    truncate public.payment_requests;
+    truncate public.payment_requests cascade;
     r := 'ok';
   exception when others then r := sqlstate;
   end;

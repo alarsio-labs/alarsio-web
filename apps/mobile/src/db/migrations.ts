@@ -534,4 +534,70 @@ export const deviceMigrations: readonly DeviceMigration[] = [
       create index mirror_payment_requests_site on mirror_payment_requests (site_id, requested_at);
     `,
   },
+  {
+    // ADR-088. Photos of bills and payment requests: the outbox may now hold money_photos (rebuilt like
+    // version 23), the file store takes their bucket, and money_photo_files queues the files.
+    version: 24,
+    name: 'bill and request photos',
+    sql: `
+      create table outbox_new (
+        seq             integer primary key autoincrement,
+        entity          text not null check (entity in (
+                          'site_visits', 'attendance_days', 'attendance_entries',
+                          'attendance_corrections', 'daily_reports', 'report_photos',
+                          'material_transactions', 'worker_advances', 'cash_entries',
+                          'material_requests', 'parties', 'party_entries', 'payment_requests',
+                          'money_photos')),
+        record_id       text not null check (length(record_id) = 36),
+        payload         text not null check (json_valid(payload) and json_type(payload) = 'object'),
+        status          text not null default 'pending' check (status in (
+                          'pending', 'syncing', 'synced', 'failed', 'conflict', 'rejected')),
+        reason          text,
+        attempts        integer not null default 0 check (attempts >= 0),
+        next_attempt_at text,
+        dirty           integer not null default 0 check (dirty in (0, 1)),
+        created_at      text not null,
+        updated_at      text not null,
+        author_id       text check (author_id is null or length(author_id) = 36),
+        site_id         text check (site_id is null or length(site_id) = 36),
+        unique (entity, record_id)
+      );
+      insert into outbox_new (seq, entity, record_id, payload, status, reason, attempts,
+                              next_attempt_at, dirty, created_at, updated_at, author_id, site_id)
+        select seq, entity, record_id, payload, status, reason, attempts,
+               next_attempt_at, dirty, created_at, updated_at, author_id, site_id
+          from outbox;
+      drop table outbox;
+      alter table outbox_new rename to outbox;
+      create index outbox_status_seq on outbox (status, seq);
+      create index outbox_author_status_seq on outbox (author_id, status, seq);
+      create index outbox_author_entity_site_seq on outbox (author_id, entity, site_id, seq);
+      create index outbox_author_entity_seq on outbox (author_id, entity, seq);
+      create table device_files_new (
+        kind text not null check (kind in ('report-photos', 'avatars', 'money-photos')),
+        id text not null check (length(id) = 36),
+        bytes blob not null,
+        primary key (kind, id)
+      );
+      insert into device_files_new (kind, id, bytes) select kind, id, bytes from device_files;
+      drop table device_files;
+      alter table device_files_new rename to device_files;
+      create table money_photo_files (
+        record_id       text primary key check (length(record_id) = 36),
+        author_id       text not null check (length(author_id) = 36),
+        entry_id        text not null check (length(entry_id) = 36),
+        local_uri       text not null,
+        storage_path    text not null,
+        content_type    text not null check (content_type in ('image/jpeg', 'image/png', 'image/webp')),
+        size_bytes      integer not null check (size_bytes between 1 and 10485760),
+        state           text not null default 'waiting' check (state in ('waiting', 'uploaded', 'refused')),
+        attempts        integer not null default 0 check (attempts >= 0),
+        next_attempt_at text,
+        created_at      text not null,
+        updated_at      text not null
+      );
+      create index money_photo_files_author on money_photo_files (author_id, state, created_at);
+      create index money_photo_files_entry on money_photo_files (author_id, entry_id, created_at);
+    `,
+  },
 ];

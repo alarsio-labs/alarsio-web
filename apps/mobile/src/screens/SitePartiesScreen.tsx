@@ -1,7 +1,8 @@
 // The parties of a site: suppliers the business owes, what is owed to each, and their bills, with no
 // signal needed. Owner: Offline Sync (Nikhil). ADR-085. Every save goes to the outbox first, under
 // the signed-in user. The list joins this user's saved records with what the pull mirror holds;
-// "On the server" appears only once the server has accepted a record (ADR-009).
+// "On the server" appears only once the server has accepted a record (ADR-009). A saved bill or
+// request of this phone takes up to three photos (ADR-088).
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -9,8 +10,12 @@ import { StyleSheet } from 'react-native';
 
 import { NOTE_MAX, advanceStatusText, formatRupees } from '../advances/advance';
 import type { DeviceDb } from '../db/device-db';
+import { addMoneyPhoto, listMoneyPhotos, moneyPhotoErrorText, type MoneyPhoto, type PhotoKind } from '../party/money-photo';
 import { PARTY_NAME_MAX, PartyError, isRefused, partyErrorText, type RequestLine } from '../party/party';
 import { loadSiteParties, reverseBill, saveBill, saveParty, saveRequest, type SiteParties } from '../party/party-store';
+import { PhotoError } from '../reports/photo';
+import type { PickResult } from '../reports/photo-device';
+import type { PhotoFiles } from '../reports/photo-store';
 import { istDate, readSites, type MirrorSite } from '../sync/pull';
 import { space } from '../theme';
 import { Button } from '../ui/Button';
@@ -26,6 +31,7 @@ import { TextField } from '../ui/TextField';
 import { useTheme } from '../ui/useTheme';
 import { DatePickerField, type OpenDatePicker } from './DatePickerField';
 import { LoadFailed } from './LoadFailed';
+import { MoneyPhotos } from './MoneyPhotos';
 import { ScreenTitle } from './ScreenTitle';
 import { usePoll } from '../lib/use-poll';
 import { usePullRefresh } from '../lib/use-pull-refresh';
@@ -41,20 +47,25 @@ export interface SitePartiesScreenProps {
   openDatePicker?: OpenDatePicker;
   /** How often the screen re-reads the outbox to show a verdict. 0 turns it off. */
   pollMs?: number;
+  /** The camera, gallery and phone storage. Without them the cards have no photo buttons. */
+  photos?: {
+    files: PhotoFiles;
+    pick: (source: 'camera' | 'library') => Promise<PickResult>;
+  };
 }
 
 type Load =
   | { kind: 'loading' }
   | { kind: 'failed' }
   | { kind: 'missing' }
-  | { kind: 'ready'; site: MirrorSite; data: SiteParties };
+  | { kind: 'ready'; site: MirrorSite; data: SiteParties; photoList: Record<string, MoneyPhoto[]> };
 
 type Form =
   | { kind: 'party'; name: string }
   | { kind: 'bill'; partyId: string; amount: string; note: string; entryDate: string }
   | { kind: 'request'; partyId: string; amount: string; note: string };
 
-export function SitePartiesScreen({ openDb, userId, siteId, now = () => new Date(), pollMs = 3000, openDatePicker }: SitePartiesScreenProps) {
+export function SitePartiesScreen({ openDb, userId, siteId, now = () => new Date(), pollMs = 3000, openDatePicker, photos }: SitePartiesScreenProps) {
   const { t } = useTranslation();
   const { colors, tone } = useTheme();
   const [db, setDb] = useState<DeviceDb | null>(null);
@@ -63,6 +74,8 @@ export function SitePartiesScreen({ openDb, userId, siteId, now = () => new Date
   // The bill whose cancellation is waiting for a second tap.
   const [confirming, setConfirming] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  // The card whose camera and gallery choice is open.
+  const [adding, setAdding] = useState<string | null>(null);
   const alive = useRef(true);
   // The last thing read, so a poll that finds nothing new changes nothing on screen.
   const snapshot = useRef('');
@@ -93,11 +106,12 @@ export function SitePartiesScreen({ openDb, userId, siteId, now = () => new Date
     try {
       const site = (await readSites(db, userId)).find((s) => s.id === siteId);
       const data = site ? await loadSiteParties(db, userId, siteId) : null;
+      const photoList = await listMoneyPhotos(db, userId);
       if (!alive.current) return;
-      const read = JSON.stringify([site ?? null, data]);
+      const read = JSON.stringify([site ?? null, data, photoList]);
       if (read === snapshot.current) return;
       snapshot.current = read;
-      setLoad(site && data ? { kind: 'ready', site, data } : { kind: 'missing' });
+      setLoad(site && data ? { kind: 'ready', site, data, photoList } : { kind: 'missing' });
     } catch {
       snapshot.current = '';
       if (alive.current) setLoad({ kind: 'failed' });
@@ -114,17 +128,20 @@ export function SitePartiesScreen({ openDb, userId, siteId, now = () => new Date
   const refreshControl = usePullRefresh(refresh);
 
   // A fixed sentence per failure, never the error's own text (it can name files).
-  const errorText = (error: unknown) =>
-    error instanceof PartyError ? partyErrorText(error.code) : t('siteParties.error.generic');
+  const errorText = (error: unknown) => {
+    if (error instanceof PhotoError) return moneyPhotoErrorText(error);
+    return error instanceof PartyError ? partyErrorText(error.code) : t('siteParties.error.generic');
+  };
 
   // One tap at a time: a second tap while the first is still saving would write a second record.
-  async function guarded(work: () => Promise<void>) {
+  // What the work returns is shown as a message.
+  async function guarded(work: () => Promise<string | void>) {
     if (busy.current || !db) return;
     busy.current = true;
     try {
-      await work();
+      const note = await work();
       if (!alive.current) return;
-      setMessage(null);
+      setMessage(note ?? null);
       await refresh();
     } catch (error) {
       if (alive.current) setMessage(errorText(error));
@@ -141,6 +158,7 @@ export function SitePartiesScreen({ openDb, userId, siteId, now = () => new Date
   const openBill = () => {
     setMessage(null);
     setConfirming(null);
+    setAdding(null);
     // With one party there is nothing to choose.
     const only = usable.length === 1 ? usable[0] : undefined;
     setForm({ kind: 'bill', partyId: only?.id ?? '', amount: '', note: '', entryDate: today });
@@ -149,12 +167,14 @@ export function SitePartiesScreen({ openDb, userId, siteId, now = () => new Date
   const openRequest = (partyId: string) => {
     setMessage(null);
     setConfirming(null);
+    setAdding(null);
     setForm({ kind: 'request', partyId, amount: '', note: '' });
   };
 
   const openParty = () => {
     setMessage(null);
     setConfirming(null);
+    setAdding(null);
     setForm({ kind: 'party', name: '' });
   };
 
@@ -185,6 +205,34 @@ export function SitePartiesScreen({ openDb, userId, siteId, now = () => new Date
       await reverseBill(db, userId, siteId, recordId, now());
       if (alive.current) setConfirming(null);
     });
+
+  const openPhoto = (recordId: string | null) => {
+    setMessage(null);
+    setAdding(recordId);
+  };
+
+  const addPhotoTo = (kind: PhotoKind, recordId: string, source: 'camera' | 'library') =>
+    guarded(async () => {
+      if (!db || !photos) return;
+      const picked = await photos.pick(source);
+      if (picked.kind === 'cancelled') return;
+      if (picked.kind === 'denied') return t('dailyReport.photoDenied');
+      if (picked.kind === 'failed') return moneyPhotoErrorText(null);
+      await addMoneyPhoto(db, userId, siteId, kind, recordId, picked.uri, photos.files, now());
+      if (alive.current) setAdding(null);
+    });
+
+  const photosOf = (kind: PhotoKind, recordId: string, canAdd: boolean) => (
+    <MoneyPhotos
+      list={ready?.photoList[recordId] ?? []}
+      canAdd={canAdd && photos !== undefined && form === null}
+      adding={adding === recordId}
+      message={message}
+      onOpen={() => openPhoto(recordId)}
+      onClose={() => openPhoto(null)}
+      onPick={(source) => void addPhotoTo(kind, recordId, source)}
+    />
+  );
 
   const patch = (change: Partial<Form>) => setForm((f) => (f ? ({ ...f, ...change } as Form) : f));
 
@@ -380,6 +428,7 @@ export function SitePartiesScreen({ openDb, userId, siteId, now = () => new Date
                 {request.status !== 'synced' && refused.has(request.partyId) && (
                   <Text color={tone.attention.text}>{t('siteParties.partyRefused')}</Text>
                 )}
+                {photosOf('request', request.recordId, request.canAddPhoto)}
               </Card>
             );
           })}
@@ -390,7 +439,7 @@ export function SitePartiesScreen({ openDb, userId, siteId, now = () => new Date
             </Text>
           )}
           {/* A message about a cancellation shows here, since no form is open. */}
-          {form === null && message && (
+          {form === null && adding === null && message && (
             <Text color={tone.attention.text} accessibilityLiveRegion="polite">
               {message}
             </Text>
@@ -423,8 +472,9 @@ export function SitePartiesScreen({ openDb, userId, siteId, now = () => new Date
                     <Text color={tone.attention.text}>{t('siteParties.partyRefused')}</Text>
                   )}
                   {line.cancelled && <StatusBadge tone="wait" label={t('siteParties.cancelled')} />}
+                  {photosOf('bill', line.recordId, line.canAddPhoto)}
                   {line.canCancel && confirming !== line.recordId && (
-                    <Button kind="secondary" label={t('siteParties.cancelBill')} onPress={() => setConfirming(line.recordId)} />
+                    <Button kind="secondary" label={t('siteParties.cancelBill')} onPress={() => { openPhoto(null); setConfirming(line.recordId); }} />
                   )}
                   {line.canCancel && confirming === line.recordId && (
                     <>

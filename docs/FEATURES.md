@@ -247,6 +247,10 @@ counts nothing of another user's or a rejected entry, and is typed when the phon
 "File a report" stays **unticked**: no phone screen writes attendance entries until #79 PR 2
 (mark-all, ADR-034 D2), and it has not run on a phone against the team project (#58).*
 
+*The phone adds up to three photos to a saved supplier bill or payment request (ADR-088): saved offline and
+encrypted, sent after the bill or request, never edited or deleted, and held for Wi-Fi when that setting is on;
+unit and screen tested, not run on a handset. The web does not show these photos yet.*
+
 *The phone takes report photos in #105 (ADR-037). "Photos optional, and never blocking submission" was already
 ticked for the database; `photo-store.test.ts`, `photo-upload.test.ts` and `DailyReportPhotos.test.tsx` now prove the
 phone side: a photo is compressed and saved with no network, the report saves and submits whatever the photos' state,
@@ -360,7 +364,7 @@ project (#58).*
 *The home screen shows the signed-in user's sync status (#68): counts, an honest
 sync line that never says "submitted", the conflict and rejected records with their
 reason, and Sync now. Each capture screen shows each record's own status; "syncing" is
-shown there as waiting to send, and in the summary as sending. A report photo counts as
+shown there as waiting to send, and in the summary as sending. A report, bill or request photo counts as
 unsent until its file is uploaded, and as needing attention if the server refuses the file.*
 
 *A write to a record a manager has already approved is answered `conflict` / `locked` by
@@ -425,7 +429,7 @@ ledger table. It adds no row and ticks none.*
 (append-only), `apply_cash_entry`, `sync_cash_entries` and the views `cash_book_totals` and `cash_book_days` (migrations
 `20261128150000_cash_entries.sql`, `20261128160000_sync_cash_entries.sql`, `20261213100000_cash_book_days.sql` and
 `20261216120000_cash_entries_office_tag.sql`; test `cash_entries_test.sql`). Each entry is tagged `site` or `office`; an office entry stays in the book but does not move the site's box (ADR-085). The phone screen
-is a second PR. It adds no row above and ticks none. Party ledger, part 1 (ADR-085): `parties` and the append-only `party_entries` (bills, a credit), `apply_party`, `apply_party_bill`, the sync handlers and the views `party_balances`, `party_directory` and `party_ledger_lines`, in `20261223100000_party_ledger.sql` and `parties_test.sql`. Part 2 (ADR-085): `payment_requests`, `review_payment_request`, `undo_payment_request` and `sync_payment_requests` in `20261224100000_payment_requests.sql` and `payment_requests_test.sql`, with the view `payment_request_status`. Part 3, web (ADR-085): the owner and accountant page `/payments` in `apps/web/src/app/(app)/payments`, where a request is marked paid, declined or undone. Photos and the phone screen for requests follow.*
+is a second PR. It adds no row above and ticks none. Party ledger, part 1 (ADR-085): `parties` and the append-only `party_entries` (bills, a credit), `apply_party`, `apply_party_bill`, the sync handlers and the views `party_balances`, `party_directory` and `party_ledger_lines`, in `20261223100000_party_ledger.sql` and `parties_test.sql`. Part 2 (ADR-085): `payment_requests`, `review_payment_request`, `undo_payment_request` and `sync_payment_requests` in `20261224100000_payment_requests.sql` and `payment_requests_test.sql`, with the view `payment_request_status`. Part 3, web (ADR-085): the owner and accountant page `/payments` in `apps/web/src/app/(app)/payments`, where a request is marked paid, declined or undone. Part 4 (ADR-088): `money_photos` and the private `money-photos` bucket in `20261224120000_money_photos.sql` and `money_photos_test.sql`. Server only; the phone and web come later.*
 
 ## Money control (proposed, ADR-085)
 

@@ -5,7 +5,9 @@ import type { DeviceDb } from '../../db/device-db';
 import { deviceMigrations } from '../../db/migrations';
 import { prepareDeviceDb } from '../../db/prepare-device-db';
 import { openTestDeviceDb } from '../../db/test-support/sqljs-device-db';
-import { saveBill, saveParty } from '../../party/party-store';
+import { addMoneyPhoto } from '../../party/money-photo';
+import { saveBill, saveParty, saveRequest } from '../../party/party-store';
+import type { PickResult } from '../../reports/photo-device';
 import { runPull, type MirrorSource } from '../../sync/pull';
 import { fakeNavigation } from '../../ui/test-support/navigation';
 import { SitePartiesScreen } from '../SitePartiesScreen';
@@ -306,5 +308,75 @@ describe('SitePartiesScreen (ADR-085)', () => {
   it('says the site is not here when the phone does not hold it', async () => {
     await show(USER_B);
     expect(await screen.findByText('This site is not on this phone.')).toBeTruthy();
+  });
+
+  describe('photos (ADR-088)', () => {
+    const files = {
+      keep: jest.fn(async (_uri: string, id: string) => ({ uri: `money-photos/${id}.jpg`, sizeBytes: 1000 })),
+      read: jest.fn(),
+      remove: jest.fn(async () => undefined),
+    };
+    const pick = jest.fn<Promise<PickResult>, ['camera' | 'library']>(async () => ({ kind: 'picked', uri: 'file:///cache/p.jpg' }));
+    const showWithPhotos = async () =>
+      await render(
+        <SitePartiesScreen openDb={() => Promise.resolve(db)} userId={USER_A} siteId={SITE} now={() => NOW} pollMs={50} photos={{ files, pick }} />,
+      );
+
+    it('adds a photo to a bill of this phone, sent after the bill', async () => {
+      await pull([sharma]);
+      const billId = await ownBill();
+      await showWithPhotos();
+
+      await press('Add a photo');
+      await press('Take photo');
+      expect(await screen.findByText(/Photo 1/)).toBeTruthy();
+
+      const [row] = await outboxRows(db, 'money_photos');
+      expect(JSON.parse(row!.payload)).toEqual({
+        site_id: SITE, bill_id: billId, request_id: null, storage_path: `${ORG}/${SITE}/${billId}/${row!.record_id}.jpg`,
+        size_bytes: 1000, content_type: 'image/jpeg',
+      });
+      expect(pick).toHaveBeenCalledWith('camera');
+    });
+
+    it('adds a photo to a payment request, and stops at three', async () => {
+      await pull([sharma], [bill]);
+      const requestId = await saveRequest(db, USER_A, SITE, { partyId: SHARMA, amount: '1000', note: '' }, NOW);
+      await showWithPhotos();
+
+      for (let n = 1; n <= 3; n += 1) {
+        await press('Add a photo');
+        await press('Choose photo');
+        expect(await screen.findByText(new RegExp(`Photo ${n}`))).toBeTruthy();
+      }
+
+      expect(screen.queryByRole('button', { name: 'Add a photo' })).toBeNull();
+      const rows = await outboxRows(db, 'money_photos');
+      expect(rows.map((r) => JSON.parse(r.payload).request_id)).toEqual([requestId, requestId, requestId]);
+      await expect(addMoneyPhoto(db, USER_A, SITE, 'request', requestId, 'file:///p.jpg', files)).rejects.toThrow('too_many');
+    });
+
+    it('offers no photo on a bill from the server, and takes none for another user', async () => {
+      await pull([sharma], [bill]);
+      await showWithPhotos();
+
+      await screen.findByText(/Sharma Traders · ₹5,000/);
+      expect(screen.queryByRole('button', { name: 'Add a photo' })).toBeNull();
+      const own = await saveBill(db, USER_A, SITE, { partyId: SHARMA, amount: '10', note: '' }, NOW);
+      await expect(addMoneyPhoto(db, USER_B, SITE, 'bill', own, 'file:///p.jpg', files)).rejects.toThrow('not_found');
+    });
+
+    it('says why nothing was added when access is denied', async () => {
+      await pull([sharma]);
+      await ownBill();
+      pick.mockResolvedValueOnce({ kind: 'denied' });
+      await showWithPhotos();
+
+      await press('Add a photo');
+      await press('Take photo');
+
+      expect(await screen.findByText("Allow access in your phone's settings to add a photo.")).toBeTruthy();
+      expect(await outboxRows(db, 'money_photos')).toHaveLength(0);
+    });
   });
 });
