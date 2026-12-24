@@ -5,6 +5,7 @@ Audit, Retention & Guards owns this workflow. Anuradha coordinates evidence. Man
 | Data | Deadline | Operator and evidence |
 | --- | --- | --- |
 | Minimized audit events | Retain at least three years | Database operator. Verify the daily run in `purge_log`, including its cutoff and count. |
+| Edit checks (`edit_reviews`) | With their audit event, or with the closed tenant | No separate job: the two runs above remove them (ADR-087). |
 | Closed tenant records and report objects | Delete within 90 days of closure | Audit, Retention & Guards records closure, requests removal of the tenant's objects and verifies `tenant_closures.purged_at`. |
 | Backups and restore copies | 35 days maximum | Manish verifies backup and recovery-window settings, scheduled-copy expiry and oldest recoverable timestamps. |
 | Technical and error logs | 30 days maximum | Manish verifies retention and exports in Supabase, Vercel and any SMTP or log provider. |

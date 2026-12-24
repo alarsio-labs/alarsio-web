@@ -96,3 +96,4 @@ ADR-034 is used twice (Sites web, and Attendance on the phone). Both are listed 
 | ADR-084 | Positioning: the owner's view and one trusted record; offline is a quality rule | Proposed | Platform |
 | ADR-085 | Money control scope | Accepted | Site cash book, Identity & Access, Audit, Daily Reporting |
 | ADR-086 | DPR work items: dates, quantities on the report, progress view | Proposed | Daily Reporting |
+| ADR-087 | Edit review queue: what counts as an edit, and where a check is kept | Proposed | Audit |

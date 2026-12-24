@@ -2945,3 +2945,25 @@ daily rate. This records how it is stored.
 
 Limit: audit snapshots drop `work_quantities` (ADR-071 keeps no JSON objects). The values before an
 edit are in `daily_report_revisions`; #438 reads them there.
+
+## ADR-087 · Edit review queue: what counts as an edit
+**Date:** 2026-12-22 · **Status:** Proposed · **Owner:** Anuradha
+
+ADR-085 M6 gives the owner a queue of edits and reversals (#438). This records what is in it and how
+it is stored.
+
+- R1. **What an edit is.** An audit event made by a signed-in person that is one of: a change to an
+  attendance entry (a mark change, or an approved correction, by whoever approved it); a cash or
+  advance row that reverses another; a material adjustment; a daily report revision, which is every
+  change or resend after submit. First records, proposals, approvals and reviews are not edits.
+- R2. **No new writer of the trail.** `edit_events` is a filter over `audit_log`, so its owner-only
+  policy covers the queue and past edits are in it from the first day, as Pending.
+- R3. **A check is a row.** `edit_reviews` holds the audit event id, who and when. The owner inserts
+  it under RLS. Nothing updates or deletes it, and nothing waits for it.
+- R4. **Retention.** A check is removed when the purge removes its audit event, by a trigger rather
+  than a foreign key, so a truncate of `audit_log` is still answered by the append-only guard. A closed
+  organisation's checks go with the organisation.
+- R5. **Values.** Only what the trail keeps (ADR-071), so no notes or other text. A daily report's
+  numbers and work quantities before an edit come from `daily_report_revisions` (ADR-086).
+
+Not listed yet: supplier bill reversals (ADR-085 M2) and changes to work items.
