@@ -150,7 +150,11 @@
     "reviewed": "रिपोर्ट रिव्यू हो गई",
     "flagged": "निशान लगा है",
     "attention_one": "{{count}} हाज़िरी की बात देखनी है",
-    "attention_other": "{{count}} हाज़िरी की बातें देखनी हैं"
+    "attention_other": "{{count}} हाज़िरी की बातें देखनी हैं",
+    "dpr": "आज DPR नहीं भरी गई: {{count}}",
+    "dprAllFilled": "चल रहे काम वाली हर साइट ने आज की रिपोर्ट भर दी है।",
+    "work": "{{name}} · {{percent}}% पूरा",
+    "behind": "पीछे"
   },
   "tabs": {
     "today": "आज",

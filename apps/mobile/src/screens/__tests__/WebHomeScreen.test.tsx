@@ -37,8 +37,8 @@ describe('WebHomeScreen', () => {
 
 describe('WebHomeScreen owner Today', () => {
   const rows = [
-    { siteId: 's1', siteName: 'Alpha', report: 'not_filed' as const, flagged: false, attention: 0 },
-    { siteId: 's2', siteName: 'Beta', report: 'waiting' as const, flagged: true, attention: 2 },
+    { siteId: 's1', siteName: 'Alpha', report: 'not_filed' as const, flagged: false, attention: 0, work: [] },
+    { siteId: 's2', siteName: 'Beta', report: 'waiting' as const, flagged: true, attention: 2, work: [] },
   ];
 
   it('lists each site with its report state, the flag and the attendance items', async () => {
@@ -68,6 +68,7 @@ describe('WebHomeScreen owner Today', () => {
 
     expect(screen.getByText("Could not read today's sites.")).toBeTruthy();
     expect(screen.queryByText('No active sites yet.')).toBeNull();
+    expect(screen.queryByText(/DPR not filled/)).toBeNull();
   });
 
   it('says so when an owner has no active site', async () => {
@@ -79,6 +80,31 @@ describe('WebHomeScreen owner Today', () => {
     await render(<WebHomeScreen kind="web" today={null} />);
     expect(screen.queryByText('Today across sites')).toBeNull();
     expect(screen.getByText('Reviews, wages and the overview are on the web at alarsio.com.')).toBeTruthy();
+  });
+
+  const item = { id: 'w1', name: 'Plaster', percent: 40, behind: true };
+
+  it('counts and names the sites with running work and no report, and shows each item', async () => {
+    const running = [
+      { ...rows[0]!, work: [item] },
+      { ...rows[1]!, work: [{ ...item, id: 'w2', name: 'Tiles', behind: false }] },
+      { siteId: 's3', siteName: 'Idle', report: 'not_filed' as const, flagged: false, attention: 0, work: [] },
+    ];
+    await render(<WebHomeScreen kind="web" today={{ state: 'ready', rows: running }} />);
+
+    expect(screen.getByText('DPR not filled today: 1')).toBeTruthy();
+    // Once in the summary and once on its own card.
+    expect(screen.getAllByText('Alpha')).toHaveLength(2);
+    expect(screen.getAllByText('Idle')).toHaveLength(1);
+    expect(screen.getByText('Plaster · 40% done')).toBeTruthy();
+    expect(screen.getByText('Tiles · 40% done')).toBeTruthy();
+    expect(screen.getAllByText('Behind')).toHaveLength(1);
+  });
+
+  it('says all filled only when every site with running work has a report', async () => {
+    await render(<WebHomeScreen kind="web" today={{ state: 'ready', rows: [{ ...rows[1]!, work: [item] }] }} />);
+    expect(screen.getByText('DPR not filled today: 0')).toBeTruthy();
+    expect(screen.getByText("Every site with running work has filed today's report.")).toBeTruthy();
   });
 
   it('draws in light and dark', async () => {
