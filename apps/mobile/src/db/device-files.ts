@@ -23,7 +23,7 @@ export async function removeDeviceFile(db: DeviceDb, kind: DeviceFileKind, id: s
 }
 
 /** Old outbox rows still refer to a path. Only their filename becomes a lookup key. */
-export function reportPhotoId(uri: string): string {
+export function deviceFileId(uri: string): string {
   const match = fileName.exec(uri.slice(uri.lastIndexOf('/') + 1));
   if (!match?.[1]) throw new Error('Unknown device photo reference.');
   return match[1].toLowerCase();

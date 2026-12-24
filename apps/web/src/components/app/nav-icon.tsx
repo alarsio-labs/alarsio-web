@@ -31,6 +31,7 @@ const PATHS: Record<string, ReactNode> = {
       <circle cx="12" cy="10" r="2.5" />
     </>
   ),
+  edits: <path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4M13 20h7" />,
   materials: (
     <>
       <path d="M21 8l-9-5-9 5 9 5 9-5z" />

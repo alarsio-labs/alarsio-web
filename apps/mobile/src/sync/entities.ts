@@ -12,6 +12,9 @@ export const SYNC_ENTITIES = [
   'worker_advances',
   'cash_entries',
   'material_requests',
+  'parties',
+  'party_entries',
+  'payment_requests',
 ] as const;
 
 export type SyncEntity = (typeof SYNC_ENTITIES)[number];
@@ -33,6 +36,9 @@ export interface SyncResultRow {
 
 /** What the phone shows for a record (ADR-009). "Submitted" means synced only. */
 export type OutboxStatus = 'pending' | 'syncing' | 'synced' | 'failed' | 'conflict' | 'rejected';
+
+/** The server did not take the record, so it changed nothing there. */
+export const isRefused = (status: OutboxStatus) => status === 'rejected' || status === 'conflict';
 
 export const OUTBOX_STATUSES: readonly OutboxStatus[] = [
   'pending',

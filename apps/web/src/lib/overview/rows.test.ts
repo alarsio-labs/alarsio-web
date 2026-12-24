@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isAbsentRow, isAlertRow, isApprovedDayRow, isOverviewExceptionRow, isOverviewReportRow, isRosterNameRow, strictRows } from "./rows";
+import { isAbsentRow, isAlertRow, isApprovedDayRow, isOverviewExceptionRow, isOverviewReportRow, isOverviewSiteRow, isRosterNameRow, strictRows } from "./rows";
 
 const SITE = "aaaaaaaa-0000-4000-8000-00000000000a";
 
@@ -78,5 +78,13 @@ describe("strictRows", () => {
     expect(strictRows([{ site_id: SITE }, { site_id: 7 }], isApprovedDayRow)).toBeNull();
     expect(strictRows(null, isApprovedDayRow)).toBeNull();
     expect(strictRows({ site_id: SITE }, isApprovedDayRow)).toBeNull();
+  });
+});
+
+describe("isOverviewSiteRow", () => {
+  it("refuses a site without its approval status, so the read fails", () => {
+    const row = { id: SITE, name: "Alpha", status: "active" };
+    expect(isOverviewSiteRow({ ...row, approval_status: "approved" })).toBe(true);
+    expect(isOverviewSiteRow(row)).toBe(false);
   });
 });

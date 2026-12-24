@@ -33,7 +33,7 @@ describe('useOwnerToday', () => {
   });
 
   it('is ready with the rows for an owner', async () => {
-    const rows = [{ siteId: 's1', siteName: 'Alpha', report: 'reviewed' as const, flagged: false, attention: 0 }];
+    const rows = [{ siteId: 's1', siteName: 'Alpha', report: 'reviewed' as const, flagged: false, attention: 0, work: [] }];
     fetchToday.mockResolvedValue(rows);
     const { result } = await renderHook(() => useOwnerToday('u1'));
     await waitFor(() => expect(result.current.today).toEqual({ state: 'ready', rows }));

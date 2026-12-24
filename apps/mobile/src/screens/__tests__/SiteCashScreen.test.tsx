@@ -47,7 +47,9 @@ const rostered = {
   unassigned_at: null,
 };
 
-const source = (rows: { cash?: Record<string, unknown>[]; advances?: Record<string, unknown>[] } = {}): MirrorSource => ({
+const source = (
+  rows: { cash?: Record<string, unknown>[]; advances?: Record<string, unknown>[]; requests?: Record<string, unknown>[] } = {},
+): MirrorSource => ({
   currentUserId: async () => USER_A,
   fetchPage: async (kind, _u, after) => {
     if (after !== null) return [];
@@ -56,6 +58,7 @@ const source = (rows: { cash?: Record<string, unknown>[]; advances?: Record<stri
     }
     if (kind === 'roster') return [rostered];
     if (kind === 'cash_entries') return rows.cash ?? [];
+    if (kind === 'payment_requests') return rows.requests ?? [];
     return kind === 'advances' ? (rows.advances ?? []) : [];
   },
 });
@@ -119,6 +122,14 @@ describe('SiteCashScreen (#258)', () => {
       await screen.findByText('Saved on this phone, waiting to send');
       expect(mockNav.back()).toBe(false);
     });
+  });
+
+  it('opens the parties screen from its own button, when the route gives one', async () => {
+    const onOpenParties = jest.fn();
+    await render(<SiteCashScreen openDb={() => Promise.resolve(db)} userId={USER_A} siteId={SITE} now={() => NOW} pollMs={0} onOpenParties={onOpenParties} />);
+    await press('Bills from parties');
+
+    expect(onOpenParties).toHaveBeenCalledTimes(1);
   });
 
   it('shows a skeleton while the phone opens', async () => {
@@ -274,6 +285,29 @@ describe('SiteCashScreen (#258)', () => {
     expect(await screen.findByText('Paid by the office. Not counted in the box.')).toBeTruthy();
     expect(screen.getByText('In ₹1,000 · Out ₹0 · Advances ₹0')).toBeTruthy();
     expect(screen.getAllByRole('button', { name: 'Cancel this entry' })).toHaveLength(1);
+  });
+
+  it('offers no cancel on site cash that paid a request (ADR-085)', async () => {
+    const full = await openTestDeviceDb();
+    await prepareDeviceDb(full, deviceMigrations);
+    const paid = 'ca000000-0000-4000-8000-000000000003';
+    await runPull(
+      full,
+      source({
+        cash: [{ id: paid, site_id: SITE, entry_date: '2026-10-16', category: 'other', amount_paise: 40000, note: null, reverses_id: null, source: 'site' }],
+        requests: [
+          {
+            id: 'f1000000-0000-4000-8000-000000000001', site_id: SITE, party_id: 'd1000000-0000-4000-8000-000000000001', amount_paise: 40000,
+            note: null, status: 'paid', reason: null, requested_at: '2026-10-15T08:00:00Z', cash_entry_id: paid,
+          },
+        ],
+      }),
+      { now: () => PULLED },
+    );
+    await render(<SiteCashScreen openDb={() => Promise.resolve(full)} userId={USER_A} siteId={SITE} now={() => NOW} pollMs={0} />);
+
+    expect(await screen.findByText('Paid a payment request. Only the office can undo it.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Cancel this entry' })).toBeNull();
   });
 
   it("shows another user nothing of this phone's site or entries", async () => {
