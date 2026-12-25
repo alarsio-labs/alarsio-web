@@ -43,13 +43,15 @@ export default async function WagesPage({
   // can_view_wages (owner, accountant) is the predicate every wage table uses. RLS
   // filters every read either way; this only keeps other roles off the page.
   const siteId = siteFilter(params.site);
-  const [{ data: orgRow }, { data: canView }, { data: canSee }, periods, { data: siteData }] = await Promise.all([
+  const [{ data: orgRow }, { data: canView }, { data: canSee }, periods, { data: siteData }, ledger] = await Promise.all([
     supabase.from("organizations").select("name").eq("id", org).maybeSingle(),
     supabase.rpc("can_view_wages", { p_org_id: org }),
     supabase.rpc("can_see_amounts", { p_org_id: org }),
     readPeriods(supabase, org),
     // RLS cuts site_directory to the sites the caller can see.
-    supabase.from("site_directory").select("id, name, status").eq("org_id", org).order("name")
+    supabase.from("site_directory").select("id, name, status").eq("org_id", org).order("name"),
+    // Fails until the contractor ledger migration is on the database, which hides the link.
+    supabase.from("contractor_payments").select("id").eq("org_id", org).limit(1)
   ]);
   if (!orgRow || canView !== true) redirect("/dashboard");
   const sites = rows(siteData, isSiteRow);
@@ -71,6 +73,11 @@ export default async function WagesPage({
         </>
       )}
       <Notice kind="info">{t("wg.approvedOnly")}</Notice>
+      {!ledger.error && (
+        <p>
+          <Link href={`/wages/contractors?org=${org}`} className="underline">{t("cl.title")}</Link>
+        </p>
+      )}
       {canSee !== true && <Notice kind="info">{t("money.hidden")}</Notice>}
 
       {error && <Notice kind="error">{error}</Notice>}

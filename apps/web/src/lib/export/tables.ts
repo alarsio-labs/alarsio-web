@@ -69,6 +69,13 @@ export const EXPORT_TABLES: readonly ExportTable[] = [
   },
   // Workforce
   {
+    table: "contractor_payments",
+    group: "Workforce",
+    about: "Which cash book entry paid which labour contractor.",
+    orgColumn: "org_id",
+    columns: ["id", "org_id", "site_id", "contractor_id", "recorded_by", "created_at"]
+  },
+  {
     table: "labour_contractors",
     group: "Workforce",
     about: "Labour contractors who bring a gang of workers.",

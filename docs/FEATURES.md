@@ -157,6 +157,10 @@ keep the gang they were saved with. `labour_contractors_test.sql` covers it. The
 Picking one lists that gang and marks it present in one tap, offline, through the normal attendance outbox. Needs
 a new APK, built after the part 1 migration is on production.*
 
+*Labour contractors, part 3 (#408, ADR-091; migration `20261226110000_contractor_ledger.sql`): web
+`/wages/contractors` shows working days, earned, paid and balance per contractor, records and cancels payments, and
+shows a hidden user days only. Wage lines show each worker's gang. `contractor_ledger_test.sql` covers it.*
+
 *Corrections, review and the approved-day lock are in #28 PR 2 (ADR-030). "A correction keeps the
 old value, the new value and the reason" is ticked: `attendance_review_test.sql` proves the database
 stamps the old value, stores the new one and a mandatory reason, and never lets the row be edited,

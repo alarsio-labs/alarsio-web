@@ -121,7 +121,7 @@ export default async function WagePeriodPage({
 
   // The summary and, after a lock, where Attendance now differs from the snapshot
   // (ADR-032, ADR-035 D11) do not depend on each other, so they are read together.
-  const [fullSummary, changeResult, advanceResult, siteDays] = await Promise.all([
+  const [fullSummary, changeResult, advanceResult, siteDays, gangWorkers, gangNames] = await Promise.all([
     readSummaryRows(supabase, periodId),
     locked ? supabase.rpc("wage_period_attendance_changes", { p_period_id: periodId }) : Promise.resolve({ data: null }),
     supabase
@@ -134,8 +134,13 @@ export default async function WagePeriodPage({
     // Days and overtime hours per worker per site only: no rupees, so amounts below stay whole-period.
     siteId
       ? supabase.from("wage_summary_by_site").select("worker_id").eq("period_id", periodId).eq("site_id", siteId)
-      : Promise.resolve({ data: null, error: null })
+      : Promise.resolve({ data: null, error: null }),
+    // Who is in a gang now, so a gang paid through its contractor is not paid again (ADR-091).
+    supabase.from("workers").select("id, contractor_id").eq("org_id", org).not("contractor_id", "is", null).limit(1000),
+    supabase.from("labour_contractors").select("id, name").eq("org_id", org)
   ]);
+  const gangName = new Map((gangNames.data ?? []).map((c) => [c.id as string, c.name as string]));
+  const gangOf = new Map((gangWorkers.data ?? []).map((w) => [w.id as string, gangName.get(w.contractor_id as string)]));
   // With a site chosen, keep the workers who have approved days there.
   const siteWorkers = Array.isArray(siteDays.data) ? new Set(siteDays.data.map((r) => r.worker_id)) : null;
   const onSite = (workerId: string) => !siteId || (siteWorkers?.has(workerId) ?? false);
@@ -234,7 +239,12 @@ export default async function WagePeriodPage({
                 {table.body.map((cells, r) => (
                   <tr key={summary?.rows[r]?.worker_id ?? r}>
                     {cells.map((c, i) => {
-                      const content =
+                      const gang = i === 1 ? gangOf.get(summary?.rows[r]?.worker_id ?? "") : undefined;
+                      const content = gang ? (
+                        <>
+                          {c} <StatusTag tone="muted">{gang}</StatusTag>
+                        </>
+                      ) :
                         i === 4 && c === "" && (summary?.rows[r]?.no_rate_days ?? 0) > 0 ? <StatusTag tone="action">No rate</StatusTag> : i === 2 ? t(c === "hourly" ? "wk.pay.hourly" : "wk.pay.daily") : c;
                       return i === 0 ? (
                         <th key={i} scope="row" className={num(i)}>{content}</th>
