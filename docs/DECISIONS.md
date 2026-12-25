@@ -3008,3 +3008,29 @@ ADR-085 M5 decides the switch. This records how the server enforces it (#406).
   that read a money row as the caller, to answer a retry, must not depend on seeing it.
 
 Not changed: the audit log, edit review, data export, owner Today and the AI reads are owner only.
+
+## ADR-090 · Overtime: the rate rule stays, two-tap entry, hours on Today
+**Date:** 2026-12-25 · **Status:** Proposed · **By:** Manish (issue #409)
+
+**Context.** Issue #409 asks for overtime that flows into wages. The column, the offline sync, the
+approval, the wage maths and the lock already exist (ADR-021, ADR-030, ADR-035). Missing: a quick way
+to add it on the phone, and a place for the owner to see it today.
+
+**Options for the rate.**
+- A · Keep ADR-035 D4: hours x (day rate / 8, or the hourly rate) x 2, at most 8 paid hours a date.
+- B · A multiplier the owner sets (1x, 1.5x, 2x). Needs a new setting, and the law expects 2x.
+- C · A separate overtime rate per worker. More to type for every worker.
+- D · SiteSetu's 8, 10, 12 and 15 hours. These are shift lengths, which need a shift on every worker or site.
+
+**Decision.**
+- O1 · **Option A.** No change to wages. Twice the ordinary rate matches what secondary sources say about
+  BOCW Act s.29 and OSH Code 2020 s.27; the official text was not read.
+- O2 · **Entry.** "OT" on a worker's card, then 1, 2, 3, 4, 6 or 8 hours. On an unmarked worker a chip
+  also marks them present. Other numbers are typed under Change. It saves to the outbox as before.
+- O3 · **Today.** Web `/overview` and the phone owner card show each site's overtime hours for the day,
+  approved or not, from `attendance_month_entries`.
+- O4 · **Hidden amounts (ADR-089).** Hours are not amounts, so a hidden user still sees hours. Overtime
+  pay sits on the wage rows that ADR-089 already hides.
+
+**Consequences.** No migration. A change to the multiplier later is one function,
+`wage_overtime_multiplier()`.

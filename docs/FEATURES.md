@@ -139,6 +139,10 @@ bad case and stores the values (tested). "Check in and check out" stays unticked
 captured only on that tap is device behaviour, and "mark everyone present in one tap" because the
 tap is a screen and offline mark-all is phone code.*
 
+*Overtime (#409, ADR-090): "OT" on a worker's card in the day register adds hours in two taps, and web `/overview`
+and the phone owner card show each site's overtime hours for the day. No migration; wages already pay it (ADR-035).
+Not yet seen on a phone or against the team project (#58).*
+
 *Corrections, review and the approved-day lock are in #28 PR 2 (ADR-030). "A correction keeps the
 old value, the new value and the reason" is ticked: `attendance_review_test.sql` proves the database
 stamps the old value, stores the new one and a mandatory reason, and never lets the row be edited,

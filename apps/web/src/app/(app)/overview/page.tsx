@@ -7,6 +7,8 @@ import { parseOverviewParams, previousDay } from "@/lib/overview/params";
 import { istToday } from "@/lib/attendance/time";
 import { isAbsentRow, isAlertRow, isApprovedDayRow, isOverviewExceptionRow, isOverviewReportRow, isOverviewSiteRow, isRosterNameRow, strictRows } from "@/lib/overview/rows";
 import { absentBySite } from "@/lib/overview/absent";
+import { isOvertimeRow, overtimeBySite } from "@/lib/overview/overtime";
+import { hoursLabel } from "@/lib/attendance/labels";
 import { CEMENT_WORD, cementBySite, cementRows } from "@/lib/overview/cement";
 import { cashWeek, isCashDayRow, weekStart } from "@/lib/overview/cash";
 import { isBalanceRow, isWaitingRow, owedBySite, waitingTotal } from "@/lib/overview/money";
@@ -36,6 +38,7 @@ const EXCEPTION_LIMIT = 1000;
 const APPROVED_LIMIT = 5000;
 const ALERT_LIMIT = 1000;
 const ABSENT_LIMIT = 1000;
+const OVERTIME_LIMIT = 5000;
 const ROSTER_LIMIT = 5000;
 const CEMENT_LIMIT = 500;
 const CASH_LIMIT = 5000;
@@ -71,7 +74,7 @@ export default async function OverviewPage({
   // (ADR-041): RLS shows an owner every site of the organisation, a project manager
   // only the sites they are assigned to (ADR-061), and nothing of another organisation. Supervisors and accountants are sent away below
   // (pre-launch audit issue 16); RLS would show them only their sites, or none.
-  const [{ data: isMember }, { data: canManage }, { data: isOwner }, siteRes, reportRes, exceptionRes, approvedRes, alertRes, absentRes, cementRes, workRes] = await Promise.all([
+  const [{ data: isMember }, { data: canManage }, { data: isOwner }, siteRes, reportRes, exceptionRes, approvedRes, alertRes, absentRes, cementRes, workRes, overtimeRes] = await Promise.all([
     supabase.rpc("is_org_member", { p_org_id: org }),
     // The overview is a manager's page: a supervisor or accountant is sent to their own home
     // (via /dashboard), as their menus already suggest. Presentation only; RLS stays the boundary.
@@ -131,7 +134,17 @@ export default async function OverviewPage({
       .order("site_id")
       .order("name")
       .order("id")
-      .limit(WORK_LIMIT)
+      .limit(WORK_LIMIT),
+    // Overtime marked on the day, approved or not (#409): hours, never amounts.
+    supabase
+      .from("attendance_month_entries")
+      .select("site_id, overtime_hours")
+      .eq("org_id", org)
+      .eq("work_date", date)
+      .gt("overtime_hours", 0)
+      .order("site_id")
+      .order("entry_id")
+      .limit(OVERTIME_LIMIT)
   ]);
   if (isMember !== true || canManage !== true) redirect("/dashboard");
 
@@ -194,10 +207,11 @@ export default async function OverviewPage({
     cash: cashRes ? strictRows(cashRes.data, isCashDayRow) : [],
     payments: payRes ? strictRows(payRes.data, isWaitingRow) : [],
     owed: owedRes ? strictRows(owedRes.data, isBalanceRow) : [],
-    work: strictRows(workRes.data, isWorkProgressRow)
+    work: strictRows(workRes.data, isWorkProgressRow),
+    overtime: strictRows(overtimeRes.data, isOvertimeRow)
   };
   const failed =
-    [siteRes, reportRes, exceptionRes, approvedRes, alertRes, absentRes, rosterRes, cementRes, cashRes, payRes, owedRes, workRes, editsRes].some((r) => r?.error) ||
+    [siteRes, reportRes, exceptionRes, approvedRes, alertRes, absentRes, rosterRes, cementRes, cashRes, payRes, owedRes, workRes, editsRes, overtimeRes].some((r) => r?.error) ||
     Object.values(read).some((r) => r === null);
   const sites = read.sites ?? [];
   const reports = read.reports ?? [];
@@ -215,6 +229,8 @@ export default async function OverviewPage({
   const waiting = waitingTotal(paymentRowsRead);
   const owedRowsRead = read.owed ?? [];
   const owed = owedBySite(sites, owedRowsRead);
+  const overtimeRowsRead = read.overtime ?? [];
+  const overtime = overtimeBySite(overtimeRowsRead);
   const board = sortBoard(
     buildBoard({
       sites,
@@ -247,7 +263,8 @@ export default async function OverviewPage({
     cashRowsRead.length === CASH_LIMIT && t("ov.cap.cash", { n: CASH_LIMIT }),
     paymentRowsRead.length === PAY_LIMIT && t("ov.cap.pay", { n: PAY_LIMIT }),
     owedRowsRead.length === OWED_LIMIT && t("ov.cap.owed", { n: OWED_LIMIT }),
-    work.length === WORK_LIMIT && t("ov.cap.work", { n: WORK_LIMIT })
+    work.length === WORK_LIMIT && t("ov.cap.work", { n: WORK_LIMIT }),
+    overtimeRowsRead.length === OVERTIME_LIMIT && t("ov.cap.overtime", { n: OVERTIME_LIMIT })
   ].filter((c): c is string => typeof c === "string");
 
   return (
@@ -378,7 +395,7 @@ export default async function OverviewPage({
                 caption={t("ov.bySite")}
                 rows={board}
                 rowKey={(r) => r.siteId}
-                minWidth={760}
+                minWidth={840}
                 empty={t("ov.noSites")}
                 columns={[
                   {
@@ -392,6 +409,12 @@ export default async function OverviewPage({
                     )
                   },
                   { key: "headcount", label: t("ov.col.headcount"), numeric: true, render: (r) => r.report?.headcount ?? "—" },
+                  {
+                    key: "overtime",
+                    label: t("att.col.overtime"),
+                    numeric: true,
+                    render: (r) => (overtime.has(r.siteId) ? hoursLabel(overtime.get(r.siteId) ?? 0, lang) : "—")
+                  },
                   { key: "day", label: t("ov.col.dayStatus"), render: (r) => <StatusTag>{DAY_WORD[r.attendance]}</StatusTag> },
                   {
                     key: "report",

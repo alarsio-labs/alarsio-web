@@ -37,8 +37,8 @@ describe('WebHomeScreen', () => {
 
 describe('WebHomeScreen owner Today', () => {
   const rows = [
-    { siteId: 's1', siteName: 'Alpha', report: 'not_filed' as const, flagged: false, attention: 0, work: [] },
-    { siteId: 's2', siteName: 'Beta', report: 'waiting' as const, flagged: true, attention: 2, work: [] },
+    { siteId: 's1', siteName: 'Alpha', report: 'not_filed' as const, flagged: false, attention: 0, overtimeHours: 0, work: [] },
+    { siteId: 's2', siteName: 'Beta', report: 'waiting' as const, flagged: true, attention: 2, overtimeHours: 3.5, work: [] },
   ];
 
   it('lists each site with its report state, the flag and the attendance items', async () => {
@@ -50,6 +50,7 @@ describe('WebHomeScreen owner Today', () => {
     expect(screen.getByText('Report waiting for review')).toBeTruthy();
     expect(screen.getByText('Flagged')).toBeTruthy();
     expect(screen.getByText('2 attendance items to look at')).toBeTruthy();
+    expect(screen.getByText('Overtime: 3.5 h')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Open alarsio.com' })).toBeTruthy();
   });
 
@@ -88,7 +89,7 @@ describe('WebHomeScreen owner Today', () => {
     const running = [
       { ...rows[0]!, work: [item] },
       { ...rows[1]!, work: [{ ...item, id: 'w2', name: 'Tiles', behind: false }] },
-      { siteId: 's3', siteName: 'Idle', report: 'not_filed' as const, flagged: false, attention: 0, work: [] },
+      { siteId: 's3', siteName: 'Idle', report: 'not_filed' as const, flagged: false, attention: 0, overtimeHours: 0, work: [] },
     ];
     await render(<WebHomeScreen kind="web" today={{ state: 'ready', rows: running }} />);
 
