@@ -39,13 +39,15 @@ function SiteCard({ row }: { row: TodayRow }) {
   const work = row.work.map(
     (i) => `${t('ownerToday.work', { name: i.name, percent: i.percent })}${i.behind ? `, ${t('ownerToday.behind')}` : ''}`,
   );
-  const label = [row.siteName, t(report.key), ...work].join('. ');
+  const overtime = row.overtimeHours > 0 ? t('ownerToday.overtime', { hours: row.overtimeHours }) : null;
+  const label = [row.siteName, t(report.key), ...(overtime ? [overtime] : []), ...work].join('. ');
   return (
     <Card accessible accessibilityLabel={label}>
       <Text bold>{row.siteName}</Text>
       <StatusBadge tone={report.tone} label={t(report.key)} />
       {row.flagged && <StatusBadge tone="attention" label={t('ownerToday.flagged')} />}
       {row.attention > 0 && <Text variant="small">{t('ownerToday.attention', { count: row.attention })}</Text>}
+      {overtime && <Text variant="small">{overtime}</Text>}
       {row.work.map((item) => (
         <View key={item.id}>
           <Text variant="small">{t('ownerToday.work', { name: item.name, percent: item.percent })}</Text>

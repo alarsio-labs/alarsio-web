@@ -1,5 +1,5 @@
 import { Stack } from 'expo-router';
-import { configure, fireEvent, render, screen } from '@testing-library/react-native';
+import { configure, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
 import type { DeviceDb } from '../../db/device-db';
 import { deviceMigrations } from '../../db/migrations';
@@ -95,6 +95,30 @@ describe('DayRegisterScreen and the approved-day mirror (#127)', () => {
     const rows = await db.all<{ entity: string; payload: string }>('select entity, payload from outbox');
     expect(rows.map((r) => r.entity)).toEqual(['attendance_corrections']);
     expect(JSON.parse(rows[0]!.payload)).toMatchObject({ worker_id: W2, new_status: 'present', reason: 'worked the full day' });
+  });
+
+  it('adds overtime in two taps with no signal, keeps it when the status changes, and removes it', async () => {
+    await seed(db, []);
+    await show();
+    const sent = async () =>
+      (await db.all<{ payload: string }>("select payload from outbox where entity = 'attendance_entries'")).map(
+        (r) => JSON.parse(r.payload) as { status: string; overtime_hours: number },
+      );
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Overtime for Worker 1' }));
+    await fireEvent.press(screen.getByRole('button', { name: '2 hours overtime for Worker 1' }));
+    expect(await screen.findByText(/Present · 2 h overtime/)).toBeTruthy();
+    expect(await sent()).toEqual([expect.objectContaining({ status: 'present', overtime_hours: 2 })]);
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Mark Worker 1 half day' }));
+    expect(await screen.findByText(/Half day · 2 h overtime/)).toBeTruthy();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Overtime for Worker 1' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'No overtime for Worker 1' }));
+    await waitFor(() => expect(screen.queryByText(/h overtime/)).toBeNull());
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Mark Worker 1 absent' }));
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Overtime for Worker 1' })).toBeNull());
   });
 
   it('leaves an open day editable: mark everyone present and Change are there, and no approved line', async () => {

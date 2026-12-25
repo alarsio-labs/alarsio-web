@@ -1,5 +1,5 @@
 // The day register at one site: mark everyone present in one tap, mark or change one worker,
-// or propose a correction on an approved day, all with no signal. Owner: Attendance
+// add overtime in two taps (ADR-090), or propose a correction on an approved day, all with no signal. Owner: Attendance
 // (Manish). Issue #79, ADR-048. Every save goes to the outbox first, under the signed-in
 // user; the screen reads it back and says "On the server" only once the server accepted it.
 // A day the server approved is read-only, learned from the phone's copy of the approved
@@ -65,6 +65,9 @@ const QUICK = [
   { status: 'absent', short: 'register.shortAbsent', label: 'register.markAbsent', tone: 'attention' },
 ] as const;
 
+// The usual overtime hours, one tap each; any other number is typed under Change.
+const OT_CHIPS = [1, 2, 3, 4, 6, 8];
+
 function shiftDay(day: string, by: number): string {
   return new Date(Date.parse(`${day}T00:00:00Z`) + by * 86_400_000).toISOString().slice(0, 10);
 }
@@ -83,6 +86,7 @@ export function DayRegisterScreen({ openDb, userId, siteId, now = () => new Date
   const [load, setLoad] = useState<Load>({ kind: 'loading' });
   const [date, setDate] = useState(today);
   const [editing, setEditing] = useState<Editing | null>(null);
+  const [otFor, setOtFor] = useState<string | null>(null);
   const [status, setStatus] = useState<EntryStatus>('present');
   const [overtime, setOvertime] = useState('');
   const [note, setNote] = useState('');
@@ -153,6 +157,7 @@ export function DayRegisterScreen({ openDb, userId, siteId, now = () => new Date
 
   function closeEditor() {
     setEditing(null);
+    setOtFor(null);
     setReason('');
     setMessage(null);
   }
@@ -167,6 +172,7 @@ export function DayRegisterScreen({ openDb, userId, siteId, now = () => new Date
     setNote(current?.note ?? '');
     setReason('');
     setMessage(null);
+    setOtFor(null);
     setEditing({ workerId: row.worker.workerId, correction });
   }
 
@@ -183,13 +189,16 @@ export function DayRegisterScreen({ openDb, userId, siteId, now = () => new Date
     });
 
   // A tap on P, ½ or A keeps the overtime and note already saved, unless the status cannot carry overtime.
-  const quickMark = (row: RegisterRow, next: EntryStatus) =>
+  // An overtime chip passes its own hours.
+  const quickMark = (row: RegisterRow, next: EntryStatus, overtimeHours?: number) =>
     once(async () => {
       if (!db || !site) return;
       const kept = row.entry?.mark;
-      const hours = kept && next !== 'absent' && kept.overtimeHours > 0 ? String(kept.overtimeHours) : '';
-      await saveMark(db, userId, site, date, row.worker.workerId, cleanMark({ status: next, overtime: hours, note: kept?.note ?? '' }), now());
+      const hours = next === 'absent' ? 0 : overtimeHours ?? kept?.overtimeHours ?? 0;
+      const mark = cleanMark({ status: next, overtime: hours > 0 ? String(hours) : '', note: kept?.note ?? '' });
+      await saveMark(db, userId, site, date, row.worker.workerId, mark, now());
       tapSaved();
+      setOtFor(null);
       setMessage(null);
       await refresh();
     });
@@ -296,6 +305,9 @@ export function DayRegisterScreen({ openDb, userId, siteId, now = () => new Date
                 : null;
             const open = editing?.workerId === id ? editing : null;
             const canMark = !open && !editing && site.orgId !== null && !register.locked;
+            // Overtime goes on a worked day; on an unmarked worker a chip also marks them present.
+            const worked = !shown || shown.status === 'present' || shown.status === 'half_day';
+            const hours = shown?.overtimeHours ?? 0;
             const line = shown
               ? row.correction
                 ? t('register.correction', { text: describe(shown) })
@@ -338,6 +350,23 @@ export function DayRegisterScreen({ openDb, userId, siteId, now = () => new Date
                         </Pressable>
                       );
                     })}
+                    {worked && (
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={t('register.otLabel', { name: row.worker.name })}
+                        accessibilityState={{ expanded: otFor === id, selected: hours > 0 }}
+                        onPress={() => setOtFor(otFor === id ? null : id)}
+                        style={({ pressed }) => [
+                          styles.quick,
+                          { borderColor: hours > 0 ? colors.strong : colors.field, backgroundColor: hours > 0 ? colors.strong : colors.card },
+                          pressed && styles.quickPressed,
+                        ]}
+                      >
+                        <Text bold color={hours > 0 ? colors.onStrong : colors.text}>
+                          {t('register.ot')}
+                        </Text>
+                      </Pressable>
+                    )}
                     <Button
                       label={t('register.change')}
                       accessibilityLabel={t('register.changeLabel', { name: row.worker.name })}
@@ -345,6 +374,35 @@ export function DayRegisterScreen({ openDb, userId, siteId, now = () => new Date
                       style={styles.change}
                       onPress={() => openEditor(row, false)}
                     />
+                  </View>
+                )}
+                {canMark && worked && otFor === id && (
+                  <View style={styles.row}>
+                    {(hours > 0 ? [0, ...OT_CHIPS] : OT_CHIPS).map((chip) => (
+                      <Pressable
+                        key={chip}
+                        accessibilityRole="button"
+                        accessibilityLabel={
+                          chip === 0
+                            ? t('register.otNoneLabel', { name: row.worker.name })
+                            : t('register.otChipLabel', { name: row.worker.name, hours: chip })
+                        }
+                        accessibilityState={{ selected: chip > 0 && chip === hours }}
+                        onPress={() => void quickMark(row, shown?.status ?? 'present', chip)}
+                        style={({ pressed }) => [
+                          styles.quick,
+                          {
+                            borderColor: chip > 0 && chip === hours ? colors.strong : colors.field,
+                            backgroundColor: chip > 0 && chip === hours ? colors.strong : colors.card,
+                          },
+                          pressed && styles.quickPressed,
+                        ]}
+                      >
+                        <Text bold color={chip > 0 && chip === hours ? colors.onStrong : colors.text}>
+                          {chip === 0 ? t('register.otNone') : t('register.otChip', { hours: chip })}
+                        </Text>
+                      </Pressable>
+                    ))}
                   </View>
                 )}
                 {!open && !editing && site.orgId !== null && register.locked && (row.entry || row.approved) && (
@@ -405,6 +463,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   quickPressed: { opacity: 0.7 },
-  change: { flex: 1.6, minWidth: 96, paddingHorizontal: space.sm },
+  change: { flex: 1.6, minWidth: 72, paddingHorizontal: space.sm },
   panel: { gap: space.md },
 });

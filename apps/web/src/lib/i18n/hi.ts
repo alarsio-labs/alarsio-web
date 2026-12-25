@@ -188,6 +188,7 @@ export const hi: Record<keyof typeof en, string> = {
   "ov.owed.none": "कुछ बाकी नहीं है।",
   "ov.owed.total": "बाकी: {amount}",
   "ov.cap.work": "{n} काम",
+  "ov.cap.overtime": "{n} ओवरटाइम",
   "ov.dpr": "आज DPR नहीं भरी गई",
   "ov.dpr.allFilled": "चल रहे काम वाली हर साइट ने आज की रिपोर्ट भर दी है।",
   "ov.dpr.noWork": "आज किसी साइट पर काम नहीं चल रहा।",

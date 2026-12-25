@@ -12,6 +12,8 @@ export interface TodayRow {
   flagged: boolean;
   /** Attendance items to look at today: geofence flags, open visits, days waiting or sent back, corrections. */
   attention: number;
+  /** Overtime hours marked today, approved or not (#409). Hours only, never amounts. */
+  overtimeHours: number;
   /** Open work that has started (#437). A site with some, and no report, owes today's DPR. */
   work: WorkItem[];
 }
@@ -24,6 +26,7 @@ export interface WorkItem {
 }
 
 const WORK_LIMIT = 1000;
+const OVERTIME_LIMIT = 1000;
 
 // Rounded down, in whole thousandths like the web's percentDone, so 29 of 100 is not 28%.
 const percentDone = (done: number, target: number) => Math.floor((Math.round(done * 1000) * 100) / Math.round(target * 1000));
@@ -63,7 +66,7 @@ export async function fetchOwnerToday(supabase: AlarsioClient, userId: string, n
   if (orgs.length === 0) return null;
 
   const day = istToday(now);
-  const [sites, reports, work] = await Promise.all([
+  const [sites, reports, work, overtime] = await Promise.all([
     supabase.from('site_details').select('id, name, status, approval_status').in('org_id', orgs).order('name').order('id').limit(200),
     supabase.from('daily_report_status').select('site_id, status, flagged').in('org_id', orgs).eq('report_date', day).limit(500),
     supabase
@@ -76,8 +79,17 @@ export async function fetchOwnerToday(supabase: AlarsioClient, userId: string, n
       .order('name')
       .order('id')
       .limit(WORK_LIMIT),
+    supabase
+      .from('attendance_month_entries')
+      .select('site_id, overtime_hours')
+      .in('org_id', orgs)
+      .eq('work_date', day)
+      .gt('overtime_hours', 0)
+      .order('site_id')
+      .order('entry_id')
+      .limit(OVERTIME_LIMIT),
   ]);
-  for (const res of [sites, reports, work]) if (res.error) throw new Error(res.error.message);
+  for (const res of [sites, reports, work, overtime]) if (res.error) throw new Error(res.error.message);
 
   const reportBySite = new Map(
     strict(reports.data, (r) => {
@@ -92,6 +104,14 @@ export async function fetchOwnerToday(supabase: AlarsioClient, userId: string, n
   );
   // A cut-off list could leave a site out of "DPR not filled", so it is a failed read.
   if (items.length === WORK_LIMIT) throw new Error('too many work items');
+  const extra = strict(overtime.data, (r) =>
+    text(r.site_id) && typeof r.overtime_hours === 'number' ? { siteId: r.site_id, hours: r.overtime_hours } : null,
+  );
+  // A cut-off list would add up short.
+  if (extra.length === OVERTIME_LIMIT) throw new Error('too many overtime entries');
+  // Summed in hundredths, so 0.1 + 0.2 stays 0.3.
+  const overtimeBySite = new Map<string, number>();
+  for (const e of extra) overtimeBySite.set(e.siteId, (overtimeBySite.get(e.siteId) ?? 0) + Math.round(e.hours * 100));
   // Only an approved, active site can take a record, so only it can be "not filed".
   const open = strict(sites.data, (r) =>
     text(r.id) && text(r.name) && text(r.status) && text(r.approval_status)
@@ -119,7 +139,7 @@ export async function fetchOwnerToday(supabase: AlarsioClient, userId: string, n
   return open
     .map((s): TodayRow => {
       const rep = reportBySite.get(s.id);
-      return { siteId: s.id, siteName: s.name, report: rep?.state ?? 'not_filed', flagged: rep?.flagged ?? false, attention: attention.get(s.id) ?? 0, work: items.filter((i) => i.siteId === s.id).map((i) => i.item) };
+      return { siteId: s.id, siteName: s.name, report: rep?.state ?? 'not_filed', flagged: rep?.flagged ?? false, attention: attention.get(s.id) ?? 0, overtimeHours: (overtimeBySite.get(s.id) ?? 0) / 100, work: items.filter((i) => i.siteId === s.id).map((i) => i.item) };
     })
     .sort((a, b) => rank(a) - rank(b) || a.siteName.localeCompare(b.siteName) || a.siteId.localeCompare(b.siteId));
 }

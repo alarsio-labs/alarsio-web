@@ -20,6 +20,7 @@ function fake(tables: Record<string, Answer>) {
         eq: (col: string, v: unknown) => ((call.filters[col] = v), q),
         in: (col: string, v: unknown) => ((call.filters[col] = v), q),
         lte: (col: string, v: unknown) => ((call.filters[col] = v), q),
+        gt: (col: string, v: unknown) => ((call.filters[col] = v), q),
         then: (resolve: (r: Result) => unknown) => {
           const answer = tables[table] ?? { data: [], error: null, count: 0 };
           return resolve(typeof answer === 'function' ? answer(call.filters) : answer);
@@ -76,12 +77,27 @@ describe('fetchOwnerToday', () => {
         { site_id: 's3', status: 'submitted', flagged: true },
       ]),
       site_exceptions: counts({ s1: 2, s2: 1 }),
+      attendance_month_entries: ok([
+        { site_id: 's1', overtime_hours: 0.1 },
+        { site_id: 's1', overtime_hours: 0.2 },
+        { site_id: 's2', overtime_hours: 2 },
+      ]),
     });
     expect(await fetchOwnerToday(client, USER, NOW)).toEqual([
-      { siteId: 's3', siteName: 'Gamma', report: 'waiting', flagged: true, attention: 0, work: [] },
-      { siteId: 's2', siteName: 'Beta', report: 'not_filed', flagged: false, attention: 1, work: [] },
-      { siteId: 's1', siteName: 'Alpha', report: 'reviewed', flagged: false, attention: 2, work: [] },
+      { siteId: 's3', siteName: 'Gamma', report: 'waiting', flagged: true, attention: 0, overtimeHours: 0, work: [] },
+      { siteId: 's2', siteName: 'Beta', report: 'not_filed', flagged: false, attention: 1, overtimeHours: 2, work: [] },
+      { siteId: 's1', siteName: 'Alpha', report: 'reviewed', flagged: false, attention: 2, overtimeHours: 0.3, work: [] },
     ]);
+  });
+
+  it('reads today\'s overtime from the published month view', async () => {
+    const { client, calls } = fake({ memberships: owner });
+    await fetchOwnerToday(client, USER, NOW);
+    expect(calls.find((c) => c.table === 'attendance_month_entries')?.filters).toEqual({
+      org_id: ['org-1'],
+      work_date: '2026-12-09',
+      overtime_hours: 0,
+    });
   });
 
   it('does not list a site that is pending or rejected as not filed (B5)', async () => {

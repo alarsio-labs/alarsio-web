@@ -157,7 +157,8 @@
     "dpr": "DPR not filled today: {{count}}",
     "dprAllFilled": "Every site with running work has filed today's report.",
     "work": "{{name}} · {{percent}}% done",
-    "behind": "Behind"
+    "behind": "Behind",
+    "overtime": "Overtime: {{hours}} h"
   },
   "tabs": {
     "today": "Today",
@@ -855,6 +856,12 @@
     "markPresent": "Mark {{name}} present",
     "markHalf": "Mark {{name}} half day",
     "markAbsent": "Mark {{name}} absent",
+    "ot": "OT",
+    "otLabel": "Overtime for {{name}}",
+    "otChip": "{{hours}} h",
+    "otChipLabel": "{{hours}} hours overtime for {{name}}",
+    "otNone": "No OT",
+    "otNoneLabel": "No overtime for {{name}}",
     "shortPresent": "P",
     "shortHalf": "½",
     "shortAbsent": "A",

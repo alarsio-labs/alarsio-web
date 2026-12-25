@@ -186,6 +186,7 @@ export const en = {
   "ov.owed.none": "Nothing is owed.",
   "ov.owed.total": "Owed: {amount}",
   "ov.cap.work": "{n} work items",
+  "ov.cap.overtime": "{n} overtime marks",
   "ov.dpr": "DPR not filled today",
   "ov.dpr.allFilled": "Every site with running work has filed today's report.",
   "ov.dpr.noWork": "No site has running work today.",

@@ -157,7 +157,8 @@
     "dpr": "आज DPR नहीं भरी गई: {{count}}",
     "dprAllFilled": "चल रहे काम वाली हर साइट ने आज की रिपोर्ट भर दी है।",
     "work": "{{name}} · {{percent}}% पूरा",
-    "behind": "पीछे"
+    "behind": "पीछे",
+    "overtime": "ओवरटाइम: {{hours}} घंटे"
   },
   "tabs": {
     "today": "आज",
@@ -855,6 +856,12 @@
     "markPresent": "{{name}} को हाज़िर लगाएँ",
     "markHalf": "{{name}} को आधा दिन लगाएँ",
     "markAbsent": "{{name}} को ग़ैरहाज़िर लगाएँ",
+    "ot": "OT",
+    "otLabel": "{{name}} का ओवरटाइम",
+    "otChip": "{{hours}} घं",
+    "otChipLabel": "{{name}} का {{hours}} घंटे ओवरटाइम",
+    "otNone": "OT नहीं",
+    "otNoneLabel": "{{name}} का कोई ओवरटाइम नहीं",
     "shortPresent": "उ",
     "shortHalf": "½",
     "shortAbsent": "अ",
