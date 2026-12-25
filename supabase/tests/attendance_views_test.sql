@@ -206,7 +206,7 @@ $$;
 do $$
 begin
   perform test_assert(test_cols('approved_attendance_days')
-                      = 'org_id,site_id,worker_id,work_date,status,overtime_hours,approved_at,approved_by,entry_id',
+                      = 'org_id,site_id,worker_id,work_date,status,overtime_hours,approved_at,approved_by,entry_id,contractor_id',
     '[1.01] approved_attendance_days has the D2 columns in order, then entry_id last (ADR-049 D1), got ' || coalesce(test_cols('approved_attendance_days'), 'no view'));
   perform test_assert(test_cols('site_exceptions')
                       = 'org_id,site_id,exception_date,kind,source_id,worker_id,raised_by,reason,distance_m,changed_since_review,raised_at',
