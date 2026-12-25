@@ -1,4 +1,7 @@
 {
+  "money": {
+    "hidden": "Amounts are hidden"
+  },
   "titles": {
     "attendance_sites": "Attendance",
     "check_in": "Check in",

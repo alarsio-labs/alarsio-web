@@ -12,11 +12,11 @@ import {
   AdvanceError,
   advanceErrorText,
   advanceStatusText,
-  formatRupees,
+  rupeesFor,
 } from '../advances/advance';
 import { loadSiteAdvances, reverseAdvance, saveAdvance, type SiteAdvance } from '../advances/advance-store';
 import type { DeviceDb } from '../db/device-db';
-import { istDate, readSites, readSiteWorkers, type MirrorSite, type RosterWorker } from '../sync/pull';
+import { istDate, readSites, readSiteWorkers, type MirrorSite, type RosterWorker, readAmountsHidden } from '../sync/pull';
 import { space } from '../theme';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
@@ -52,7 +52,7 @@ type Load =
   | { kind: 'loading' }
   | { kind: 'failed' }
   | { kind: 'missing' }
-  | { kind: 'ready'; site: MirrorSite; workers: RosterWorker[]; advances: SiteAdvance[] };
+  | { kind: 'ready'; site: MirrorSite; workers: RosterWorker[]; advances: SiteAdvance[]; hidden: boolean };
 
 interface Form {
   workerId: string | null;
@@ -102,11 +102,12 @@ export function SiteAdvancesScreen({ openDb, userId, siteId, now = () => new Dat
       const [workers, advances] = site
         ? await Promise.all([readSiteWorkers(db, userId, siteId), loadSiteAdvances(db, userId, siteId)])
         : [[], []];
+      const hidden = await readAmountsHidden(db, userId);
       if (!alive.current) return;
-      const read = JSON.stringify([site ?? null, workers, advances]);
+      const read = JSON.stringify([site ?? null, workers, advances, hidden]);
       if (read === snapshot.current) return;
       snapshot.current = read;
-      setLoad(site ? { kind: 'ready', site, workers, advances } : { kind: 'missing' });
+      setLoad(site ? { kind: 'ready', site, workers, advances, hidden } : { kind: 'missing' });
     } catch {
       snapshot.current = '';
       if (alive.current) setLoad({ kind: 'failed' });
@@ -172,6 +173,7 @@ export function SiteAdvancesScreen({ openDb, userId, siteId, now = () => new Dat
 
   const ready = load.kind === 'ready' ? load : null;
   const isNew = useNewRows(ready?.advances.map((a) => a.recordId));
+  const rupees = rupeesFor(ready?.hidden ?? false);
 
   return (
     <Screen
@@ -202,6 +204,7 @@ export function SiteAdvancesScreen({ openDb, userId, siteId, now = () => new Dat
           <Text variant="small" color={colors.muted}>
             {t('siteAdvances.scopeNote')}
           </Text>
+          {ready.hidden && <Text bold>{t('money.hidden')}</Text>}
 
           {ready.workers.length === 0 && (
             <EmptyState title={t('siteAdvances.noWorkers')} hint={t('siteAdvances.noWorkersHint')} />
@@ -270,7 +273,7 @@ export function SiteAdvancesScreen({ openDb, userId, siteId, now = () => new Dat
           )}
           {ready.advances.map((a) => {
             const status = advanceStatusText(a.status, a.reason);
-            const amount = formatRupees(a.amountPaise);
+            const amount = rupees(a.amountPaise);
             return (
               <FadeIn key={a.recordId} skip={!isNew(a.recordId)}>
                 <Card>

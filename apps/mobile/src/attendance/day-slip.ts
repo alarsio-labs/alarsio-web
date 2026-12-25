@@ -5,6 +5,7 @@
 // each read through its own module's reader. Stock left is the phone's estimate, said so.
 
 import { formatRupees } from '../advances/advance';
+import { readAmountsHidden } from '../sync/pull';
 import { cashBalance } from '../cash/cash';
 import { loadSiteCash } from '../cash/cash-store';
 import type { DeviceDb } from '../db/device-db';
@@ -51,6 +52,7 @@ async function materialLines(db: DeviceDb, userId: string, siteId: string, date:
 
 /** The day's cash line, or nothing when the book has no entry for that day. */
 async function cashLine(db: DeviceDb, userId: string, siteId: string, date: string): Promise<string[]> {
+  if (await readAmountsHidden(db, userId)) return [];
   const { lines } = await loadSiteCash(db, userId, siteId);
   // cashBalance matches a prefix, so a full date gives that one day.
   const { inPaise, outPaise, advancesPaise } = cashBalance(lines, date);

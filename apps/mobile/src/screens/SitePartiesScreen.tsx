@@ -8,7 +8,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet } from 'react-native';
 
-import { NOTE_MAX, advanceStatusText, formatRupees } from '../advances/advance';
+import { NOTE_MAX, advanceStatusText, rupeesFor } from '../advances/advance';
 import type { DeviceDb } from '../db/device-db';
 import { addMoneyPhoto, listMoneyPhotos, moneyPhotoErrorText, type MoneyPhoto, type PhotoKind } from '../party/money-photo';
 import { PARTY_NAME_MAX, PartyError, isRefused, partyErrorText, type RequestLine } from '../party/party';
@@ -16,7 +16,7 @@ import { loadSiteParties, reverseBill, saveBill, saveParty, saveRequest, type Si
 import { PhotoError } from '../reports/photo';
 import type { PickResult } from '../reports/photo-device';
 import type { PhotoFiles } from '../reports/photo-store';
-import { istDate, readSites, type MirrorSite } from '../sync/pull';
+import { istDate, readSites, type MirrorSite, readAmountsHidden } from '../sync/pull';
 import { space } from '../theme';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
@@ -58,7 +58,7 @@ type Load =
   | { kind: 'loading' }
   | { kind: 'failed' }
   | { kind: 'missing' }
-  | { kind: 'ready'; site: MirrorSite; data: SiteParties; photoList: Record<string, MoneyPhoto[]> };
+  | { kind: 'ready'; site: MirrorSite; data: SiteParties; photoList: Record<string, MoneyPhoto[]>; hidden: boolean };
 
 type Form =
   | { kind: 'party'; name: string }
@@ -107,11 +107,12 @@ export function SitePartiesScreen({ openDb, userId, siteId, now = () => new Date
       const site = (await readSites(db, userId)).find((s) => s.id === siteId);
       const data = site ? await loadSiteParties(db, userId, siteId) : null;
       const photoList = await listMoneyPhotos(db, userId);
+      const hidden = await readAmountsHidden(db, userId);
       if (!alive.current) return;
-      const read = JSON.stringify([site ?? null, data, photoList]);
+      const read = JSON.stringify([site ?? null, data, photoList, hidden]);
       if (read === snapshot.current) return;
       snapshot.current = read;
-      setLoad(site && data ? { kind: 'ready', site, data, photoList } : { kind: 'missing' });
+      setLoad(site && data ? { kind: 'ready', site, data, photoList, hidden } : { kind: 'missing' });
     } catch {
       snapshot.current = '';
       if (alive.current) setLoad({ kind: 'failed' });
@@ -239,6 +240,8 @@ export function SitePartiesScreen({ openDb, userId, siteId, now = () => new Date
   const nameOf = (partyId: string) => ready?.data.parties.find((p) => p.id === partyId)?.name ?? t('siteParties.unknownParty');
   const refused = new Set(ready?.data.parties.filter((p) => isRefused(p.status)).map((p) => p.id));
   const isNew = useNewRows(ready?.data.lines.map((l) => l.recordId));
+  const hidden = ready?.hidden ?? false;
+  const rupees = rupeesFor(hidden);
   const dirty = form !== null && (form.kind === 'party' ? form.name !== '' : form.amount !== '' || form.note !== '');
   const owedTo = (partyId: string) => ready?.data.parties.find((p) => p.id === partyId)?.balance.owedPaise ?? 0;
 
@@ -361,9 +364,11 @@ export function SitePartiesScreen({ openDb, userId, siteId, now = () => new Date
                 <Text variant="heading" bold>
                   {t('siteParties.askFor', { name: nameOf(form.partyId) })}
                 </Text>
-                <Text variant="small" color={colors.muted}>
-                  {t('siteParties.requestHint', { amount: formatRupees(owedTo(form.partyId)) })}
-                </Text>
+                {!hidden && (
+                  <Text variant="small" color={colors.muted}>
+                    {t('siteParties.requestHint', { amount: rupees(owedTo(form.partyId)) })}
+                  </Text>
+                )}
                 <TextField
                   label={t('siteParties.amount')}
                   value={form.amount}
@@ -393,16 +398,27 @@ export function SitePartiesScreen({ openDb, userId, siteId, now = () => new Date
             const sync = advanceStatusText(status, reason);
             return (
               <Card key={id}>
-                <Text bold>
-                  {balance.owedPaise >= 0
-                    ? t('siteParties.owed', { name, amount: formatRupees(balance.owedPaise) })
-                    : t('siteParties.paidAhead', { name, amount: formatRupees(-balance.owedPaise) })}
-                </Text>
-                <Text variant="small" color={colors.muted}>
-                  {t('siteParties.summary', { billed: formatRupees(balance.billedPaise), paid: formatRupees(balance.paidPaise) })}
-                </Text>
+                {hidden ? (
+                  <>
+                    <Text bold>{name}</Text>
+                    <Text variant="small" color={colors.muted}>
+                      {t('money.hidden')}
+                    </Text>
+                  </>
+                ) : (
+                  <>
+                    <Text bold>
+                      {balance.owedPaise >= 0
+                        ? t('siteParties.owed', { name, amount: rupees(balance.owedPaise) })
+                        : t('siteParties.paidAhead', { name, amount: rupees(-balance.owedPaise) })}
+                    </Text>
+                    <Text variant="small" color={colors.muted}>
+                      {t('siteParties.summary', { billed: rupees(balance.billedPaise), paid: rupees(balance.paidPaise) })}
+                    </Text>
+                  </>
+                )}
                 {status !== 'synced' && <StatusBadge tone={sync.tone} label={sync.text} />}
-                {form === null && balance.owedPaise > 0 && !isRefused(status) && (
+                {form === null && (hidden || balance.owedPaise > 0) && !isRefused(status) && (
                   <Button kind="secondary" label={t('siteParties.askPayment')} onPress={() => openRequest(id)} />
                 )}
               </Card>
@@ -418,7 +434,7 @@ export function SitePartiesScreen({ openDb, userId, siteId, now = () => new Date
             const badge = requestBadge(request);
             return (
               <Card key={request.recordId}>
-                <Text bold>{t('siteParties.request', { party: nameOf(request.partyId), amount: formatRupees(request.amountPaise) })}</Text>
+                <Text bold>{t('siteParties.request', { party: nameOf(request.partyId), amount: rupees(request.amountPaise) })}</Text>
                 {request.note !== null && (
                   <Text variant="small" color={colors.muted}>
                     {t('siteParties.entryNote', { note: request.note })}
@@ -446,7 +462,7 @@ export function SitePartiesScreen({ openDb, userId, siteId, now = () => new Date
           )}
           {ready.data.lines.map((line) => {
             const status = advanceStatusText(line.status, line.reason);
-            const amount = formatRupees(line.amountPaise);
+            const amount = rupees(line.amountPaise);
             return (
               <FadeIn key={line.recordId} skip={!isNew(line.recordId)}>
                 <Card>

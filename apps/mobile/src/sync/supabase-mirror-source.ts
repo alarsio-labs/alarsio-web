@@ -145,6 +145,19 @@ export function supabaseMirrorSource(
       return data.session?.user.id ?? null;
     },
 
+    async canSeeAmounts(userId, orgId) {
+      const { data: auth } = await supabase.auth.getSession();
+      const session = auth.session;
+      if (!session || session.user.id.toLowerCase() !== userId.toLowerCase()) {
+        throw new SyncTransportError(SESSION_CHANGED);
+      }
+      const { data, error } = await supabase
+        .rpc('can_see_amounts', { p_org_id: orgId })
+        .setHeader('Authorization', `Bearer ${session.access_token}`);
+      if (error) throw new SyncTransportError(error.code ? `server:${error.code}` : 'network');
+      return data !== false;
+    },
+
     async fetchPage(kind, userId, after, limit) {
       const { data: auth } = await supabase.auth.getSession();
       const session = auth.session;

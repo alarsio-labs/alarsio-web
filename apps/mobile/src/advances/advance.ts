@@ -163,3 +163,6 @@ export function advanceStatusText(status: OutboxStatus, reason: string | null): 
       return { tone: 'attention', text: t('siteAdvances.status.attention', { reason: reasonText(reason) }) };
   }
 }
+
+/** How a screen writes money: masked for a user whose amounts the owner has hidden (ADR-089). */
+export const rupeesFor = (hidden: boolean): ((paise: number) => string) => (hidden ? () => '₹•••' : formatRupees);

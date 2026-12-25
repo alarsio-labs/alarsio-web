@@ -142,13 +142,14 @@ export interface PaymentRequest {
  * Validates one payment request. `owedPaise` is what the phone knows is owed to the party; the server
  * checks its own figure too, so this only says so early.
  */
-export function buildRequest(input: RequestInput, owedPaise: number): PaymentRequest {
+export function buildRequest(input: RequestInput, owedPaise: number | null): PaymentRequest {
   if (input.partyId === '') throw new PartyError('party_required');
   const amount = parseAmount(input.amount);
   if (!amount.ok) throw new PartyError(amount.code);
   const note = cleanNote(input.note);
   if (note !== null && [...note].length > NOTE_MAX) throw new PartyError('note_too_long');
-  if (amount.paise > owedPaise) throw new PartyError('more_than_owed');
+  // Null: the phone does not hold the bills (hidden amounts), so only the server can check.
+  if (owedPaise !== null && amount.paise > owedPaise) throw new PartyError('more_than_owed');
   return { partyId: input.partyId, amountPaise: amount.paise, note };
 }
 

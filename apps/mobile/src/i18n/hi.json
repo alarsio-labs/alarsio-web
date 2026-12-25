@@ -1,4 +1,7 @@
 {
+  "money": {
+    "hidden": "रकम छिपाई गई है"
+  },
   "titles": {
     "attendance_sites": "हाज़िरी",
     "check_in": "चेक इन",

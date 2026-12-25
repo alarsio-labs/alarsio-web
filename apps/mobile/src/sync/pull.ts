@@ -50,6 +50,8 @@ export interface MirrorSource {
    * another SyncTransportError on failure.
    */
   fetchPage(kind: MirrorKind, userId: string, after: string | null, limit: number): Promise<unknown[]>;
+  /** False when the owner has hidden amounts from this user (ADR-089). Without it, they are shown. */
+  canSeeAmounts?(userId: string, orgId: string): Promise<boolean>;
 }
 
 export type PullResult =
@@ -243,10 +245,13 @@ export async function runPull(
   let party: { parties: MirroredParty[]; entries: MirroredPartyEntry[] } | null;
   let requests: MirroredRequest[] | null;
   let work: WorkItem[] | null;
+  // Null: the server could not be asked, so the last answer stands.
+  let hidden: boolean | null;
   try {
     userId = await source.currentUserId();
     if (userId === null) return { kind: 'signed_out' };
     sites = (await fetchAll(source, 'sites', userId, pageSize, toSite)).filter((s) => s.status !== 'archived');
+    hidden = await amountsHidden(source, userId, sites);
     // Stamped before the balances are read: a movement the server accepts later than
     // this is not in them, so the estimate must still count it.
     materialsPulledAt = now().toISOString();
@@ -293,6 +298,14 @@ export async function runPull(
   try {
     // Old month, advance and cash rows are kept only when they are this user's own.
     const before = await mirrorInfo(db);
+    const hide = hidden ?? (await readAmountsHidden(db, userId));
+    // No money stays on a phone whose amounts are hidden. The outbox is not a mirror, so unsent records stay.
+    if (hide) {
+      advances = [];
+      cash = [];
+      party = party && { parties: party.parties, entries: [] };
+      requests = [];
+    }
     const keepMonth = months === null && before?.userId === owner;
     const keepAdvances = advances === null && before?.userId === owner;
     const keepCash = cash === null && before?.userId === owner;
@@ -302,6 +315,7 @@ export async function runPull(
     const monthRefreshedAt = now().toISOString();
     await db.transaction(async () => {
       await deleteMirrors(db, keepMonth, keepAdvances, keepCash, keepParty, keepRequests, keepWork);
+      if (hide) await db.run(`delete from mirror_party_entries`);
       for (const s of sites) {
         await db.run(
           `insert into mirror_sites (id, org_id, name, address, latitude, longitude, geofence_radius_m, status)
@@ -410,10 +424,11 @@ export async function runPull(
       for (const w of work ?? []) {
         await db.run(`insert into mirror_work_items (id, site_id, name, unit, closed) values (?, ?, ?, ?, ?)`, [w.id, w.siteId, w.name, w.unit, w.closed ? 1 : 0]);
       }
-      await db.run(`insert into mirror_state (id, user_id, refreshed_at, month_refreshed_at) values (1, ?, ?, ?)`, [
+      await db.run(`insert into mirror_state (id, user_id, refreshed_at, month_refreshed_at, amounts_hidden) values (1, ?, ?, ?, ?)`, [
         owner,
         materialsPulledAt,
         months ? monthRefreshedAt : keepMonth ? (before?.monthRefreshedAt ?? null) : null,
+        hide ? 1 : 0,
       ]);
     });
   } catch {
@@ -429,6 +444,24 @@ export async function runPull(
     approvedDays: approved.length,
     ...(months === null && { monthStale: true as const }),
   };
+}
+
+/** Whether this user's amounts were hidden at their last pull. */
+export async function readAmountsHidden(db: DeviceDb, userId: string): Promise<boolean> {
+  const [row] = await db.all<{ amounts_hidden: number }>(`select amounts_hidden from mirror_state where id = 1 and user_id = ?`, [userId.toLowerCase()]);
+  return row?.amounts_hidden === 1;
+}
+
+/** Asks about each organisation the phone has a site of. Null when it could not be asked. */
+async function amountsHidden(source: MirrorSource, userId: string, sites: MirrorSite[]): Promise<boolean | null> {
+  const orgIds = [...new Set(sites.flatMap((s) => (s.orgId ? [s.orgId] : [])))];
+  try {
+    for (const orgId of orgIds) if ((await source.canSeeAmounts?.(userId, orgId)) === false) return true;
+    return false;
+  } catch (error) {
+    if (reasonOf(error) === SESSION_CHANGED) throw error;
+    return null;
+  }
 }
 
 /**
