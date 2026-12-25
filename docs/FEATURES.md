@@ -143,6 +143,12 @@ tap is a screen and offline mark-all is phone code.*
 and the phone owner card show each site's overtime hours for the day. No migration; wages already pay it (ADR-035).
 Not yet seen on a phone or against the team project (#58).*
 
+*Month register (#410): the owner or an accountant picks a site and month on web `/wages` and downloads an Excel
+file, one row per worker and one column per day (`P`, `H`, `L`, `A`, `+n` overtime hours) with totals. It reads
+`site_directory`, `worker_roster` and `attendance_month_entries` as the signed-in user and carries no amounts.
+No migration. `register.test.ts` and `register/route.test.ts` cover it; no file has been opened in Excel itself
+and it has not run against the team project (#58).*
+
 *Corrections, review and the approved-day lock are in #28 PR 2 (ADR-030). "A correction keeps the
 old value, the new value and the reason" is ticked: `attendance_review_test.sql` proves the database
 stamps the old value, stores the new one and a mandatory reason, and never lets the row be edited,
