@@ -8,11 +8,11 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet } from 'react-native';
 
-import { NOTE_MAX, advanceStatusText, formatRupees } from '../advances/advance';
+import { NOTE_MAX, advanceStatusText, rupeesFor } from '../advances/advance';
 import { CASH_CATEGORIES, CashError, cashErrorText, type CashLine } from '../cash/cash';
 import { loadSiteCash, reverseEntry, saveEntry, type SiteCash } from '../cash/cash-store';
 import type { DeviceDb } from '../db/device-db';
-import { istDate, readSites, type MirrorSite } from '../sync/pull';
+import { istDate, readSites, type MirrorSite, readAmountsHidden } from '../sync/pull';
 import { space } from '../theme';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
@@ -50,7 +50,7 @@ type Load =
   | { kind: 'loading' }
   | { kind: 'failed' }
   | { kind: 'missing' }
-  | { kind: 'ready'; site: MirrorSite; cash: SiteCash };
+  | { kind: 'ready'; site: MirrorSite; cash: SiteCash; hidden: boolean };
 
 interface Form {
   category: string;
@@ -98,11 +98,12 @@ export function SiteCashScreen({ openDb, userId, siteId, now = () => new Date(),
     try {
       const site = (await readSites(db, userId)).find((s) => s.id === siteId);
       const cash = site ? await loadSiteCash(db, userId, siteId, now()) : null;
+      const hidden = await readAmountsHidden(db, userId);
       if (!alive.current) return;
-      const read = JSON.stringify([site ?? null, cash]);
+      const read = JSON.stringify([site ?? null, cash, hidden]);
       if (read === snapshot.current) return;
       snapshot.current = read;
-      setLoad(site && cash ? { kind: 'ready', site, cash } : { kind: 'missing' });
+      setLoad(site && cash ? { kind: 'ready', site, cash, hidden } : { kind: 'missing' });
     } catch {
       snapshot.current = '';
       if (alive.current) setLoad({ kind: 'failed' });
@@ -174,6 +175,7 @@ export function SiteCashScreen({ openDb, userId, siteId, now = () => new Date(),
 
   const ready = load.kind === 'ready' ? load : null;
   const balance = ready?.cash.balance;
+  const rupees = rupeesFor(ready?.hidden ?? false);
   const isNew = useNewRows(ready?.cash.lines.map((l) => l.recordId));
 
   return (
@@ -207,21 +209,27 @@ export function SiteCashScreen({ openDb, userId, siteId, now = () => new Date(),
           </Text>
 
           <Card style={styles.panel}>
-            <Text variant="small" color={colors.muted}>
-              {t('siteCash.summary', {
-                in: formatRupees(balance.inPaise),
-                out: formatRupees(balance.outPaise),
-                advances: formatRupees(balance.advancesPaise),
-              })}
-            </Text>
-            {balance.boxPaise >= 0 ? (
-              <Text variant="heading" bold>
-                {t('siteCash.box', { amount: formatRupees(balance.boxPaise) })}
-              </Text>
+            {ready.hidden ? (
+              <Text bold>{t('money.hidden')}</Text>
             ) : (
-              <Text variant="heading" bold color={tone.attention.text}>
-                {t('siteCash.boxBelow', { amount: formatRupees(-balance.boxPaise) })}
+              <>
+              <Text variant="small" color={colors.muted}>
+                {t('siteCash.summary', {
+                  in: rupees(balance.inPaise),
+                  out: rupees(balance.outPaise),
+                  advances: rupees(balance.advancesPaise),
+                })}
               </Text>
+              {balance.boxPaise >= 0 ? (
+                <Text variant="heading" bold>
+                  {t('siteCash.box', { amount: rupees(balance.boxPaise) })}
+                </Text>
+              ) : (
+                <Text variant="heading" bold color={tone.attention.text}>
+                  {t('siteCash.boxBelow', { amount: rupees(-balance.boxPaise) })}
+                </Text>
+              )}
+              </>
             )}
             {ready.cash.waiting > 0 && <StatusBadge tone="wait" label={t('siteCash.waiting', { count: ready.cash.waiting })} />}
           </Card>
@@ -289,7 +297,7 @@ export function SiteCashScreen({ openDb, userId, siteId, now = () => new Date(),
           )}
           {ready.cash.lines.map((line) => {
             const status = advanceStatusText(line.status, line.reason);
-            const amount = formatRupees(line.amountPaise);
+            const amount = rupees(line.amountPaise);
             return (
               <FadeIn key={line.recordId} skip={!isNew(line.recordId)}>
                 <Card>

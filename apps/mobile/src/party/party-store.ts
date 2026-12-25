@@ -9,7 +9,7 @@
 import type { DeviceDb } from '../db/device-db';
 import type { OutboxStatus } from '../sync/entities';
 import { enqueue, listRecords, newRecordId } from '../sync/outbox';
-import { istDate, readParties, readSitePartyEntries, readSitePaymentRequests, readSites } from '../sync/pull';
+import { istDate, readAmountsHidden, readParties, readSitePartyEntries, readSitePaymentRequests, readSites } from '../sync/pull';
 import {
   PartyError,
   buildBill,
@@ -104,7 +104,7 @@ export async function saveBill(db: DeviceDb, userId: string, siteId: string, dra
 export async function saveRequest(db: DeviceDb, userId: string, siteId: string, draft: RequestInput, now: Date = new Date()): Promise<string> {
   const party = (await loadSiteParties(db, userId, siteId)).parties.find((p) => p.id === draft.partyId && !isRefused(p.status));
   if (!party) throw new PartyError('party_required');
-  const request = buildRequest(draft, party.balance.owedPaise);
+  const request = buildRequest(draft, (await readAmountsHidden(db, userId)) ? null : party.balance.owedPaise);
   const recordId = newRecordId();
   await enqueue(db, { entity: 'payment_requests', recordId, authorId: userId, payload: buildRequestPayload(siteId, request) }, now);
   return recordId;
