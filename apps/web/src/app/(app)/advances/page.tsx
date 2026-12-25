@@ -58,10 +58,11 @@ export default async function AdvancesPage({
 
   // RLS decides who sees what; these checks only send everyone else away.
   const month = `${todayInIndia().slice(0, 7)}-01`;
-  const [{ data: orgRow }, { data: siteData }, { data: canViewWages }, { data: canRecord }] = await Promise.all([
+  const [{ data: orgRow }, { data: siteData }, { data: canViewWages }, { data: canSee }, { data: canRecord }] = await Promise.all([
     supabase.from("organizations").select("name").eq("id", org).maybeSingle(),
     supabase.from("site_directory").select("id, name, status").eq("org_id", org).order("name"),
     supabase.rpc("can_view_wages", { p_org_id: org }),
+    supabase.rpc("can_see_amounts", { p_org_id: org }),
     siteParam ? supabase.rpc("can_record_on_site", { p_site_id: siteParam }) : Promise.resolve({ data: false })
   ]);
   if (!orgRow) redirect("/dashboard");
@@ -161,60 +162,66 @@ export default async function AdvancesPage({
             )}
           </Card>
 
-          <Card title="This month, all sites" id="ad-totals">
-            <DataTable<TotalRow>
-              caption="Advances paid this month, by worker, at all sites"
-              rows={monthTotals}
-              rowKey={(t) => t.worker_id}
-              minWidth={320}
-              empty="No advances this month."
-              columns={[
-                { key: "worker", label: "Worker", render: (t) => workerName.get(t.worker_id) ?? "Worker" },
-                { key: "total", label: "Total", numeric: true, render: (t) => formatRupees(t.total_paise) }
-              ]}
-            />
-          </Card>
+          {canSee !== true ? (
+            <Notice kind="info">Amounts are hidden</Notice>
+          ) : (
+            <>
+              <Card title="This month, all sites" id="ad-totals">
+                <DataTable<TotalRow>
+                  caption="Advances paid this month, by worker, at all sites"
+                  rows={monthTotals}
+                  rowKey={(t) => t.worker_id}
+                  minWidth={320}
+                  empty="No advances this month."
+                  columns={[
+                    { key: "worker", label: "Worker", render: (t) => workerName.get(t.worker_id) ?? "Worker" },
+                    { key: "total", label: "Total", numeric: true, render: (t) => formatRupees(t.total_paise) }
+                  ]}
+                />
+              </Card>
 
-          <Card title={q ? `Matching advances (${shownAdvances.length})` : `Advances (${advances.items.length})`} id="ad-list">
-            <p className="ax-empty mb-3">
-              An advance is never edited or deleted. To fix a mistake, cancel it and record it again.
-            </p>
-            <SearchForm hidden={{ org, site: site.id }} q={q} label="Search by worker or note" clearHref={`/advances?org=${org}&site=${site.id}`} />
-            <DataTable<AdvanceRow>
-              caption="Advances at this site"
-              rows={shownAdvances}
-              rowKey={(a) => a.id}
-              minWidth={720}
-              empty={q ? "No advance matches that search." : "No advances at this site yet."}
-              columns={[
-                { key: "date", label: "Paid on", render: (a) => formatDay(a.paid_on) },
-                { key: "worker", label: "Worker", render: (a) => workerName.get(a.worker_id) ?? "Worker" },
-                { key: "amount", label: "Amount", numeric: true, render: (a) => formatRupees(a.reverses_id ? -a.amount_paise : a.amount_paise) },
-                { key: "note", label: "Note", render: (a) => a.note ?? "" },
-                {
-                  key: "state",
-                  label: "State",
-                  render: (a) =>
-                    a.reverses_id ? <StatusTag tone="muted">Cancellation</StatusTag> : cancelled.has(a.id) ? <StatusTag tone="muted">Cancelled</StatusTag> : null
-                },
-                {
-                  key: "cancel",
-                  label: "Cancel",
-                  render: (a) =>
-                    a.reverses_id || cancelled.has(a.id) ? null : (
-                      <form action={cancelAdvance}>
-                        <input type="hidden" name="org_id" value={org} />
-                        <input type="hidden" name="site_id" value={site.id} />
-                        <input type="hidden" name="advance_id" value={a.id} />
-                        <input type="hidden" name="reversal_id" value={crypto.randomUUID()} />
-                        <button type="submit" className="ax-btn ax-btn-secondary ax-btn-sm">Cancel</button>
-                      </form>
-                    )
-                }
-              ]}
-            />
-            {advances.items.length >= LIMIT && <p className="mt-2 ax-empty">Showing the latest {LIMIT} advances.</p>}
-          </Card>
+              <Card title={q ? `Matching advances (${shownAdvances.length})` : `Advances (${advances.items.length})`} id="ad-list">
+                <p className="ax-empty mb-3">
+                  An advance is never edited or deleted. To fix a mistake, cancel it and record it again.
+                </p>
+                <SearchForm hidden={{ org, site: site.id }} q={q} label="Search by worker or note" clearHref={`/advances?org=${org}&site=${site.id}`} />
+                <DataTable<AdvanceRow>
+                  caption="Advances at this site"
+                  rows={shownAdvances}
+                  rowKey={(a) => a.id}
+                  minWidth={720}
+                  empty={q ? "No advance matches that search." : "No advances at this site yet."}
+                  columns={[
+                    { key: "date", label: "Paid on", render: (a) => formatDay(a.paid_on) },
+                    { key: "worker", label: "Worker", render: (a) => workerName.get(a.worker_id) ?? "Worker" },
+                    { key: "amount", label: "Amount", numeric: true, render: (a) => formatRupees(a.reverses_id ? -a.amount_paise : a.amount_paise) },
+                    { key: "note", label: "Note", render: (a) => a.note ?? "" },
+                    {
+                      key: "state",
+                      label: "State",
+                      render: (a) =>
+                        a.reverses_id ? <StatusTag tone="muted">Cancellation</StatusTag> : cancelled.has(a.id) ? <StatusTag tone="muted">Cancelled</StatusTag> : null
+                    },
+                    {
+                      key: "cancel",
+                      label: "Cancel",
+                      render: (a) =>
+                        a.reverses_id || cancelled.has(a.id) ? null : (
+                          <form action={cancelAdvance}>
+                            <input type="hidden" name="org_id" value={org} />
+                            <input type="hidden" name="site_id" value={site.id} />
+                            <input type="hidden" name="advance_id" value={a.id} />
+                            <input type="hidden" name="reversal_id" value={crypto.randomUUID()} />
+                            <button type="submit" className="ax-btn ax-btn-secondary ax-btn-sm">Cancel</button>
+                          </form>
+                        )
+                    }
+                  ]}
+                />
+                {advances.items.length >= LIMIT && <p className="mt-2 ax-empty">Showing the latest {LIMIT} advances.</p>}
+              </Card>
+            </>
+          )}
         </>
       )}
     </main>

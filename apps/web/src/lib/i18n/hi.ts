@@ -488,6 +488,7 @@ export const hi: Record<keyof typeof en, string> = {
   "wk.paste.fileHeading": "या फ़ाइल इम्पोर्ट करें",
   "wk.worker": "कामगार",
   "common.reason": "कारण",
+  "money.hidden": "रकम छिपाई गई है",
   "wg.title": "मज़दूरी सारांश",
   "wg.periodTitle": "मज़दूरी अवधि",
   "wg.openPeriod": "{site} पर मंज़ूर दिनों वाले कामगार देखने के लिए कोई अवधि खोलें।",

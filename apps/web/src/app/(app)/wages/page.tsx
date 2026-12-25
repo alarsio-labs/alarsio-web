@@ -41,9 +41,10 @@ export default async function WagesPage({
   // can_view_wages (owner, accountant) is the predicate every wage table uses. RLS
   // filters every read either way; this only keeps other roles off the page.
   const siteId = siteFilter(params.site);
-  const [{ data: orgRow }, { data: canView }, periods, { data: siteRow }] = await Promise.all([
+  const [{ data: orgRow }, { data: canView }, { data: canSee }, periods, { data: siteRow }] = await Promise.all([
     supabase.from("organizations").select("name").eq("id", org).maybeSingle(),
     supabase.rpc("can_view_wages", { p_org_id: org }),
+    supabase.rpc("can_see_amounts", { p_org_id: org }),
     readPeriods(supabase, org),
     siteId
       ? supabase.from("site_directory").select("name").eq("id", siteId).eq("org_id", org).maybeSingle()
@@ -67,6 +68,7 @@ export default async function WagesPage({
         </>
       )}
       <Notice kind="info">{t("wg.approvedOnly")}</Notice>
+      {canSee !== true && <Notice kind="info">{t("money.hidden")}</Notice>}
 
       {error && <Notice kind="error">{error}</Notice>}
 

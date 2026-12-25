@@ -61,7 +61,7 @@ export default async function WorkerPage({
   } = await getAuthUser();
   if (!user) redirect(`/sign-in?next=${encodeURIComponent(`/workers/${id}?org=${org}`)}`);
 
-  const [{ data: workerRow }, { data: canManage }, { data: canWages }] = await Promise.all([
+  const [{ data: workerRow }, { data: canManage }, { data: canWages }, { data: canSee }] = await Promise.all([
     supabase
       .from("workers")
       .select("id, code, full_name, phone, trade, pay_type, status, anonymized_at")
@@ -69,7 +69,8 @@ export default async function WorkerPage({
       .eq("org_id", org)
       .maybeSingle(),
     supabase.rpc("can_manage_sites", { p_org_id: org }),
-    supabase.rpc("can_view_wages", { p_org_id: org })
+    supabase.rpc("can_view_wages", { p_org_id: org }),
+    supabase.rpc("can_see_amounts", { p_org_id: org })
   ]);
   // Owners, project managers and accountants only. A supervisor can read a
   // worker at their site through RLS, but this page is not for them.
@@ -137,7 +138,7 @@ export default async function WorkerPage({
             <Field label={t("wk.f.trade")}>
               <input name="trade" required maxLength={60} defaultValue={worker.trade} className={inputClass} />
             </Field>
-            <Field label={rates.length > 0 || canWages !== true ? t("wk.payTypeFixed") : t("wk.f.payType")}>
+            <Field label={rates.length > 0 || canWages !== true || canSee !== true ? t("wk.payTypeFixed") : t("wk.f.payType")}>
               <select name="pay_type" defaultValue={worker.pay_type} className={inputClass}>
                 <option value="daily">{t("wk.pay.daily")}</option>
                 <option value="hourly">{t("wk.pay.hourly")}</option>
@@ -178,7 +179,9 @@ export default async function WorkerPage({
           <p className="ax-empty">
             {t(worker.pay_type === "hourly" ? "wk.perHour" : "wk.perDay")}
           </p>
-          {rates.length === 0 ? (
+          {canSee !== true ? (
+            <p className="mt-3 ax-empty">{t("money.hidden")}</p>
+          ) : rates.length === 0 ? (
             <p className="mt-3 ax-empty">{t("wk.noRate")}</p>
           ) : (
             <ul className="ov-todo mt-3">

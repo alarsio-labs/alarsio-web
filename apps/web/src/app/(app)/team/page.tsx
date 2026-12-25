@@ -15,7 +15,7 @@ import { StatusTag } from "@/components/app/status-tag";
 import type { StatusTone } from "@/lib/app/status";
 import { InviteForm } from "./invite-form";
 import { ResendButton } from "./resend-button";
-import { changeRole, removeMember, revokeInvite } from "./actions";
+import { changeRole, removeMember, revokeInvite, setHideAmounts } from "./actions";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
@@ -59,7 +59,7 @@ export default async function TeamPage({
 
   // RLS returns this org only if the caller is a member, and invites only if
   // they are its owner. The page checks nothing the database does not.
-  const [{ data: orgRow }, { data: isOwner }, invitesResult, membersResult] = await Promise.all([
+  const [{ data: orgRow }, { data: isOwner }, invitesResult, membersResult, hiddenResult] = await Promise.all([
     supabase.from("organizations").select("name").eq("id", org).maybeSingle(),
     supabase.rpc("is_org_owner", { p_org_id: org }),
     supabase
@@ -68,7 +68,8 @@ export default async function TeamPage({
       .eq("org_id", org)
       .order("created_at", { ascending: false })
       .limit(50),
-    supabase.rpc("org_member_names", { p_org_id: org })
+    supabase.rpc("org_member_names", { p_org_id: org }),
+    supabase.from("memberships").select("user_id").eq("org_id", org).eq("hide_amounts", true)
   ]);
   if (!orgRow || isOwner !== true) redirect("/dashboard");
 
@@ -79,6 +80,7 @@ export default async function TeamPage({
         .filter((m) => m !== null)
         .filter((m) => matchesText(q, m.full_name, ROLE_LABEL[m.role]))
     : [];
+  const hidden = new Set((hiddenResult.data ?? []).map((m) => m.user_id));
   const now = Date.now();
 
   return (
@@ -90,14 +92,14 @@ export default async function TeamPage({
       <div className="ov-columns">
         <div className="grid gap-6">
           <Card title="Members" id="tm-members">
-            {membersResult.error ? (
+            {membersResult.error || hiddenResult.error ? (
               <Notice kind="error">{messageFor("members_failed")}</Notice>
             ) : (
               <DataTable<MemberName>
                 caption="Members"
                 rows={members}
                 rowKey={(m) => m.user_id}
-                minWidth={360}
+                minWidth={480}
                 empty={q ? "No member matches that search." : "No members yet."}
                 columns={[
                   { key: "name", label: "Name", render: (m) => m.full_name ?? "No name yet" },
@@ -116,6 +118,25 @@ export default async function TeamPage({
                         <Button type="submit" variant="secondary">Save</Button>
                       </form>
                     )
+                  },
+                  {
+                    key: "amounts",
+                    label: "Amounts",
+                    // An owner always sees amounts, so there is nothing to switch.
+                    render: (m) =>
+                      m.role === "owner" ? (
+                        "Shown"
+                      ) : (
+                        <form action={setHideAmounts} className="ov-tags items-center">
+                          <input type="hidden" name="org_id" value={org} />
+                          <input type="hidden" name="user_id" value={m.user_id} />
+                          <input type="hidden" name="hidden" value={String(!hidden.has(m.user_id))} />
+                          {hidden.has(m.user_id) ? "Hidden" : "Shown"}
+                          <Button type="submit" variant="secondary" aria-label={`${hidden.has(m.user_id) ? "Show" : "Hide"} amounts for ${m.full_name ?? "this member"}`}>
+                            {hidden.has(m.user_id) ? "Show" : "Hide"}
+                          </Button>
+                        </form>
+                      )
                   },
                   {
                     key: "remove",

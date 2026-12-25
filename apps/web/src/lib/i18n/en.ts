@@ -486,6 +486,7 @@ export const en = {
   "wk.paste.fileHeading": "Or import a file",
   "wk.worker": "Worker",
   "common.reason": "Reason",
+  "money.hidden": "Amounts are hidden",
   "wg.title": "Wage summaries",
   "wg.periodTitle": "Wage period",
   "wg.openPeriod": "Open a period to see the workers with approved days on {site}.",

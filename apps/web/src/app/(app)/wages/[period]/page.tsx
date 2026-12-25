@@ -85,9 +85,10 @@ export default async function WagePeriodPage({
   if (!user) redirect(`/sign-in?next=${encodeURIComponent(`/wages/${periodId}?org=${org}`)}`);
 
   const siteId = siteFilter(query.site);
-  const [period, { data: canView }, { data: isOwner }, { data: siteData }] = await Promise.all([
+  const [period, { data: canView }, { data: canSee }, { data: isOwner }, { data: siteData }] = await Promise.all([
     readPeriod(supabase, periodId, org),
     supabase.rpc("can_view_wages", { p_org_id: org }),
+    supabase.rpc("can_see_amounts", { p_org_id: org }),
     supabase.rpc("is_org_owner", { p_org_id: org }),
     // site_directory is cut by RLS to the sites the caller can see, so an accountant gets only their own.
     supabase.from("site_directory").select("id, name, status").eq("org_id", org).order("name")
@@ -98,6 +99,23 @@ export default async function WagePeriodPage({
   const siteRow = sites.find((s) => s.id === siteId);
   if (siteId && !siteRow) redirect(`/wages/${periodId}?org=${org}`);
   const siteQs = siteId ? `&site=${siteId}` : "";
+
+  // Every figure here is money, so a user whose amounts are hidden gets the dates only: RLS
+  // returns no rows to them, which would read as nothing earned (ADR-089).
+  if (canSee !== true) {
+    return (
+      <main className="mx-auto grid max-w-6xl gap-6 px-4 py-8 sm:py-10">
+        <div>
+          <Link href={`/wages?org=${org}${siteQs}`} className="app-back">← {t("wg.captionPeriods")}</Link>
+          <PageHead
+            eyebrow={t(period.period_type === "month" ? "wg.eyebrow.month" : "wg.eyebrow.week")}
+            title={t("wg.range", { from: dayLabel(period.start_date, lang), to: dayLabel(period.end_date, lang) })}
+          />
+        </div>
+        <Notice kind="info">{t("money.hidden")}</Notice>
+      </main>
+    );
+  }
 
   const locked = period.status === "locked";
 
