@@ -840,6 +840,8 @@
     "locked": "A manager approved this day. It is read-only here. To change a worker, propose a correction.",
     "dayStatus": "Day: {{text}}",
     "markAll": "Mark everyone present ({{count}})",
+    "gangAll": "All",
+    "markGang": "Mark {{name}} present ({{count}})",
     "noWorkers": "No workers are rostered at this site for this day on this phone.",
     "correction": "Correction: {{text}}",
     "approved": "Approved · {{text}}",

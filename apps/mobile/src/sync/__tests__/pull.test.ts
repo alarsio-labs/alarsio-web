@@ -220,7 +220,7 @@ describe('pull (#49)', () => {
       { id: ID('a1000000', 1), siteId: SITE_1, name: 'Material 1', unit: 'bag', thresholdMilli: 5000, balanceMilli: 10000 },
     ]);
     expect(await readRosterOn(db, USER_A, SITE_1, '2026-10-20')).toEqual([
-      { workerId: ID('77000000', 1), siteId: SITE_1, code: 'W-1', name: 'Worker 1', trade: 'mason' },
+      { workerId: ID('77000000', 1), siteId: SITE_1, code: 'W-1', name: 'Worker 1', trade: 'mason', contractorId: null, contractorName: null },
     ]);
   });
 
@@ -380,6 +380,21 @@ describe('pull (#49)', () => {
       await pullRoster([worker(1, SITE_1, '2026-10-19T19:00:00+00:00', null)]);
       expect(await rosterNames('2026-10-19')).toEqual([]);
       expect(await rosterNames('2026-10-20')).toEqual(['W-1']);
+    });
+
+    it("keeps the worker's labour contractor, and refuses a gang with no name (ADR-091)", async () => {
+      const gang = ID('cc000000', 1);
+      await pullRoster([Object.assign(worker(1), { contractor_id: gang, contractor_name: 'Ramesh' }), worker(2)]);
+
+      expect(
+        (await readRosterOn(db, USER_A, SITE_1, '2026-10-20')).map((w) => [w.contractorId, w.contractorName]),
+      ).toEqual([
+        [gang, 'Ramesh'],
+        [null, null],
+      ]);
+
+      const { source } = fakeSource({ ...oneOfEach(), roster: [Object.assign(worker(3), { contractor_id: gang })] });
+      expect(await runPull(db, source, { now: () => T0 })).toEqual({ kind: 'failed', reason: 'bad_row:roster' });
     });
 
     it('lists a worker once even when they hold several assignment rows at the site', async () => {

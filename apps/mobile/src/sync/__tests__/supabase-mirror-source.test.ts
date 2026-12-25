@@ -77,7 +77,7 @@ describe('supabaseMirrorSource (#49)', () => {
 
     expect(call(calls, 'from')).toEqual(['worker_roster']);
     const columns = String(call(calls, 'select')?.[0]);
-    expect(columns).toBe('assignment_id, worker_id, site_id, worker_code, name, trade, assigned_at, unassigned_at');
+    expect(columns).toBe('assignment_id, worker_id, site_id, worker_code, name, trade, assigned_at, unassigned_at, contractor_id, contractor_name');
     expect(columns).not.toMatch(/phone|rate/);
     expect(call(calls, 'eq')).toEqual(['status', 'active']);
     expect(call(calls, 'order')).toEqual(['assignment_id']);

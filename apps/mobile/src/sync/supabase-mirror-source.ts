@@ -53,7 +53,7 @@ const SOURCES: Record<MirrorKind, { table: Relation; columns: string; key: strin
   // Workforce's published view: no phone number, no rate (ADR-011).
   roster: {
     table: 'worker_roster',
-    columns: 'assignment_id, worker_id, site_id, worker_code, name, trade, assigned_at, unassigned_at',
+    columns: 'assignment_id, worker_id, site_id, worker_code, name, trade, assigned_at, unassigned_at, contractor_id, contractor_name',
     key: 'assignment_id',
   },
   // Attendance's published view (ADR-032), never attendance_entries or attendance_days:

@@ -105,6 +105,20 @@ describe('day register store (#79)', () => {
     expect(JSON.parse(rows[1]!.payload)).toMatchObject({ worker_id: W1, status: 'half_day', overtime_hours: 1, note: 'rain' });
   });
 
+  it("marks one labour contractor's gang with no signal, and leaves the others unmarked (ADR-091)", async () => {
+    const gang = 'cccccccc-0000-4000-8000-000000000001';
+    await db.run('update mirror_roster set contractor_id = ?, contractor_name = ? where worker_id = ?', [gang, 'Ramesh', W2]);
+
+    expect(await markAllPresent(db, USER_A, SITE, DATE, NOW, gang)).toBe(1);
+
+    const entries = (await outbox(db)).filter((r) => r.entity === 'attendance_entries');
+    expect(entries.map((r) => (JSON.parse(r.payload) as { worker_id: string }).worker_id)).toEqual([W2]);
+    expect(entries.every((r) => r.status === 'pending')).toBe(true);
+    // The gang never travels: the server stamps it from the worker.
+    expect(entries[0]!.payload).not.toContain(gang);
+    expect(await markAllPresent(db, USER_A, SITE, DATE, at(1), gang)).toBe(0);
+  });
+
   it('marks only the workers who have no entry yet', async () => {
     await saveMark(db, USER_A, SITE, DATE, W1, mark('leave'), NOW);
     expect(await markAllPresent(db, USER_A, SITE, DATE, at(1))).toBe(1);
