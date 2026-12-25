@@ -8,6 +8,8 @@ import { messageFor } from "@/lib/messages";
 import { Field, buttonClass, inputClass } from "@/components/form";
 import { readPeriods, type Period } from "@/lib/wages/read";
 import { dayLabel } from "@/lib/app/dates";
+import { todayInIndia } from "@/lib/dates";
+import { isSiteRow, rows } from "@/lib/reports/rows";
 import { t as tr } from "@/lib/i18n";
 import { getLang } from "@/lib/i18n/server";
 import { Card } from "@/components/app/card";
@@ -41,16 +43,17 @@ export default async function WagesPage({
   // can_view_wages (owner, accountant) is the predicate every wage table uses. RLS
   // filters every read either way; this only keeps other roles off the page.
   const siteId = siteFilter(params.site);
-  const [{ data: orgRow }, { data: canView }, { data: canSee }, periods, { data: siteRow }] = await Promise.all([
+  const [{ data: orgRow }, { data: canView }, { data: canSee }, periods, { data: siteData }] = await Promise.all([
     supabase.from("organizations").select("name").eq("id", org).maybeSingle(),
     supabase.rpc("can_view_wages", { p_org_id: org }),
     supabase.rpc("can_see_amounts", { p_org_id: org }),
     readPeriods(supabase, org),
-    siteId
-      ? supabase.from("site_directory").select("name").eq("id", siteId).eq("org_id", org).maybeSingle()
-      : Promise.resolve({ data: null })
+    // RLS cuts site_directory to the sites the caller can see.
+    supabase.from("site_directory").select("id, name, status").eq("org_id", org).order("name")
   ]);
   if (!orgRow || canView !== true) redirect("/dashboard");
+  const sites = rows(siteData, isSiteRow);
+  const siteRow = sites.find((s) => s.id === siteId);
   if (siteId && !siteRow) redirect(`/wages?org=${org}`);
   const siteQs = siteId ? `&site=${siteId}` : "";
   const error = messageFor(params.error);
@@ -103,6 +106,27 @@ export default async function WagesPage({
             </Field>
             <button type="submit" className={buttonClass}>{t("wg.createPeriod")}</button>
           </form>
+        </Card>
+
+        <Card title={t("wg.register")} id="wg-register">
+          {sites.length === 0 ? (
+            <p className="ax-empty">{t("wg.register.noSite")}</p>
+          ) : (
+            <form action="/attendance/register" method="get" className="space-y-4">
+              <input type="hidden" name="org" value={org} />
+              <Field label={t("common.site")}>
+                <select name="site" required className={inputClass} defaultValue={siteRow?.id}>
+                  {sites.map((s) => (
+                    <option key={s.id} value={s.id}>{s.name}</option>
+                  ))}
+                </select>
+              </Field>
+              <Field label={t("wg.register.month")}>
+                <input name="month" type="month" required className={inputClass} defaultValue={todayInIndia().slice(0, 7)} />
+              </Field>
+              <button type="submit" className={buttonClass}>{t("wg.xlsx")}</button>
+            </form>
+          )}
         </Card>
       </div>
     </main>
