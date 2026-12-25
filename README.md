@@ -12,6 +12,8 @@ of WhatsApp groups and paper registers.
 
 </div>
 
+![Alarsio home page with sample sites and figures](docs/images/home.png)
+
 ---
 
 ## Product
