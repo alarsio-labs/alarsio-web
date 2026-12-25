@@ -3739,6 +3739,17 @@ export type Database = {
         };
         Returns: number;
       };
+      my_money_record: {
+        Args: { p_id: string };
+        Returns: {
+          org_id: string;
+          site_id: string;
+        }[];
+      };
+      my_payment_request: {
+        Args: { p_id: string };
+        Returns: Database["public"]["Tables"]["payment_requests"]["Row"][];
+      };
       org_member_names: {
         Args: { p_org_id: string };
         Returns: {
