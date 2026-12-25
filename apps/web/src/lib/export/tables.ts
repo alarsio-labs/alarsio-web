@@ -37,9 +37,9 @@ export const EXPORT_TABLES: readonly ExportTable[] = [
   {
     table: "memberships",
     group: "Identity & Access",
-    about: "Who belongs to the organisation, and their role.",
+    about: "Who belongs to the organisation, their role, and whether amounts are hidden from them.",
     orgColumn: "org_id",
-    columns: ["id", "org_id", "user_id", "role", "created_at"]
+    columns: ["id", "org_id", "user_id", "role", "created_at", "hide_amounts"]
   },
   {
     table: "invites",

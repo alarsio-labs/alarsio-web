@@ -2986,3 +2986,25 @@ ADR-085 M9 leaves bill and request photos for a follow-up. This is the server pa
 
 Limit: audit snapshots keep the photo's site and uploader, not which bill or request it is of
 (ADR-071 allow-list). The row itself is never changed.
+
+## ADR-089 · Hide rates and amounts: how it is enforced
+**Date:** 2026-12-25 · **Status:** Proposed · **Owner:** Manish
+
+ADR-085 M5 decides the switch. This records how the server enforces it (#406).
+
+- H1. **The switch.** `memberships.hide_amounts`, off by default, one per user and organisation.
+  Only the owner changes it, with `set_hide_amounts(org, user, hidden)`. An owner is never hidden.
+  Removing a member drops the membership, so a new invite starts with it off.
+- H2. **One check.** `can_see_amounts(org)`. Every money read asks it.
+- H3. **Restrictive policies.** Each money table gets one `as restrictive for select` policy. It is
+  ANDed with the existing policies, so it can only take access away, and no existing policy is
+  rewritten. Views are `security_invoker`, so they follow. Hiding only in views was rejected: a
+  client, the phone included, can read the tables directly.
+- H4. **Definer functions** skip RLS, so one that returns an amount asks `can_see_amounts` itself.
+- H5. **Whole rows.** A hidden user loses the row, not only the amount field, including rows they
+  recorded and the hours beside a wage line. RLS cannot blank one column, and a second set of
+  views for every money table is not worth it.
+- H6. **Writes stay.** Capture and office writes go through the same checks as before. A handler
+  that read a money row as the caller, to answer a retry, must not depend on seeing it.
+
+Not changed: the audit log, edit review, data export, owner Today and the AI reads are owner only.
