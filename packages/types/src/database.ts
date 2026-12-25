@@ -852,6 +852,7 @@ export type Database = {
       memberships: {
         Row: {
           created_at: string;
+          hide_amounts: boolean;
           id: string;
           org_id: string;
           role: Database["public"]["Enums"]["app_role"];
@@ -860,6 +861,7 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           created_at?: string;
+          hide_amounts?: boolean;
           id?: string;
           org_id: string;
           role: Database["public"]["Enums"]["app_role"];
@@ -867,6 +869,7 @@ export type Database = {
         };
         Update: {
           created_at?: string;
+          hide_amounts?: boolean;
           id?: string;
           org_id?: string;
           role?: Database["public"]["Enums"]["app_role"];
@@ -3615,6 +3618,7 @@ export type Database = {
       can_manage_sites: { Args: { p_org_id: string }; Returns: boolean };
       can_record_on_site: { Args: { p_site_id: string }; Returns: boolean };
       can_review_site: { Args: { p_site_id: string }; Returns: boolean };
+      can_see_amounts: { Args: { p_org_id: string }; Returns: boolean };
       can_view_wages: { Args: { p_org_id: string }; Returns: boolean };
       can_write_own_profile: {
         Args: Record<PropertyKey, never>;
@@ -3856,6 +3860,10 @@ export type Database = {
       };
       set_backdate_limit: {
         Args: { p_days: number; p_site_id: string; p_user_id: string };
+        Returns: undefined;
+      };
+      set_hide_amounts: {
+        Args: { p_hidden: boolean; p_org_id: string; p_user_id: string };
         Returns: undefined;
       };
       site_visit_matches: {
