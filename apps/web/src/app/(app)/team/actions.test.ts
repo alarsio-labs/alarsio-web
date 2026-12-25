@@ -15,6 +15,7 @@ const db = vi.hoisted(() => ({
   oldInvite: { email: "Old@Example.com", role: "accountant" } as { email: string; role: string } | null,
   role: null as { code?: string } | null,
   remove: null as { code?: string } | null,
+  hide: null as { code?: string } | null,
   revalidated: [] as string[]
 }));
 
@@ -40,7 +41,7 @@ vi.mock("@/lib/supabase/server", () => ({
       db.rpcs.push({ fn, args });
       if (fn === "create_invite") return db.invite;
       if (fn === "resend_invite") return db.resend;
-      const errors: Record<string, { code?: string } | null> = { revoke_invite: db.revoke, change_member_role: db.role, remove_member: db.remove };
+      const errors: Record<string, { code?: string } | null> = { revoke_invite: db.revoke, change_member_role: db.role, remove_member: db.remove, set_hide_amounts: db.hide };
       return { data: null, error: errors[fn] ?? null };
     },
     from: (table: string) => ({
@@ -58,7 +59,7 @@ vi.mock("@/lib/supabase/server", () => ({
   })
 }));
 
-const { changeRole, createInvite, removeMember, resendInvite, revokeInvite } = await import("./actions");
+const { changeRole, createInvite, removeMember, resendInvite, revokeInvite, setHideAmounts } = await import("./actions");
 
 const ORG = "aaaaaaaa-0000-4000-8000-000000000001";
 const INVITE = "b1000000-0000-4000-8000-000000000001";
@@ -79,6 +80,7 @@ beforeEach(() => {
   db.mailOk = true;
   db.revoke = null;
   db.role = null;
+  db.hide = null;
   db.invite = { data: "f".repeat(64), error: null };
   db.resend = { data: "e".repeat(64), error: null };
   db.oldInvite = { email: "Old@Example.com", role: "accountant" };
@@ -236,6 +238,32 @@ describe("removeMember", () => {
       db.remove = { code };
       await expect(removeMember(remove())).rejects.toThrow(`REDIRECT /team?org=${ORG}&error=member_remove_failed`);
     }
+  });
+});
+
+describe("setHideAmounts", () => {
+  const hide = (over: Record<string, string> = {}) => form({ org_id: ORG, user_id: MEMBER, hidden: "true", ...over });
+
+  it("ignores a malformed id or setting", async () => {
+    await setHideAmounts(hide({ org_id: "nope" }));
+    await setHideAmounts(hide({ user_id: "nope" }));
+    await setHideAmounts(hide({ hidden: "yes" }));
+    expect(db.rpcs).toHaveLength(0);
+  });
+
+  it("hides and shows through the database function", async () => {
+    await setHideAmounts(hide());
+    await setHideAmounts(hide({ hidden: "false" }));
+    expect(db.rpcs).toEqual([
+      { fn: "set_hide_amounts", args: { p_org_id: ORG, p_user_id: MEMBER, p_hidden: true } },
+      { fn: "set_hide_amounts", args: { p_org_id: ORG, p_user_id: MEMBER, p_hidden: false } }
+    ]);
+    expect(db.revalidated).toEqual(["/team", "/team"]);
+  });
+
+  it("goes back to the team page with an error when the database refuses", async () => {
+    db.hide = { code: "42501" };
+    await expect(setHideAmounts(hide())).rejects.toThrow(`REDIRECT /team?org=${ORG}&error=hide_amounts_failed`);
   });
 });
 

@@ -34,11 +34,21 @@ export default async function PaymentsPage({
   if (!user) redirect(`/sign-in?next=${encodeURIComponent(`/payments?org=${org}`)}`);
 
   // RLS decides which requests each person sees; this check only sends everyone else away.
-  const [{ data: orgRow }, { data: canViewWages }] = await Promise.all([
+  const [{ data: orgRow }, { data: canViewWages }, { data: canSee }] = await Promise.all([
     supabase.from("organizations").select("name").eq("id", org).maybeSingle(),
-    supabase.rpc("can_view_wages", { p_org_id: org })
+    supabase.rpc("can_view_wages", { p_org_id: org }),
+    supabase.rpc("can_see_amounts", { p_org_id: org })
   ]);
   if (!orgRow || canViewWages !== true) redirect("/dashboard");
+  // RLS returns no requests to a user whose amounts are hidden, so do not say "Nothing is waiting".
+  if (canSee !== true) {
+    return (
+      <main className="mx-auto grid max-w-6xl gap-6 px-4 py-8 sm:py-10">
+        <PageHead eyebrow={orgRow.name} title="Payments" />
+        <Notice kind="info">Amounts are hidden</Notice>
+      </main>
+    );
+  }
 
   // Read apart, so a long history never pushes an old waiting request off the page.
   const requests = () =>

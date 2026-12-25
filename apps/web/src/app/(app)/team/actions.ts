@@ -105,6 +105,19 @@ export async function changeRole(form: FormData) {
   if (error) redirect(`/team?org=${orgId}&error=${error.code === "PT422" ? "last_owner" : "role_change_failed"}`);
 }
 
+// set_hide_amounts checks the caller is the owner and that the member is not one.
+export async function setHideAmounts(form: FormData) {
+  const orgId = form.get("org_id");
+  const userId = form.get("user_id");
+  const hidden = form.get("hidden");
+  if (typeof orgId !== "string" || !UUID.test(orgId) || typeof userId !== "string" || !UUID.test(userId)) return;
+  if (hidden !== "true" && hidden !== "false") return;
+  const supabase = await supabaseServer();
+  const { error } = await supabase.rpc("set_hide_amounts", { p_org_id: orgId, p_user_id: userId, p_hidden: hidden === "true" });
+  revalidatePath("/team");
+  if (error) redirect(`/team?org=${orgId}&error=hide_amounts_failed`);
+}
+
 // The database refuses a non-owner and removing yourself (ADR-060); the list refreshes on success.
 export async function removeMember(form: FormData) {
   const orgId = form.get("org_id");

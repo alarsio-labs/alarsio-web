@@ -30,6 +30,10 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     return NextResponse.redirect(signIn, 303);
   }
 
+  // RLS would hand a hidden user an empty summary, and a file of zeros reads as nothing owed.
+  const { data: canSee } = await supabase.rpc("can_see_amounts", { p_org_id: org });
+  if (canSee !== true) return new NextResponse("Not found", { status: 404 });
+
   const period = await readPeriod(supabase, periodId, org);
   if (!period) return new NextResponse("Not found", { status: 404 });
   const summary = await readSummaryRows(supabase, periodId);
