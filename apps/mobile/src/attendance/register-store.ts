@@ -192,12 +192,16 @@ export async function markAllPresent(
   site: RegisterSite,
   date: string,
   now: Date = new Date(),
+  /** Marks only this labour contractor's gang (ADR-091). Null marks everyone. */
+  contractorId: string | null = null,
 ): Promise<number> {
   const key = keyOf(site, date);
   const register = await readRegister(db, userId, site.id, date);
   if (register.locked) throw new RegisterError('locked');
 
-  const missing = register.rows.filter((r) => r.entry === null);
+  const missing = register.rows.filter(
+    (r) => r.entry === null && (contractorId === null || r.worker.contractorId === contractorId),
+  );
   if (missing.length === 0) return 0;
 
   await ensureDay(db, userId, key, now);

@@ -97,6 +97,23 @@ describe('DayRegisterScreen and the approved-day mirror (#127)', () => {
     expect(JSON.parse(rows[0]!.payload)).toMatchObject({ worker_id: W2, new_status: 'present', reason: 'worked the full day' });
   });
 
+  it("picks a labour contractor and marks only that gang present, with no signal (ADR-091)", async () => {
+    await seed(db, []);
+    await db.run(`update mirror_roster set contractor_id = 'cccccccc-0000-4000-8000-000000000001', contractor_name = 'Ramesh'
+                   where worker_id = ?`, [W2]);
+    await show();
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Ramesh' }));
+    expect(screen.queryByText('Worker 1')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Mark Ramesh present (1)' }));
+    await waitFor(() => expect(screen.queryByRole('button', { name: /^Mark Ramesh/ })).toBeNull());
+
+    const rows = await db.all<{ payload: string }>("select payload from outbox where entity = 'attendance_entries'");
+    expect(rows.map((r) => (JSON.parse(r.payload) as { worker_id: string }).worker_id)).toEqual([W2]);
+    await fireEvent.press(screen.getByRole('button', { name: 'All' }));
+    expect(screen.getByRole('button', { name: 'Mark everyone present (1)' })).toBeTruthy();
+  });
+
   it('adds overtime in two taps with no signal, keeps it when the status changes, and removes it', async () => {
     await seed(db, []);
     await show();

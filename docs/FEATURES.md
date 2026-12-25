@@ -153,6 +153,10 @@ and it has not run against the team project (#58).*
 the owner or project manager adds contractors and moves ticked workers into a gang. Attendance entries and advances
 keep the gang they were saved with. `labour_contractors_test.sql` covers it. The phone and the ledger follow.*
 
+*Labour contractors, part 2 (#408, ADR-091; phone database step 26): the phone day register has a chip per gang.
+Picking one lists that gang and marks it present in one tap, offline, through the normal attendance outbox. Needs
+a new APK, built after the part 1 migration is on production.*
+
 *Corrections, review and the approved-day lock are in #28 PR 2 (ADR-030). "A correction keeps the
 old value, the new value and the reason" is ticked: `attendance_review_test.sql` proves the database
 stamps the old value, stores the new one and a mandatory reason, and never lets the row be edited,

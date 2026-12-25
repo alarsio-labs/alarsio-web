@@ -94,6 +94,9 @@ export interface RosterWorker {
   code: string;
   name: string;
   trade: string;
+  /** The labour contractor whose gang the worker is in today, if any (ADR-091). */
+  contractorId: string | null;
+  contractorName: string | null;
 }
 
 /** The statuses an attendance entry can hold (attendance_entries). */
@@ -332,9 +335,9 @@ export async function runPull(
       }
       for (const w of roster) {
         await db.run(
-          `insert into mirror_roster (assignment_id, worker_id, site_id, code, name, trade, assigned_on, unassigned_on)
-           values (?, ?, ?, ?, ?, ?, ?, ?)`,
-          [w.assignmentId, w.workerId, w.siteId, w.code, w.name, w.trade, w.assignedOn, w.unassignedOn],
+          `insert into mirror_roster (assignment_id, worker_id, site_id, code, name, trade, assigned_on, unassigned_on, contractor_id, contractor_name)
+           values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          [w.assignmentId, w.workerId, w.siteId, w.code, w.name, w.trade, w.assignedOn, w.unassignedOn, w.contractorId, w.contractorName],
         );
       }
       for (const a of approved) {
@@ -553,6 +556,26 @@ export async function readMaterials(db: DeviceDb, userId: string, siteId?: strin
   }));
 }
 
+interface RosterRow {
+  worker_id: string;
+  site_id: string;
+  code: string;
+  name: string;
+  trade: string;
+  contractor_id: string | null;
+  contractor_name: string | null;
+}
+
+const toRosterWorker = (r: RosterRow): RosterWorker => ({
+  workerId: r.worker_id,
+  siteId: r.site_id,
+  code: r.code,
+  name: r.name,
+  trade: r.trade,
+  contractorId: r.contractor_id,
+  contractorName: r.contractor_name,
+});
+
 /**
  * Who is rostered at a site on a date (YYYY-MM-DD, an Asia/Kolkata day), by the
  * rule the server uses for mark-all-present (ADR-021 D10): the assigned day is on
@@ -564,15 +587,16 @@ export async function readMaterials(db: DeviceDb, userId: string, siteId?: strin
 export async function readRosterOn(db: DeviceDb, userId: string, siteId: string | null, date: string): Promise<RosterWorker[]> {
   if (!isCalendarDay(date)) throw new Error('date must be YYYY-MM-DD');
   if (!(await ownedBy(db, userId))) return [];
-  const rows = await db.all<{ worker_id: string; site_id: string; code: string; name: string; trade: string }>(
-    `select worker_id, site_id, min(code) as code, min(name) as name, min(trade) as trade
+  const rows = await db.all<RosterRow>(
+    `select worker_id, site_id, min(code) as code, min(name) as name, min(trade) as trade,
+            max(contractor_id) as contractor_id, max(contractor_name) as contractor_name
        from mirror_roster
       where (? is null or site_id = ?) and assigned_on <= ? and (unassigned_on is null or unassigned_on >= ?)
       group by worker_id, site_id
       order by min(name), worker_id`,
     [siteId, siteId, date, date],
   );
-  return rows.map((r) => ({ workerId: r.worker_id, siteId: r.site_id, code: r.code, name: r.name, trade: r.trade }));
+  return rows.map(toRosterWorker);
 }
 
 /**
@@ -857,12 +881,13 @@ export async function readSitePaymentRequests(db: DeviceDb, userId: string, site
 /** Every worker the roster mirror holds for a site, once each, by name. */
 export async function readSiteWorkers(db: DeviceDb, userId: string, siteId: string): Promise<RosterWorker[]> {
   if (!(await ownedBy(db, userId))) return [];
-  const rows = await db.all<{ worker_id: string; site_id: string; code: string; name: string; trade: string }>(
-    `select worker_id, site_id, min(code) as code, min(name) as name, min(trade) as trade
+  const rows = await db.all<RosterRow>(
+    `select worker_id, site_id, min(code) as code, min(name) as name, min(trade) as trade,
+            max(contractor_id) as contractor_id, max(contractor_name) as contractor_name
        from mirror_roster where site_id = ? group by worker_id, site_id order by min(name), worker_id`,
     [siteId],
   );
-  return rows.map((r) => ({ workerId: r.worker_id, siteId: r.site_id, code: r.code, name: r.name, trade: r.trade }));
+  return rows.map(toRosterWorker);
 }
 
 /** One worker's assignments at a site: the days they were on its roster, both ends inclusive (ADR-021 D10). */
@@ -1053,6 +1078,8 @@ function toAssignment(v: unknown): AssignmentRow {
   ) {
     return bad('roster');
   }
+  const gang = v.contractor_id ?? null;
+  if (gang !== null && !(isId(gang) && isText(v.contractor_name))) return bad('roster');
   let assignedOn: string;
   let unassignedOn: string | null;
   try {
@@ -1068,6 +1095,8 @@ function toAssignment(v: unknown): AssignmentRow {
     code: v.worker_code,
     name: v.name,
     trade: v.trade,
+    contractorId: gang === null ? null : gang.toLowerCase(),
+    contractorName: gang === null ? null : (v.contractor_name as string),
     assignedOn,
     unassignedOn,
   };

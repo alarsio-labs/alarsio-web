@@ -606,4 +606,12 @@ export const deviceMigrations: readonly DeviceMigration[] = [
     name: 'hidden amounts',
     sql: `alter table mirror_state add column amounts_hidden integer not null default 0 check (amounts_hidden in (0, 1));`,
   },
+  {
+    version: 26,
+    name: 'labour contractors',
+    sql: `
+      alter table mirror_roster add column contractor_id text;
+      alter table mirror_roster add column contractor_name text;
+    `,
+  },
 ];

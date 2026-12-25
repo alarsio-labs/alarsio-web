@@ -87,6 +87,7 @@ export function DayRegisterScreen({ openDb, userId, siteId, now = () => new Date
   const [date, setDate] = useState(today);
   const [editing, setEditing] = useState<Editing | null>(null);
   const [otFor, setOtFor] = useState<string | null>(null);
+  const [gangId, setGangId] = useState<string | null>(null);
   const [status, setStatus] = useState<EntryStatus>('present');
   const [overtime, setOvertime] = useState('');
   const [note, setNote] = useState('');
@@ -182,7 +183,7 @@ export function DayRegisterScreen({ openDb, userId, siteId, now = () => new Date
   const markAll = () =>
     once(async () => {
       if (!db || !site) return;
-      await markAllPresent(db, userId, site, date, now());
+      await markAllPresent(db, userId, site, date, now(), gang?.id ?? null);
       tapSaved();
       setMessage(null);
       await refresh();
@@ -215,7 +216,15 @@ export function DayRegisterScreen({ openDb, userId, siteId, now = () => new Date
 
   const register = ready?.register ?? null;
   const filter = useTextFilter(register?.rows, rowFields);
-  const unmarked = register ? register.rows.filter((r) => r.entry === null).length : 0;
+  // The gangs on this day's roster (ADR-091). A gang that is not on this day falls back to everyone.
+  const gangs = new Map(
+    (register?.rows ?? []).flatMap(({ worker }) =>
+      worker.contractorId ? [[worker.contractorId, worker.contractorName ?? ''] as const] : [],
+    ),
+  );
+  const gang = gangId !== null && gangs.has(gangId) ? { id: gangId, name: gangs.get(gangId) ?? '' } : null;
+  const inGang = (r: RegisterRow) => gang === null || r.worker.contractorId === gang.id;
+  const unmarked = register ? register.rows.filter((r) => r.entry === null && inGang(r)).length : 0;
   const dayStatus = register?.day ? entryStatusText(register.day.status, register.day.verdictReason) : null;
   const statuses = register ? register.rows.map(statusOf) : [];
   const counters = [
@@ -288,14 +297,47 @@ export function DayRegisterScreen({ openDb, userId, siteId, now = () => new Date
             </Text>
           )}
 
+          {gangs.size > 0 && (
+            <View style={styles.row}>
+              {[[null, t('register.gangAll')] as const, ...gangs].map(([id, name]) => {
+                const on = (gang?.id ?? null) === id;
+                return (
+                  <Pressable
+                    key={id ?? 'all'}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: on }}
+                    onPress={() => {
+                      closeEditor();
+                      setGangId(id);
+                    }}
+                    style={({ pressed }) => [
+                      styles.gang,
+                      { borderColor: on ? colors.strong : colors.field, backgroundColor: on ? colors.strong : colors.card },
+                      pressed && styles.quickPressed,
+                    ]}
+                  >
+                    <Text bold color={on ? colors.onStrong : colors.text}>
+                      {name}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          )}
+
           {!register.locked && site.orgId !== null && unmarked > 0 && !editing && (
-            <Button label={t('register.markAll', { count: unmarked })} onPress={() => void markAll()} />
+            <Button
+              label={
+                gang ? t('register.markGang', { name: gang.name, count: unmarked }) : t('register.markAll', { count: unmarked })
+              }
+              onPress={() => void markAll()}
+            />
           )}
           {register.rows.length === 0 && <Text>{t('register.noWorkers')}</Text>}
 
           <SearchField filter={filter} placeholder={t('common.searchWorkers')} />
 
-          {filter.shown.map((row) => {
+          {filter.shown.filter(inGang).map((row) => {
             const id = row.worker.workerId;
             const shown = row.correction ? row.correction.mark : row.entry?.mark ?? null;
             const text = row.correction
@@ -463,6 +505,15 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   quickPressed: { opacity: 0.7 },
+  gang: {
+    minWidth: minTarget,
+    minHeight: minTarget,
+    paddingHorizontal: space.md,
+    borderWidth: 1.5,
+    borderRadius: radius.button,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   change: { flex: 1.6, minWidth: 72, paddingHorizontal: space.sm },
   panel: { gap: space.md },
 });
