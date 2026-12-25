@@ -600,4 +600,10 @@ export const deviceMigrations: readonly DeviceMigration[] = [
       create index money_photo_files_entry on money_photo_files (author_id, entry_id, created_at);
     `,
   },
+  {
+    // ADR-089. Whether the owner has hidden amounts from the signed-in user, as of the last pull.
+    version: 25,
+    name: 'hidden amounts',
+    sql: `alter table mirror_state add column amounts_hidden integer not null default 0 check (amounts_hidden in (0, 1));`,
+  },
 ];

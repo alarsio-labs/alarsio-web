@@ -6,13 +6,13 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
-import { AdvanceError, advanceErrorText, advanceStatusText, formatRupees } from '../advances/advance';
+import { AdvanceError, advanceErrorText, advanceStatusText, formatRupees, rupeesFor } from '../advances/advance';
 import { loadSiteAdvances, saveAdvance, type SiteAdvance } from '../advances/advance-store';
 import { CASH_CATEGORIES, CashError, cashErrorText, isCashIn, type CashCategory } from '../cash/cash';
 import { lastCashSiteId, loadSiteCash, saveEntry, type SiteCash } from '../cash/cash-store';
 import type { DeviceDb } from '../db/device-db';
 import { usePoll } from '../lib/use-poll';
-import { istDate, readRosterOn, type RosterWorker } from '../sync/pull';
+import { istDate, readRosterOn, type RosterWorker, readAmountsHidden } from '../sync/pull';
 import { space } from '../theme';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
@@ -27,6 +27,7 @@ interface SiteData {
   cash: SiteCash;
   advances: SiteAdvance[];
   roster: RosterWorker[];
+  hidden: boolean;
 }
 
 export interface QuickCashCardProps {
@@ -69,8 +70,9 @@ export function QuickCashCard({ db, userId, sites, now = () => new Date(), pollM
       loadSiteCash(db, userId, siteId, now()),
       loadSiteAdvances(db, userId, siteId),
       readRosterOn(db, userId, siteId, istDate(now().toISOString())),
+      readAmountsHidden(db, userId),
     ]);
-    setData(await read.then(([cash, advances, roster]) => ({ cash, advances, roster }), () => null));
+    setData(await read.then(([cash, advances, roster, hidden]) => ({ cash, advances, roster, hidden }), () => null));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `now` is a stable clock, not state
   }, [db, userId, siteId]);
   usePoll(refresh, pollMs, lastSite !== undefined && Boolean(siteId));
@@ -90,18 +92,20 @@ export function QuickCashCard({ db, userId, sites, now = () => new Date(), pollM
       : mode === 'spent'
         ? data.cash.lines.find((l) => l.source === 'cash' && l.reversesId === null && !l.cancelled && l.category === category)?.amountPaise
         : data.advances.find((a) => a.reversesId === null && !a.cancelled && a.workerId.toLowerCase() === worker?.workerId)?.amountPaise;
-  const previousText = previousPaise === undefined ? null : formatRupees(previousPaise);
+  const rupees = rupeesFor(data.hidden);
+  // A hidden amount is not offered again: the button would show it.
+  const previousText = previousPaise === undefined || data.hidden ? null : formatRupees(previousPaise);
   const latestCash = data.cash.lines.find((l) => l.source === 'cash' && l.reversesId === null);
   const latest = mode === 'spent' ? latestCash : lastAdvance;
   const status = latest ? advanceStatusText(latest.status, latest.reason) : null;
   const latestText = !latest
     ? null
     : mode === 'advance' && lastAdvance
-      ? t('siteAdvances.entry', { amount: formatRupees(lastAdvance.amountPaise), worker: lastAdvance.workerName, date: lastAdvance.paidOn })
+      ? t('siteAdvances.entry', { amount: rupees(lastAdvance.amountPaise), worker: lastAdvance.workerName, date: lastAdvance.paidOn })
       : latestCash
         ? t('siteCash.entry', {
             label: t(`siteCash.categories.${latestCash.category ?? 'other'}`),
-            amount: formatRupees(latestCash.amountPaise),
+            amount: rupees(latestCash.amountPaise),
             date: latestCash.entryDate,
           })
         : null;
