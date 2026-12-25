@@ -54,7 +54,7 @@ do $$ begin
   perform test_assert(
     (select array_agg(attname::text order by attnum) from pg_attribute
       where attrelid = 'public.worker_roster'::regclass and attnum > 0 and not attisdropped)
-    = array['assignment_id', 'org_id', 'site_id', 'worker_id', 'worker_code', 'name', 'trade', 'status', 'assigned_at', 'unassigned_at'],
+    = array['assignment_id', 'org_id', 'site_id', 'worker_id', 'worker_code', 'name', 'trade', 'status', 'assigned_at', 'unassigned_at', 'contractor_id', 'contractor_name'],
     'worker_roster has exactly the agreed columns, no rate');
 
   -- owner: every assignment of org A, open and closed, none of org B.
