@@ -149,6 +149,10 @@ file, one row per worker and one column per day (`P`, `H`, `L`, `A`, `+n` overti
 No migration. `register.test.ts` and `register/route.test.ts` cover it; no file has been opened in Excel itself
 and it has not run against the team project (#58).*
 
+*Labour contractors, part 1 (#408, ADR-091; migration `20261226100000_labour_contractors.sql`): on web `/workers`
+the owner or project manager adds contractors and moves ticked workers into a gang. Attendance entries and advances
+keep the gang they were saved with. `labour_contractors_test.sql` covers it. The phone and the ledger follow.*
+
 *Corrections, review and the approved-day lock are in #28 PR 2 (ADR-030). "A correction keeps the
 old value, the new value and the reason" is ticked: `attendance_review_test.sql` proves the database
 stamps the old value, stores the new one and a mandatory reason, and never lets the row be edited,

@@ -3034,3 +3034,39 @@ to add it on the phone, and a place for the owner to see it today.
 
 **Consequences.** No migration. A change to the multiplier later is one function,
 `wage_overtime_multiplier()`.
+
+## ADR-091 · Labour contractors: a gang in Workforce, a ledger from attendance and cash
+**Date:** 2026-12-25 · **Status:** Proposed · **By:** Manish (issue #408)
+
+**Context.** Many sites get workers through a labour contractor. The owner needs the gang's working
+days, what it earned, what was paid and what is still owed. ADR-085 gives money to the cash book and
+keeps its ledgers append-only.
+
+**Options for what a contractor is.**
+- A · A worker with a flag. Payments could reuse advances. But the contractor would sit in attendance
+  and headcount, and would need a pay type and a wage rate.
+- B · A party (ADR-085). Payments could reuse the party ledger. But its balance is bills minus
+  payments, so it would disagree with what attendance says was earned.
+- C · A new record in Workforce: a name and an optional phone.
+
+**Decision.**
+- L1 · **Option C.** `labour_contractors`, owned by Workforce. No new role. The people who manage
+  workers (owner, project manager) manage gangs on the web.
+- L2 · **One gang at a time.** `workers.contractor_id`. A worker with none is paid directly.
+- L3 · **The row keeps the gang.** `attendance_entries` and `worker_advances` store the worker's gang
+  when the server saves them. Moving a worker does not move past days. Days saved before the worker
+  joined a gang are not counted. A record kept offline takes the gang at the time it arrives.
+- L4 · **Earned is computed.** Approved attendance through the wage calculation (day rate, overtime,
+  one day per date). It is not stored, so a rate or a correction changes it as it changes wages.
+- L5 · **Paid.** Advances to the gang's workers, plus payments to the contractor. A payment is a cash
+  book entry written by `apply_cash_entry`, linked to the contractor in an append-only
+  `contractor_payments` row owned by Wage Summaries. Cancelling the cash entry restores the balance.
+  The cash book tables do not change.
+- L6 · **Who sees the ledger.** Owner and accountant, for the sites they can access. A hidden user
+  (ADR-089) sees working days and no amounts.
+- L7 · **The phone** marks a gang present through the existing attendance outbox. No new sync entity.
+  Payments are recorded on the web.
+
+**Consequences.** Wage lines show the gang, so the office does not pay a gang worker directly. A
+contractor ledger on the phone, payments from the phone and counting days from before grouping are
+not built.

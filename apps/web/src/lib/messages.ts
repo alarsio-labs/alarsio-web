@@ -47,6 +47,9 @@ const MESSAGES = {
   wage_amount: "Enter a non-zero amount of at most 10,00,000 rupees, with up to 2 decimals. Use a minus sign to recover money.",
   wage_no_line: "That worker has no line in this period. Calculate first, and use a worker with attendance in the period.",
   wage_not_found: "That wage period was not found, or you cannot see it.",
+  contractor_exists: "A contractor with that name already exists.",
+  contractor_invalid: "Enter a contractor name of 1 to 100 characters.",
+  contractor_no_workers: "Tick at least one worker first.",
   site_name: "Enter a site name of 1 to 120 characters.",
   site_address: "Enter an address of 1 to 500 characters.",
   site_latitude: "Enter the latitude as a decimal from 6 to 38, for example 18.5204. Latitude and longitude may be swapped.",
@@ -115,7 +118,9 @@ const NOTICES = {
   rate_added: "Rate added. Earlier rates are kept.",
   assigned: "Assigned to the site.",
   unassigned: "Removed from the site. The history is kept.",
-  anonymized: "Personal details removed. Attendance and wage history are kept."
+  anonymized: "Personal details removed. Attendance and wage history are kept.",
+  contractor_saved: "Contractor saved.",
+  contractor_set: "Workers moved. Days already marked keep their old contractor."
 } as const;
 
 export function noticeFor(code: unknown): string | null {

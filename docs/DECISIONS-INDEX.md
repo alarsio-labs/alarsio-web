@@ -100,3 +100,4 @@ ADR-034 is used twice (Sites web, and Attendance on the phone). Both are listed 
 | ADR-088 | Photos of bills and payment requests | Proposed | Site cash book |
 | ADR-089 | Hide rates and amounts: how it is enforced | Proposed | Identity & Access |
 | ADR-090 | Overtime: the rate rule stays, two-tap entry, hours on Today | Proposed | Attendance, Wage Summaries |
+| ADR-091 | Labour contractors: a gang in Workforce, a ledger from attendance and cash | Proposed | Workforce, Wage Summaries |

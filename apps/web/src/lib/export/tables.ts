@@ -69,13 +69,20 @@ export const EXPORT_TABLES: readonly ExportTable[] = [
   },
   // Workforce
   {
+    table: "labour_contractors",
+    group: "Workforce",
+    about: "Labour contractors who bring a gang of workers.",
+    orgColumn: "org_id",
+    columns: ["id", "org_id", "name", "phone", "created_by", "created_at"]
+  },
+  {
     table: "workers",
     group: "Workforce",
     about: "Your workers: code, name, phone, trade and pay type.",
     orgColumn: "org_id",
     columns: [
       "id", "org_id", "code", "full_name", "phone", "trade", "pay_type", "status",
-      "created_by", "created_at", "updated_at", "anonymized_at"
+      "created_by", "created_at", "updated_at", "anonymized_at", "contractor_id"
     ]
   },
   {
@@ -122,7 +129,7 @@ export const EXPORT_TABLES: readonly ExportTable[] = [
     orgColumn: "org_id",
     columns: [
       "id", "org_id", "site_id", "attendance_date", "worker_id", "status", "overtime_hours", "note",
-      "recorded_by", "created_at", "updated_at"
+      "recorded_by", "created_at", "updated_at", "contractor_id"
     ]
   },
   {
@@ -201,7 +208,7 @@ export const EXPORT_TABLES: readonly ExportTable[] = [
     group: "Worker advances",
     about: "Money paid to a worker before pay day. Amounts are in paise (100 paise = ₹1).",
     orgColumn: "org_id",
-    columns: ["id", "org_id", "site_id", "worker_id", "paid_on", "amount_paise", "note", "reverses_id", "recorded_by", "created_at"]
+    columns: ["id", "org_id", "site_id", "worker_id", "paid_on", "amount_paise", "note", "reverses_id", "recorded_by", "created_at", "contractor_id"]
   },
   // Site cash book (ADR-058)
   {

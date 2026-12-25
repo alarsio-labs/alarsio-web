@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getAuthUser, supabaseServer } from "@/lib/supabase/server";
-import { messageFor } from "@/lib/messages";
+import { messageFor, noticeFor } from "@/lib/messages";
 import { UUID } from "@/lib/uuid";
 import { searchTerm } from "@/lib/app/search";
 import { t as tr } from "@/lib/i18n";
@@ -19,6 +19,7 @@ import { StatusTag } from "@/components/app/status-tag";
 import { ImportPanel } from "./import-panel";
 import { PastePanel } from "./paste-panel";
 import { addWorker } from "./actions";
+import { moveToContractor, saveContractor } from "./contractor-actions";
 
 const PAGE = 200;
 
@@ -104,9 +105,21 @@ export default async function WorkersPage({
   if (!orgRow || (canManage !== true && canWages !== true)) redirect("/dashboard");
 
   const rows = Array.isArray(workers) ? workers.filter(isWorkerRow) : [];
+
+  // Read apart from the list, so the page still works before the database has contractors:
+  // an error hides every contractor control (ADR-091).
+  const [{ data: gangData, error: gangError }, { data: memberData }] = await Promise.all([
+    supabase.from("labour_contractors").select("id, name, phone").eq("org_id", org).order("name"),
+    supabase.from("workers").select("id, contractor_id").in("id", rows.map((w) => w.id))
+  ]);
+  const gangs = gangError ? null : (gangData ?? []);
+  const gangNames = new Map((gangs ?? []).map((g) => [g.id, g.name]));
+  const gangOf = new Map((memberData ?? []).map((w) => [w.id, w.contractor_id]));
+  const canMove = canManage === true && gangs !== null && gangs.length > 0;
   const total = typeof count === "number" ? count : rows.length;
   const pages = Math.max(1, Math.ceil(total / PAGE));
   const error = messageFor(params.error);
+  const done = noticeFor(params.done);
 
   return (
     <main className="mx-auto grid max-w-6xl gap-6 px-4 py-8 sm:py-10">
@@ -121,6 +134,7 @@ export default async function WorkersPage({
       )}
 
       {error && <Notice kind="error">{error}</Notice>}
+      {done && <Notice kind="info">{done}</Notice>}
 
       {canManage === true && (
         <div className="ov-columns">
@@ -188,12 +202,46 @@ export default async function WorkersPage({
             { key: "code", label: t("wk.f.code"), render: (w) => w.code },
             { key: "name", label: t("ma.name"), render: (w) => <Link href={`/workers/${w.id}?org=${org}`} className="underline">{w.full_name}</Link> },
             { key: "trade", label: t("wk.f.trade"), render: (w) => w.trade },
+            ...(gangs && gangs.length > 0
+              ? [
+                  {
+                    key: "gang",
+                    label: t("wk.gang.col"),
+                    render: (w: WorkerRow) => {
+                      const name = gangNames.get(gangOf.get(w.id) ?? "") ?? "—";
+                      if (!canMove || w.anonymized_at) return name;
+                      return (
+                        <label className="flex items-center gap-2">
+                          <input type="checkbox" name="worker_id" value={w.id} form="wk-gang" aria-label={t("wk.gang.tick", { name: w.full_name })} />
+                          {name}
+                        </label>
+                      );
+                    }
+                  }
+                ]
+              : []),
             { key: "pay", label: t("wk.col.pay"), render: (w) => (w.pay_type === "hourly" ? t("wk.pay.hourly") : t("wk.pay.daily")) },
             // An old worker with no phone is asked for one on the next edit; an anonymized one never has it.
             { key: "phone", label: t("wk.f.phone"), render: (w) => w.phone ?? (w.status === "active" ? <StatusTag tone="attention">{t("wk.missing")}</StatusTag> : "—") },
             { key: "status", label: t("common.status"), render: (w) => <StatusTag tone={w.status === "active" && !w.anonymized_at ? "ink" : "muted"}>{w.anonymized_at ? t("wk.removed") : w.status === "active" ? t("wk.active") : t("wk.inactive")}</StatusTag> }
           ]}
         />
+        {canMove && rows.length > 0 && (
+          <form id="wk-gang" action={moveToContractor} className="mt-4 flex flex-wrap items-end gap-3">
+            <input type="hidden" name="org_id" value={org} />
+            <Field label={t("wk.gang.moveTo")}>
+              <select name="contractor_id" className={inputClass}>
+                {gangs.map((g) => (
+                  <option key={g.id} value={g.id}>
+                    {g.name}
+                  </option>
+                ))}
+                <option value="">{t("wk.gang.none")}</option>
+              </select>
+            </Field>
+            <button type="submit" className={buttonClass}>{t("wk.gang.move")}</button>
+          </form>
+        )}
         {pages > 1 && (
           <nav className="mt-4 flex flex-wrap items-center gap-3" aria-label={t("wk.pages")}>
             {pageNo > 1 && <ButtonLink href={`/workers?org=${org}${qs}&page=${pageNo - 1}`} variant="secondary">{t("wk.prev")}</ButtonLink>}
@@ -202,6 +250,26 @@ export default async function WorkersPage({
           </nav>
         )}
       </Card>
+
+      {canManage === true && gangs !== null && (
+        <Card title={t("wk.gang.title")} id="wk-gangs">
+          <div className="space-y-3">
+            {[...gangs, null].map((g) => (
+              <form key={g?.id ?? "new"} action={saveContractor} className="flex flex-wrap items-end gap-3">
+                <input type="hidden" name="org_id" value={org} />
+                {g && <input type="hidden" name="id" value={g.id} />}
+                <Field label={t("wk.gang.name")}>
+                  <input name="name" required maxLength={100} defaultValue={g?.name ?? ""} className={inputClass} />
+                </Field>
+                <Field label={t("wk.gang.phone")}>
+                  <input name="phone" type="tel" maxLength={20} defaultValue={g?.phone ?? ""} className={inputClass} />
+                </Field>
+                <button type="submit" className={buttonClass}>{g ? t("wk.gang.save") : t("wk.gang.add")}</button>
+              </form>
+            ))}
+          </div>
+        </Card>
+      )}
     </main>
   );
 }
