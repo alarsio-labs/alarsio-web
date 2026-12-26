@@ -5,15 +5,34 @@ has many modules. We copy its **structure** (sidebar, site panel, list template,
 person pages with tabs), keep **our look** (colours, Hindi, phone speed), and add the modules
 Manish picked. Research: `docs/research/sitesetu-2026-12.md`.
 
-## How to run
+## How to run: 12 sessions
+Similar tasks are paired into one session to save time and usage. Each task still gets its own PR.
 1. Start Docker Desktop.
 2. In `C:\Desktop\alarsio-web`: `git checkout main`, then `git pull`.
-3. Open a new Claude session. Paste the prompt from the next file in order.
-4. Claude runs on autopilot until the work is merged, or it is truly blocked.
+3. Open a new Claude session with the model below. Paste the prompt from the next `sessions/sNN.md`.
+4. Claude runs on autopilot until both tasks are merged, or it is truly blocked.
 5. When it lists migrations, run `supabase db push --dry-run`, then `supabase db push`.
-6. Next file.
+6. `/clear` or a new session, then the next file.
 
-## Order
+| Session | File | Issues | Tasks | Model |
+| :-- | :-- | :-- | :-- | :-- |
+| 1 | `sessions/s01.md` | #463, #464 | Assign fix, then APK 0.1.4 | Sonnet |
+| 2 | `sessions/s02.md` | #465, #467 | Scope ADR, then module switches | Opus |
+| 3 | `sessions/s03.md` | #466 | Sidebar shell | Opus |
+| 4 | `sessions/s04.md` | #468, #471 | Table kit, then site cash statement | Sonnet |
+| 5 | `sessions/s05.md` | #469 | Dashboards | Sonnet |
+| 6 | `sessions/s06.md` | #470, #472 | Person pages, then search | Sonnet |
+| 7 | `sessions/s07.md` | #473, #474 | Attendance upgrade, then phone pass | Sonnet |
+| 8 | `sessions/s08.md` | #475, #476 | Other expenses, then material requests | Sonnet |
+| 9 | `sessions/s09.md` | #477, #479 | Materials extras, then store | Sonnet |
+| 10 | `sessions/s10.md` | #478, #480 | Subcontractors, then vehicles and fuel | Opus |
+| 11 | `sessions/s11.md` | #481, #482 | Team tasks, then GST invoice | Sonnet |
+| 12 | `sessions/s12.md` | #483 | Employee documents | Opus |
+
+Session 2 runs before 3: the sidebar needs the module switches. After sessions 7 to 12, build a new APK
+so phones get the new screens.
+
+## All tasks (the session files point to these)
 | # | Issue | File | Task |
 | :-- | :-- | :-- | :-- |
 | 1 | #463 | `01-supervisor-assign.md` | A1 Supervisor assign check and fix |
@@ -57,7 +76,17 @@ Parked (not picked): Transportation, Payroll (PF/ESIC/TDS), Performance, Member 
   site-picker, page-head), `apps/web/src/lib/xlsx.ts`, `apps/mobile/src/ui/`, the photo queue in
   `apps/mobile/src/reports/photo-upload.ts`, and the party ledger pattern
   (`supabase/migrations/20261223100000_party_ledger.sql`).
-- Several small commits, one logical change each. Small PRs, each merged before the next.
+- **Meaningful commits:** several small commits, each one logical change that builds and passes
+  its tests (for example: migration and SQL test, then server function, then web page, then phone
+  screen, then docs). Imperative subject under 72 characters that says what changes for the user or
+  the code, e.g. `Add minimum quantity per item and a below-minimum flag`. A short body says why
+  when it is not obvious. No "fix", "wip", "update files" or "address review" subjects; squash
+  those into the commit they belong to before pushing.
+- **Meaningful PRs:** one PR per issue (or per part, if split), small enough to review in one sitting.
+  Title in plain words with the issue, e.g. `Show invite-pending people on the site page (#463)`.
+  Body: **What** (2-4 bullets a non-coder understands), **Why** (the issue and ADR), **How to test**
+  (exact steps or commands), **Migrations** (names, or "none"), **Not verified** (for example "not run
+  on a real phone"), and `Closes #N`. Add screenshots for web UI changes.
   Reviewers `Nikhil04-ai`, `Anuradhatiwari01`. No AI attribution.
 - Gates: `pnpm typecheck`, `lint`, `test`; `test:db` when SQL changed (`docker info` first).
 - Web pages: check with the dev server at 1440 px and 375 px, English and Hindi.
