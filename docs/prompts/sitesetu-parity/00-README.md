@@ -1,0 +1,65 @@
+# SiteSetu parity: structure, new modules, supervisor assign
+
+Why: Nikhil's feedback after the SiteSetu demo (26 Dec 2026). SiteSetu's UI is systematic and it
+has many modules. We copy its **structure** (sidebar, site panel, list template, summary bars,
+person pages with tabs), keep **our look** (colours, Hindi, phone speed), and add the modules
+Manish picked. Research: `docs/research/sitesetu-2026-12.md`.
+
+## How to run
+1. Start Docker Desktop.
+2. In `C:\Desktop\alarsio-web`: `git checkout main`, then `git pull`.
+3. Open a new Claude session. Paste the prompt from the next file in order.
+4. Claude runs on autopilot until the work is merged, or it is truly blocked.
+5. When it lists migrations, run `supabase db push --dry-run`, then `supabase db push`.
+6. Next file.
+
+## Order
+| # | Issue | File | Task |
+| :-- | :-- | :-- | :-- |
+| 1 | #463 | `01-supervisor-assign.md` | A1 Supervisor assign check and fix |
+| 2 | #464 | `02-apk-0-1-4.md` | A2 Ship APK 0.1.4 |
+| 3 | #465 | `03-scope-adr.md` | A3 Scope ADR-090 (no code) |
+| 4 | #466 | `04-app-shell.md` | B1 Sidebar with Company and Site menus |
+| 5 | #467 | `05-module-switches.md` | B2 Org module switches |
+| 6 | #468 | `06-table-kit.md` | B3 List template and table kit |
+| 7 | #469 | `07-dashboards.md` | B4 Company and site dashboards |
+| 8 | #470 | `08-person-pages.md` | B5 Worker, contractor and party pages with tabs |
+| 9 | #471 | `09-site-cash-statement.md` | B6 Site cash statement on web |
+| 10 | #472 | `10-global-search.md` | B7 Search across people |
+| 11 | #473 | `11-attendance-upgrade.md` | B8 Mark attendance filters, search, hours |
+| 12 | #474 | `12-phone-pass.md` | B9 Phone: site tabs, More grid, summary cards |
+| 13 | #475 | `13-other-expenses.md` | C1 Other expenses |
+| 14 | #476 | `14-material-requests.md` | C2 Material requests |
+| 15 | #477 | `15-materials-extras.md` | C3 Minimum stock, sub-items, voucher |
+| 16 | #478 | `16-subcontractors.md` | C4 Subcontractors and work orders |
+| 17 | #479 | `17-store.md` | C5 Store: tools and machinery |
+| 18 | #480 | `18-vehicles-fuel.md` | C6 Vehicles and fuel |
+| 19 | #481 | `19-team-tasks.md` | C7 Team tasks |
+| 20 | #482 | `20-company-invoice.md` | C8 GST invoice to the client |
+| 21 | #483 | `21-employee-documents.md` | C9 Employee documents (DPDP) |
+
+Parked (not picked): Transportation, Payroll (PF/ESIC/TDS), Performance, Member login, Office assets.
+
+## Shared rules (every prompt says "follow 00-README shared rules")
+- Read `CLAUDE.md`, `docs/ARCHITECTURE.md`, `docs/DECISIONS-INDEX.md`, and ADR-090 once it exists.
+- RLS on every new table and view (views `security_invoker`). No service-role key. SECURITY DEFINER
+  functions check the caller and set `search_path`.
+- One writer per table. Ledgers append-only: a correction is a new row. Money in whole paise.
+- Four roles only. Every new amount obeys the #406 hide-amounts rule (`can_see_amounts`).
+- A new add-on module is hidden and refused when switched off for the organisation (after task 5).
+- Field capture saves offline and syncs (rule 6), in 3 taps or fewer.
+- Migrations: next free `YYYYMMDDHHMMSS` after main's newest; never edit a merged one. Phone device
+  step: next free number in `apps/mobile/src/db/migrations.ts`. Rebuild `sync_push` and
+  `purge_closed_tenant` from main's newest version, adding only your lines. Regenerate or hand-match
+  `packages/types/src/database.ts`.
+- English and Hindi strings for all new text (`apps/web/src/lib/i18n/`, phone i18n).
+- Reuse: `apps/web/src/components/app/` (data-table, stat-card, card, status-tag, search-form,
+  site-picker, page-head), `apps/web/src/lib/xlsx.ts`, `apps/mobile/src/ui/`, the photo queue in
+  `apps/mobile/src/reports/photo-upload.ts`, and the party ledger pattern
+  (`supabase/migrations/20261223100000_party_ledger.sql`).
+- Several small commits, one logical change each. Small PRs, each merged before the next.
+  Reviewers `Nikhil04-ai`, `Anuradhatiwari01`. No AI attribution.
+- Gates: `pnpm typecheck`, `lint`, `test`; `test:db` when SQL changed (`docker info` first).
+- Web pages: check with the dev server at 1440 px and 375 px, English and Hindi.
+- At the end: update `STATUS.md`, tick `docs/FEATURES.md`, close the issue, and list the exact
+  migration names Manish must push to production.
