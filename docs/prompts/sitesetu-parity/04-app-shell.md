@@ -12,5 +12,5 @@ Goal: SiteSetu's structure in our look.
 - Under 768 px: the existing bottom bar, plus a menu sheet.
 - Keep the slate, orange and white tokens, Inter, and Hindi.
 
-Done when: links tests cover each role and both menus, and every existing page still opens. Check at 1440 px and 375 px in English and Hindi, and add screenshots to the PR.
+Done when: links tests cover each role and both menus, and every existing page still opens. In the PR, list the pages to check on the Vercel preview at 1440 px and 375 px, English and Hindi.
 ```

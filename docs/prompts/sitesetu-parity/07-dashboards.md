@@ -10,5 +10,5 @@ Goal:
 - Site dashboard (sites/[id] becomes it; site details move to a Details tab): present today, used today, cash balance, DPR state and % done, pending requests, and quick links to the Site menu pages.
 - Read only published views. Amounts obey the hide rule. A failed read shows an error, never a false zero.
 
-Done when: tests cover the banner rules and the failed-read case, and both pages are checked at 1440 px and 375 px.
+Done when: tests cover the banner rules and the failed-read case. In the PR, list both pages to check on the Vercel preview at 1440 px and 375 px.
 ```

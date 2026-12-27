@@ -7,12 +7,14 @@ Manish picked. Research: `docs/research/sitesetu-2026-12.md`.
 
 ## How to run: 12 sessions
 Similar tasks are paired into one session to save time and usage. Each task still gets its own PR.
-1. Start Docker Desktop.
-2. In `C:\Desktop\alarsio-web`: `git checkout main`, then `git pull`.
-3. Open a new Claude session with the model below. Paste the prompt from the next `sessions/sNN.md`.
-4. Claude runs on autopilot until both tasks are merged, or it is truly blocked.
-5. When it lists migrations, run `supabase db push --dry-run`, then `supabase db push`.
-6. `/clear` or a new session, then the next file.
+1. In `C:\Desktop\alarsio-web`: `git checkout main`, then `git pull`.
+2. Open a new Claude session with the model below. Paste the prompt from the next `sessions/sNN.md`.
+3. Claude runs on autopilot until both tasks are merged, or it is truly blocked.
+4. When it lists migrations, run `supabase db push --dry-run`, then `supabase db push`.
+5. `/clear` or a new session, then the next file.
+
+No Docker and no local test runs: CI runs typecheck, lint, test, build, expo-doctor and the SQL
+suites on every PR.
 
 | Session | File | Issues | Tasks | Model |
 | :-- | :-- | :-- | :-- | :-- |
@@ -60,7 +62,11 @@ so phones get the new screens.
 Parked (not picked): Transportation, Payroll (PF/ESIC/TDS), Performance, Member login, Office assets.
 
 ## Shared rules (every prompt says "follow 00-README shared rules")
-- Read `CLAUDE.md`, `docs/ARCHITECTURE.md`, `docs/DECISIONS-INDEX.md`, and ADR-090 once it exists.
+- **Save context, the codebase is large.** Search first (Grep, Glob), then read only the lines you
+  need. Never read a file over 300 lines whole. Read `CLAUDE.md` and `docs/DECISIONS-INDEX.md` once
+  per session; from `docs/ARCHITECTURE.md` and `docs/DECISIONS.md` read only the sections the task
+  needs (ADR-090 once it exists). Do not re-read a file you have not changed. Bound output
+  (`git log -n 10 --oneline`, `git diff --stat`, `tail -30`). For a wide search, use an Explore agent.
 - RLS on every new table and view (views `security_invoker`). No service-role key. SECURITY DEFINER
   functions check the caller and set `search_path`.
 - One writer per table. Ledgers append-only: a correction is a new row. Money in whole paise.
@@ -76,8 +82,7 @@ Parked (not picked): Transportation, Payroll (PF/ESIC/TDS), Performance, Member 
   site-picker, page-head), `apps/web/src/lib/xlsx.ts`, `apps/mobile/src/ui/`, the photo queue in
   `apps/mobile/src/reports/photo-upload.ts`, and the party ledger pattern
   (`supabase/migrations/20261223100000_party_ledger.sql`).
-- **Meaningful commits:** several small commits, each one logical change that builds and passes
-  its tests (for example: migration and SQL test, then server function, then web page, then phone
+- **Meaningful commits:** several small commits, each one logical change with its tests (for example: migration and SQL test, then server function, then web page, then phone
   screen, then docs). Imperative subject under 72 characters that says what changes for the user or
   the code, e.g. `Add minimum quantity per item and a below-minimum flag`. A short body says why
   when it is not obvious. No "fix", "wip", "update files" or "address review" subjects; squash
@@ -85,10 +90,13 @@ Parked (not picked): Transportation, Payroll (PF/ESIC/TDS), Performance, Member 
 - **Meaningful PRs:** one PR per issue (or per part, if split), small enough to review in one sitting.
   Title in plain words with the issue, e.g. `Show invite-pending people on the site page (#463)`.
   Body: **What** (2-4 bullets a non-coder understands), **Why** (the issue and ADR), **How to test**
-  (exact steps or commands), **Migrations** (names, or "none"), **Not verified** (for example "not run
-  on a real phone"), and `Closes #N`. Add screenshots for web UI changes.
+  (exact steps, and the pages to open on the Vercel preview), **Migrations** (names, or "none"),
+  **Not verified** (for example "not checked in a browser or on a real phone"), and `Closes #N`.
   Reviewers `Nikhil04-ai`, `Anuradhatiwari01`. No AI attribution.
-- Gates: `pnpm typecheck`, `lint`, `test`; `test:db` when SQL changed (`docker info` first).
-- Web pages: check with the dev server at 1440 px and 375 px, English and Hindi.
+- **Tests: write them, do not run them locally.** Skip autopilot step 4 (local gates). No Docker,
+  no `pnpm typecheck/lint/test/test:db/build`, no dev server, no browser or screenshot checks.
+  Push, open the PR, then wait with `gh pr checks <N> --watch`. If CI is red, read only the failing
+  job's log (`gh run view <id> --log-failed | tail -60`), fix, push, and wait again. Merge only when
+  CI is green. Same failure twice: stop and report.
 - At the end: update `STATUS.md`, tick `docs/FEATURES.md`, close the issue, and list the exact
   migration names Manish must push to production.
