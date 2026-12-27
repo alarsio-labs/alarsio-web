@@ -38,8 +38,8 @@ const source = (): MirrorSource => ({
     if (after !== null) return [];
     if (kind === 'sites') {
       return [
-        { id: SITE, org_id: ORG, name: 'Kothrud', address: 'Pune', status: 'active', latitude: 18.5, longitude: 73.8, geofence_radius_m: 200 },
-        { id: SITE_2, org_id: ORG, name: 'Baner', address: 'Pune', status: 'active', latitude: 18.6, longitude: 73.7, geofence_radius_m: 200 },
+        { id: SITE, org_id: ORG, name: 'Kothrud', address: 'Pune', status: 'active', latitude: 18.5, longitude: 73.8, geofence_radius_m: 200, approval_status: 'approved' },
+        { id: SITE_2, org_id: ORG, name: 'Baner', address: 'Pune', status: 'active', latitude: 18.6, longitude: 73.7, geofence_radius_m: 200, approval_status: 'approved' },
       ];
     }
     if (kind === 'materials') {

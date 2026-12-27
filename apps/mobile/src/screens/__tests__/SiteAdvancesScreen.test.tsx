@@ -53,7 +53,7 @@ const source = (roster = [rostered(1, RAM, 'Ram'), rostered(2, SITA, 'Sita')]): 
   fetchPage: async (kind, _u, after) => {
     if (after !== null) return [];
     if (kind === 'sites') {
-      return [{ id: SITE, org_id: ORG, name: 'Kothrud', address: 'Pune', status: 'active', latitude: 18.5, longitude: 73.8, geofence_radius_m: 200 }];
+      return [{ id: SITE, org_id: ORG, name: 'Kothrud', address: 'Pune', status: 'active', latitude: 18.5, longitude: 73.8, geofence_radius_m: 200, approval_status: 'approved' }];
     }
     return kind === 'roster' ? roster : [];
   },

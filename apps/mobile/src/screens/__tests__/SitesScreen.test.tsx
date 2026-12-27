@@ -9,7 +9,7 @@ import { SitesScreen } from '../SitesScreen';
 jest.mock('../../sync/pull', () => ({ readSites: jest.fn() }));
 
 const site = (over: Partial<MirrorSite> = {}): MirrorSite =>
-  ({ id: 's1', name: 'Baner Tower A', address: 'Baner, Pune', status: 'active', orgId: 'o1', ...over }) as MirrorSite;
+  ({ id: 's1', name: 'Baner Tower A', address: 'Baner, Pune', status: 'active', approvalStatus: 'approved', orgId: 'o1', ...over }) as MirrorSite;
 
 const db = {} as DeviceDb;
 const handlers = () => ({
@@ -29,7 +29,7 @@ describe('SitesScreen', () => {
     await show(h);
 
     expect(await screen.findByText('Baner Tower A')).toBeTruthy();
-    expect(readSites).toHaveBeenCalledWith(db, 'u1');
+    expect(readSites).toHaveBeenCalledWith(db, 'u1', { includePending: true });
     await fireEvent.press(screen.getByLabelText('Baner Tower A: Check in'));
     await fireEvent.press(screen.getByLabelText('Baner Tower A: Day register'));
     await fireEvent.press(screen.getByLabelText('Baner Tower A: Daily report'));
@@ -51,6 +51,14 @@ describe('SitesScreen', () => {
     jest.mocked(readSites).mockResolvedValue([site({ orgId: null })]);
     await show();
     expect(await screen.findByText('Needs a refresh')).toBeTruthy();
+  });
+
+  it('labels a site waiting for the owner and offers nothing to do there', async () => {
+    jest.mocked(readSites).mockResolvedValue([site({ approvalStatus: 'pending' })]);
+    await show();
+    expect(await screen.findByText('Waiting for owner approval')).toBeTruthy();
+    expect(screen.queryByLabelText('Baner Tower A: Check in')).toBeNull();
+    expect(screen.queryByLabelText('Baner Tower A: Materials')).toBeNull();
   });
 
   it('tells the user to connect once when there are no sites', async () => {

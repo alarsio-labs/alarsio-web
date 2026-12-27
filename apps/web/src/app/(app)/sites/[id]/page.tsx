@@ -9,11 +9,10 @@ import { Notice } from "@/components/app/notice";
 import { PageHead } from "@/components/app/page-head";
 import { SiteTabs } from "@/components/app/site-tabs";
 import { StatusTag } from "@/components/app/status-tag";
-import { isOn } from "@/lib/flags";
 import { approvalTag, siteTag } from "@/lib/sites/screen";
 import { SITE_STATUSES, mapUrl } from "@/lib/sites/input";
 import { toSiteRecord } from "@/lib/sites/rows";
-import { HISTORY_LIMIT, splitAssignments, toAssignmentRecord, toMemberName } from "@/lib/sites/assignments";
+import { HISTORY_LIMIT, splitAssignments, toAssignmentRecord, toMemberName, toPendingInvite } from "@/lib/sites/assignments";
 import { requireSiteManager, showSiteReview } from "../guard";
 import { SiteForm } from "../site-form";
 import { Approval } from "./approval";
@@ -45,7 +44,7 @@ export default async function SitePage({
   // the rows from the table Sites owns. A row that cannot be read is a failure, not a
   // gap; names that cannot be read leave the rows shown as "Unknown member".
   // All reads start together; the checks below run once they are back.
-  const [{ data, error: readError }, namesResult, rowsResult, canReview, workResult, lang, ownerResult] = await Promise.all([
+  const [{ data, error: readError }, namesResult, rowsResult, canReview, workResult, lang, ownerResult, invitedResult] = await Promise.all([
     supabase
       .from("sites")
       .select("id, name, address, status, latitude, longitude, geofence_radius_m, archived_at, approval_status, rejection_reason")
@@ -66,7 +65,8 @@ export default async function SitePage({
     supabase.from("site_work_progress").select(WORK_COLUMNS).eq("site_id", id).eq("org_id", org).order("closed").order("end_date").order("id"),
     getLang(),
     // Presentation only: set_backdate_limit() checks the caller itself.
-    supabase.rpc("is_org_owner", { p_org_id: org })
+    supabase.rpc("is_org_owner", { p_org_id: org }),
+    supabase.rpc("org_pending_invites", { p_org_id: org })
   ]);
   const isOwner = ownerResult.data === true;
   // A failed read is not "no such site": say so on the list.
@@ -79,6 +79,8 @@ export default async function SitePage({
   const { open, closed } = splitAssignments(records.filter((r) => r !== null));
   const names = !namesResult.error && Array.isArray(namesResult.data) ? namesResult.data.map(toMemberName) : [null];
   const members = names.some((m) => m === null) ? null : names.filter((m) => m !== null);
+  // A failed read (the function is not on the database yet) only drops the "not joined" list.
+  const invited = Array.isArray(invitedResult.data) ? invitedResult.data.map(toPendingInvite).filter((i) => i !== null) : [];
   const capped = rowsResult.data.length >= HISTORY_LIMIT;
   const work = workResult.error ? null : strictRows(workResult.data, isWorkProgressRow);
 
@@ -89,8 +91,8 @@ export default async function SitePage({
   const map = mapUrl(site.latitude, site.longitude);
 
   const tag = siteTag(site.status);
-  // Behind FLAG_SITE_APPROVAL: an unapproved site shows where it stands and has no tabs to work from.
-  const unapproved = isOn("SITE_APPROVAL") && site.approval_status !== "approved";
+  // An unapproved site shows where it stands and has no tabs to work from (ADR-062).
+  const unapproved = site.approval_status !== "approved";
   const approval = approvalTag(site.approval_status);
 
   return (
@@ -131,7 +133,7 @@ export default async function SitePage({
               <div><dt className="ax-eyebrow">Geofence radius</dt><dd>{site.geofence_radius_m} m</dd></div>
             </dl>
           </Card>
-          <Supervisors org={org} siteId={site.id} isOwner={isOwner} archived members={members} open={open} closed={closed} capped={capped} />
+          <Supervisors org={org} siteId={site.id} isOwner={isOwner} archived members={members} open={open} closed={closed} capped={capped} lang={lang} approval={site.approval_status} invited={invited} />
           <WorkItems lang={lang} org={org} siteId={site.id} archived items={work} />
         </>
       ) : confirming ? (
@@ -168,7 +170,7 @@ export default async function SitePage({
             <p className="mt-2 ax-empty">Planned, active, paused and completed can be changed in any order.</p>
           </Card>
 
-          <Supervisors org={org} siteId={site.id} isOwner={isOwner} archived={false} members={members} open={open} closed={closed} capped={capped} />
+          <Supervisors org={org} siteId={site.id} isOwner={isOwner} archived={false} members={members} open={open} closed={closed} capped={capped} lang={lang} approval={site.approval_status} invited={invited} />
 
           <WorkItems lang={lang} org={org} siteId={site.id} archived={false} items={work} />
 

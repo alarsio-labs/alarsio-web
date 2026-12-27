@@ -19,7 +19,7 @@ const BILL = 'e1000000-0000-4000-8000-000000000001';
 /** A server that still returns the bill, so the test proves the phone drops it itself. */
 function source(canSeeAmounts?: MirrorSource['canSeeAmounts']): MirrorSource {
   const data: Record<string, unknown[]> = {
-    sites: [{ id: SITE, org_id: ORG, name: 'Kothrud', address: 'Pune', status: 'active', latitude: 18.5, longitude: 73.8, geofence_radius_m: 200 }],
+    sites: [{ id: SITE, org_id: ORG, name: 'Kothrud', address: 'Pune', status: 'active', latitude: 18.5, longitude: 73.8, geofence_radius_m: 200, approval_status: 'approved' }],
     parties: [{ id: PARTY, org_id: ORG, name: 'Sharma Traders' }],
     party_entries: [{ id: BILL, site_id: SITE, party_id: PARTY, entry_date: '2026-12-10', kind: 'bill', amount_paise: 500000, note: null, reverses_id: null }],
   };

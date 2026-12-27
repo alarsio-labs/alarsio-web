@@ -23,7 +23,7 @@ const PULLED = new Date('2026-10-20T08:00:00.000Z');
 const NOW = new Date('2026-10-20T09:00:00.000Z');
 
 const site = (id: string, name: string) => ({
-  id, org_id: ORG, name, address: 'Pune', status: 'active', latitude: 18.5, longitude: 73.8, geofence_radius_m: 200,
+  id, org_id: ORG, name, address: 'Pune', status: 'active', latitude: 18.5, longitude: 73.8, geofence_radius_m: 200, approval_status: 'approved',
 });
 const material = (id: string, siteId: string, name: string) => ({
   material_id: id, site_id: siteId, name, unit: 'bag', low_stock_threshold: null, balance: 40,

@@ -356,7 +356,7 @@ describe('startSyncEngine', () => {
       status: 'active',
       latitude: 18.5,
       longitude: 73.8,
-      geofence_radius_m: 200,
+      geofence_radius_m: 200, approval_status: 'approved',
     };
 
     /** A server with one site for USER_A; counts how many pulls ran. */

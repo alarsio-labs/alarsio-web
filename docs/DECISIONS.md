@@ -2444,6 +2444,8 @@ balance line that needs `worker_effective_rates` stays with the owner and accoun
 - A6. **Known gap.** Advances and cash entries by an accountant also follow `has_site_access`, so an accountant assigned to a pending site could still record money there. Closing it means redefining both `apply_*` functions; left for a follow-up.
 - A7. **UI behind `FLAG_SITE_APPROVAL`.** The flag hides the owner's approval card and buttons. It is not a check: the database decides. **The flag must be switched on in the same deploy as the migration.** With the flag off a project manager's new site would stay pending with no screen to approve it.
 
+**Amended 2026-12-27 (#463).** `FLAG_SITE_APPROVAL` is removed, so A7 no longer applies: the status and the owner's buttons always show. It was off, and a project manager's new site stayed pending with no screen to approve it. A5 changes in one point: the phone mirrors a `pending` site and labels it "Waiting for owner approval", with no actions; a `rejected` one is still left out.
+
 **Consequences.** An owner sees what a project manager has set up before any record is taken there. Costs: a project manager waits for the owner before a new site works; the owner is the only reviewer, so a missing owner blocks new sites (owner to confirm); a rejected site keeps its name, because names stay taken (ADR-007 D4), so the project manager renames or archives it.
 
 ## ADR-063 · A supervisor requests material; the owner or a project manager decides

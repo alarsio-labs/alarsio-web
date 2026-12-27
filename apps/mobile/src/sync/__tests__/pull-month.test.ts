@@ -37,7 +37,7 @@ const site = (id: string) => ({
   status: 'active',
   latitude: 26.9,
   longitude: 80.9,
-  geofence_radius_m: 200,
+  geofence_radius_m: 200, approval_status: 'approved',
 });
 
 let n = 0;

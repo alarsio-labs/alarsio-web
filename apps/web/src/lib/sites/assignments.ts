@@ -79,6 +79,15 @@ export function memberLabel(members: readonly MemberName[], userId: string): str
   return m.full_name !== null && m.full_name.trim() !== "" ? m.full_name : "Unnamed member";
 }
 
+/** Someone invited to the organisation who has not joined, as org_pending_invites() answers. */
+export type PendingInvite = { email: string; role: string; expired: boolean };
+
+export function toPendingInvite(v: unknown): PendingInvite | null {
+  if (typeof v !== "object" || v === null) return null;
+  const { email, role, expired } = v as Record<string, unknown>;
+  return typeof email === "string" && typeof role === "string" && typeof expired === "boolean" ? { email, role, expired } : null;
+}
+
 /** The picker offers every member but the owner (who sees all sites) with no open assignment here, in the order the database gave. */
 export function eligibleMembers(members: readonly MemberName[], open: readonly AssignmentRecord[]): MemberName[] {
   const taken = new Set(open.map((r) => r.user_id));
@@ -87,7 +96,7 @@ export function eligibleMembers(members: readonly MemberName[], open: readonly A
 
 /** Only the answers a manager can act on. Anything else is the generic message. */
 export function assignmentErrorCode(sqlstate: string | undefined): MessageCode {
-  if (sqlstate === "42501") return "site_forbidden";
+  if (sqlstate === "42501") return "assign_forbidden";
   if (sqlstate === "23505") return "assign_exists";
   if (sqlstate === "55000") return "assign_archived";
   if (sqlstate === "23503") return "assign_member";

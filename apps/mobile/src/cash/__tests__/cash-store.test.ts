@@ -23,7 +23,7 @@ const SERVER_CASH = 'ca000000-0000-4000-8000-000000000001';
 const SERVER_ADV = 'ad000000-0000-4000-8000-000000000001';
 
 const site = (id: string) => ({
-  id, org_id: ORG, name: 'Kothrud', address: 'Pune', status: 'active', latitude: 18.5, longitude: 73.8, geofence_radius_m: 200,
+  id, org_id: ORG, name: 'Kothrud', address: 'Pune', status: 'active', latitude: 18.5, longitude: 73.8, geofence_radius_m: 200, approval_status: 'approved',
 });
 
 const cashRow = (over: Record<string, unknown> = {}) => ({

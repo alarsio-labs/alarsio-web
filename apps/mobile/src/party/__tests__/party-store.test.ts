@@ -35,7 +35,7 @@ const requestRow = (over: Record<string, unknown> = {}) => ({
 /** A server where USER_A holds one site, one party, and whatever bills and requests a test gives. */
 function mirrorSource(user = USER_A, bills: Record<string, unknown>[] = [], requests: Record<string, unknown>[] = []): MirrorSource {
   const data = {
-    sites: [{ id: SITE, org_id: ORG, name: 'Kothrud', address: 'Pune', status: 'active', latitude: 18.5, longitude: 73.8, geofence_radius_m: 200 }],
+    sites: [{ id: SITE, org_id: ORG, name: 'Kothrud', address: 'Pune', status: 'active', latitude: 18.5, longitude: 73.8, geofence_radius_m: 200, approval_status: 'approved' }],
     materials: [],
     roster: [],
     approved_days: [],

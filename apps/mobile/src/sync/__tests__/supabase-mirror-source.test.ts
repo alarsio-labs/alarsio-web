@@ -42,9 +42,11 @@ describe('supabaseMirrorSource (#49)', () => {
     // Never the `sites` table: ARCHITECTURE rule 4 (Sites publishes this view, ADR-028).
     expect(call(calls, 'from')).toEqual(['site_details']);
     // org_id: every Attendance payload names the organisation (#79).
-    expect(call(calls, 'select')).toEqual(['id, org_id, name, address, status, latitude, longitude, geofence_radius_m']);
-    expect(call(calls, 'neq')).toEqual(['status', 'archived']);
-    expect(call(calls, 'eq')).toEqual(['approval_status', 'approved']); // ADR-062
+    expect(call(calls, 'select')).toEqual(['id, org_id, name, address, status, latitude, longitude, geofence_radius_m, approval_status']);
+    expect(calls.filter(([method]) => method === 'neq').map(([, args]) => args)).toEqual([
+      ['status', 'archived'],
+      ['approval_status', 'rejected'], // ADR-062
+    ]);
     expect(call(calls, 'order')).toEqual(['id']);
     expect(call(calls, 'limit')).toEqual([1000]);
     expect(call(calls, 'gt')).toBeUndefined(); // the first page has no cursor

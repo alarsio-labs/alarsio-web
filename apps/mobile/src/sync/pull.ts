@@ -74,7 +74,12 @@ export interface MirrorSite {
   longitude: number;
   geofenceRadiusM: number;
   status: string;
+  /** Only an approved site takes records (ADR-062). A rejected one is never stored. */
+  approvalStatus: SiteApproval;
 }
+
+export type SiteApproval = 'pending' | 'approved' | 'rejected';
+const isSiteApproval = (v: unknown): v is SiteApproval => v === 'pending' || v === 'approved' || v === 'rejected';
 
 export interface MirrorMaterial {
   id: string;
@@ -253,7 +258,9 @@ export async function runPull(
   try {
     userId = await source.currentUserId();
     if (userId === null) return { kind: 'signed_out' };
-    sites = (await fetchAll(source, 'sites', userId, pageSize, toSite)).filter((s) => s.status !== 'archived');
+    sites = (await fetchAll(source, 'sites', userId, pageSize, toSite)).filter(
+      (s) => s.status !== 'archived' && s.approvalStatus !== 'rejected',
+    );
     hidden = await amountsHidden(source, userId, sites);
     // Stamped before the balances are read: a movement the server accepts later than
     // this is not in them, so the estimate must still count it.
@@ -283,9 +290,9 @@ export async function runPull(
     return { kind: 'failed', reason: reasonOf(error) };
   }
 
-  // Only what belongs to a site the phone holds: an archived site's materials and
-  // roster would be orphans.
-  const siteIds = new Set(sites.map((s) => s.id));
+  // Only what belongs to a site the phone can work on: an archived site's materials and
+  // roster would be orphans, and a pending site takes no records.
+  const siteIds = new Set(sites.filter((s) => s.approvalStatus === 'approved').map((s) => s.id));
   materials = materials.filter((m) => siteIds.has(m.siteId));
   roster = roster.filter((w) => siteIds.has(w.siteId));
   approved = approved.filter((a) => siteIds.has(a.siteId));
@@ -321,9 +328,9 @@ export async function runPull(
       if (hide) await db.run(`delete from mirror_party_entries`);
       for (const s of sites) {
         await db.run(
-          `insert into mirror_sites (id, org_id, name, address, latitude, longitude, geofence_radius_m, status)
-           values (?, ?, ?, ?, ?, ?, ?, ?)`,
-          [s.id, s.orgId, s.name, s.address, s.latitude, s.longitude, s.geofenceRadiusM, s.status],
+          `insert into mirror_sites (id, org_id, name, address, latitude, longitude, geofence_radius_m, status, approval_status)
+           values (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          [s.id, s.orgId, s.name, s.address, s.latitude, s.longitude, s.geofenceRadiusM, s.status, s.approvalStatus],
         );
       }
       for (const m of materials) {
@@ -441,7 +448,7 @@ export async function runPull(
   }
   return {
     kind: 'done',
-    sites: sites.length,
+    sites: siteIds.size,
     materials: materials.length,
     roster: roster.length,
     approvedDays: approved.length,
@@ -485,7 +492,7 @@ export async function mirrorSummary(db: DeviceDb, userId: string): Promise<Mirro
   const info = await mirrorInfo(db);
   if (info === null || info.userId !== userId.toLowerCase()) return null;
   const [row] = await db.all<{ sites: number; materials: number; roster: number; approved: number }>(
-    `select (select count(*) from mirror_sites) as sites,
+    `select (select count(*) from mirror_sites where approval_status = 'approved') as sites,
             (select count(*) from mirror_materials) as materials,
             (select count(distinct worker_id) from mirror_roster) as roster,
             (select count(*) from mirror_approved_days) as approved`,
@@ -504,7 +511,11 @@ export async function clearMirrors(db: DeviceDb): Promise<void> {
   await db.transaction(() => deleteMirrors(db));
 }
 
-export async function readSites(db: DeviceDb, userId: string): Promise<MirrorSite[]> {
+/**
+ * The sites to work on. `includePending` adds those waiting for the owner, for a list that
+ * only shows them: nothing can be recorded there.
+ */
+export async function readSites(db: DeviceDb, userId: string, { includePending = false } = {}): Promise<MirrorSite[]> {
   if (!(await ownedBy(db, userId))) return [];
   const rows = await db.all<{
     id: string;
@@ -515,9 +526,11 @@ export async function readSites(db: DeviceDb, userId: string): Promise<MirrorSit
     longitude: number;
     geofence_radius_m: number;
     status: string;
+    approval_status: SiteApproval;
   }>(
-    `select id, org_id, name, address, latitude, longitude, geofence_radius_m, status
-       from mirror_sites order by name, id`,
+    `select id, org_id, name, address, latitude, longitude, geofence_radius_m, status, approval_status
+       from mirror_sites where approval_status = 'approved' or ? order by name, id`,
+    [includePending ? 1 : 0],
   );
   return rows.map((r) => ({
     id: r.id,
@@ -528,6 +541,7 @@ export async function readSites(db: DeviceDb, userId: string): Promise<MirrorSit
     longitude: r.longitude,
     geofenceRadiusM: r.geofence_radius_m,
     status: r.status,
+    approvalStatus: r.approval_status,
   }));
 }
 
@@ -1031,7 +1045,8 @@ function toSite(v: unknown): MirrorSite {
     latitude === undefined ||
     longitude === undefined ||
     !isNum(v.geofence_radius_m) ||
-    !isText(v.status)
+    !isText(v.status) ||
+    !isSiteApproval(v.approval_status)
   ) {
     return bad('sites');
   }
@@ -1044,6 +1059,7 @@ function toSite(v: unknown): MirrorSite {
     longitude,
     geofenceRadiusM: v.geofence_radius_m,
     status: v.status,
+    approvalStatus: v.approval_status,
   };
 }
 

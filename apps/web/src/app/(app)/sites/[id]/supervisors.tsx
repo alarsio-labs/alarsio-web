@@ -10,8 +10,10 @@ import {
   memberLabel,
   utcDate,
   type AssignmentRecord,
-  type MemberName
+  type MemberName,
+  type PendingInvite
 } from "@/lib/sites/assignments";
+import { t, type Lang } from "@/lib/i18n";
 import { assignSupervisor, removeSupervisor, setBackdateLimit } from "../actions";
 
 type Props = {
@@ -25,11 +27,15 @@ type Props = {
   open: AssignmentRecord[];
   closed: AssignmentRecord[];
   capped: boolean;
+  lang: Lang;
+  approval: "pending" | "approved" | "rejected";
+  /** Invited and not joined: they cannot be picked yet, so the card says why. */
+  invited: PendingInvite[];
 };
 
 const roleOf = (members: readonly MemberName[], userId: string) => members.find((m) => m.user_id === userId)?.role;
 
-export function Supervisors({ org, siteId, isOwner, archived, members, open, closed, capped }: Props) {
+export function Supervisors({ org, siteId, isOwner, archived, members, open, closed, capped, lang, approval, invited }: Props) {
   const known = members ?? [];
   const who = (userId: string) => memberLabel(known, userId);
   const eligible = members && !archived ? eligibleMembers(members, open) : [];
@@ -40,6 +46,12 @@ export function Supervisors({ org, siteId, isOwner, archived, members, open, clo
       {members === null && (
         <div className="mt-3">
           <Notice kind="error">Member names could not be loaded, so people show as unknown and nobody can be assigned. Reload to try again.</Notice>
+        </div>
+      )}
+
+      {!archived && approval !== "approved" && (
+        <div className="mt-3">
+          <Notice kind="info">{t(lang, approval === "pending" ? "sup.waiting" : "sup.rejected")}</Notice>
         </div>
       )}
 
@@ -107,6 +119,23 @@ export function Supervisors({ org, siteId, isOwner, archived, members, open, clo
         <p className="mt-3 text-xs text-neutral-500">
           Everyone but the owner is already on this site, or there is nobody else yet. Invite people from the team page.
         </p>
+      )}
+      {!archived && <p className="mt-3 text-xs text-neutral-500">{t(lang, "sup.onlySupervisors")}</p>}
+      {!archived && invited.length > 0 && (
+        <>
+          <h3 className="ax-eyebrow mt-4">{t(lang, "sup.notJoined")}</h3>
+          <ul className="ov-todo mt-2">
+            {invited.map((i) => (
+              <li key={i.email}>
+                <span>
+                  <span className="font-medium">{i.email}</span>
+                  <span className="text-neutral-500"> · {i.role}</span>
+                  <span className="mt-0.5 block text-neutral-600">{t(lang, i.expired ? "sup.expired" : "sup.pending")}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </>
       )}
 
       {closed.length > 0 && (

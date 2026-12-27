@@ -74,7 +74,7 @@ describe('day slip (#183)', () => {
     const RAM = '90000000-0000-4000-8000-0000000000ff';
     const PULLED = new Date('2026-10-20T02:00:00.000Z');
     const server = {
-      sites: [{ id: SITE.id, org_id: ORG, name: 'Site A', address: 'Pune', status: 'active', latitude: 18.5, longitude: 73.8, geofence_radius_m: 200 }],
+      sites: [{ id: SITE.id, org_id: ORG, name: 'Site A', address: 'Pune', status: 'active', latitude: 18.5, longitude: 73.8, geofence_radius_m: 200, approval_status: 'approved' }],
       materials: [{ material_id: CEMENT, site_id: SITE.id, name: 'Cement', unit: 'bag', low_stock_threshold: 10, balance: 40 }],
       roster: [
         { assignment_id: 'a5000000-0000-4000-8000-000000000001', worker_id: RAM, site_id: SITE.id, worker_code: 'W-1', name: 'Ram', trade: 'mason', assigned_at: '2026-10-01T04:00:00+00:00', unassigned_at: null },

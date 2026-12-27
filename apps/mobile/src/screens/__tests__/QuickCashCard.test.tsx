@@ -44,7 +44,7 @@ const rostered = (n: number, workerId: string, name: string, siteId: string) => 
   unassigned_at: null,
 });
 
-const site = (id: string, name: string) => ({ id, org_id: ORG, name, address: 'Pune', status: 'active', latitude: 18.5, longitude: 73.8, geofence_radius_m: 200 });
+const site = (id: string, name: string) => ({ id, org_id: ORG, name, address: 'Pune', status: 'active', latitude: 18.5, longitude: 73.8, geofence_radius_m: 200, approval_status: 'approved' });
 
 const source = (): MirrorSource => ({
   currentUserId: async () => USER_A,

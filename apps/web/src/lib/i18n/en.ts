@@ -633,5 +633,11 @@ export const en = {
   "ed.checkFailed": "It could not be marked. Reload and try again.",
   "ed.loadFailed": "The edits could not be loaded. Reload the page.",
   "ov.edits.one": "{n} edit is waiting to be checked.",
-  "ov.edits.other": "{n} edits are waiting to be checked."
+  "ov.edits.other": "{n} edits are waiting to be checked.",
+  "sup.waiting": "You can assign people now. Supervisors cannot record here until the owner approves this site.",
+  "sup.rejected": "The owner rejected this site, so nobody can record here.",
+  "sup.onlySupervisors": "Only supervisors can record attendance and reports from the phone.",
+  "sup.notJoined": "Not joined yet",
+  "sup.pending": "Invite pending. You can assign them after they join.",
+  "sup.expired": "Invite expired. The owner can send it again from Team."
 };
