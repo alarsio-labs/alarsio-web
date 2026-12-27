@@ -3758,6 +3758,14 @@ export type Database = {
           user_id: string;
         }[];
       };
+      org_pending_invites: {
+        Args: { p_org_id: string };
+        Returns: {
+          email: string;
+          expired: boolean;
+          role: Database["public"]["Enums"]["app_role"];
+        }[];
+      };
       party_entry_matches: {
         Args: {
           p_amount_paise: number;
