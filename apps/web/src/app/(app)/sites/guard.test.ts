@@ -6,10 +6,7 @@ const state = vi.hoisted(() => ({
   rpcCalls: [] as { name: string; args: unknown }[]
 }));
 
-const flag = vi.hoisted(() => ({ on: true }));
-
 vi.mock("server-only", () => ({}));
-vi.mock("@/lib/flags", () => ({ isOn: () => flag.on }));
 vi.mock("next/navigation", () => ({
   redirect: (url: string) => {
     throw new Error(`REDIRECT ${url}`);
@@ -46,7 +43,6 @@ beforeEach(() => {
   state.user = { id: "u1" };
   state.rpc = { data: true, error: null };
   state.rpcCalls.length = 0;
-  flag.on = true;
 });
 
 describe("requireSiteManager", () => {
@@ -90,15 +86,9 @@ describe("showSiteReview", () => {
     }
   };
 
-  it("shows the approval screens to an owner while the flag is on", async () => {
+  it("shows the approval buttons to an owner", async () => {
     expect(await showSiteReview(client as never, ORG)).toBe(true);
     expect(state.rpcCalls).toEqual([{ name: "is_org_owner", args: { p_org_id: ORG } }]);
-  });
-
-  it("shows nothing while the flag is off, and does not ask the database", async () => {
-    flag.on = false;
-    expect(await showSiteReview(client as never, ORG)).toBe(false);
-    expect(state.rpcCalls).toEqual([]);
   });
 
   it("shows nothing to a non-owner, or when the check fails", async () => {

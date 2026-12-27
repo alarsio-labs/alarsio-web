@@ -9,7 +9,6 @@ import { Notice } from "@/components/app/notice";
 import { PageHead } from "@/components/app/page-head";
 import { SiteTabs } from "@/components/app/site-tabs";
 import { StatusTag } from "@/components/app/status-tag";
-import { isOn } from "@/lib/flags";
 import { approvalTag, siteTag } from "@/lib/sites/screen";
 import { SITE_STATUSES, mapUrl } from "@/lib/sites/input";
 import { toSiteRecord } from "@/lib/sites/rows";
@@ -89,8 +88,8 @@ export default async function SitePage({
   const map = mapUrl(site.latitude, site.longitude);
 
   const tag = siteTag(site.status);
-  // Behind FLAG_SITE_APPROVAL: an unapproved site shows where it stands and has no tabs to work from.
-  const unapproved = isOn("SITE_APPROVAL") && site.approval_status !== "approved";
+  // An unapproved site shows where it stands and has no tabs to work from (ADR-062).
+  const unapproved = site.approval_status !== "approved";
   const approval = approvalTag(site.approval_status);
 
   return (

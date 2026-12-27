@@ -6,7 +6,7 @@ import type { SiteRecord } from "@/lib/sites/rows";
 import { reviewSite } from "../actions";
 
 // Where an unapproved site stands, for everyone who opens it, and the owner's two buttons.
-// Drawn only while FLAG_SITE_APPROVAL is on; review_site() decides who may (ADR-062).
+// review_site() decides who may (ADR-062).
 export function Approval({ org, site, canReview }: { org: string; site: SiteRecord; canReview: boolean }) {
   if (site.approval_status === "approved") return null;
   const pending = site.approval_status === "pending";

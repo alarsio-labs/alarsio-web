@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { messageFor } from "@/lib/messages";
 import { toSiteRecord, type SiteRecord } from "@/lib/sites/rows";
-import { isOn } from "@/lib/flags";
 import { approvalTag, siteTag } from "@/lib/sites/screen";
 import { ButtonLink } from "@/components/app/button";
 import { Card } from "@/components/app/card";
@@ -13,8 +12,8 @@ import { requireSiteManager, showSiteReview } from "./guard";
 
 const LIMIT = 500;
 
-// `gated`: FLAG_SITE_APPROVAL is on, so a site that is not approved says so next to its status.
-function SiteTable({ org, sites, caption, gated }: { org: string; sites: SiteRecord[]; caption: string; gated: boolean }) {
+// A site that is not approved says so next to its status.
+function SiteTable({ org, sites, caption }: { org: string; sites: SiteRecord[]; caption: string }) {
   return (
     <DataTable<SiteRecord>
       caption={caption}
@@ -34,7 +33,7 @@ function SiteTable({ org, sites, caption, gated }: { org: string; sites: SiteRec
             return (
               <>
                 <StatusTag tone={t.tone}>{t.word}</StatusTag>
-                {gated && s.approval_status !== "approved" && <> <StatusTag tone={a.tone}>{a.word}</StatusTag></>}
+                {s.approval_status !== "approved" && <> <StatusTag tone={a.tone}>{a.word}</StatusTag></>}
               </>
             );
           }
@@ -72,7 +71,6 @@ export default async function SitesPage({
   const dropped = raw.length - all.length;
   const live = all.filter((s) => s.status !== "archived");
   const archived = all.filter((s) => s.status === "archived");
-  const gated = isOn("SITE_APPROVAL");
   const waiting = canReview ? live.filter((s) => s.approval_status === "pending") : [];
 
   const error = messageFor(params.error) ?? (readError ? messageFor("generic") : null);
@@ -89,7 +87,7 @@ export default async function SitesPage({
       {waiting.length > 0 && (
         <Card title={`Waiting for your approval (${waiting.length})`} id="si-waiting">
           <p className="ax-empty mb-3">A project manager created these. They take no records until you approve them.</p>
-          <SiteTable org={org} sites={waiting} caption="Sites waiting for approval" gated={gated} />
+          <SiteTable org={org} sites={waiting} caption="Sites waiting for approval" />
         </Card>
       )}
 
@@ -98,14 +96,14 @@ export default async function SitesPage({
           // A failed read says so in the notice above; it must not read as an empty organisation.
           !readError && <p className="ax-empty">No sites yet. Create the first one.</p>
         ) : (
-          <SiteTable org={org} sites={live} caption="Sites" gated={gated} />
+          <SiteTable org={org} sites={live} caption="Sites" />
         )}
       </Card>
 
       {archived.length > 0 && (
         <Card title={`Archived (${archived.length})`} id="si-archived">
           <p className="ax-empty mb-3">Archived sites are read-only and keep their history.</p>
-          <SiteTable org={org} sites={archived} caption="Archived sites" gated={gated} />
+          <SiteTable org={org} sites={archived} caption="Archived sites" />
         </Card>
       )}
 
