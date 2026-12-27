@@ -25,7 +25,7 @@ const PULLED = new Date('2026-10-20T08:00:00.000Z');
 const NOW = new Date('2026-10-20T09:00:00.000Z');
 
 const site = (id: string, name: string) => ({
-  id, org_id: ORG, name, address: 'Pune', status: 'active', latitude: 18.5, longitude: 73.8, geofence_radius_m: 200,
+  id, org_id: ORG, name, address: 'Pune', status: 'active', latitude: 18.5, longitude: 73.8, geofence_radius_m: 200, approval_status: 'approved',
 });
 const rostered = (n: number, workerId: string, name: string, siteId = SITE, assignedAt = '2026-10-01T04:00:00+00:00', unassignedAt: string | null = null) => ({
   assignment_id: `a5000000-0000-4000-8000-${String(n).padStart(12, '0')}`,

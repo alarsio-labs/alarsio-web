@@ -44,7 +44,7 @@ export function SitesScreen({ openDb, userId, onOpenCheckIn, onOpenRegister, onO
   useEffect(() => {
     let cancelled = false;
     openDb()
-      .then((db) => readSites(db, userId))
+      .then((db) => readSites(db, userId, { includePending: true }))
       .then(
         (sites) => {
           if (!cancelled) setLoad({ kind: 'ready', sites });
@@ -97,7 +97,12 @@ export function SitesScreen({ openDb, userId, onOpenCheckIn, onOpenRegister, onO
                 {t('sites.needsRefresh')}
               </Text>
             )}
-            {actions(site).map(({ key, onPress }) => (
+            {site.approvalStatus === 'pending' && (
+              <Text variant="small" color={colors.actionText}>
+                {t('sites.waitingApproval')}
+              </Text>
+            )}
+            {(site.approvalStatus === 'pending' ? [] : actions(site)).map(({ key, onPress }) => (
               <ListRow
                 key={key}
                 title={t(`sites.${key}`)}

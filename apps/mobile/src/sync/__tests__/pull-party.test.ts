@@ -20,7 +20,7 @@ const GUPTA = ID('d1000000', 2);
 type Rows = Record<string, unknown>[];
 
 const site = (id: string) => ({
-  id, org_id: ORG, name: 'Site', address: 'Lucknow', status: 'active', latitude: 26.9, longitude: 80.9, geofence_radius_m: 200,
+  id, org_id: ORG, name: 'Site', address: 'Lucknow', status: 'active', latitude: 26.9, longitude: 80.9, geofence_radius_m: 200, approval_status: 'approved',
 });
 
 let n = 0;

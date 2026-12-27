@@ -30,7 +30,8 @@ const SITE_1 = ID('51000000', 1);
 const SITE_2 = ID('51000000', 2);
 const ORG = '0a0a0a0a-0000-4000-8000-0000000000a1';
 
-const site = (id: string, name = 'Site', status = 'active') => ({
+const site = (id: string, name = 'Site', status = 'active', approval = 'approved') => ({
+  approval_status: approval,
   id,
   org_id: ORG,
   name,
@@ -154,6 +155,22 @@ describe('pull (#49)', () => {
     await prepareDeviceDb(db, deviceMigrations);
   });
 
+  it('keeps a pending site for the list only, and drops a rejected one (ADR-062, #463)', async () => {
+    const { source } = fakeSource({
+      sites: [site(SITE_1, 'Kothrud'), site(SITE_2, 'Waiting', 'planned', 'pending'), site(ID('51000000', 3), 'Refused', 'planned', 'rejected')],
+      materials: [material(1), material(2, SITE_2)],
+      roster: [worker(1), worker(2, SITE_2)],
+    });
+    expect(await runPull(db, source, { now: () => T0 })).toMatchObject({ kind: 'done', sites: 1, materials: 1, roster: 1 });
+
+    expect((await readSites(db, USER_A)).map((s) => s.name)).toEqual(['Kothrud']);
+    expect((await readSites(db, USER_A, { includePending: true })).map((s) => [s.name, s.approvalStatus])).toEqual([
+      ['Kothrud', 'approved'],
+      ['Waiting', 'pending'],
+    ]);
+    expect((await mirrorSummary(db, USER_A))?.sites).toBe(1);
+  });
+
   it('device migration 4 adds the mirrors on a phone that already has 1 to 3', async () => {
     const old = await openTestDeviceDb();
     await prepareDeviceDb(old, deviceMigrations.slice(0, 3));
@@ -214,6 +231,7 @@ describe('pull (#49)', () => {
         longitude: 73.85,
         geofenceRadiusM: 200,
         status: 'active',
+        approvalStatus: 'approved',
       },
     ]);
     expect(await readMaterials(db, USER_A, SITE_1)).toEqual([

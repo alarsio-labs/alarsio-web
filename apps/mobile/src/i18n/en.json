@@ -71,6 +71,7 @@
     "emptyHint": "Connect once to download your sites.",
     "failed": "Could not read the sites on this phone.",
     "needsRefresh": "Needs a refresh",
+    "waitingApproval": "Waiting for owner approval",
     "checkIn": "Check in",
     "register": "Day register",
     "report": "Daily report",

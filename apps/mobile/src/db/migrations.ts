@@ -614,4 +614,12 @@ export const deviceMigrations: readonly DeviceMigration[] = [
       alter table mirror_roster add column contractor_name text;
     `,
   },
+  {
+    // ADR-062. A site waiting for the owner is now mirrored, to be shown and not worked on.
+    // Everything already here came from an approved-only pull.
+    version: 27,
+    name: 'site approval',
+    sql: `alter table mirror_sites add column approval_status text not null default 'approved'
+            check (approval_status in ('pending', 'approved', 'rejected'));`,
+  },
 ];

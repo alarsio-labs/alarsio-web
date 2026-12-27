@@ -335,7 +335,7 @@ describe('an approved day learned by a pull, then a correction in airplane mode 
         status: 'active',
         latitude: 18.52,
         longitude: 73.85,
-        geofence_radius_m: 200,
+        geofence_radius_m: 200, approval_status: 'approved',
       },
     ],
     worker_roster: [W1, W2].map((w, i) => ({

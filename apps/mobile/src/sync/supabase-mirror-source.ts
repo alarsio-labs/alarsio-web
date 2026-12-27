@@ -42,7 +42,7 @@ const SOURCES: Record<MirrorKind, { table: Relation; columns: string; key: strin
   sites: {
     table: 'site_details',
     // org_id: every Attendance payload names the organisation (#79).
-    columns: 'id, org_id, name, address, status, latitude, longitude, geofence_radius_m',
+    columns: 'id, org_id, name, address, status, latitude, longitude, geofence_radius_m, approval_status',
     key: 'id',
   },
   materials: {
@@ -170,9 +170,9 @@ export function supabaseMirrorSource(
       // cannot be typed per table. The table name above is checked; the column lists are not.
       const untyped: SupabaseClient = supabase;
       let query = untyped.from(table).select(columns);
-      // An archived site, or one the owner has not approved, takes no records (can_record_on_site
-      // refuses both, ADR-062), so the phone does not offer it as somewhere to work.
-      if (kind === 'sites') query = query.neq('status', 'archived').eq('approval_status', 'approved');
+      // Archived and rejected sites are left out. A pending one comes down so the person knows why
+      // they cannot work there yet (ADR-062).
+      if (kind === 'sites') query = query.neq('status', 'archived').neq('approval_status', 'rejected');
       // Active workers, on an open assignment or one closed within the window (ADR-021 D10).
       if (kind === 'roster') {
         query = query
