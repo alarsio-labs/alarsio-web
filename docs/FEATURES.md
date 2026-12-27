@@ -89,10 +89,11 @@ Each row is a P0 from `docs/PRD.md`. Tick it only when it is merged **and** test
 ### 2 · Sites
 - [x] Create and edit a site: name, address, map pin, geofence radius
 - [x] Assign and unassign supervisors
+  *#463: people invited but not joined are listed on the site page with the reason they cannot be picked yet.*
 - [x] Site status: planned, active, paused, completed, archived
 - [x] An archived site is read-only
 - [x] A project manager's new site waits for the owner to approve or reject it; a waiting or rejected site takes no records
-  *ADR-062. The tick is for the database rule only, proven by `sites_approval_test.sql`: `review_site()` is owner-only, a rejection needs a reason, a pending site takes no attendance, report or material movement. The owner's buttons on the web and the phone leaving such a site out are behind `FLAG_SITE_APPROVAL` and covered by unit tests only; no human has tried them on a real device. Advances and cash entries by an accountant on a pending site are not blocked.*
+  *ADR-062. The tick is for the database rule only, proven by `sites_approval_test.sql`: `review_site()` is owner-only, a rejection needs a reason, a pending site takes no attendance, report or material movement. The owner's buttons on the web and the phone's "Waiting for owner approval" label (#463) are covered by unit tests only; no human has tried them on a real device. Advances and cash entries by an accountant on a pending site are not blocked.*
 
 *Web screens for the first, third and fourth rows (list, create, edit, status, archive behind a confirm
 step) are in #78 PR 1 (ADR-034). The ticks above come from the database suites and are unchanged: the
