@@ -11,6 +11,7 @@ import {
   splitAssignments,
   toAssignmentRecord,
   toMemberName,
+  toPendingInvite,
   utcDate,
   type AssignmentRecord,
   type MemberName
@@ -167,7 +168,7 @@ describe("eligibleMembers", () => {
 
 describe("assignmentErrorCode", () => {
   it("maps only the answers a manager can act on", () => {
-    expect(assignmentErrorCode("42501")).toBe("site_forbidden");
+    expect(assignmentErrorCode("42501")).toBe("assign_forbidden");
     expect(assignmentErrorCode("23505")).toBe("assign_exists");
     expect(assignmentErrorCode("55000")).toBe("assign_archived");
     expect(assignmentErrorCode("23503")).toBe("assign_member");
@@ -222,5 +223,15 @@ describe("the back-date limit", () => {
     expect(backdateErrorCode("P0002")).toBe("backdate_person");
     expect(backdateErrorCode("XX000")).toBe("generic");
     expect(backdateErrorCode(undefined)).toBe("generic");
+  });
+});
+
+describe("toPendingInvite", () => {
+  it("accepts a row from org_pending_invites and refuses anything else", () => {
+    const row = { email: "new@test.local", role: "supervisor", expired: false };
+    expect(toPendingInvite(row)).toEqual(row);
+    for (const bad of [null, "x", {}, { ...row, expired: "no" }, { ...row, email: 7 }]) {
+      expect(toPendingInvite(bad)).toBeNull();
+    }
   });
 });

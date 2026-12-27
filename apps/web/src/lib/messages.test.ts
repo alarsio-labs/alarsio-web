@@ -50,6 +50,7 @@ describe("messageFor", () => {
       "assign_exists",
       "assign_archived",
       "assign_member",
+      "assign_forbidden",
       "backdate_forbidden",
       "backdate_value",
       "backdate_person",

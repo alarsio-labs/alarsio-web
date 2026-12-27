@@ -377,7 +377,7 @@ describe("assignSupervisor", () => {
 
   it("maps the database's answers to fixed messages and shows no raw text", async () => {
     const cases: [string, string][] = [
-      ["42501", "site_forbidden"],
+      ["42501", "assign_forbidden"],
       ["23505", "assign_exists"],
       ["55000", "assign_archived"],
       ["23503", "assign_member"],
@@ -440,7 +440,7 @@ describe("removeSupervisor", () => {
 
   it("maps the database's answers to fixed messages", async () => {
     db.updateResult = { data: null, error: { code: "42501" } };
-    expect(await target(() => removeSupervisor(remove()))).toBe(`${PAGE}&error=site_forbidden`);
+    expect(await target(() => removeSupervisor(remove()))).toBe(`${PAGE}&error=assign_forbidden`);
     db.updateResult = { data: null, error: { code: "XX000" } };
     expect(await target(() => removeSupervisor(remove()))).toBe(`${PAGE}&error=generic`);
   });
