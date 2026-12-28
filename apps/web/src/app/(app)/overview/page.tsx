@@ -11,6 +11,7 @@ import { isOvertimeRow, overtimeBySite } from "@/lib/overview/overtime";
 import { hoursLabel } from "@/lib/attendance/labels";
 import { CEMENT_WORD, cementBySite, cementRows } from "@/lib/overview/cement";
 import { cashWeek, isCashDayRow, weekStart } from "@/lib/overview/cash";
+import { banner } from "@/lib/overview/banner";
 import { isBalanceRow, isWaitingRow, owedBySite, waitingTotal } from "@/lib/overview/money";
 import { formatRupees } from "@/lib/advances/rows";
 import { formatQty } from "@/lib/materials/stock";
@@ -251,6 +252,22 @@ export default async function OverviewPage({
   const yesterday = previousDay(today);
   const q = encodeURIComponent(org);
   const todo = needsYou(board, org, date, lang);
+  const edits = isOwner === true ? (editsRes?.count ?? null) : undefined;
+  const attention = banner(
+    {
+      dpr: dprMissing.length === 0 && dprCut ? null : dprMissing.length,
+      payments: isOwner === true ? waiting.count : undefined,
+      edits,
+      lowStock: stats.lowStock
+    },
+    org
+  );
+  const alertText = {
+    dpr: (n: number) => tn(lang, "ov.banner.dpr", n),
+    payments: (n: number) => `${tn(lang, "ov.banner.payments", n)} · ${formatRupees(waiting.totalPaise)}`,
+    edits: (n: number) => tn(lang, "ov.edits", n),
+    lowStock: (n: number) => tn(lang, "ov.banner.lowStock", n)
+  };
   const capped = [
     sites.length === SITE_LIMIT && t("ov.cap.sites", { n: SITE_LIMIT }),
     reports.length === REPORT_LIMIT && t("ov.cap.reports", { n: REPORT_LIMIT }),
@@ -300,11 +317,24 @@ export default async function OverviewPage({
         <Notice kind="error">{t("ov.loadFailed")}</Notice>
       ) : (
         <>
-          {todo.length > 0 ? (
-            <Notice kind="error">{todo.length === 1 ? t("ov.needs.one") : t("ov.needs.many", { n: todo.length })}</Notice>
+          {attention.alerts.length > 0 ? (
+            <Card title={t("ov.banner.title")} id="ov-banner">
+              <ul className="ov-alerts">
+                {attention.alerts.map((a) => (
+                  <li key={a.key} className="ov-alert ov-alert-act">
+                    <span className="ov-alert-text">
+                      <span className="ov-alert-title">{alertText[a.key](a.n)}</span>
+                    </span>
+                    <ButtonLink href={a.href} variant="secondary">{t("common.open")}</ButtonLink>
+                  </li>
+                ))}
+              </ul>
+              <p className="ax-empty mt-2">{t("ov.banner.synced")}</p>
+            </Card>
           ) : (
-            <Notice kind="info">{t("ov.needs.none")}</Notice>
+            !attention.unsure && <Notice kind="info">{t("ov.needs.none")}</Notice>
           )}
+          {attention.unsure && <Notice kind="error">{t("ov.banner.unsure")}</Notice>}
 
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <StatCard
@@ -341,14 +371,10 @@ export default async function OverviewPage({
               foot={t("ov.stat.lowOrBelow")}
               footEnd={tn(lang, "ov.stat.acrossSites", details.lowStockSites)}
             />
+            <StatCard label={t("ov.stat.dprMissing")} value={dprMissing.length === 0 && dprCut ? "—" : dprMissing.length} alertAbove0 href={`/reports?org=${q}`} foot={t("common.today")} />
+            {isOwner === true && <StatCard label={t("ov.pay")} value={waiting.count} alertAbove0 href={`/payments?org=${q}`} foot={formatRupees(waiting.totalPaise)} />}
+            {isOwner === true && <StatCard label={t("ov.stat.edits")} value={edits ?? "—"} alertAbove0 href={`/edits?org=${q}`} />}
           </div>
-
-          {isOwner === true && (
-            <Card title={t("link.edits")} id="ov-edits">
-              <p>{editsRes?.count ? tn(lang, "ov.edits", editsRes.count) : t("ed.empty.pending")}</p>
-              <ButtonLink href={`/edits?org=${q}`} variant="secondary">{t("common.open")}</ButtonLink>
-            </Card>
-          )}
 
           {isOn("AI_ASK") && isOwner === true && <AskCard org={org} />}
 
@@ -522,39 +548,26 @@ export default async function OverviewPage({
           )}
 
           {isOwner === true && (
-            <>
-              <Card title={t("ov.pay")} id="ov-pay">
-                <p className="ax-empty">{t("ov.pay.note")}</p>
-                {waiting.count === 0 ? (
-                  <p>{t("ov.pay.none")}</p>
-                ) : (
-                  <>
-                    <p>{t("ov.pay.waiting", { n: waiting.count, amount: formatRupees(waiting.totalPaise) })}</p>
-                    <ButtonLink href={`/payments?org=${q}`}>{t("ov.pay.open")}</ButtonLink>
-                  </>
-                )}
-              </Card>
-              <Card title={t("ov.owed")} id="ov-owed">
-                <p className="ax-empty">{t("ov.owed.note")}</p>
-                {owed.sites.length === 0 ? (
-                  <p>{t("ov.owed.none")}</p>
-                ) : (
-                  <>
-                    <p>{t("ov.owed.total", { amount: formatRupees(owed.totalPaise) })}</p>
-                    <ul className="ov-alerts">
-                      {owed.sites.map((s) => (
-                        <li key={s.siteId} className="ov-alert ov-alert-ok">
-                          <span className="ov-alert-text">
-                            <span className="ov-alert-title">{s.siteName}</span>
-                            <span className="ov-alert-sub">{t("ov.owed.total", { amount: formatRupees(s.owedPaise) })}</span>
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                  </>
-                )}
-              </Card>
-            </>
+            <Card title={t("ov.owed")} id="ov-owed">
+              <p className="ax-empty">{t("ov.owed.note")}</p>
+              {owed.sites.length === 0 ? (
+                <p>{t("ov.owed.none")}</p>
+              ) : (
+                <>
+                  <p>{t("ov.owed.total", { amount: formatRupees(owed.totalPaise) })}</p>
+                  <ul className="ov-alerts">
+                    {owed.sites.map((s) => (
+                      <li key={s.siteId} className="ov-alert ov-alert-ok">
+                        <span className="ov-alert-text">
+                          <span className="ov-alert-title">{s.siteName}</span>
+                          <span className="ov-alert-sub">{t("ov.owed.total", { amount: formatRupees(s.owedPaise) })}</span>
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+            </Card>
           )}
 
           {capped.length > 0 && (
