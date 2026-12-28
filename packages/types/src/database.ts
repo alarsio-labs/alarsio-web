@@ -954,6 +954,39 @@ export type Database = {
           },
         ];
       };
+      org_modules: {
+        Row: {
+          enabled: boolean;
+          id: string;
+          module: string;
+          org_id: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          enabled: boolean;
+          id?: string;
+          module: string;
+          org_id: string;
+          updated_at?: string;
+        };
+        Update: {
+          enabled?: boolean;
+          id?: string;
+          module?: string;
+          org_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "org_modules_org_id_fkey";
+            columns: ["org_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       organizations: {
         Row: {
           created_at: string;
@@ -3730,6 +3763,7 @@ export type Database = {
         Returns: boolean;
       };
       minimize_audit_snapshot: { Args: { p_row: Json }; Returns: Json };
+      module_enabled: { Args: { p_module: string; p_org_id: string }; Returns: boolean };
       notify_users: {
         Args: {
           p_body: string;
@@ -3883,6 +3917,10 @@ export type Database = {
       };
       set_hide_amounts: {
         Args: { p_hidden: boolean; p_org_id: string; p_user_id: string };
+        Returns: undefined;
+      };
+      set_module_enabled: {
+        Args: { p_enabled: boolean; p_module: string; p_org_id: string };
         Returns: undefined;
       };
       site_visit_matches: {
