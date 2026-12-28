@@ -12,15 +12,17 @@ import { ListPage } from "@/components/app/list-page";
 import { ActionButton } from "@/components/app/row-actions";
 import { Notice } from "@/components/app/notice";
 import { PageHead } from "@/components/app/page-head";
+import { PhotoLinks } from "@/components/app/photo-links";
 import { StatusTag } from "@/components/app/status-tag";
 import { formatInstant, todayInIndia } from "@/lib/dates";
 import { formatRupees } from "@/lib/advances/rows";
+import { readRequestPhotos } from "@/lib/cash/list";
 import type { PaymentRow } from "@/lib/payments/rows";
 import { paymentSortValues, readPaymentList, sumPaise, PAYMENT_LIMIT, PAYMENT_SORTS } from "@/lib/payments/list";
 import { t as tr } from "@/lib/i18n";
 import { getLang } from "@/lib/i18n/server";
 import { readNames } from "@/lib/list/names";
-import { hrefWith, readFilters, readPage, readSort, sortRows } from "@/lib/list/state";
+import { hrefWith, pageSlice, readFilters, readPage, readSort, sortRows } from "@/lib/list/state";
 import { siteFilter } from "@/lib/sites/filter";
 import { declineRequest, markPaid, undoPayment } from "./actions";
 
@@ -69,7 +71,15 @@ export default async function PaymentsPage({
   const decidedSort = readSort(params, PAYMENT_SORTS, { key: "when", dir: "desc" });
   const pending = sortRows(list.pending, pendingSort, values);
   const decided = sortRows(list.decided, decidedSort, values);
-  const names = await readNames(supabase, org, [...pending, ...decided].map((r) => r.requested_by ?? null));
+  // Photos only for the rows on screen: the photo column does not print.
+  const onScreen = (rows: PaymentRow[], page: number) => {
+    const { start, end } = pageSlice(rows.length, page);
+    return rows.slice(start, end).map((r) => r.id);
+  };
+  const [names, photos] = await Promise.all([
+    readNames(supabase, org, [...pending, ...decided].map((r) => r.requested_by ?? null)),
+    readRequestPhotos(supabase, [...onScreen(pending, readPage(params, "p")), ...onScreen(decided, readPage(params))])
+  ]);
   const error = messageFor(params.error);
   const saved = params.saved === "1";
   const today = todayInIndia();
@@ -86,7 +96,8 @@ export default async function PaymentsPage({
     { key: "party", label: t("list.party"), sortable: true, render: (r: PaymentRow) => <Link href={`/parties/${r.party_id}?org=${org}`} className="underline">{partyName.get(r.party_id) ?? "Party"}</Link> },
     { key: "amount", label: t("list.amount"), numeric: true, sortable: true, render: (r: PaymentRow) => formatRupees(r.amount_paise) },
     { key: "note", label: t("list.note"), render: (r: PaymentRow) => r.note ?? "" },
-    { key: "by", label: t("list.enteredBy"), render: (r: PaymentRow) => names.get(r.requested_by ?? "") ?? "—" }
+    { key: "by", label: t("list.enteredBy"), render: (r: PaymentRow) => names.get(r.requested_by ?? "") ?? "—" },
+    { key: "photos", label: t("cash.photos"), noPrint: true, render: (r: PaymentRow) => <PhotoLinks lang={lang} urls={photos.links.get(r.id)} /> }
   ];
   const hidden = (r: PaymentRow) => (
     <>
@@ -108,6 +119,7 @@ export default async function PaymentsPage({
           {error && <Notice kind="error">{error}</Notice>}
           {saved && !error && <Notice kind="info">Saved.</Notice>}
           {(list.pendingFailed || list.decidedFailed) && <Notice kind="error">Payment requests could not be loaded. Reload the page.</Notice>}
+          {photos.failed && <Notice kind="error">{t("cash.photosFailed")}</Notice>}
           {list.dropped > 0 && <Notice kind="error">Some rows could not be shown. Reload, and tell the team if this stays.</Notice>}
         </>
       }

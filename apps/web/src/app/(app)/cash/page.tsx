@@ -9,6 +9,7 @@ import { ExportBar } from "@/components/app/export-bar";
 import { FilterBar } from "@/components/app/filter-bar";
 import { ListPage } from "@/components/app/list-page";
 import { Notice } from "@/components/app/notice";
+import { PhotoLinks } from "@/components/app/photo-links";
 import { SourceTag } from "@/components/app/source-tag";
 import { StatusTag } from "@/components/app/status-tag";
 import { SummaryBar } from "@/components/app/summary-bar";
@@ -100,7 +101,7 @@ export default async function CashPage({
   const requestIds = shown.flatMap((r) => statement.requestOf.get(r.entryId) ?? []);
   const [names, photos] = await Promise.all([
     readNames(supabase, org, shown.map((r) => r.recordedBy)),
-    readRequestPhotos(supabase, site.id, requestIds)
+    readRequestPhotos(supabase, requestIds, site.id)
   ]);
   const totals = statementTotals(shown);
   const href = (changes: Record<string, string | null>) => hrefWith("/cash", params, changes);
@@ -178,12 +179,7 @@ export default async function CashPage({
               key: "photos",
               label: t("cash.photos"),
               noPrint: true,
-              render: (r) =>
-                (photos.links.get(statement.requestOf.get(r.entryId) ?? "") ?? []).map((url, i) => (
-                  <a key={url} href={url} target="_blank" rel="noreferrer" className="mr-2 underline">
-                    {t("cash.photo", { n: i + 1 })}
-                  </a>
-                ))
+              render: (r) => <PhotoLinks lang={lang} urls={photos.links.get(statement.requestOf.get(r.entryId) ?? "")} />
             },
             {
               key: "state",
