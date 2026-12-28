@@ -496,6 +496,24 @@ export async function retryFailedNow(db: DeviceDb, authorId: string, now: Date =
   return changes;
 }
 
+/**
+ * Sends this user's material requests again if they were refused only because the module was off,
+ * and the last pull says it is on for the material's organisation (ADR-092). Returns how many changed.
+ */
+export async function requeueModuleOff(db: DeviceDb, authorId: string, now: Date = new Date()): Promise<number> {
+  if (!authorId) return 0;
+  const { changes } = await db.run(
+    `update outbox set status = 'pending', dirty = 0, reason = null, attempts = 0, next_attempt_at = null, updated_at = ?
+      where entity = 'material_requests' and status = 'rejected' and reason = 'module_off' and author_id = ?
+        and lower(json_extract(payload, '$.material_id')) in (
+          select m.id from mirror_materials m
+            join mirror_sites s on s.id = m.site_id
+            join mirror_modules o on o.org_id = s.org_id and o.module = 'material_requests')`,
+    [now.toISOString(), authorId.toLowerCase()],
+  );
+  return changes;
+}
+
 function isResultRow(result: unknown): result is SyncResultRow {
   if (typeof result !== 'object' || result === null) return false;
   const r = result as Record<string, unknown>;

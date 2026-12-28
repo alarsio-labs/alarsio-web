@@ -180,6 +180,8 @@ describe('labels', () => {
     expect(reasonText('locked')).toBe('A manager already approved this day, so it was not changed.');
     // PS410: the back-date limit (ADR-085 M5). The text never says the limit or an amount.
     expect(reasonText('outside_edit_window')).toBe('You can no longer record or change entries for that date. Ask your manager.');
+    // PS411: the owner switched the add-on off (ADR-092).
+    expect(reasonText('module_off')).toBe('The owner has switched this module off. The record stays on this phone.');
   });
 
   it('shows an unknown code as it is, and a missing one as refused', () => {

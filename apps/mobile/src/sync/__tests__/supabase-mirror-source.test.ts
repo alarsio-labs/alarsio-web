@@ -30,6 +30,32 @@ function fakeClient(session: FakeSession, result: { data: unknown; error: unknow
 const call = (calls: [string, unknown[]][], method: string) => calls.find((c) => c[0] === method)?.[1];
 const all = (calls: [string, unknown[]][], method: string) => calls.filter((c) => c[0] === method).map((c) => c[1]);
 
+describe('moduleOn (ADR-092)', () => {
+  const ORG = '0a0a0a0a-0000-4000-8000-0000000000a1';
+  const ask = (session: FakeSession, answer: { data: unknown; error: unknown }) => {
+    const setHeader = jest.fn(async () => answer);
+    const rpc = jest.fn(() => ({ setHeader }));
+    const client = { auth: { getSession: async () => ({ data: { session } }) }, rpc } as unknown as SupabaseClient;
+    return { result: supabaseMirrorSource(client).moduleOn!(USER_A, ORG, 'material_requests'), rpc, setHeader };
+  };
+  const signedInA = { user: { id: USER_A }, access_token: 'token-a' };
+
+  it('asks the published function with this session, and only true means on', async () => {
+    const { result, rpc, setHeader } = ask(signedInA, { data: true, error: null });
+    expect(await result).toBe(true);
+    expect(rpc).toHaveBeenCalledWith('module_enabled', { p_org_id: ORG, p_module: 'material_requests' });
+    expect(setHeader).toHaveBeenCalledWith('Authorization', 'Bearer token-a');
+    for (const data of [false, null]) expect(await ask(signedInA, { data, error: null }).result).toBe(false);
+  });
+
+  it('throws a fixed reason on an error, and never asks for another user', async () => {
+    await expect(ask(signedInA, { data: null, error: { code: 'PGRST202' } }).result).rejects.toMatchObject({ reason: 'server:PGRST202' });
+    const other = ask({ user: { id: USER_B }, access_token: 'token-b' }, { data: true, error: null });
+    await expect(other.result).rejects.toMatchObject({ reason: SESSION_CHANGED });
+    expect(other.rpc).not.toHaveBeenCalled();
+  });
+});
+
 describe('supabaseMirrorSource (#49)', () => {
   const signedInA = { user: { id: USER_A }, access_token: 'token-a' };
   const NOW = new Date('2026-10-20T08:00:00.000Z'); // 13:30 IST on the 20th

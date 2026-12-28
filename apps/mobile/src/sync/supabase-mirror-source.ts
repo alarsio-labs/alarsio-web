@@ -158,6 +158,19 @@ export function supabaseMirrorSource(
       return data !== false;
     },
 
+    async moduleOn(userId, orgId, module) {
+      const { data: auth } = await supabase.auth.getSession();
+      const session = auth.session;
+      if (!session || session.user.id.toLowerCase() !== userId.toLowerCase()) {
+        throw new SyncTransportError(SESSION_CHANGED);
+      }
+      const { data, error } = await supabase
+        .rpc('module_enabled', { p_org_id: orgId, p_module: module })
+        .setHeader('Authorization', `Bearer ${session.access_token}`);
+      if (error) throw new SyncTransportError(error.code ? `server:${error.code}` : 'network');
+      return data === true;
+    },
+
     async fetchPage(kind, userId, after, limit) {
       const { data: auth } = await supabase.auth.getSession();
       const session = auth.session;

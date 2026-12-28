@@ -52,7 +52,13 @@ export interface MirrorSource {
   fetchPage(kind: MirrorKind, userId: string, after: string | null, limit: number): Promise<unknown[]>;
   /** False when the owner has hidden amounts from this user (ADR-089). Without it, they are shown. */
   canSeeAmounts?(userId: string, orgId: string): Promise<boolean>;
+  /** Whether an organisation has an add-on module on (ADR-092). Without it, add-ons stay hidden. */
+  moduleOn?(userId: string, orgId: string, module: AddOnModule): Promise<boolean>;
 }
+
+/** The add-on modules this app has screens for. */
+const ADD_ON_MODULES = ['material_requests'] as const;
+export type AddOnModule = (typeof ADD_ON_MODULES)[number];
 
 export type PullResult =
   | { kind: 'signed_out' }
@@ -255,6 +261,7 @@ export async function runPull(
   let work: WorkItem[] | null;
   // Null: the server could not be asked, so the last answer stands.
   let hidden: boolean | null;
+  let modules: [orgId: string, module: AddOnModule][] | null;
   try {
     userId = await source.currentUserId();
     if (userId === null) return { kind: 'signed_out' };
@@ -262,6 +269,7 @@ export async function runPull(
       (s) => s.status !== 'archived' && s.approvalStatus !== 'rejected',
     );
     hidden = await amountsHidden(source, userId, sites);
+    modules = await modulesOn(source, userId, sites);
     // Stamped before the balances are read: a movement the server accepts later than
     // this is not in them, so the estimate must still count it.
     materialsPulledAt = now().toISOString();
@@ -322,9 +330,11 @@ export async function runPull(
     const keepParty = party === null && before?.userId === owner;
     const keepRequests = requests === null && before?.userId === owner;
     const keepWork = work === null && before?.userId === owner;
+    const keepModules = modules === null && before?.userId === owner;
     const monthRefreshedAt = now().toISOString();
     await db.transaction(async () => {
-      await deleteMirrors(db, keepMonth, keepAdvances, keepCash, keepParty, keepRequests, keepWork);
+      await deleteMirrors(db, keepMonth, keepAdvances, keepCash, keepParty, keepRequests, keepWork, keepModules);
+      for (const row of modules ?? []) await db.run(`insert into mirror_modules (org_id, module) values (?, ?)`, row);
       if (hide) await db.run(`delete from mirror_party_entries`);
       for (const s of sites) {
         await db.run(
@@ -462,11 +472,34 @@ export async function readAmountsHidden(db: DeviceDb, userId: string): Promise<b
   return row?.amounts_hidden === 1;
 }
 
+/** Whether an add-on was on at this user's last pull. False when the phone has no answer (ADR-092). */
+export async function readModuleOn(db: DeviceDb, userId: string, orgId: string | null, module: AddOnModule): Promise<boolean> {
+  if (orgId === null || !(await ownedBy(db, userId))) return false;
+  const rows = await db.all(`select 1 from mirror_modules where org_id = ? and module = ?`, [orgId, module]);
+  return rows.length > 0;
+}
+
+const orgIdsOf = (sites: MirrorSite[]) => [...new Set(sites.flatMap((s) => (s.orgId ? [s.orgId] : [])))];
+
+/** The add-ons that are on in each organisation the phone has a site of. Null when it could not be asked. */
+async function modulesOn(source: MirrorSource, userId: string, sites: MirrorSite[]): Promise<[string, AddOnModule][] | null> {
+  if (!source.moduleOn) return null;
+  const on: [string, AddOnModule][] = [];
+  try {
+    for (const orgId of orgIdsOf(sites)) {
+      for (const module of ADD_ON_MODULES) if (await source.moduleOn(userId, orgId, module)) on.push([orgId, module]);
+    }
+    return on;
+  } catch (error) {
+    if (reasonOf(error) === SESSION_CHANGED) throw error;
+    return null;
+  }
+}
+
 /** Asks about each organisation the phone has a site of. Null when it could not be asked. */
 async function amountsHidden(source: MirrorSource, userId: string, sites: MirrorSite[]): Promise<boolean | null> {
-  const orgIds = [...new Set(sites.flatMap((s) => (s.orgId ? [s.orgId] : [])))];
   try {
-    for (const orgId of orgIds) if ((await source.canSeeAmounts?.(userId, orgId)) === false) return true;
+    for (const orgId of orgIdsOf(sites)) if ((await source.canSeeAmounts?.(userId, orgId)) === false) return true;
     return false;
   } catch (error) {
     if (reasonOf(error) === SESSION_CHANGED) throw error;
@@ -975,7 +1008,7 @@ async function fetchOptional<T>(
   }
 }
 
-async function deleteMirrors(db: DeviceDb, keepMonth = false, keepAdvances = false, keepCash = false, keepParty = false, keepRequests = false, keepWork = false): Promise<void> {
+async function deleteMirrors(db: DeviceDb, keepMonth = false, keepAdvances = false, keepCash = false, keepParty = false, keepRequests = false, keepWork = false, keepModules = false): Promise<void> {
   await db.run(`delete from mirror_sites`);
   await db.run(`delete from mirror_materials`);
   await db.run(`delete from mirror_roster`);
@@ -990,6 +1023,7 @@ async function deleteMirrors(db: DeviceDb, keepMonth = false, keepAdvances = fal
   }
   if (!keepRequests) await db.run(`delete from mirror_payment_requests`);
   if (!keepWork) await db.run(`delete from mirror_work_items`);
+  if (!keepModules) await db.run(`delete from mirror_modules`);
   await db.run(`delete from mirror_state`);
 }
 

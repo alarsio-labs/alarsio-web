@@ -622,4 +622,16 @@ export const deviceMigrations: readonly DeviceMigration[] = [
     sql: `alter table mirror_sites add column approval_status text not null default 'approved'
             check (approval_status in ('pending', 'approved', 'rejected'));`,
   },
+  {
+    // ADR-092. One row per add-on that was on at the last pull, per organisation. No row means hidden.
+    version: 28,
+    name: 'module switches',
+    sql: `
+      create table mirror_modules (
+        org_id text not null,
+        module text not null,
+        primary key (org_id, module)
+      );
+    `,
+  },
 ];
