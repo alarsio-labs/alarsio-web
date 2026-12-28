@@ -1,22 +1,20 @@
 import { isOn, parseFlags } from '../flags';
 
-const none = { MATERIAL_REQUESTS: undefined, AI_ASK: undefined };
+const none = { AI_ASK: undefined };
 
 describe('parseFlags', () => {
   it('turns every flag off when nothing is set', () => {
-    expect(parseFlags(none)).toEqual({ MATERIAL_REQUESTS: false, AI_ASK: false });
+    expect(parseFlags(none)).toEqual({ AI_ASK: false });
   });
 
   it('turns a flag on only for 1 or true', () => {
-    const f = parseFlags({ MATERIAL_REQUESTS: ' TRUE ', AI_ASK: 'yes' });
-    expect(f).toEqual({ MATERIAL_REQUESTS: true, AI_ASK: false });
+    expect(parseFlags({ AI_ASK: ' TRUE ' })).toEqual({ AI_ASK: true });
+    expect(parseFlags({ AI_ASK: 'yes' })).toEqual({ AI_ASK: false });
   });
 
   it('keeps empty and 0 off', () => {
-    expect(parseFlags({ ...none, AI_ASK: '0' })).toEqual({
-      MATERIAL_REQUESTS: false,
-      AI_ASK: false,
-    });
+    expect(parseFlags({ AI_ASK: '' })).toEqual({ AI_ASK: false });
+    expect(parseFlags({ AI_ASK: '0' })).toEqual({ AI_ASK: false });
   });
 });
 

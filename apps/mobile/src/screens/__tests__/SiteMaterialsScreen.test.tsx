@@ -71,6 +71,10 @@ describe('SiteMaterialsScreen (#82)', () => {
   const show = async (userId = USER_A, pollMs = 50, openDb: () => Promise<DeviceDb> = () => Promise.resolve(db)) =>
     render(<SiteMaterialsScreen openDb={openDb} userId={userId} siteId={SITE} now={() => NOW} pollMs={pollMs} />);
 
+  /** What a pull stores when the owner has material requests on (ADR-092). */
+  const switchRequestsOn = () =>
+    db.run(`insert into mirror_modules (org_id, module) select org_id, 'material_requests' from mirror_sites where id = ?`, [SITE]);
+
   const press = async (name: string | RegExp) => fireEvent.press(await screen.findByRole('button', { name }));
   const record = async (material: string, kind: string, quantity: string, extra: { reason?: string } = {}) => {
     await press(`Record for ${material}`);
@@ -118,7 +122,8 @@ describe('SiteMaterialsScreen (#82)', () => {
     });
 
     it('asks for a typed material request too', async () => {
-      await render(<SiteMaterialsScreen openDb={() => Promise.resolve(db)} userId={USER_A} siteId={SITE} now={() => NOW} pollMs={50} requestsOn />);
+      await switchRequestsOn();
+      await show();
       await press('Request Cement');
       await fireEvent.changeText(await screen.findByLabelText('Quantity'), '40');
       await screen.findByDisplayValue('40');
@@ -186,12 +191,14 @@ describe('SiteMaterialsScreen (#82)', () => {
   });
 
   describe('material requests (ADR-063)', () => {
-    const showRequests = async (requestsOn: boolean) =>
-      render(<SiteMaterialsScreen openDb={() => Promise.resolve(db)} userId={USER_A} siteId={SITE} now={() => NOW} pollMs={50} requestsOn={requestsOn} />);
+    const showRequests = async (on: boolean) => {
+      if (on) await switchRequestsOn();
+      return show();
+    };
     const requestRows = () =>
       db.all<{ payload: string }>(`select payload from outbox where entity = 'material_requests'`);
 
-    it('shows no request button while the flag is off', async () => {
+    it('shows no request button while the module is off', async () => {
       await showRequests(false);
       await screen.findByText('Cement');
       expect(screen.queryByRole('button', { name: 'Request Cement' })).toBeNull();
