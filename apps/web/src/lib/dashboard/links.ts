@@ -8,7 +8,9 @@ import { t, type Lang } from "@/lib/i18n";
 // The four sections match the phone's tabs (docs/DESIGN.md section 5).
 export const SECTIONS = ["today", "sites", "reports", "more"] as const;
 export type Section = (typeof SECTIONS)[number];
-export type OrgLink = { label: string; path: string; note: string; section: Section };
+/** One entry of the sidebar. `id` is the page, the same for the company and for any site. */
+export type MenuLink = { id: LinkId | "site" | "account"; label: string; path: string };
+export type OrgLink = MenuLink & { note: string; section: Section };
 
 // `id` picks the words in lib/i18n (link.<id> and link.<id>.note). `site: true` marks a page that also
 // opens filtered to one site (?site=), so it is a tab on the site page.
@@ -32,6 +34,7 @@ type LinkId = "overview" | "reports" | "attendance" | "edits" | "sites" | "mater
 
 function linksFor(role: AppRole, query: string, lang: Lang, only?: (l: (typeof LINKS)[number]) => boolean): OrgLink[] {
   return LINKS.filter((l) => l.roles.includes(role) && (only?.(l) ?? true)).map(({ id, path, section }) => ({
+    id,
     label: t(lang, `link.${id}`),
     note: t(lang, `link.${id}.note`),
     section,
@@ -50,6 +53,43 @@ export function orgLinks(role: AppRole, orgId: string, lang: Lang = "en"): OrgLi
 export function siteLinks(role: AppRole, orgId: string, siteId: string, approved = true, lang: Lang = "en"): OrgLink[] {
   if (!approved) return [];
   return linksFor(role, `org=${encodeURIComponent(orgId)}&site=${encodeURIComponent(siteId)}`, lang, (l) => l.site === true);
+}
+
+// The sidebar (ADR-092 N10), in menu order. A page joins a list only once it exists. The roles come from
+// LINKS, so a menu can never offer a page the role cannot open.
+const COMPANY_MENU: readonly LinkId[] = ["overview", "sites", "payments", "team", "reports", "edits", "export", "settings"];
+/** The site pages, opened for every site at once. */
+const ALL_SITES_MENU: readonly LinkId[] = ["attendance", "workers", "materials", "wages", "advances"];
+const SITE_MENU: readonly LinkId[] = ["workers", "attendance", "materials", "wages", "advances", "reports"];
+
+function menuFor(ids: readonly LinkId[], role: AppRole, query: string, lang: Lang): MenuLink[] {
+  return ids.flatMap((id) => {
+    const link = LINKS.find((l) => l.id === id && l.roles.includes(role));
+    return link ? [{ id, label: t(lang, `link.${id}`), path: `${link.path}?${query}` }] : [];
+  });
+}
+
+/** The Company menu, and the group of pages that show every site together. */
+export function companyMenu(role: AppRole, orgId: string, lang: Lang = "en"): { company: MenuLink[]; allSites: MenuLink[] } {
+  const query = `org=${encodeURIComponent(orgId)}`;
+  return {
+    company: [...menuFor(COMPANY_MENU, role, query, lang), { id: "account", label: t(lang, "menu.account"), path: `/account?${query}` }],
+    allSites: menuFor(ALL_SITES_MENU, role, query, lang)
+  };
+}
+
+/**
+ * The Site menu. The site's own page is for whoever manages sites. A site that is not approved takes
+ * no records (ADR-062), so it offers that page only.
+ */
+export function siteMenu(role: AppRole, orgId: string, siteId: string, approved = true, lang: Lang = "en"): MenuLink[] {
+  const org = `org=${encodeURIComponent(orgId)}`;
+  const site = encodeURIComponent(siteId);
+  const managesSites = LINKS.some((l) => l.id === "sites" && l.roles.includes(role));
+  return [
+    ...(managesSites ? [{ id: "site" as const, label: t(lang, "link.site"), path: `/sites/${site}?${org}` }] : []),
+    ...(approved ? menuFor(SITE_MENU, role, `${org}&site=${site}`, lang) : [])
+  ];
 }
 
 /** The sections a role has pages in, in tab order, each with the pages it holds. */

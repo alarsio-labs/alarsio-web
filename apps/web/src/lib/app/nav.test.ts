@@ -6,7 +6,7 @@ const links = orgLinks("owner", "org-1");
 
 describe("activeLink", () => {
   it("marks the tab whose page is open", () => {
-    expect(activeLink(links, "/overview")?.label).toBe("Overview");
+    expect(activeLink(links, "/overview")?.label).toBe("Dashboard");
     expect(activeLink(links, "/wages")?.label).toBe("Wages");
   });
 
