@@ -30,9 +30,12 @@ import { toRequestRow, type RequestRow, REQUEST_SELECT } from "@/lib/materials/r
 import { requestPhotoUrls } from "@/lib/materials/photo-urls";
 import { createMaterial, updateMaterial } from "./actions";
 import { Requests } from "./requests";
+import { VOUCHER_SELECT, Vouchers, type VoucherRow } from "./vouchers";
+import { groupByParent } from "@/lib/materials/vouchers";
 
 const LIMIT = 500;
 const MOVEMENT_LIMIT = 100;
+const VOUCHER_LIMIT = 100;
 
 // Both ask for action, so both are red-deep tags (lib/app/status.ts).
 const ALERT_TEXT = { negative: "Below zero", low: "Low stock" } as const;
@@ -132,6 +135,20 @@ export default async function MaterialsPage({
   ]);
   if (!orgRow || canManage !== true) redirect("/dashboard");
 
+  // Sub-items and vouchers (#477), on a site page only. A failed read (before the migrations are
+  // pushed) leaves the list ungrouped and the vouchers card out.
+  const extras = siteParam
+    ? await Promise.all([
+        supabase.from("materials").select("id, parent_id").eq("site_id", siteParam).not("parent_id", "is", null).limit(LIMIT),
+        supabase.from("material_vouchers").select(VOUCHER_SELECT).or(`site_id.eq.${siteParam},to_site_id.eq.${siteParam}`).order("voucher_no", { ascending: false }).limit(VOUCHER_LIMIT),
+        supabase.from("parties").select("id, name").eq("org_id", org).order("name").limit(LIMIT),
+        supabase.from("material_balances").select("material_id, site_id, name, unit, low_stock_threshold, balance, transaction_count, last_movement_on").eq("org_id", org).order("name").limit(LIMIT),
+        supabase.rpc("can_review_site", { p_site_id: siteParam })
+      ])
+    : null;
+  const [parentRes, voucherRes, partyRes, orgBalanceRes, sendRes] = extras ?? [];
+  const parentOf = new Map((parentRes?.data ?? []).map((m) => [m.id, m.parent_id ?? ""]));
+
   const sites = rows(siteData, isSiteRow);
   const siteName = new Map(sites.map((s) => [s.id, s.name]));
   const site = siteParam ? sites.find((s) => s.id === siteParam) : undefined;
@@ -145,7 +162,7 @@ export default async function MaterialsPage({
   const materialOf = new Map(balances.items.map((b) => [b.material_id, { name: b.name, unit: b.unit }]));
   // The material_alerts view decides what is low or below zero; a row is marked from it.
   const alertOf = new Map(alerts.items.map((a) => [a.material_id, a.alert]));
-  const shownBalances = balances.items.filter((b) => matchesText(q, b.name));
+  const shownBalances = groupByParent(balances.items.filter((b) => matchesText(q, b.name)), parentOf);
   const shownMovements = movements.items.filter((m) => matchesText(q, materialOf.get(m.material_id)?.name, m.reason, t(`ma.kind.${m.kind}`)));
   const error = messageFor(params.error);
   const saved = params.saved === "1";
@@ -169,6 +186,7 @@ export default async function MaterialsPage({
           rows={alerts.items}
           rowKey={(a) => a.material_id}
           minWidth={site ? 420 : 560}
+          alertRow={() => true}
           empty={t("ma.alerts.empty")}
           columns={[
             { key: "name", label: t("ma.col.material"), render: (a) => a.name },
@@ -215,9 +233,10 @@ export default async function MaterialsPage({
               rows={shownBalances}
               rowKey={(m) => m.material_id}
               minWidth={720}
+              alertRow={(m) => alertOf.has(m.material_id)}
               empty={q ? t("ma.empty.search") : t("ma.empty.none")}
               columns={[
-                { key: "name", label: t("ma.col.material"), render: (m) => m.name },
+                { key: "name", label: t("ma.col.material"), render: (m) => (parentOf.has(m.material_id) ? <span className="pl-4">↳ {m.name}</span> : m.name) },
                 {
                   key: "balance",
                   label: t("ma.col.balance"),
@@ -294,6 +313,19 @@ export default async function MaterialsPage({
             {movements.items.length >= MOVEMENT_LIMIT && <p className="mt-2 ax-empty">{t("ma.limitMoves", { n: MOVEMENT_LIMIT })}</p>}
           </Card>
 
+          {voucherRes && !voucherRes.error && (
+            <Vouchers
+              lang={lang}
+              org={org}
+              site={site.id}
+              vouchers={(voucherRes.data ?? []) as VoucherRow[]}
+              materials={many<BalanceRow>(orgBalanceRes?.data, toBalanceRow).items}
+              parties={partyRes?.data ?? []}
+              siteName={siteName}
+              canSend={sendRes?.data === true}
+            />
+          )}
+
           {requestSite && (
             <Requests lang={lang} org={org} rows={requests.items} materials={materialOf} canReview={() => canReview === true} photoUrls={photoUrls} />
           )}
@@ -311,6 +343,13 @@ export default async function MaterialsPage({
                 <select name="unit" required defaultValue="" className={inputClass}>
                   <option value="" disabled>{t("ma.chooseUnit")}</option>
                   {MATERIAL_UNITS.map((u) => <option key={u} value={u}>{unitLabel(u, lang)}</option>)}
+                </select>
+              </label>
+              <label className="au-field-row">
+                <span className="ax-eyebrow">{t("ma.under")}</span>
+                <select name="parent_id" defaultValue="" className={inputClass}>
+                  <option value="">{t("ma.underNone")}</option>
+                  {balances.items.filter((m) => !parentOf.has(m.material_id)).map((m) => <option key={m.material_id} value={m.material_id}>{m.name}</option>)}
                 </select>
               </label>
               <label className="au-field-row">

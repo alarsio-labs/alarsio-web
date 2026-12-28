@@ -6,6 +6,7 @@ import { supabaseServer } from "@/lib/supabase/server";
 import { UUID } from "@/lib/uuid";
 import { cleanMaterialInput, materialErrorCode } from "@/lib/materials/input";
 import { requestErrorCode } from "@/lib/materials/requests";
+import { parseDestination, subItemName, voucherErrorCode } from "@/lib/materials/vouchers";
 
 // The only writes the materials page makes, to the materials table as the
 // signed-in user. RLS decides who may (can_manage_sites, plus has_site_access
@@ -36,10 +37,20 @@ export async function createMaterial(form: FormData) {
   if (!input.ok) redirect(`${back}&error=${input.code}`);
 
   const supabase = await supabaseServer();
+  // A sub-item (#477) takes its parent's name in front, and the parent must be on this site.
+  const parent = field(form, "parent_id");
+  let name = input.value.name;
+  if (parent) {
+    if (!UUID.test(parent)) redirect("/dashboard");
+    const { data } = await supabase.from("materials").select("name").eq("id", parent).eq("site_id", site).maybeSingle();
+    if (!data) redirect(`${back}&error=material_not_found`);
+    name = Array.from(subItemName(data.name, name)).slice(0, 120).join("").trim();
+  }
   const { error } = await supabase.from("materials").insert({
+    ...(parent ? { parent_id: parent } : {}),
     org_id: org,
     site_id: site,
-    name: input.value.name,
+    name,
     unit: input.value.unit,
     low_stock_threshold: input.value.threshold,
   });
@@ -68,6 +79,47 @@ export async function updateMaterial(form: FormData) {
   // RLS hides a row the caller may not edit, so an update that matched nothing
   // reads as "changed zero rows", not as an error.
   if (!Array.isArray(data) || data.length === 0) redirect(`${back}&error=material_not_found`);
+
+  revalidatePath("/materials");
+  redirect(`${back}&saved=1`);
+}
+
+// A debit voucher (#477). apply_material_voucher() checks the caller on both sites and moves the
+// stock; the id comes from the form, so a double submit is one voucher.
+export async function sendMaterial(form: FormData) {
+  const { back } = ids(form);
+  const id = field(form, "voucher_id");
+  const material = field(form, "material_id");
+  const destination = parseDestination(field(form, "destination"), (s) => UUID.test(s));
+  const quantity = Number(field(form, "quantity"));
+  const date = field(form, "occurred_on");
+  if (id === null || !UUID.test(id) || material === null || !UUID.test(material)) redirect("/dashboard");
+  if (!destination || !(quantity > 0) || !date) redirect(`${back}&error=voucher_input`);
+
+  const supabase = await supabaseServer();
+  const { error } = await supabase.rpc("apply_material_voucher", {
+    p_id: id,
+    p_material_id: material,
+    p_quantity: quantity,
+    p_occurred_on: date,
+    p_note: field(form, "note")?.trim() || undefined,
+    ...destination,
+  });
+  if (error) redirect(`${back}&error=${voucherErrorCode(error.code)}`);
+
+  revalidatePath("/materials");
+  redirect(`${back}&saved=1`);
+}
+
+export async function cancelVoucher(form: FormData) {
+  const { back } = ids(form);
+  const id = field(form, "voucher_id");
+  const voucher = field(form, "reverses_id");
+  if (id === null || !UUID.test(id) || voucher === null || !UUID.test(voucher)) redirect("/dashboard");
+
+  const supabase = await supabaseServer();
+  const { error } = await supabase.rpc("cancel_material_voucher", { p_id: id, p_voucher_id: voucher });
+  if (error) redirect(`${back}&error=${voucherErrorCode(error.code)}`);
 
   revalidatePath("/materials");
   redirect(`${back}&saved=1`);

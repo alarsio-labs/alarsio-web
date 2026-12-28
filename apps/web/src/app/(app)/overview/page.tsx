@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { getAuthUser, supabaseServer } from "@/lib/supabase/server";
 import { UUID } from "@/lib/uuid";
 import { WORK_COLUMNS, isWorkProgressRow } from "@/lib/work/rows";
+import { lowStockNames } from "@/lib/overview/low-stock";
 import { dprSites } from "@/lib/overview/dpr";
 import { parseOverviewParams, previousDay } from "@/lib/overview/params";
 import { istToday } from "@/lib/attendance/time";
@@ -108,7 +109,7 @@ export default async function OverviewPage({
       .eq("work_date", date)
       .order("site_id")
       .limit(APPROVED_LIMIT),
-    supabase.from("material_alerts").select("site_id, material_id, alert").eq("org_id", org).order("site_id").limit(ALERT_LIMIT),
+    supabase.from("material_alerts").select("site_id, material_id, alert, name").eq("org_id", org).order("site_id").limit(ALERT_LIMIT),
     // Absent marks of the day (ADR-083 T3); names come from the roster view below.
     supabase
       .from("attendance_month_entries")
@@ -279,6 +280,7 @@ export default async function OverviewPage({
     edits: (n: number) => tn(lang, "ov.edits", n),
     lowStock: (n: number) => tn(lang, "ov.banner.lowStock", n)
   };
+  const low = lowStockNames(alertRes.data ?? [], new Map(sites.map((s) => [s.id, s.name])));
   const capped = [
     sites.length === SITE_LIMIT && t("ov.cap.sites", { n: SITE_LIMIT }),
     reports.length === REPORT_LIMIT && t("ov.cap.reports", { n: REPORT_LIMIT }),
@@ -335,6 +337,7 @@ export default async function OverviewPage({
                   <li key={a.key} className="ov-alert ov-alert-act">
                     <span className="ov-alert-text">
                       <span className="ov-alert-title">{alertText[a.key](a.n)}</span>
+                      {a.key === "lowStock" && <span className="ax-empty block">{low.names}{low.more > 0 && ` ${t("ov.banner.more", { n: low.more })}`}</span>}
                     </span>
                     <ButtonLink href={a.href} variant="secondary">{t("common.open")}</ButtonLink>
                   </li>

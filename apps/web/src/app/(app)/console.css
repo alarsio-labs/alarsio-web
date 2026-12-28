@@ -444,6 +444,7 @@ a.cx-crumb:hover { color: var(--ink); }
 .ax-table tbody th { font-family: inherit; font-size: 14px; font-weight: 700; letter-spacing: 0; text-transform: none; color: var(--ink); }
 .ax-table tbody tr:last-child > * { border-bottom: 0; }
 .ax-table tbody tr:hover > * { background: var(--cream); }
+.ax-table tbody tr.ax-row-alert > * { background: color-mix(in srgb, var(--color-attention) 14%, transparent); }
 /* The first column stays in view when a table scrolls sideways; only then does it need a ground of its own. */
 .ax-table :is(th, td):first-child { position: sticky; left: 0; z-index: 1; }
 @media (max-width: 899px) { .ax-table :is(th, td):first-child { background: var(--paper); box-shadow: inset -1px 0 0 var(--hair); } }
