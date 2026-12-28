@@ -529,6 +529,7 @@ The MVP is finished. These come from `docs/audit/core-features-2026-12.md`, one 
 - [x] Web person pages (#470): one page each for a worker, a labour contractor and a party, with totals and tabs. A worker's balance counts advances only. Unit tests here, ledger rights in the SQL tests. Not checked in a browser or on paper — *Manish*
 - [x] Web search across workers, labour contractors and parties (#472): Company menu and a header button, tabs by type, sites per result, View and Payment. Unit tests here; row access is the tables' own RLS. Father's name is not stored. Not checked in a browser — *Manish*
 - [x] Mark attendance upgrade (#473; migration `20261231090000_workforce_worker_father_name.sql`; phone database step 29): web `/attendance/mark` with date stepper, mark all present, filters, search and overtime hours; the phone register has the same filters and search. Father's name is a new optional field. Only a site's supervisor can mark. Not checked in a browser or on a phone — *Manish*
+- [x] Phone structure pass (#474): a site opens into tabs Home, Workers, Parties, More and DPR; More is a grouped grid; summary cards and a floating Add button on site lists. Materials has no floating Add. Not checked on a phone — *Manish*
 - [ ] Other expenses, in the site cash book (#475) — *Nikhil's module, built by Manish*
 - [ ] Material requests: decisions on the phone and a link to the receipt (#476) — *Nikhil's module, built by Manish*
 - [ ] Materials extras: minimum stock, sub-items, vouchers; core, no switch (#477) — *Nikhil's module, built by Manish*
