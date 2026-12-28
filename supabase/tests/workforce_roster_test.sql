@@ -99,7 +99,7 @@ end $$;
 -- Father's name: a manager sets it, the roster shows it, anonymizing removes it.
 do $$ begin
   perform test_as('a0000000-0000-0000-0000-00000000000a');
-  update public.workers set father_name = 'Mohan' where id = '77000000-0000-0000-0000-000000000001';
+  update public.workers set father_name = 'Mohan', consent_attested = true where id = '77000000-0000-0000-0000-000000000001';
   perform test_assert(
     (select father_name from public.worker_roster where worker_id = '77000000-0000-0000-0000-000000000001') = 'Mohan',
     'the roster carries the father name');
@@ -109,6 +109,8 @@ do $$ begin
     'anonymizing removes the father name');
   reset role;
 end $$;
+-- The rest of the file writes as the table owner, with nobody signed in.
+select set_config('request.jwt.claim.sub', '', true);
 
 -- Age the closed fixture and leave the transfer to site 2 intact.
 update public.workers set phone = '+91 90000 00002' where code = 'W-002';

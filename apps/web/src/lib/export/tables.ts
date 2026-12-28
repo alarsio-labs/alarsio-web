@@ -92,11 +92,11 @@ export const EXPORT_TABLES: readonly ExportTable[] = [
   {
     table: "workers",
     group: "Workforce",
-    about: "Your workers: code, name, phone, trade and pay type.",
+    about: "Your workers: code, name, father's name, phone, trade and pay type.",
     orgColumn: "org_id",
     columns: [
       "id", "org_id", "code", "full_name", "phone", "trade", "pay_type", "status",
-      "created_by", "created_at", "updated_at", "anonymized_at", "contractor_id"
+      "created_by", "created_at", "updated_at", "anonymized_at", "contractor_id", "father_name"
     ]
   },
   {

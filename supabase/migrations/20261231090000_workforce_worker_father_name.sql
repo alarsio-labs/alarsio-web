@@ -76,3 +76,38 @@ begin
      and unassigned_at is null;
 end;
 $$;
+
+-- 20261205170000 with father_name needing consent too. create or replace keeps the revoke.
+create or replace function public.workers_record_consent()
+returns trigger
+language plpgsql
+set search_path = pg_catalog, public
+as $$
+declare
+  v_uid uuid := auth.uid();
+  v_requires_consent boolean;
+begin
+  if tg_op = 'INSERT' then
+    v_requires_consent := true;
+  else
+    v_requires_consent := new.phone is distinct from old.phone or new.full_name is distinct from old.full_name
+      or new.father_name is distinct from old.father_name;
+    -- Withdrawal removes the live contact data through anonymize_worker().
+    if new.anonymized_at is not null and old.anonymized_at is null then
+      new.consent_recorded_at := null;
+      new.consent_recorded_by := null;
+      return new;
+    end if;
+  end if;
+
+  if v_uid is not null and v_requires_consent and new.consent_attested is not true then
+    raise exception 'worker consent attestation required' using errcode = 'PT428';
+  end if;
+  if new.consent_attested and v_uid is not null then
+    new.consent_recorded_at := now();
+    new.consent_recorded_by := v_uid;
+  end if;
+  new.consent_attested := false;
+  return new;
+end
+$$;
