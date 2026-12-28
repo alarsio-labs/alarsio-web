@@ -530,6 +530,9 @@ a.cx-crumb:hover { color: var(--ink); }
 
 /* List pages (issue #468): title card, filter and export bars, sort, pages, icon actions, print. */
 .ax-title-card { display: grid; gap: 16px; }
+.ax-tabs { display: flex; gap: 4px; overflow-x: auto; border-bottom: 1px solid var(--hair); }
+.ax-tabs a { padding: 10px 14px; white-space: nowrap; color: var(--faint); border-bottom: 3px solid transparent; }
+.ax-tabs a[aria-current="page"] { color: var(--accent-text); font-weight: 700; border-bottom-color: var(--accent); }
 .ax-summary { display: flex; flex-wrap: wrap; gap: 12px; margin: 0; }
 .ax-summary > div { flex: 1 1 150px; padding: 14px 16px; border: 1px solid var(--hair); border-radius: 12px; background: var(--paper); }
 .ax-summary dt { font-size: 14px; color: var(--faint); }
