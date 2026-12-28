@@ -34,7 +34,8 @@ describe("orgLinks", () => {
   });
 
   it("keeps Advances from a project manager, who cannot read them", () => {
-    expect(labels("project_manager")).not.toContain("Advances", "Cash");
+    expect(labels("project_manager")).not.toContain("Advances");
+    expect(labels("project_manager")).not.toContain("Cash");
   });
 
   it("groups the pages into the phone's tabs, and only those the role can use", () => {
