@@ -11,7 +11,6 @@ import { t as tr } from "@/lib/i18n";
 import { getLang } from "@/lib/i18n/server";
 import { inputClass } from "@/components/form";
 import { Card } from "@/components/app/card";
-import { SiteTabs } from "@/components/app/site-tabs";
 import { DataTable } from "@/components/app/data-table";
 import { Notice } from "@/components/app/notice";
 import { PageHead } from "@/components/app/page-head";
@@ -79,7 +78,6 @@ export default async function ReportsPage({
   return (
     <main className="mx-auto grid max-w-6xl gap-6 px-4 py-8 sm:py-10">
       <PageHead eyebrow={t("att.eyebrowRange", { from: dayLabel(f.from, lang), to: dayLabel(f.to, lang) })} title={t("rp.title")} />
-      {f.site && siteName.has(f.site) && <SiteTabs org={org} siteId={f.site} pathname="/reports" />}
       {readFailed && <Notice kind="error">{t("rp.loadFailed")}</Notice>}
       {canManage === false && (
         <Notice kind="info">{t("rp.supervisorNote")}</Notice>

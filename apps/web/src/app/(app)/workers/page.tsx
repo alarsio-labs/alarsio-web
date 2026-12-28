@@ -8,7 +8,6 @@ import { t as tr } from "@/lib/i18n";
 import { getLang } from "@/lib/i18n/server";
 import { statusFilter } from "@/lib/workers/form";
 import { siteFilter } from "@/lib/sites/filter";
-import { SiteTabs } from "@/components/app/site-tabs";
 import { Field, buttonClass, inputClass } from "@/components/form";
 import { ButtonLink } from "@/components/app/button";
 import { Card } from "@/components/app/card";
@@ -126,7 +125,6 @@ export default async function WorkersPage({
       <PageHead eyebrow={siteRow ? `${orgRow.name} · ${siteRow.name}` : orgRow.name} title={t("link.workers")} />
       {siteId && (
         <>
-          <SiteTabs org={org} siteId={siteId} pathname="/workers" />
           <p className="ax-empty">
             {t("wk.onSite", { site: siteRow?.name ?? "" })} <Link href={`/workers?org=${org}`} className="underline">{t("wk.showAll")}</Link>
           </p>

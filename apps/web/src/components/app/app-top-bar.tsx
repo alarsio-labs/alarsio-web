@@ -2,19 +2,21 @@
 
 import Link from "next/link";
 import type { ReactNode } from "react";
-import type { OrgLink } from "@/lib/dashboard/links";
+import type { FrameNav } from "@/lib/app/nav";
 import type { NameState } from "@/app/(app)/account-actions";
 import { AccountDetails } from "./account-details";
 import { LanguageSwitch } from "./language-switch";
 import { useT } from "./lang-provider";
 import { NameForm } from "./name-form";
 import { Icon } from "./nav-icon";
-import { PageStrip, SectionTabs } from "./sidebar-nav";
+import { MenuSheet } from "./menu-sheet";
+import { MenuGroups, PageStrip, SectionTabs, SiteSwitch } from "./sidebar-nav";
 import { ThemeSwitch } from "./theme-switch";
 
-// The console's top bar (docs/DESIGN.md section 5): the wordmark on a slate bar, the
-// section tabs, the organisation switcher and an account menu, then the pages of the
-// current section. On a phone the tabs move to a bottom bar. The caller passes the
+// The console's top bar (docs/DESIGN.md section 5): the wordmark on a slate bar, the picked
+// site with the way back to Company, the organisation switcher and an account menu. Beside
+// the page: the sidebar. On a phone the sidebar becomes a sheet behind the Menu button, with a
+// strip of pages under the bar and the section tabs at the bottom. The caller passes the
 // sign-out server action, so these stay plain components. The account menu is a native
 // <details>, so it opens without JavaScript; a small client wrapper adds Escape and outside click.
 
@@ -111,8 +113,7 @@ export function AppTopBar({
   email,
   name,
   updateName,
-  links = [],
-  current = null,
+  nav = null,
   signOut
 }: {
   orgName?: string;
@@ -120,31 +121,54 @@ export function AppTopBar({
   email?: string;
   name?: string | null;
   updateName?: UpdateName;
-  links?: readonly OrgLink[];
-  current?: string | null;
+  /** The menus of the open organisation; null on a page with none (the dashboard hub). */
+  nav?: FrameNav | null;
   signOut: SignOut;
 }) {
+  const t = useT();
   const org = orgName ? <OrgSwitch orgName={orgName} roleLabel={roleLabel} /> : null;
+  const menus = nav && (
+    <>
+      <SiteSwitch site={nav.site} choices={nav.choices} page={nav.current?.path ?? ""} />
+      <MenuGroups groups={nav.groups} current={nav.current} />
+    </>
+  );
   return (
     <>
       <header className="cx-top">
         <div className="cx-bar">
+          {menus && <MenuSheet>{menus}</MenuSheet>}
           <Brand />
-          <SectionTabs links={links} current={current} className="cx-tabs-top" />
+          {nav?.site && (
+            <div className="cx-where">
+              <Link href={nav.home} className="cx-back" aria-label={t("nav.backToCompany")}>
+                <Icon name="back" />
+                <span>{t("nav.backToCompany")}</span>
+              </Link>
+              <span className="cx-where-site">{nav.site.name}</span>
+            </div>
+          )}
           <div className="cx-top-end">
             <div className="cx-org-wide">{org}</div>
             <AccountMenu email={email} name={name} updateName={updateName} signOut={signOut} org={org} />
           </div>
         </div>
-        <PageStrip links={links} current={current} />
+        {nav && (
+          <PageStrip
+            links={nav.strip}
+            current={nav.current}
+            label={nav.site || !nav.section ? t("nav.thisSite") : t("nav.pages", { section: t(`section.${nav.section}`) })}
+          />
+        )}
       </header>
-      <SectionTabs links={links} current={current} className="cx-tabs-bottom" />
+      {menus && <div className="cx-side">{menus}</div>}
+      {nav && <SectionTabs links={nav.tabs} section={nav.section} />}
     </>
   );
 }
 
-/** Where you are, above the page title: organisation / module. */
-export function Crumbs({ orgName, pageLabel }: { orgName: string; pageLabel?: string }) {
+/** Where you are, above the page title: organisation / site / page. */
+export function Crumbs({ orgName, siteName, pageLabel }: { orgName: string; siteName?: string; pageLabel?: string }) {
   const t = useT();
   return (
     <nav className="cx-crumbs" aria-label={t("nav.breadcrumb")}>
@@ -153,6 +177,12 @@ export function Crumbs({ orgName, pageLabel }: { orgName: string; pageLabel?: st
           <Icon name="folder" size={15} />
           <Link href="/dashboard" className="cx-crumb">{orgName}</Link>
         </li>
+        {siteName && (
+          <li>
+            <span className="cx-crumb-sep" aria-hidden="true">/</span>
+            <span className="cx-crumb">{siteName}</span>
+          </li>
+        )}
         {pageLabel && (
           <li>
             <span className="cx-crumb-sep" aria-hidden="true">/</span>

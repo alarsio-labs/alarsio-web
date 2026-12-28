@@ -101,18 +101,69 @@
 .cx-brand-mark { width: 28px; height: 28px; border-radius: 8px; background: var(--color-on-header); position: relative; flex: none; }
 .cx-brand-mark::after { content: ""; position: absolute; inset: 7px; background: var(--header); clip-path: polygon(0 100%, 50% 0, 100% 100%); }
 
-/* The section tabs: in the bar on a wide screen, at the bottom on a phone (below). */
-.cx-tabs-top { align-self: stretch; margin-left: 8px; min-width: 0; }
-.cx-tabs-top ul { display: flex; height: 100%; gap: 4px; }
-.cx-tabs-top li { display: flex; }
+/* The picked site on the bar, after the way back to the Company menu. */
+.cx-where { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.cx-back { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 44px; min-height: 44px; flex: none; color: var(--header-muted); text-decoration: none; white-space: nowrap; }
+.cx-back:hover { color: var(--color-on-header); }
+.cx-where-site { font-weight: 700; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* The section tabs: a bottom bar, on a phone only (below). */
 .cx-tab {
   display: flex; align-items: center; gap: 8px; text-decoration: none; font-weight: 700; white-space: nowrap;
   transition: color 0.15s, border-color 0.15s;
 }
-.cx-tabs-top .cx-tab { padding: 0 14px; color: var(--header-muted); border-bottom: 3px solid transparent; }
-.cx-tabs-top .cx-tab:hover { color: var(--color-on-header); }
-.cx-tabs-top .cx-tab[aria-current="page"] { color: var(--color-on-header); border-bottom-color: var(--accent); }
-.cx-tabs-bottom { display: none; }
+.cx-tabs-bottom, .cx-strip, .cx-menu-button { display: none; }
+
+/* The menus, in the sidebar and in the phone's sheet. */
+.cx-menu-title { margin: 0; padding: 12px 12px 4px; font-size: 14px; color: var(--faint); }
+.cx-menu ul { display: grid; gap: 2px; }
+.cx-menu a {
+  display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 4px 12px; border-radius: var(--r-sm);
+  color: var(--muted); text-decoration: none; transition: background-color 0.15s, color 0.15s;
+}
+.cx-menu .cx-icon { flex: none; }
+.cx-menu a:hover { background: var(--hover); color: var(--ink); }
+.cx-menu a[aria-current="page"] { background: var(--hover); color: var(--accent-text); font-weight: 700; }
+
+/* The site switcher opens in place, so a long list scrolls inside it and nothing is cut off. */
+.cx-switch { border: 1px solid var(--line-strong); border-radius: var(--r-md); background: var(--paper); margin-bottom: 4px; }
+.cx-switch summary { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; list-style: none; cursor: pointer; font-weight: 700; }
+.cx-switch summary::-webkit-details-marker { display: none; }
+.cx-switch .cx-icon { flex: none; color: var(--faint); }
+.cx-switch-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cx-switch ul { max-height: 264px; overflow-y: auto; padding: 4px; border-top: 1px solid var(--hair); }
+.cx-switch li a { display: flex; align-items: center; min-height: 44px; padding: 4px 8px; border-radius: var(--r-sm); color: var(--ink); text-decoration: none; overflow-wrap: anywhere; }
+.cx-switch li a:hover { background: var(--hover); }
+.cx-switch li a[aria-current] { color: var(--accent-text); font-weight: 700; }
+
+/* The sidebar: fixed beside the page, which moves over for it. */
+.cx-side { display: none; }
+@media (min-width: 768px) {
+  .app { --side: 216px; }
+  .cx-side {
+    display: block; position: fixed; z-index: 20; top: var(--top); bottom: 0; left: 0; width: var(--side); padding: 12px;
+    overflow-y: auto; overscroll-behavior: contain; background: var(--paper); border-right: 1px solid var(--hair);
+  }
+  .cx-side ~ :is(.cx-crumbs, .app-body) { margin-left: var(--side); }
+}
+@media (min-width: 1024px) { .app { --side: 248px; } }
+
+/* The phone's menu sheet: the same menus, from the left edge. */
+.cx-sheet {
+  position: fixed; inset: 0 auto 0 0; margin: 0; padding: 0; border: 0; width: min(320px, 88vw); height: 100dvh; max-height: none;
+  background: var(--color-raised); color: var(--ink); overflow-y: auto; overscroll-behavior: contain;
+}
+.cx-sheet :is(a, button, summary):focus-visible { outline-color: var(--color-focus); }
+.cx-sheet::backdrop { background: rgb(15 23 42 / 0.5); }
+.cx-sheet-body { min-height: 100%; padding: 12px 12px calc(12px + env(safe-area-inset-bottom)); }
+.cx-sheet-close {
+  display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin: 0 0 4px auto; border: 0; border-radius: var(--r-sm);
+  background: transparent; color: var(--ink); cursor: pointer;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cx-sheet[open] { animation: cx-sheet-in 0.2s ease-out; }
+  @keyframes cx-sheet-in { from { transform: translateX(-100%); } }
+}
 
 .cx-top-end { display: flex; align-items: center; gap: 10px; margin-left: auto; flex: none; min-width: 0; }
 .cx-org-wide { display: contents; }
@@ -184,7 +235,7 @@
 .cx-theme-row label:has(input:checked) { background: var(--color-strong); border-color: var(--color-strong); color: var(--color-on-strong); }
 .cx-theme-row label:has(input:focus-visible) { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 
-/* The pages of the current section: a light strip under the bar, scrolling sideways when it must. */
+/* Phone: the site's pages, or the current section's, in a light strip under the bar that scrolls sideways. */
 .cx-strip { background: var(--paper); border-bottom: 1px solid var(--hair); }
 .cx-strip ul { display: flex; gap: 4px; padding: 0 var(--pad); overflow-x: auto; }
 .cx-strip a {
@@ -200,9 +251,17 @@
 .app[lang="hi"] .cx-theme-row label { text-align: center; line-height: 1.4; padding: 4px 6px; }
 .app[lang="hi"] .cx-tabs-bottom .cx-tab { line-height: 1.4; text-align: center; overflow-wrap: anywhere; }
 
-/* Phone: the same tabs move to a bottom bar, like the app's. */
+/* Phone: the sidebar gives way to the Menu button, the strip and a bottom bar like the app's. */
 @media (max-width: 767px) {
-  .cx-tabs-top, .cx-org-wide { display: none; }
+  .cx-org-wide, .cx-back span { display: none; }
+  .cx-bar { gap: 8px; }
+  .cx-where { gap: 4px; }
+  .cx-bar:has(.cx-where) .cx-brand { display: none; }
+  .cx-menu-button {
+    display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; flex: none; margin-left: -10px;
+    border: 0; border-radius: var(--r-sm); background: transparent; color: var(--color-on-header); cursor: pointer;
+  }
+  .cx-strip { display: block; }
   .cx-org-narrow { display: block; }
   .cx-tabs-bottom {
     display: block; position: fixed; z-index: 30; left: 0; right: 0; bottom: 0;

@@ -522,6 +522,7 @@ The MVP is finished. These come from `docs/audit/core-features-2026-12.md`, one 
 *Decided; only ticked rows are built. An add-on is off until the owner switches it on. Tick a row only when its issue is merged and tested.*
 
 - [x] Module switches: the owner turns each add-on on or off in Settings, and the server refuses writes when off (#467). Proven in `module_switches_test.sql`: off refuses, a retry still succeeds, on again loses nothing. The phone hides an off module and sends refused requests again once it is on. Not tried in a browser or on a phone — *Manish*
+- [x] Web sidebar with a Company menu and a Site menu, a site switcher, and a menu sheet on a phone (#466). Unit tests cover both menus for each role. Not checked in a browser; the Hindi needs a native reader — *Manish*
 - [ ] Other expenses, in the site cash book (#475) — *Nikhil's module, built by Manish*
 - [ ] Material requests: decisions on the phone and a link to the receipt (#476) — *Nikhil's module, built by Manish*
 - [ ] Materials extras: minimum stock, sub-items, vouchers; core, no switch (#477) — *Nikhil's module, built by Manish*

@@ -562,12 +562,19 @@ Hindi uses Noto Sans Devanagari after Inter, with taller lines (`.app[lang="hi"]
 The same tokens, scoped to `.app` in `app/(app)/console.css` so the public pages are untouched. The `@theme`
 block in `app/globals.css` carries the same names (`--color-ground`, `--color-card`, `--color-action`, and so on).
 
-- **Header.** Slate `header`, white text. Tabs for the four sections, from `lib/dashboard/links.ts`
-  (`groupBySection`): Today (Overview, Attendance), Sites (Sites, Materials, Workers), Reports (Daily reports,
-  Wages, Export), More (Team). Each role sees only the sections it can use; a supervisor sees Reports only.
-  The active tab has an orange underline. A strip under the header lists the pages of the current section.
-- **Phone width (under 768 px).** The same four tabs sit in a fixed bottom bar, and the organisation switch
-  moves into the account menu.
+- **Menus (ADR-092 N10).** `lib/dashboard/links.ts` holds the lists and the roles; `frameNav` in `lib/app/nav.ts`
+  picks the menu from the URL. A page joins a menu only once it exists, and a role sees only its own links.
+  - *Company:* Dashboard, Sites, Payment requests, Team and access, Daily reports, Edit review, Export, Settings,
+    Account. Under it, *All sites:* Attendance, Workers, Materials, Wages, Advances.
+  - *Site,* when the page has `?site=` or is `/sites/<id>`: Dashboard (owner and project manager), Workers,
+    Attendance, Materials, Wages, Advances, Daily reports. A site that is not approved has its Dashboard only.
+- **Header.** Slate `header`, white text: the wordmark, then the picked site's name after "Back to Company", then the
+  organisation switch and the account menu.
+- **Sidebar (768 px and up).** White, fixed on the left, 248 px (216 px under 1024 px). The site switcher is on top; it
+  keeps the page you are on when the other site has it. The current link is `actionText`, bold, on `hover`.
+- **Phone width (under 768 px).** The four tabs, Today, Sites, Reports and More, sit in a fixed bottom bar. A Menu
+  button in the header opens the sidebar's menus in a sheet. A strip under the header lists the site's pages, or
+  those of the current section. The organisation switch moves into the account menu.
 - **Buttons.** Main action: `action` fill with `text` label. Orange text on light ground is `actionText`.
 - **Chips** (`StatusTag`, `lib/app/status.ts`). Green: done or fine. Amber: waiting for someone (needs approval,
   sent back). Red: needs attention (serious blocker, safety incident, low stock). Grey: nothing yet. Each has an

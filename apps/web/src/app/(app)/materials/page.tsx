@@ -10,7 +10,6 @@ import { getLang } from "@/lib/i18n/server";
 import { buttonClass, inputClass } from "@/components/form";
 import { SearchForm } from "@/components/app/search-form";
 import { Card } from "@/components/app/card";
-import { SiteTabs } from "@/components/app/site-tabs";
 import { DataTable } from "@/components/app/data-table";
 import { Notice } from "@/components/app/notice";
 import { PageHead } from "@/components/app/page-head";
@@ -155,7 +154,6 @@ export default async function MaterialsPage({
         {site && <Link href={`/materials?org=${org}`} className="app-back">← {t("att.allSites")}</Link>}
         <PageHead eyebrow={site ? t("ma.eyebrowSite", { org: orgRow.name }) : orgRow.name} title={site ? site.name : t("link.materials")} />
       </div>
-      {site && <SiteTabs org={org} siteId={site.id} pathname="/materials" />}
 
       {error && <Notice kind="error">{error}</Notice>}
       {saved && !error && <Notice kind="info">{t("form.saved")}</Notice>}
