@@ -3762,6 +3762,13 @@ export type Database = {
         };
         Returns: boolean;
       };
+      member_names_for_ids: {
+        Args: { p_org_id: string; p_user_ids: string[] };
+        Returns: {
+          full_name: string;
+          user_id: string;
+        }[];
+      };
       minimize_audit_snapshot: { Args: { p_row: Json }; Returns: Json };
       module_enabled: { Args: { p_module: string; p_org_id: string }; Returns: boolean };
       notify_users: {
