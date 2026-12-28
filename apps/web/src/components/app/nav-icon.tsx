@@ -64,6 +64,29 @@ const PATHS: Record<string, ReactNode> = {
       <circle cx="19" cy="12" r="1.5" />
     </>
   ),
+  advances: <path d="M6 4h12M6 9h12M9 4c6 0 6 10 0 10H6l8 6" />,
+  payments: (
+    <>
+      <path d="M5 3h14v18l-3.5-2-3.5 2-3.5-2L5 21z" />
+      <path d="M9 8h6M9 12h6" />
+    </>
+  ),
+  settings: (
+    <>
+      <path d="M4 7h9M17 7h3M4 17h3M11 17h9" />
+      <circle cx="15" cy="7" r="2" />
+      <circle cx="9" cy="17" r="2" />
+    </>
+  ),
+  account: (
+    <>
+      <circle cx="12" cy="8" r="4" />
+      <path d="M4.5 21a7.5 7.5 0 0 1 15 0" />
+    </>
+  ),
+  menu: <path d="M4 6h16M4 12h16M4 18h16" />,
+  close: <path d="M6 6l12 12M18 6L6 18" />,
+  back: <path d="M19 12H5M11 6l-6 6 6 6" />,
   chevrons: <path d="M8 9l4-4 4 4M8 15l4 4 4-4" />,
   signout: <path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l-4-4 4-4M6 12h10" />,
   arrow: <path d="M5 12h14M13 6l6 6-6 6" />,

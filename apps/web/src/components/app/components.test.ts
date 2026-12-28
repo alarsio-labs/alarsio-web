@@ -1,6 +1,8 @@
 import { createElement as h, type ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
+import { frameNav } from "@/lib/app/nav";
 import { orgLinks } from "@/lib/dashboard/links";
+import type { Membership } from "@/lib/dashboard/memberships";
 import { renderStatic as html } from "@/test-support/render";
 
 // next/link needs the Next runtime; a plain <a> is enough to check what we draw.
@@ -9,17 +11,18 @@ vi.mock("next/link", () => ({
     h("a", { href: p.href, className: p.className, "aria-current": p["aria-current"] }, p.children)
 }));
 
-// These two use hooks, and the static renderer below runs plain functions only.
+// These use hooks, and the static renderer below runs plain functions only.
 vi.mock("./account-details", () => ({
-  AccountDetails: (p: { children?: ReactNode }) => h("details", { className: "cx-account" }, p.children)
+  AccountDetails: (p: { children?: ReactNode; className?: string }) => h("details", { className: p.className ?? "cx-account" }, p.children)
 }));
 vi.mock("./theme-switch", () => ({ ThemeSwitch: () => h("fieldset", { className: "cx-theme" }) }));
 vi.mock("./language-switch", () => ({ LanguageSwitch: () => h("fieldset", { className: "cx-theme" }) }));
+vi.mock("./menu-sheet", () => ({ MenuSheet: (p: { children?: ReactNode }) => h("dialog", null, p.children) }));
 vi.mock("./lang-provider", () => import("@/test-support/lang-mock"));
 
 const { Button, ButtonLink } = await import("./button");
 const { DataTable } = await import("./data-table");
-const { PageStrip, SectionTabs } = await import("./sidebar-nav");
+const { PageStrip, SectionTabs, SiteSwitch } = await import("./sidebar-nav");
 const { AppTopBar } = await import("./app-top-bar");
 const { StatCard, progressPercent } = await import("./stat-card");
 const { StatusTag } = await import("./status-tag");
@@ -66,26 +69,35 @@ describe("Button", () => {
   });
 });
 
+const SITE = "0fe85e14-1111-4222-8333-444455556666";
+const navFor = (role: Membership["role"], pathname: string, site: string | null = null) =>
+  frameNav(
+    { orgId: "org-1", orgName: "Shree Builders", role },
+    [{ id: SITE, orgId: "org-1", name: "Rohini", archived: false, approved: true }],
+    pathname,
+    site,
+    "en"
+  );
+
 describe("SectionTabs", () => {
   const links = orgLinks("owner", "org-1");
-  const current = links.find((l) => l.label === "Materials")?.path ?? null;
 
   it("draws the four tabs and marks the section of the current page", () => {
-    const out = html(h(SectionTabs, { links, current, className: "cx-tabs-top" }));
+    const out = html(h(SectionTabs, { links, section: "sites" }));
     for (const word of ["Today", "Sites", "Reports", "More"]) expect(out).toContain(`>${word}<`);
     expect(out.match(/aria-current="page"/g)).toHaveLength(1);
     expect(out).toMatch(/aria-current="page"[^>]*>(<svg.*?<\/svg>)<span>Sites</);
   });
 
   it("opens the first page of each section", () => {
-    const out = html(h(SectionTabs, { links, current, className: "cx-tabs-top" }));
+    const out = html(h(SectionTabs, { links, section: null }));
     expect(out).toContain('href="/overview?org=org-1"');
     expect(out).toContain('href="/reports?org=org-1"');
     expect(out).toContain('href="/team?org=org-1"');
   });
 
   it("shows a role only the tabs it can use", () => {
-    const out = html(h(SectionTabs, { links: orgLinks("accountant", "org-1"), current: null, className: "x" }));
+    const out = html(h(SectionTabs, { links: orgLinks("accountant", "org-1"), section: null }));
     expect(out).toContain(">Sites<");
     expect(out).toContain(">Reports<");
     expect(out).not.toContain(">Today<");
@@ -93,15 +105,15 @@ describe("SectionTabs", () => {
   });
 
   it("draws nothing when there are no links", () => {
-    expect(html(h(SectionTabs, { links: [], current: null, className: "x" }))).toBe("");
+    expect(html(h(SectionTabs, { links: [], section: null }))).toBe("");
   });
 });
 
 describe("PageStrip", () => {
-  const links = orgLinks("owner", "org-1");
+  const strip = (nav: ReturnType<typeof navFor>) => html(h(PageStrip, { links: nav.strip, current: nav.current, label: "Pages" }));
 
   it("lists the pages of the current section and marks the current one", () => {
-    const out = html(h(PageStrip, { links, current: links.find((l) => l.label === "Workers")?.path ?? null }));
+    const out = strip(navFor("owner", "/workers"));
     expect(out).toContain(">Sites<");
     expect(out).toContain(">Materials<");
     expect(out).toContain(">Workers<");
@@ -109,27 +121,65 @@ describe("PageStrip", () => {
     expect(out.match(/aria-current="page"/g)).toHaveLength(1);
   });
 
+  it("lists the site's pages once a site is picked", () => {
+    const out = strip(navFor("owner", "/workers", SITE));
+    expect(out).toContain(">Wages<");
+    expect(out).toContain(`href="/materials?org=org-1&site=${SITE}"`);
+    expect(out.match(/aria-current="page"/g)).toHaveLength(1);
+  });
+
   it("draws nothing for a section with one page", () => {
-    expect(html(h(PageStrip, { links: orgLinks("accountant", "org-1"), current: "/workers?org=org-1" }))).toBe("");
+    expect(strip(navFor("accountant", "/workers"))).toBe("");
+  });
+});
+
+describe("SiteSwitch", () => {
+  it("asks for a site, then names the picked one and marks it in the list", () => {
+    const before = navFor("owner", "/overview");
+    expect(html(h(SiteSwitch, { site: before.site, choices: before.choices, page: "" }))).toContain(">Pick a site<");
+    const after = navFor("owner", "/workers", SITE);
+    const out = html(h(SiteSwitch, { site: after.site, choices: after.choices, page: "" }));
+    expect(out).not.toContain("Pick a site");
+    expect(out).toContain(`href="/workers?org=org-1&site=${SITE}" aria-current="true"`);
+  });
+
+  it("draws nothing when there is no site to pick", () => {
+    expect(html(h(SiteSwitch, { site: null, choices: [], page: "" }))).toBe("");
   });
 });
 
 describe("AppTopBar", () => {
   const signOut = () => undefined;
-  const links = orgLinks("owner", "org-1");
-  const current = links.find((l) => l.label === "Sites")?.path ?? null;
+  const bar = (nav: ReturnType<typeof navFor>) => html(h(AppTopBar, { orgName: "Shree Builders", roleLabel: "Owner", nav, signOut }));
 
-  it("draws the tabs in the bar and at the bottom, with the current section marked in each", () => {
-    const out = html(h(AppTopBar, { orgName: "Shree Builders", roleLabel: "Owner", links, current, signOut }));
-    expect(out).toContain("cx-tabs-top");
+  it("draws the Company menu in the sidebar and in the phone's sheet, and the tabs at the bottom", () => {
+    const out = bar(navFor("owner", "/sites"));
+    expect(out).toContain("cx-side");
+    expect(out).toContain("<dialog>");
     expect(out).toContain("cx-tabs-bottom");
-    expect(out.match(/aria-current="page"/g)).toHaveLength(3);
+    expect(out.match(/>Company</g)).toHaveLength(2);
+    // The sheet, the strip, the sidebar and the bottom bar.
+    expect(out.match(/aria-current="page"/g)).toHaveLength(4);
+    expect(out).not.toContain("Back to Company");
     expect(out).toContain(">Shree Builders<");
+  });
+
+  it("names the picked site in the bar, with the way back to Company", () => {
+    const out = bar(navFor("owner", `/sites/${SITE}`));
+    expect(out).toContain('<span class="cx-where-site">Rohini</span>');
+    expect(out).toMatch(/href="\/overview\?org=org-1" class="cx-back"/);
+    expect(out).not.toContain(">Company<");
+  });
+
+  it("shows a supervisor only their own links", () => {
+    const out = bar(navFor("supervisor", "/reports"));
+    for (const word of ["Wages", "Workers", "Team and access", "Settings"]) expect(out).not.toContain(`>${word}<`);
   });
 
   it("keeps Sign out in the account menu, with or without an organisation", () => {
     const out = html(h(AppTopBar, { email: "owner@example.com", signOut }));
-    expect(out).not.toContain("cx-tabs-top");
+    expect(out).not.toContain("cx-side");
+    expect(out).not.toContain("<dialog>");
     expect(out).toContain('aria-label="Account"');
     expect(out).toContain("Sign out");
     expect(out).toContain("owner@example.com");

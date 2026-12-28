@@ -2,8 +2,8 @@
 
 import { useEffect, useRef, type ReactNode } from "react";
 
-/** The account menu's <details>: it also closes on Escape (focus returns to the button) and on a click outside. */
-export function AccountDetails({ children }: { children: ReactNode }) {
+/** A menu's <details>: it also closes on Escape (focus returns to the button) and on a click outside. */
+export function AccountDetails({ children, className = "cx-account" }: { children: ReactNode; className?: string }) {
   const ref = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
     const menu = ref.current;
@@ -24,7 +24,7 @@ export function AccountDetails({ children }: { children: ReactNode }) {
     };
   }, []);
   return (
-    <details ref={ref} className="cx-account">
+    <details ref={ref} className={className}>
       {children}
     </details>
   );
