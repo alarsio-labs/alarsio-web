@@ -88,7 +88,7 @@ export default async function WorkerPage({
   if (!workerRow) redirect(`/workers?org=${org}`);
   const worker = workerRow as Worker;
 
-  const none = Promise.resolve({ data: [] as unknown[] });
+  const none = Promise.resolve({ data: [] as unknown[], error: null });
   const [ratesRes, rosterRes, sitesRes] = await Promise.all([
     canWages === true
       ? supabase.from("worker_wage_rates").select("id, rate, effective_from").eq("worker_id", id).order("effective_from", { ascending: false })
@@ -135,12 +135,12 @@ export default async function WorkerPage({
   const cancelled = new Set(advances.flatMap((a) => (a.reverses_id ? [a.reverses_id] : [])));
   const loadFailed = [ledgerRes, daysRes, advancesRes].some((r) => "error" in r && r.error);
   const money = (paise: number | null) => (paise === null ? "" : formatPaise(Number(paise)));
-  const openSite = roster.find((r) => !r.unassigned_at)?.site_id;
-  const advanceHref = `/advances?org=${org}${openSite ? `&site=${openSite}` : ""}`;
 
   // RLS already returns no rates to someone who may not see them.
   const rates = rows<Rate>(ratesRes.data, ["id", "rate", "effective_from"]);
   const roster = rows<RosterRow>(rosterRes.data, ["assignment_id", "site_id", "assigned_at"]);
+  const openSite = roster.find((r) => !r.unassigned_at)?.site_id;
+  const advanceHref = `/advances?org=${org}${openSite ? `&site=${openSite}` : ""}`;
   const sites = rows<Site>(sitesRes.data, ["id", "name", "status"]);
   const siteName = new Map(sites.map((s) => [s.id, s.name]));
   const openSites = new Set(roster.filter((r) => !r.unassigned_at).map((r) => r.site_id));
