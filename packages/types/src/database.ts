@@ -886,6 +886,64 @@ export type Database = {
           },
         ];
       };
+      material_vouchers: {
+        Row: {
+          created_at: string;
+          id: string;
+          in_transaction_id: string | null;
+          material_id: string;
+          note: string | null;
+          occurred_on: string;
+          org_id: string;
+          out_transaction_id: string;
+          party_id: string | null;
+          quantity: number;
+          recorded_by: string;
+          reverses_id: string | null;
+          site_id: string;
+          to_material_id: string | null;
+          to_site_id: string | null;
+          voucher_no: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: string;
+          in_transaction_id?: string | null;
+          material_id: string;
+          note?: string | null;
+          occurred_on: string;
+          org_id: string;
+          out_transaction_id: string;
+          party_id?: string | null;
+          quantity: number;
+          recorded_by: string;
+          reverses_id?: string | null;
+          site_id: string;
+          to_material_id?: string | null;
+          to_site_id?: string | null;
+          voucher_no: number;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          in_transaction_id?: string | null;
+          material_id?: string;
+          note?: string | null;
+          occurred_on?: string;
+          org_id?: string;
+          out_transaction_id?: string;
+          party_id?: string | null;
+          quantity?: number;
+          recorded_by?: string;
+          reverses_id?: string | null;
+          site_id?: string;
+          to_material_id?: string | null;
+          to_site_id?: string | null;
+          voucher_no?: number;
+        };
+        Relationships: [];
+      };
       materials: {
         Row: {
           created_at: string;
@@ -894,6 +952,7 @@ export type Database = {
           low_stock_threshold: number | null;
           name: string;
           org_id: string;
+          parent_id: string | null;
           site_id: string;
           unit: string;
           updated_at: string;
@@ -906,6 +965,7 @@ export type Database = {
           low_stock_threshold?: number | null;
           name: string;
           org_id: string;
+          parent_id?: string | null;
           site_id: string;
           unit: string;
           updated_at?: string;
@@ -3734,6 +3794,18 @@ export type Database = {
         };
         Returns: undefined;
       };
+      apply_material_voucher: {
+        Args: {
+          p_id: string;
+          p_material_id: string;
+          p_note?: string;
+          p_occurred_on: string;
+          p_party_id?: string;
+          p_quantity: number;
+          p_to_material_id?: string;
+        };
+        Returns: undefined;
+      };
       apply_material_transaction: {
         Args: {
           p_id: string;
@@ -3827,6 +3899,10 @@ export type Database = {
       };
       can_manage_site: { Args: { p_site_id: string }; Returns: boolean };
       can_manage_sites: { Args: { p_org_id: string }; Returns: boolean };
+      cancel_material_voucher: {
+        Args: { p_id: string; p_voucher_id: string };
+        Returns: undefined;
+      };
       can_record_on_site: { Args: { p_site_id: string }; Returns: boolean };
       can_review_site: { Args: { p_site_id: string }; Returns: boolean };
       can_see_amounts: { Args: { p_org_id: string }; Returns: boolean };

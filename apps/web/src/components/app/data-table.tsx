@@ -33,7 +33,8 @@ export function DataTable<T>({
   empty,
   sort,
   paging,
-  lang = "en"
+  lang = "en",
+  alertRow
 }: {
   caption: string;
   columns: readonly Column<T>[];
@@ -44,6 +45,8 @@ export function DataTable<T>({
   sort?: Sorting;
   paging?: Paging;
   lang?: Lang;
+  /** A row that needs action is filled red. */
+  alertRow?: (row: T) => boolean;
 }) {
   if (rows.length === 0) return <p className="ax-empty">{empty}</p>;
   const slice = paging ? pageSlice(rows.length, paging.page, paging.size ?? PAGE_SIZE) : null;
@@ -73,7 +76,7 @@ export function DataTable<T>({
           </thead>
           <tbody>
             {rows.map((row, at) => (
-              <tr key={rowKey(row)} className={slice && (at < slice.start || at >= slice.end) ? "ax-off-page" : undefined}>
+              <tr key={rowKey(row)} className={[slice && (at < slice.start || at >= slice.end) ? "ax-off-page" : "", alertRow?.(row) ? "ax-row-alert" : ""].filter(Boolean).join(" ") || undefined}>
                 {columns.map((c, i) =>
                   i === 0 ? (
                     <th key={c.key} scope="row" className={cellClass(c)}>
