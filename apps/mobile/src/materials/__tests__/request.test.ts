@@ -15,6 +15,7 @@ describe('buildRequest', () => {
       materialId: CEMENT,
       quantityMilli: 12500,
       note: 'for the slab',
+      neededBy: null,
     });
   });
 
