@@ -26,7 +26,8 @@ import {
   type BalanceRow,
   type MovementRow
 } from "@/lib/materials/stock";
-import { toRequestRow, type RequestRow } from "@/lib/materials/requests";
+import { toRequestRow, type RequestRow, REQUEST_SELECT } from "@/lib/materials/requests";
+import { requestPhotoUrls } from "@/lib/materials/photo-urls";
 import { createMaterial, updateMaterial } from "./actions";
 import { Requests } from "./requests";
 
@@ -112,7 +113,7 @@ export default async function MaterialsPage({
     requestSite
       ? supabase
           .from("material_requests")
-          .select("id, material_id, quantity, note, status, requested_at, reason")
+          .select(REQUEST_SELECT)
           .eq("site_id", requestSite)
           .order("requested_at", { ascending: false })
           .limit(LIMIT)
@@ -140,6 +141,7 @@ export default async function MaterialsPage({
   const alerts = many<AlertRow>(alertData, toAlertRow);
   const requests = many<RequestRow>(requestData, toRequestRow);
   const movements = many<MovementRow>(movementData, toMovementRow);
+  const photoUrls = await requestPhotoUrls(supabase, requests.items.map((r) => r.photo));
   const materialOf = new Map(balances.items.map((b) => [b.material_id, { name: b.name, unit: b.unit }]));
   // The material_alerts view decides what is low or below zero; a row is marked from it.
   const alertOf = new Map(alerts.items.map((a) => [a.material_id, a.alert]));
@@ -293,7 +295,7 @@ export default async function MaterialsPage({
           </Card>
 
           {requestSite && (
-            <Requests lang={lang} org={org} siteId={site.id} rows={requests.items} materials={materialOf} canReview={canReview === true} />
+            <Requests lang={lang} org={org} rows={requests.items} materials={materialOf} canReview={() => canReview === true} photoUrls={photoUrls} />
           )}
 
           <Card title={t("ma.add")} id="ma-add">

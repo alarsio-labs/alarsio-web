@@ -662,10 +662,102 @@ export type Database = {
           },
         ];
       };
+      material_request_photos: {
+        Row: {
+          content_type: string;
+          created_at: string;
+          id: string;
+          org_id: string;
+          request_id: string;
+          site_id: string;
+          size_bytes: number;
+          storage_path: string;
+          uploaded_by: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          content_type: string;
+          created_at?: string;
+          id?: string;
+          org_id: string;
+          request_id: string;
+          site_id: string;
+          size_bytes: number;
+          storage_path: string;
+          uploaded_by?: string;
+        };
+        Update: {
+          content_type?: string;
+          created_at?: string;
+          id?: string;
+          org_id?: string;
+          request_id?: string;
+          site_id?: string;
+          size_bytes?: number;
+          storage_path?: string;
+          uploaded_by?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "material_request_photos_request_fk";
+            columns: ["request_id", "site_id", "org_id"];
+            isOneToOne: true;
+            referencedRelation: "material_requests";
+            referencedColumns: ["id", "site_id", "org_id"];
+          },
+        ];
+      };
+      material_request_receipts: {
+        Row: {
+          id: string;
+          linked_at: string;
+          linked_by: string;
+          org_id: string;
+          request_id: string;
+          site_id: string;
+          transaction_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          id?: string;
+          linked_at?: string;
+          linked_by?: string;
+          org_id: string;
+          request_id: string;
+          site_id: string;
+          transaction_id: string;
+        };
+        Update: {
+          id?: string;
+          linked_at?: string;
+          linked_by?: string;
+          org_id?: string;
+          request_id?: string;
+          site_id?: string;
+          transaction_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "material_request_receipts_request_fk";
+            columns: ["request_id", "site_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "material_requests";
+            referencedColumns: ["id", "site_id", "org_id"];
+          },
+          {
+            foreignKeyName: "material_request_receipts_transaction_id_fkey";
+            columns: ["transaction_id"];
+            isOneToOne: true;
+            referencedRelation: "material_transactions";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       material_requests: {
         Row: {
           id: string;
           material_id: string;
+          needed_by: string | null;
           note: string | null;
           org_id: string;
           quantity: number;
@@ -681,6 +773,7 @@ export type Database = {
         Insert: {
           id?: string;
           material_id: string;
+          needed_by?: string | null;
           note?: string | null;
           org_id: string;
           quantity: number;
@@ -695,6 +788,7 @@ export type Database = {
         Update: {
           id?: string;
           material_id?: string;
+          needed_by?: string | null;
           note?: string | null;
           org_id?: string;
           quantity?: number;

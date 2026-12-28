@@ -73,15 +73,16 @@ export async function updateMaterial(form: FormData) {
   redirect(`${back}&saved=1`);
 }
 
-// The owner or a project manager on the site approves or rejects a supervisor's request
-// (ADR-063). review_material_request() checks the caller and the reason itself. Approving
+// The owner or a project manager on the site approves, marks sent or rejects a supervisor's request
+// (ADR-063, #476). review_material_request() checks the caller and the reason itself. Approving
 // moves no stock, and a request is never updated from here.
 export async function reviewMaterialRequest(form: FormData) {
-  const { back } = ids(form);
+  const { org, back: sitePage } = ids(form);
+  const back = field(form, "from") === "requests" ? `/requests?org=${org}` : sitePage;
   const request = field(form, "request_id");
   const decision = field(form, "decision");
   if (request === null || !UUID.test(request)) redirect("/dashboard");
-  if (decision !== "approved" && decision !== "rejected") redirect("/dashboard");
+  if (decision !== "approved" && decision !== "sent" && decision !== "rejected") redirect("/dashboard");
 
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc("review_material_request", {
@@ -92,5 +93,6 @@ export async function reviewMaterialRequest(form: FormData) {
   if (error) redirect(`${back}&error=${requestErrorCode(error.code)}`);
 
   revalidatePath("/materials");
+  revalidatePath("/requests");
   redirect(`${back}&saved=1`);
 }

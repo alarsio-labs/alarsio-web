@@ -283,9 +283,10 @@ export const SYNCED_KEEP_DAYS = 90;
 
 // A photo is two sends: the record, then its file (#81, ADR-088). A file still to go keeps the
 // record waiting, and a refused one needs attention.
-const PHOTO_ENTITIES = `('report_photos', 'money_photos')`;
+const PHOTO_ENTITIES = `('report_photos', 'money_photos', 'material_request_photos')`;
 const PHOTO_FILES = `(select record_id, state from report_photo_files
-  union all select record_id, state from money_photo_files)`;
+  union all select record_id, state from money_photo_files
+  union all select record_id, state from material_request_photo_files)`;
 const SEND_STATUS = `case when status = 'synced' and entity in ${PHOTO_ENTITIES} then coalesce(
   (select case f.state when 'waiting' then 'pending' when 'refused' then 'rejected' end
      from ${PHOTO_FILES} f where f.record_id = outbox.record_id), 'synced') else status end`;
@@ -516,6 +517,16 @@ export async function requeueModuleOff(db: DeviceDb, authorId: string, now: Date
             join mirror_modules o on o.org_id = s.org_id and o.module = 'material_requests')`,
     [now.toISOString(), authorId.toLowerCase()],
   );
+  // A photo or a receipt link of a request names its site.
+  const extras = await db.run(
+    `update outbox set status = 'pending', dirty = 0, reason = null, attempts = 0, next_attempt_at = null, updated_at = ?
+      where entity in ('material_request_photos', 'material_request_receipts') and status = 'rejected'
+        and reason = 'module_off' and author_id = ?
+        and lower(json_extract(payload, '$.site_id')) in (
+          select s.id from mirror_sites s
+            join mirror_modules o on o.org_id = s.org_id and o.module = 'material_requests')`,
+    [now.toISOString(), authorId.toLowerCase()],
+  );
   const expenses = await db.run(
     `update outbox set status = 'pending', dirty = 0, reason = null, attempts = 0, next_attempt_at = null, updated_at = ?
       where entity = 'cash_entries' and status = 'rejected' and reason = 'module_off' and author_id = ?
@@ -524,7 +535,7 @@ export async function requeueModuleOff(db: DeviceDb, authorId: string, now: Date
             join mirror_modules o on o.org_id = s.org_id and o.module = 'other_expenses')`,
     [now.toISOString(), authorId.toLowerCase()],
   );
-  return changes + expenses.changes;
+  return changes + extras.changes + expenses.changes;
 }
 
 function isResultRow(result: unknown): result is SyncResultRow {

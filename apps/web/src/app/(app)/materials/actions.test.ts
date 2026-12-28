@@ -196,7 +196,12 @@ describe("reviewMaterialRequest (ADR-063)", () => {
     expect(db.rpcs).toEqual([
       { fn: "review_material_request", args: { p_request_id: REQUEST, p_decision: "approved", p_reason: null } },
     ]);
-    expect(db.revalidated).toEqual(["/materials"]);
+    expect(db.revalidated).toEqual(["/materials", "/requests"]);
+  });
+
+  it("marks sent, and goes back to the requests page when asked from there", async () => {
+    expect(await target(() => reviewMaterialRequest(decided({ decision: "sent", from: "requests" })))).toBe(`/requests?org=${ORG}&saved=1`);
+    expect(db.rpcs[0]!.args).toEqual({ p_request_id: REQUEST, p_decision: "sent", p_reason: null });
   });
 
   it("passes the reason when rejecting, and nothing else", async () => {

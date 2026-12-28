@@ -278,8 +278,9 @@ begin
   exception when insufficient_privilege then refused := refused + 1; end;
   begin delete from public.material_transactions where id = 'c1000000-0000-0000-0000-000000000002';
   exception when insufficient_privilege then refused := refused + 1; end;
+  -- The receipt link's foreign key (#476) now refuses a truncate before the trigger can.
   begin truncate public.material_transactions;
-  exception when insufficient_privilege then refused := refused + 1; end;
+  exception when insufficient_privilege or feature_not_supported then refused := refused + 1; end;
   perform test_assert(refused = 3, 'update, delete and truncate are refused even for the table owner');
 
   refused := 0;

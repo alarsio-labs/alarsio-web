@@ -84,7 +84,7 @@ describe('day slip (#183)', () => {
       report_status: [],
       advances: [{ id: 'ad000000-0000-4000-8000-000000000001', site_id: SITE.id, worker_id: RAM, paid_on: DAY, amount_paise: 20000, note: null, reverses_id: null }],
       work_items: [],
-      expense_heads: [],
+      expense_heads: [], material_requests: [],
       cash_entries: [
         { id: 'ca000000-0000-4000-8000-000000000001', site_id: SITE.id, entry_date: DAY, category: 'wages', amount_paise: 30000, note: null, reverses_id: null, source: 'site' },
         { id: 'ca000000-0000-4000-8000-000000000002', site_id: SITE.id, entry_date: DAY, category: 'received', amount_paise: 100000, note: null, reverses_id: null, source: 'site' },
