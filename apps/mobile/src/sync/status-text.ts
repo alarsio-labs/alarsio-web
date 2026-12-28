@@ -25,6 +25,8 @@ const ENTITY_LABELS = {
   party_entries: 'sync.entity.party_entries',
   payment_requests: 'sync.entity.payment_requests',
   money_photos: 'sync.entity.money_photos',
+  material_request_photos: 'sync.entity.material_request_photos',
+  material_request_receipts: 'sync.entity.material_request_receipts',
 } as const satisfies Record<SyncEntity, string>;
 
 export function entityLabel(entity: SyncEntity): string {

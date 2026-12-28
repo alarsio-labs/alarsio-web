@@ -77,6 +77,12 @@ const PATHS: Record<string, ReactNode> = {
       <path d="M20 20l-4-4" />
     </>
   ),
+  requests: (
+    <>
+      <path d="M9 4h6v3H9zM9 5H5v16h14V5h-4" />
+      <path d="M8 12h8M8 16h5" />
+    </>
+  ),
   parties: (
     <>
       <circle cx="9" cy="8" r="3" />

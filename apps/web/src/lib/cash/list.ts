@@ -17,7 +17,7 @@ export async function readCashStatement(
   // A cancellation has the same day as its entry, so a date range keeps the pair together.
   let entryQuery = supabase
     .from("cash_entries")
-    .select("id, entry_date, category, amount_paise, note, reverses_id, source, recorded_by")
+    .select("id, entry_date, category, amount_paise, note, reverses_id, source, recorded_by, head, quantity, rate_paise")
     .eq("site_id", siteId);
   let advanceQuery = supabase
     .from("worker_advance_lines")
@@ -77,22 +77,27 @@ export async function readCashStatement(
 
 export const PHOTO_URL_SECONDS = 3600;
 
-/** Payment request id to short-lived links to its photos. A failure gives no links, so the list still loads. */
-export async function readRequestPhotos(supabase: SupabaseClient, requestIds: readonly string[], siteId?: string) {
+/**
+ * Payment request or expense id to short-lived links to its photos. A failure gives no links, so the
+ * list still loads.
+ */
+export async function readRecordPhotos(supabase: SupabaseClient, siteId: string | null, recordIds: readonly string[]) {
   const links = new Map<string, string[]>();
-  if (requestIds.length === 0) return { links, failed: false };
-  const all = supabase.from("money_photos").select("request_id, storage_path").order("created_at");
-  // The ids go in the URL, so a long list reads by its site instead.
-  const { data, error } = await (siteId ? all.eq("site_id", siteId).not("request_id", "is", null) : all.in("request_id", requestIds));
-  const wanted = new Set(requestIds);
-  const photos = ((data ?? []) as { request_id: string; storage_path: string }[]).filter((p) => wanted.has(p.request_id));
+  if (recordIds.length === 0) return { links, failed: false };
+  const all = supabase.from("money_photos").select("request_id, cash_entry_id, storage_path").order("created_at");
+  // With no site, the ids are request ids. They go in the URL, so a long list reads by its site.
+  const { data, error } = await (siteId ? all.eq("site_id", siteId).is("bill_id", null) : all.in("request_id", recordIds));
+  const wanted = new Set(recordIds);
+  const photos = ((data ?? []) as { request_id: string | null; cash_entry_id: string | null; storage_path: string }[])
+    .map((p) => ({ record: p.request_id ?? p.cash_entry_id ?? "", storage_path: p.storage_path }))
+    .filter((p) => wanted.has(p.record));
   if (error || photos.length === 0) return { links, failed: Boolean(error) };
 
   const signed = await supabase.storage.from("money-photos").createSignedUrls(photos.map((p) => p.storage_path), PHOTO_URL_SECONDS);
   const urlOf = new Map((signed.data ?? []).flatMap((s) => (s.signedUrl && s.path ? [[s.path, s.signedUrl] as const] : [])));
   for (const photo of photos) {
     const url = urlOf.get(photo.storage_path);
-    if (url) links.set(photo.request_id, [...(links.get(photo.request_id) ?? []), url]);
+    if (url) links.set(photo.record, [...(links.get(photo.record) ?? []), url]);
   }
   return { links, failed: urlOf.size < photos.length };
 }

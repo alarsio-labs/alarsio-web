@@ -20,7 +20,7 @@ export const PULL_PAGE_SIZE = 1000;
 /** A safety stop, far above any real size, so a misbehaving server cannot loop a pull forever. */
 const MAX_PAGES = 1000;
 
-export type MirrorKind = 'sites' | 'materials' | 'roster' | 'approved_days' | 'report_status' | 'month_entries' | 'advances' | 'cash_entries' | 'parties' | 'party_entries' | 'payment_requests' | 'work_items';
+export type MirrorKind = 'sites' | 'materials' | 'roster' | 'approved_days' | 'report_status' | 'month_entries' | 'advances' | 'cash_entries' | 'parties' | 'party_entries' | 'payment_requests' | 'work_items' | 'expense_heads' | 'material_requests';
 
 /** The column each source is ordered and paged by. */
 const KEY_FIELD: Record<MirrorKind, string> = {
@@ -35,7 +35,9 @@ const KEY_FIELD: Record<MirrorKind, string> = {
   parties: 'id',
   party_entries: 'id',
   payment_requests: 'id',
+  expense_heads: 'id',
   work_items: 'id',
+  material_requests: 'id',
 };
 
 export interface MirrorSource {
@@ -57,7 +59,7 @@ export interface MirrorSource {
 }
 
 /** The add-on modules this app has screens for. */
-const ADD_ON_MODULES = ['material_requests'] as const;
+const ADD_ON_MODULES = ['material_requests', 'other_expenses'] as const;
 export type AddOnModule = (typeof ADD_ON_MODULES)[number];
 
 export type PullResult =
@@ -204,6 +206,9 @@ export interface MirroredCashEntry {
   amountPaise: number;
   note: string | null;
   reversesId: string | null;
+  head?: string;
+  quantity?: number;
+  ratePaise?: number;
   /** Paid by the office: shown in the book, but not part of the site's box (ADR-085). */
   office: boolean;
 }
@@ -260,6 +265,8 @@ export async function runPull(
   let party: { parties: MirroredParty[]; entries: MirroredPartyEntry[] } | null;
   let requests: MirroredRequest[] | null;
   let work: WorkItem[] | null;
+  let heads: ExpenseHead[] | null;
+  let asks: MirroredAsk[] | null;
   // Null: the server could not be asked, so the last answer stands.
   let hidden: boolean | null;
   let modules: [orgId: string, module: AddOnModule][] | null;
@@ -287,6 +294,8 @@ export async function runPull(
     party = parties && partyEntries ? { parties, entries: partyEntries } : null;
     requests = await fetchOptional(source, 'payment_requests', userId, pageSize, toMirroredRequest);
     work = await fetchOptional(source, 'work_items', userId, pageSize, toWorkItem);
+    heads = await fetchOptional(source, 'expense_heads', userId, pageSize, toExpenseHead);
+    asks = await fetchOptional(source, 'material_requests', userId, pageSize, toMirroredAsk);
 
     // Still the same user? A sign-out that landed while the pages were coming in
     // must not be undone by a write of that user's data afterwards. This narrows
@@ -312,6 +321,7 @@ export async function runPull(
   party = party && { parties: party.parties, entries: party.entries.filter((e) => siteIds.has(e.siteId)) };
   requests = requests?.filter((r) => siteIds.has(r.siteId)) ?? null;
   work = work?.filter((w) => siteIds.has(w.siteId)) ?? null;
+  asks = asks?.filter((a) => siteIds.has(a.siteId)) ?? null;
 
   const owner = userId.toLowerCase();
   try {
@@ -332,11 +342,21 @@ export async function runPull(
     const keepRequests = requests === null && before?.userId === owner;
     const keepWork = work === null && before?.userId === owner;
     const keepModules = modules === null && before?.userId === owner;
+    const keepHeads = heads === null && before?.userId === owner;
+    const keepAsks = asks === null && before?.userId === owner;
     const monthRefreshedAt = now().toISOString();
     await db.transaction(async () => {
-      await deleteMirrors(db, keepMonth, keepAdvances, keepCash, keepParty, keepRequests, keepWork, keepModules);
+      await deleteMirrors(db, keepMonth, keepAdvances, keepCash, keepParty, keepRequests, keepWork, keepModules, keepHeads, keepAsks);
       for (const row of modules ?? []) await db.run(`insert into mirror_modules (org_id, module) values (?, ?)`, row);
       if (hide) await db.run(`delete from mirror_party_entries`);
+      for (const h of heads ?? []) await db.run(`insert into mirror_expense_heads (id, org_id, name) values (?, ?, ?)`, [h.id, h.orgId, h.name]);
+      for (const a of asks ?? []) {
+        await db.run(
+          `insert into mirror_material_requests (id, site_id, material_id, quantity_milli, note, needed_by, status, reason, requested_at, received)
+           values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          [a.id, a.siteId, a.materialId, a.quantityMilli, a.note, a.neededBy, a.status, a.reason, a.requestedAt, a.received ? 1 : 0],
+        );
+      }
       for (const s of sites) {
         await db.run(
           `insert into mirror_sites (id, org_id, name, address, latitude, longitude, geofence_radius_m, status, approval_status)
@@ -413,9 +433,9 @@ export async function runPull(
       for (let i = 0; i < freshCash.length; i += 100) {
         const chunk = freshCash.slice(i, i + 100);
         await db.run(
-          `insert into mirror_cash_entries (id, site_id, entry_date, category, amount_paise, note, reverses_id, source)
-           values ${chunk.map(() => '(?, ?, ?, ?, ?, ?, ?, ?)').join(', ')}`,
-          chunk.flatMap((c) => [c.id, c.siteId, c.entryDate, c.category, c.amountPaise, c.note, c.reversesId, c.office ? 'office' : 'site']),
+          `insert into mirror_cash_entries (id, site_id, entry_date, category, amount_paise, note, reverses_id, source, head, quantity, rate_paise)
+           values ${chunk.map(() => '(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)').join(', ')}`,
+          chunk.flatMap((c) => [c.id, c.siteId, c.entryDate, c.category, c.amountPaise, c.note, c.reversesId, c.office ? 'office' : 'site', c.head ?? null, c.quantity ?? null, c.ratePaise ?? null]),
         );
       }
       if (keepParty) await db.run(`delete from mirror_party_entries where site_id not in (select id from mirror_sites)`);
@@ -845,8 +865,11 @@ export async function readSiteCashEntries(db: DeviceDb, userId: string, siteId: 
     note: string | null;
     reverses_id: string | null;
     source: 'site' | 'office';
+    head: string | null;
+    quantity: number | null;
+    rate_paise: number | null;
   }>(
-    `select id, site_id, entry_date, category, amount_paise, note, reverses_id, source from mirror_cash_entries
+    `select id, site_id, entry_date, category, amount_paise, note, reverses_id, source, head, quantity, rate_paise from mirror_cash_entries
       where site_id = ? order by entry_date desc, id`,
     [siteId],
   );
@@ -859,6 +882,7 @@ export async function readSiteCashEntries(db: DeviceDb, userId: string, siteId: 
     note: r.note,
     reversesId: r.reverses_id,
     office: r.source === 'office',
+    ...expenseParts(r.head, r.quantity, r.rate_paise),
   }));
 }
 
@@ -1011,7 +1035,7 @@ async function fetchOptional<T>(
   }
 }
 
-async function deleteMirrors(db: DeviceDb, keepMonth = false, keepAdvances = false, keepCash = false, keepParty = false, keepRequests = false, keepWork = false, keepModules = false): Promise<void> {
+async function deleteMirrors(db: DeviceDb, keepMonth = false, keepAdvances = false, keepCash = false, keepParty = false, keepRequests = false, keepWork = false, keepModules = false, keepHeads = false, keepAsks = false): Promise<void> {
   await db.run(`delete from mirror_sites`);
   await db.run(`delete from mirror_materials`);
   await db.run(`delete from mirror_roster`);
@@ -1027,6 +1051,8 @@ async function deleteMirrors(db: DeviceDb, keepMonth = false, keepAdvances = fal
   if (!keepRequests) await db.run(`delete from mirror_payment_requests`);
   if (!keepWork) await db.run(`delete from mirror_work_items`);
   if (!keepModules) await db.run(`delete from mirror_modules`);
+  if (!keepHeads) await db.run(`delete from mirror_expense_heads`);
+  if (!keepAsks) await db.run(`delete from mirror_material_requests`);
   await db.run(`delete from mirror_state`);
 }
 
@@ -1377,7 +1403,90 @@ function toMirroredCashEntry(v: unknown): MirroredCashEntry {
     note: v.note,
     reversesId: v.reverses_id === null ? null : v.reverses_id.toLowerCase(),
     office: v.source === 'office',
+    ...expenseParts(v.head, v.quantity, v.rate_paise),
   };
+}
+
+/** The expense fields of a cash row, left out of an entry that is not an expense. */
+function expenseParts(head: unknown, quantity: unknown, ratePaise: unknown): { head?: string; quantity?: number; ratePaise?: number } {
+  if (!isText(head)) return {};
+  return { head, ...(isNum(quantity) && isNum(ratePaise) ? { quantity, ratePaise } : {}) };
+}
+
+export interface ExpenseHead {
+  id: string;
+  orgId: string;
+  name: string;
+}
+
+export interface MirroredAsk {
+  id: string;
+  siteId: string;
+  materialId: string;
+  quantityMilli: number;
+  note: string | null;
+  neededBy: string | null;
+  status: 'pending' | 'approved' | 'sent' | 'rejected';
+  reason: string | null;
+  requestedAt: string;
+  /** A receipt is linked to it (#476). */
+  received: boolean;
+}
+
+const ASK_STATUSES = ['pending', 'approved', 'sent', 'rejected'] as const;
+
+function toMirroredAsk(v: unknown): MirroredAsk {
+  if (!isRow(v) || !isId(v.id) || !isId(v.site_id) || !isId(v.material_id) || !isText(v.requested_at)) return bad('material_requests');
+  const status = ASK_STATUSES.find((x) => x === v.status);
+  const quantity = Number(v.quantity);
+  if (!status || !Number.isFinite(quantity)) return bad('material_requests');
+  const textOrNull = (x: unknown) => (isText(x) ? x : null);
+  return {
+    id: v.id,
+    siteId: v.site_id,
+    materialId: v.material_id,
+    quantityMilli: Math.round(quantity * 1000),
+    note: textOrNull(v.note),
+    neededBy: textOrNull(v.needed_by),
+    status,
+    reason: textOrNull(v.reason),
+    requestedAt: v.requested_at,
+    received: Array.isArray(v.material_request_receipts) && v.material_request_receipts.length > 0,
+  };
+}
+
+/** The site's material requests as of the last pull, newest first. */
+export async function readMirroredAsks(db: DeviceDb, userId: string, siteId: string): Promise<MirroredAsk[]> {
+  if (!(await ownedBy(db, userId))) return [];
+  const rows = await db.all<{ id: string; material_id: string; quantity_milli: number; note: string | null; needed_by: string | null; status: MirroredAsk['status']; reason: string | null; requested_at: string; received: number }>(
+    `select id, material_id, quantity_milli, note, needed_by, status, reason, requested_at, received
+       from mirror_material_requests where site_id = ? order by requested_at desc, id`,
+    [siteId],
+  );
+  return rows.map((r) => ({
+    id: r.id,
+    siteId,
+    materialId: r.material_id,
+    quantityMilli: r.quantity_milli,
+    note: r.note,
+    neededBy: r.needed_by,
+    status: r.status,
+    reason: r.reason,
+    requestedAt: r.requested_at,
+    received: r.received === 1,
+  }));
+}
+
+function toExpenseHead(v: unknown): ExpenseHead {
+  if (!isRow(v) || !isId(v.id) || !isId(v.org_id) || !isText(v.name)) return bad('expense_heads');
+  return { id: v.id.toLowerCase(), orgId: v.org_id.toLowerCase(), name: v.name };
+}
+
+/** The owner's own heads for one organisation, by name. Empty for anyone but the mirror's owner. */
+export async function readExpenseHeads(db: DeviceDb, userId: string, orgId: string | null): Promise<string[]> {
+  if (orgId === null || !(await ownedBy(db, userId))) return [];
+  const rows = await db.all<{ name: string }>(`select name from mirror_expense_heads where org_id = ? order by name`, [orgId]);
+  return rows.map((r) => r.name);
 }
 
 const nonBlank = (text: string | null): string | null => (text === null || text.trim() === '' ? null : text);

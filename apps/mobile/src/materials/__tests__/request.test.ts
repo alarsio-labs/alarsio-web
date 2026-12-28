@@ -15,6 +15,7 @@ describe('buildRequest', () => {
       materialId: CEMENT,
       quantityMilli: 12500,
       note: 'for the slab',
+      neededBy: null,
     });
   });
 
@@ -45,19 +46,20 @@ describe('buildRequest', () => {
 
 describe('the payload sync_material_requests reads', () => {
   it('is the material, the quantity as a number, and the note only when there is one', () => {
-    expect(buildRequestPayload({ materialId: CEMENT, quantityMilli: 12500, note: null })).toEqual({
+    expect(buildRequestPayload({ materialId: CEMENT, quantityMilli: 12500, note: null, neededBy: null })).toEqual({
       material_id: CEMENT,
       quantity: 12.5,
     });
-    expect(buildRequestPayload({ materialId: CEMENT, quantityMilli: 40000, note: 'Urgent' })).toEqual({
+    expect(buildRequestPayload({ materialId: CEMENT, quantityMilli: 40000, note: 'Urgent', neededBy: '2026-10-25' })).toEqual({
       material_id: CEMENT,
       quantity: 40,
       note: 'Urgent',
+      needed_by: '2026-10-25',
     });
   });
 
   it('reads back what it wrote, and refuses anything that is not a request', () => {
-    const request = { materialId: CEMENT, quantityMilli: 12500, note: 'Urgent' };
+    const request = { materialId: CEMENT, quantityMilli: 12500, note: 'Urgent', neededBy: '2026-10-25' };
     expect(parseRequestPayload(buildRequestPayload(request))).toEqual(request);
     expect(parseRequestPayload({ material_id: '', quantity: 1 })).toBeNull();
     expect(parseRequestPayload({ material_id: CEMENT, quantity: '1' })).toBeNull();
@@ -68,6 +70,7 @@ describe('the payload sync_material_requests reads', () => {
       materialId: CEMENT,
       quantityMilli: 1000,
       note: null,
+      neededBy: null,
     });
   });
 });

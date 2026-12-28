@@ -18,7 +18,10 @@ import {
   parseQuantity,
 } from '../materials/movement';
 import { loadSiteMaterials, saveMovement, type SiteMaterial, type SiteMaterials } from '../materials/movement-store';
-import { loadSiteRequests, saveRequest, type SiteRequest } from '../materials/request-store';
+import { addRequestPhoto, linkReceipt, loadSiteRequests, saveRequest, type SiteRequest } from '../materials/request-store';
+import type { PickResult } from '../reports/photo-device';
+import { photoErrorText } from '../reports/photo';
+import type { PhotoFiles } from '../reports/photo-store';
 import { istDate, readModuleOn, readSites, type MirrorSite } from '../sync/pull';
 import { ageText } from '../sync/status-text';
 import { space } from '../theme';
@@ -30,6 +33,7 @@ import { FadeIn, useNewRows } from '../ui/motion';
 import { Screen } from '../ui/Screen';
 import { Skeleton } from '../ui/Skeleton';
 import { StatusBadge } from '../ui/StatusBadge';
+import { SummaryCard } from '../ui/SummaryCard';
 import { Text } from '../ui/Text';
 import { TextField } from '../ui/TextField';
 import { useTheme } from '../ui/useTheme';
@@ -48,6 +52,8 @@ export interface SiteMaterialsScreenProps {
   now?: () => Date;
   /** Opens the date picker. Tests pass a fake; the default is the phone's own picker. */
   openDatePicker?: OpenDatePicker;
+  /** Where a request's photo is taken and kept. Without it, no photo can be added. */
+  photos?: { files: PhotoFiles; pick: (source: 'camera' | 'library') => Promise<PickResult> };
   /** How often the screen re-reads the outbox to show a verdict. 0 turns it off. */
   pollMs?: number;
 }
@@ -64,13 +70,19 @@ interface Form {
   quantity: string;
   reason: string;
   occurredOn: string;
+  /** The request this receipt answers (#476). */
+  requestId?: string;
 }
 
 interface RequestForm {
   materialId: string;
   quantity: string;
   note: string;
+  neededBy: string | null;
+  photoUri: string | null;
 }
+
+const DECISION_TONE = { pending: 'wait', approved: 'ok', sent: 'ok', rejected: 'attention' } as const;
 
 /** Whether this entry, on its own, takes the estimate below zero. */
 function takesBelowZero(material: SiteMaterial, form: Form): boolean {
@@ -81,7 +93,7 @@ function takesBelowZero(material: SiteMaterial, form: Form): boolean {
   return delta < 0 && material.estimateMilli + delta < 0;
 }
 
-export function SiteMaterialsScreen({ openDb, userId, siteId, now = () => new Date(), pollMs = 3000, openDatePicker }: SiteMaterialsScreenProps) {
+export function SiteMaterialsScreen({ openDb, userId, siteId, now = () => new Date(), pollMs = 3000, openDatePicker, photos }: SiteMaterialsScreenProps) {
   const { t } = useTranslation();
   const { colors, tone } = useTheme();
   const [db, setDb] = useState<DeviceDb | null>(null);
@@ -168,16 +180,24 @@ export function SiteMaterialsScreen({ openDb, userId, siteId, now = () => new Da
 
   function openRequest(material: SiteMaterial) {
     setMessage(null);
-    setRequestForm({ materialId: material.id, quantity: '', note: '' });
+    setRequestForm({ materialId: material.id, quantity: '', note: '', neededBy: null, photoUri: null });
   }
 
   async function sendRequest() {
     if (busy.current || !db || !requestForm) return;
     busy.current = true;
     try {
-      await saveRequest(db, userId, requestForm, now());
+      const { recordId } = await saveRequest(db, userId, requestForm, now());
+      // The request is saved whatever happens to its photo.
+      let photoFailed: string | null = null;
+      if (requestForm.photoUri !== null && photos) {
+        await addRequestPhoto(db, userId, siteId, recordId, requestForm.photoUri, photos.files, now()).catch((error: unknown) => {
+          photoFailed = photoErrorText(error);
+        });
+      }
       if (!alive.current) return;
       close();
+      setMessage(photoFailed);
       await refresh();
     } catch (error) {
       if (alive.current) setMessage(errorText(error));
@@ -192,12 +212,15 @@ export function SiteMaterialsScreen({ openDb, userId, siteId, now = () => new Da
     busy.current = true;
     try {
       if (form.kind === null) throw new MovementError('kind_invalid');
-      await saveMovement(
+      const { recordId } = await saveMovement(
         db,
         userId,
         { materialId: form.materialId, kind: form.kind, quantity: form.quantity, reason: form.reason, occurredOn: form.occurredOn },
         now(),
       );
+      if (form.requestId !== undefined && form.kind === 'receipt') {
+        await linkReceipt(db, userId, siteId, form.requestId, recordId, now());
+      }
       if (!alive.current) return;
       setMessage(null);
       setForm(null);
@@ -211,6 +234,29 @@ export function SiteMaterialsScreen({ openDb, userId, siteId, now = () => new Da
 
   const patch = (change: Partial<Form>) => setForm((f) => (f ? { ...f, ...change } : f));
   const patchRequest = (change: Partial<RequestForm>) => setRequestForm((f) => (f ? { ...f, ...change } : f));
+
+  // The receipt form, filled from the request; the supervisor changes the quantity if less arrived.
+  function receive(r: SiteRequest) {
+    setMessage(null);
+    setMoreKinds(false);
+    setRequestForm(null);
+    setForm({
+      materialId: r.request.materialId,
+      kind: 'receipt',
+      quantity: formatMilli(r.request.quantityMilli).replace(/,/g, ''),
+      reason: '',
+      occurredOn: istDate(now().toISOString()),
+      requestId: r.recordId,
+    });
+  }
+
+  async function takePhoto() {
+    if (!photos) return;
+    const result = await photos.pick('camera');
+    if (!alive.current) return;
+    if (result.kind === 'picked') patchRequest({ photoUri: result.uri });
+    else if (result.kind !== 'cancelled') setMessage(t(result.kind === 'denied' ? 'siteMaterials.photoDenied' : 'siteMaterials.photoFailed'));
+  }
 
   const recording = Boolean(form && selected);
   const requesting = !recording && Boolean(requestForm && requested);
@@ -253,6 +299,8 @@ export function SiteMaterialsScreen({ openDb, userId, siteId, now = () => new Da
           {data.materials.length === 0 && (
             <EmptyState title={t('siteMaterials.empty')} hint={t('siteMaterials.emptyHint')} />
           )}
+
+          {data.materials.length > 0 && <SummaryCard label={t('siteMaterials.total')} value={String(data.materials.length)} />}
 
           {data.materials.map((m) => (
             <Card key={m.id}>
@@ -357,9 +405,38 @@ export function SiteMaterialsScreen({ openDb, userId, siteId, now = () => new Da
                   maxLength={500}
                   multiline
                 />
+                {requestForm.neededBy === null ? (
+                  <Button kind="secondary" label={t('siteMaterials.addNeededBy')} onPress={() => patchRequest({ neededBy: istDate(now().toISOString()) })} />
+                ) : (
+                  <>
+                    <Text variant="small" bold color={colors.muted}>
+                      {t('siteMaterials.neededBy')}
+                    </Text>
+                    <DatePickerField
+                      value={requestForm.neededBy}
+                      max="2099-12-31"
+                      onChange={(neededBy) => patchRequest({ neededBy })}
+                      openPicker={openDatePicker}
+                    />
+                  </>
+                )}
+                {photos && (
+                  <Button
+                    kind="secondary"
+                    icon={requestForm.photoUri === null ? undefined : 'ok'}
+                    label={requestForm.photoUri === null ? t('siteMaterials.addPhoto') : t('siteMaterials.photoAdded')}
+                    onPress={() => void takePhoto()}
+                  />
+                )}
                 <Button kind="secondary" label={t('siteMaterials.cancel')} onPress={close} />
               </Card>
             </FadeIn>
+          )}
+
+          {!recording && !requesting && message && (
+            <Text color={tone.attention.text} accessibilityLiveRegion="polite">
+              {message}
+            </Text>
           )}
 
           {load.requests.length > 0 && (
@@ -383,9 +460,28 @@ export function SiteMaterialsScreen({ openDb, userId, siteId, now = () => new Da
                     {t('siteMaterials.requestNoteLine', { note: r.request.note })}
                   </Text>
                 )}
+                {r.request.neededBy !== null && (
+                  <Text variant="small" color={colors.muted}>
+                    {t('siteMaterials.neededByLine', { day: r.request.neededBy })}
+                  </Text>
+                )}
                 <View accessibilityLiveRegion="polite">
-                  <StatusBadge tone={status.tone} label={status.text} />
+                  {r.received ? (
+                    <StatusBadge tone="ok" label={t('siteMaterials.state.received')} />
+                  ) : r.decision === null || r.status !== 'synced' ? (
+                    <StatusBadge tone={status.tone} label={status.text} />
+                  ) : (
+                    <StatusBadge tone={DECISION_TONE[r.decision]} label={t(`siteMaterials.state.${r.decision}`)} />
+                  )}
                 </View>
+                {r.decision === 'rejected' && r.declinedFor !== null && (
+                  <Text variant="small" color={colors.muted}>
+                    {r.declinedFor}
+                  </Text>
+                )}
+                {!r.received && (r.decision === 'approved' || r.decision === 'sent') && form === null && requestForm === null && (
+                  <Button kind="secondary" label={t('siteMaterials.receive', { name: r.materialName })} onPress={() => receive(r)} />
+                )}
               </Card>
             );
           })}
@@ -426,7 +522,7 @@ export function SiteMaterialsScreen({ openDb, userId, siteId, now = () => new Da
       <LeaveGuard
         dirty={
           (!!form && (form.kind !== null || form.quantity !== '' || form.reason !== '')) ||
-          (!!requestForm && (requestForm.quantity !== '' || requestForm.note !== ''))
+          (!!requestForm && (requestForm.quantity !== '' || requestForm.note !== '' || requestForm.photoUri !== null))
         }
       />
     </Screen>

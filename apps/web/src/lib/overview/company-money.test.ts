@@ -29,7 +29,8 @@ describe("companyMoney", () => {
   it("is empty with no money, and null when it cannot be totalled", () => {
     expect(companyMoney(sites, read([]))?.sites).toEqual([]);
     expect(companyMoney(sites, { data: null, error: { message: "no view" } })).toBeNull();
-    expect(companyMoney(sites, read([row("s1", "bribes", 1)]))).toBeNull();
+    // Any name is a head now: the owner adds their own (ADR-092).
+    expect(companyMoney(sites, read([row("s1", "diesel", 1)]))?.heads).toEqual([{ head: "diesel", paise: 1 }]);
     expect(companyMoney(sites, read(Array.from({ length: HEAD_LIMIT }, () => row("s1", "food", 1))))).toBeNull();
   });
 });

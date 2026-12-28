@@ -17,6 +17,7 @@ const handlers = () => ({
   onOpenRegister: jest.fn(),
   onOpenReport: jest.fn(),
   onOpenMaterials: jest.fn(),
+  onOpenSite: jest.fn(),
 });
 const show = (h = handlers()) => render(<SitesScreen openDb={async () => db} userId="u1" {...h} />);
 
@@ -34,6 +35,7 @@ describe('SitesScreen', () => {
     await fireEvent.press(screen.getByLabelText('Baner Tower A: Day register'));
     await fireEvent.press(screen.getByLabelText('Baner Tower A: Daily report'));
     await fireEvent.press(screen.getByLabelText('Baner Tower A: Materials'));
+    await fireEvent.press(screen.getByLabelText('Open Baner Tower A'));
     for (const fn of Object.values(h)) expect(fn).toHaveBeenCalledWith('s1');
   });
 

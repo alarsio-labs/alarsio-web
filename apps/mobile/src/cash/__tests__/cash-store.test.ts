@@ -53,6 +53,7 @@ function mirrorSource(user = USER_A, cash: Record<string, unknown>[] = [], advan
     party_entries: [],
     payment_requests: [],
     work_items: [],
+    expense_heads: [], material_requests: [],
   };
   return { currentUserId: async () => user, fetchPage: async (kind, _u, after) => (after === null ? data[kind] : []) };
 }

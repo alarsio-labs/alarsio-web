@@ -15,8 +15,14 @@ import { StatusTag } from "@/components/app/status-tag";
 import { SummaryBar } from "@/components/app/summary-bar";
 import { isSiteRow, rows } from "@/lib/reports/rows";
 import { formatDay } from "@/lib/dates";
+import { headText } from "@/lib/cash/expense";
+import { messageFor } from "@/lib/messages";
+import { modulesOn } from "@/lib/modules";
+import { Button } from "@/components/app/button";
+import { cancelExpense } from "./actions";
+import { ExpenseForm } from "./expense-form";
 import { formatRupees } from "@/lib/advances/rows";
-import { readCashStatement, readRequestPhotos } from "@/lib/cash/list";
+import { readCashStatement, readRecordPhotos } from "@/lib/cash/list";
 import { CASH_SORTS, cashSortValues, cashTypeKey } from "@/lib/cash/view";
 import { CASH_TYPES, isCashType, statementTotals, totalsByType, type StatementRow } from "@/lib/cash/statement";
 import { t as tr, type Key, type Vars } from "@/lib/i18n";
@@ -98,10 +104,16 @@ export default async function CashPage({
 
   const statement = await readCashStatement(supabase, org, site.id, filters, type);
   const shown = sortRows(statement.rows, sort, cashSortValues(lang));
-  const requestIds = shown.flatMap((r) => statement.requestOf.get(r.entryId) ?? []);
+  const photoKey = (r: StatementRow) => statement.requestOf.get(r.entryId) ?? r.entryId;
+  const [switches, headRead] = await Promise.all([
+    supabase.from("org_modules").select("module, enabled").eq("org_id", org),
+    supabase.from("expense_heads").select("name").eq("org_id", org).order("name")
+  ]);
+  const expenses = modulesOn(switches.data ?? []).has("other_expenses");
+  const actionError = messageFor(params.error);
   const [names, photos] = await Promise.all([
     readNames(supabase, org, shown.map((r) => r.recordedBy)),
-    readRequestPhotos(supabase, requestIds, site.id)
+    readRecordPhotos(supabase, site.id, shown.map(photoKey))
   ]);
   const totals = statementTotals(shown);
   const href = (changes: Record<string, string | null>) => hrefWith("/cash", params, changes);
@@ -125,6 +137,7 @@ export default async function CashPage({
       ]}
       notices={
         <>
+          {actionError && <Notice kind="error">{actionError}</Notice>}
           {statement.failed && <Notice kind="error">{t("common.loadFailed")}</Notice>}
           {statement.capped && <Notice kind="info">{t("cash.capped")}</Notice>}
           {photos.failed && <Notice kind="error">{t("cash.photosFailed")}</Notice>}
@@ -151,6 +164,9 @@ export default async function CashPage({
       }
       exports={<ExportBar excelHref={statement.capped ? undefined : hrefWith("/cash/export", params)} />}
     >
+      {expenses && (canViewWages === true || canRecord === true) && (
+        <ExpenseForm lang={lang} org={org} siteId={site.id} heads={(headRead.data ?? []).map((h) => h.name as string)} office={canViewWages === true} />
+      )}
       {!statement.capped && shown.length > 0 && (
         <Card title={t("cash.byType")} id="cash-types">
           <SummaryBar items={totalsByType(shown).map((s) => ({ label: t(cashTypeKey(s.type)), value: formatRupees(s.amount) }))} />
@@ -168,8 +184,13 @@ export default async function CashPage({
           paging={{ page: readPage(params), href: (page) => href({ page: String(page) }) }}
           columns={[
             { key: "date", label: t("common.date"), sortable: true, render: (r) => formatDay(r.date, lang) },
-            { key: "type", label: t("cash.type"), sortable: true, render: (r) => t(cashTypeKey(r.type)) },
-            { key: "name", label: t("cash.name"), sortable: true, render: (r) => r.name },
+            { key: "type", label: t("cash.type"), sortable: true, render: (r) => (r.head ? headText(lang, r.head) : t(cashTypeKey(r.type))) },
+            {
+              key: "name",
+              label: t("cash.name"),
+              sortable: true,
+              render: (r) => r.name || (r.each ? `${r.each.quantity} × ${formatRupees(r.each.ratePaise)}` : "")
+            },
             { key: "note", label: t("list.note"), render: (r) => r.note },
             { key: "source", label: t("cash.paidBy"), render: (r) => <SourceTag source={r.source} lang={lang} /> },
             { key: "credit", label: t("cash.credit"), numeric: true, render: (r) => money(r.credit) },
@@ -179,13 +200,25 @@ export default async function CashPage({
               key: "photos",
               label: t("cash.photos"),
               noPrint: true,
-              render: (r) => <PhotoLinks lang={lang} urls={photos.links.get(statement.requestOf.get(r.entryId) ?? "")} />
+              render: (r) => <PhotoLinks lang={lang} urls={photos.links.get(photoKey(r))} />
             },
             {
               key: "state",
               label: t("list.state"),
               render: (r) =>
-                r.cancellation ? <StatusTag tone="muted">{t("list.cancellation")}</StatusTag> : r.cancelled ? <StatusTag tone="muted">{t("list.cancelled")}</StatusTag> : null
+                r.cancellation ? (
+                  <StatusTag tone="muted">{t("list.cancellation")}</StatusTag>
+                ) : r.cancelled ? (
+                  <StatusTag tone="muted">{t("list.cancelled")}</StatusTag>
+                ) : r.head && r.source === "office" && canViewWages === true ? (
+                  <form action={cancelExpense}>
+                    <input type="hidden" name="org_id" value={org} />
+                    <input type="hidden" name="site_id" value={site.id} />
+                    <input type="hidden" name="entry_id" value={r.id} />
+                    <input type="hidden" name="reversal_id" value={crypto.randomUUID()} />
+                    <Button type="submit" variant="secondary">{t("expense.cancel")}</Button>
+                  </form>
+                ) : null
             }
           ]}
         />

@@ -14,6 +14,10 @@ export type CashEntry = {
   reverses_id: string | null;
   source: "office" | "site";
   recorded_by: string;
+  /** Set for an expense (ADR-092). */
+  head?: string | null;
+  quantity?: number | null;
+  rate_paise?: number | null;
 };
 
 export type AdvanceLine = {
@@ -30,6 +34,10 @@ export type StatementRow = {
   id: string;
   date: string;
   type: CashType;
+  /** The expense head, or "". */
+  head: string;
+  /** An expense's quantity and rate, when it was given that way. */
+  each: { quantity: number; ratePaise: number } | null;
   /** The worker, contractor or party the money went to, or "". */
   name: string;
   note: string;
@@ -70,6 +78,8 @@ export function statementRows(
       ...common(e),
       date: e.entry_date,
       type: e.category,
+      head: e.head ?? "",
+      each: e.quantity && e.rate_paise ? { quantity: e.quantity, ratePaise: e.rate_paise } : null,
       name: names.entry.get(e.reverses_id ?? e.id) ?? "",
       source: e.source,
       credit: office || e.category === "received" ? amount : 0,
@@ -80,6 +90,8 @@ export function statementRows(
     ...common(a),
     date: a.paid_on,
     type: "advance",
+    head: "",
+    each: null,
     name: names.worker.get(a.worker_id) ?? "",
     source: "site",
     credit: 0,

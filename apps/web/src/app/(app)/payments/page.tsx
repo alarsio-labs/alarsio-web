@@ -16,7 +16,7 @@ import { PhotoLinks } from "@/components/app/photo-links";
 import { StatusTag } from "@/components/app/status-tag";
 import { formatInstant, todayInIndia } from "@/lib/dates";
 import { formatRupees } from "@/lib/advances/rows";
-import { readRequestPhotos } from "@/lib/cash/list";
+import { readRecordPhotos } from "@/lib/cash/list";
 import type { PaymentRow } from "@/lib/payments/rows";
 import { paymentSortValues, readPaymentList, sumPaise, PAYMENT_LIMIT, PAYMENT_SORTS } from "@/lib/payments/list";
 import { t as tr } from "@/lib/i18n";
@@ -78,7 +78,7 @@ export default async function PaymentsPage({
   };
   const [names, photos] = await Promise.all([
     readNames(supabase, org, [...pending, ...decided].map((r) => r.requested_by ?? null)),
-    readRequestPhotos(supabase, [...onScreen(pending, readPage(params, "p")), ...onScreen(decided, readPage(params))])
+    readRecordPhotos(supabase, null, [...onScreen(pending, readPage(params, "p")), ...onScreen(decided, readPage(params))])
   ]);
   const error = messageFor(params.error);
   const saved = params.saved === "1";

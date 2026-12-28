@@ -16,6 +16,8 @@ export const SYNC_ENTITIES = [
   'party_entries',
   'payment_requests',
   'money_photos',
+  'material_request_photos',
+  'material_request_receipts',
 ] as const;
 
 export type SyncEntity = (typeof SYNC_ENTITIES)[number];

@@ -18,7 +18,8 @@
     "profile": "Profile",
     "settings": "Settings",
     "delete_account": "Delete account",
-    "change_password": "Change password"
+    "change_password": "Change password",
+    "site_more": "More"
   },
   "photos": {
     "title": "Photos",
@@ -76,7 +77,8 @@
     "register": "Day register",
     "report": "Daily report",
     "materials": "Materials",
-    "rowLabel": "{{site}}: {{action}}"
+    "rowLabel": "{{site}}: {{action}}",
+    "open": "Open {{site}}"
   },
   "syncPanel": {
     "sending": "Sending…",
@@ -241,7 +243,9 @@
       "parties": "Party",
       "party_entries": "Party bill",
       "payment_requests": "Payment request",
-      "money_photos": "Bill or request photo"
+      "money_photos": "Bill or request photo",
+      "material_request_photos": "Material request photo",
+      "material_request_receipts": "Material request receipt"
     },
     "reason": {
       "appBug": "The app sent this wrongly. Please report it.",
@@ -438,6 +442,22 @@
       "opening_not_first": "Opening stock can only be the first entry for a material. Use Received or Adjustment instead.",
       "material_not_found": "This material is not on this phone. Refresh and try again.",
       "generic": "Could not save on this phone. Try again."
+    },
+    "total": "Materials on this site",
+    "neededBy": "Needed by",
+    "addNeededBy": "Add needed-by date",
+    "neededByLine": "Needed by {{day}}",
+    "addPhoto": "Add photo",
+    "photoAdded": "Photo added",
+    "photoDenied": "Allow the camera to add a photo.",
+    "photoFailed": "The photo could not be taken. Try again.",
+    "receive": "Receive {{name}}",
+    "state": {
+      "pending": "Waiting for the office",
+      "approved": "Approved",
+      "sent": "Sent to site",
+      "rejected": "Declined",
+      "received": "Received"
     }
   },
   "siteAdvances": {
@@ -482,7 +502,8 @@
       "advance_not_found": "This advance can't be cancelled from this phone.",
       "already_cancelled": "This advance is already cancelled.",
       "generic": "Could not save on this phone. Try again."
-    }
+    },
+    "total": "Total advances"
   },
   "siteCash": {
     "loadFailed": "Could not read the cash book on this phone.",
@@ -533,7 +554,21 @@
       "date_future": "The date cannot be in the future.",
       "entry_not_found": "This entry can't be cancelled from this phone.",
       "already_cancelled": "This entry is already cancelled.",
-      "generic": "Could not save on this phone. Try again."
+      "generic": "Could not save on this phone. Try again.",
+      "quantity_invalid": "Enter the quantity as a number above zero.",
+      "rate_required": "Enter the rate."
+    },
+    "head": "Expense head",
+    "quantityOptional": "Quantity (optional)",
+    "rateOptional": "Rate (₹, optional)",
+    "total": "Amount: {{amount}}",
+    "each": "{{quantity}} × {{rate}}",
+    "heads": {
+      "ration": "Ration",
+      "water": "Water",
+      "tea": "Tea",
+      "electricity": "Electricity",
+      "repairs": "Repairs"
     }
   },
   "siteParties": {
@@ -602,7 +637,8 @@
       "already_cancelled": "This bill is already cancelled.",
       "more_than_owed": "That is more than is owed to this party.",
       "generic": "Could not save on this phone. Try again."
-    }
+    },
+    "total": "You owe"
   },
   "dailyReport": {
     "loadFailed": "Could not read the records on this phone.",
@@ -984,5 +1020,23 @@
     "failed": "Could not change the password. Nothing was changed.",
     "othersStillSignedIn": "Password changed. We could not sign out your other devices.",
     "done": "Password changed. Your other devices are signed out."
+  },
+  "siteTabs": {
+    "home": "Home",
+    "workers": "Workers",
+    "parties": "Parties",
+    "more": "More",
+    "dpr": "DPR"
+  },
+  "siteMore": {
+    "money": "Money",
+    "stock": "Stock and machines",
+    "team": "Team and work",
+    "cash": "Cash book",
+    "advances": "Advances",
+    "materials": "Materials",
+    "materialRequests": "Material requests",
+    "checkIn": "Check in",
+    "workerMonths": "Worker months"
   }
 }

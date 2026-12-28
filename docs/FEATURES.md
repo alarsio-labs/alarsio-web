@@ -303,12 +303,11 @@ cannot read now fails the page instead of being dropped. `lib/overview/*.test.ts
 - [x] Approving a request moves no stock
 
 *Material requests (ADR-063) are proven in `material_requests_test.sql`: who may request and who may
-decide, the reason on a rejection, a decision being final, `sync_push` verdicts, the audit rows, and
+decide, the reason on a rejection, a decision being final (only approved can then become sent), `sync_push` verdicts, the audit rows, and
 that approving changes no balance and writes no movement. The phone screen and the manager's table are
 unit-tested only (`request.test.ts`, `request-store.test.ts`, `SiteMaterialsScreen.test.tsx`,
 `requests.test.ts`, `actions.test.ts`); no human has used them on a real device or browser. Both are
-behind the owner's `material_requests` switch (#467, ADR-092). The phone shows a request as sent or refused, not as approved or rejected,
-until a decision mirror is added (ADR-063 R8).*
+behind the owner's `material_requests` switch (#467, ADR-092). Since #476 the phone shows the office's answer (ADR-063 R8).*
 
 *These rows are the database side (ADR-015, ADR-017), which `sync_push` and the web already use.
 The manager's page, `/materials` (#82), defines and edits materials and shows balances,
@@ -529,8 +528,9 @@ The MVP is finished. These come from `docs/audit/core-features-2026-12.md`, one 
 - [x] Web person pages (#470): one page each for a worker, a labour contractor and a party, with totals and tabs. A worker's balance counts advances only. Unit tests here, ledger rights in the SQL tests. Not checked in a browser or on paper — *Manish*
 - [x] Web search across workers, labour contractors and parties (#472): Company menu and a header button, tabs by type, sites per result, View and Payment. Unit tests here; row access is the tables' own RLS. Father's name is not stored. Not checked in a browser — *Manish*
 - [x] Mark attendance upgrade (#473; migration `20261231090000_workforce_worker_father_name.sql`; phone database step 29): web `/attendance/mark` with date stepper, mark all present, filters, search and overtime hours; the phone register has the same filters and search. Father's name is a new optional field. Only a site's supervisor can mark. Not checked in a browser or on a phone — *Manish*
-- [ ] Other expenses, in the site cash book (#475) — *Nikhil's module, built by Manish*
-- [ ] Material requests: decisions on the phone and a link to the receipt (#476) — *Nikhil's module, built by Manish*
+- [x] Phone structure pass (#474): a site opens into tabs Home, Workers, Parties, More and DPR; More is a grouped grid; summary cards and a floating Add button on site lists. Materials has no floating Add. Not checked on a phone — *Manish*
+- [x] Other expenses, in the site cash book (#475; migration `20270101090000_cash_book_other_expenses.sql`; phone database step 30): the phone picks a head, takes an amount or quantity × rate and a bill photo; the web adds Office or Site expenses; the owner adds heads in Settings. SQL and unit tests in CI. Not checked in a browser or on a phone — *Nikhil's module, built by Manish*
+- [x] Material requests: decisions on the phone and a link to the receipt (#476; migration `20270102090000_materials_request_status_receipts.sql`; phone database step 31): needed-by day and one photo; approve, sent or decline; a web page with Requested, Pending and Done counts; Receive on the phone fills the receipt form and links it. SQL and unit tests in CI. Not checked in a browser or on a phone — *Nikhil's module, built by Manish*
 - [ ] Materials extras: minimum stock, sub-items, vouchers; core, no switch (#477) — *Nikhil's module, built by Manish*
 - [ ] Subcontractors and work orders (#478) — *Manish*
 - [ ] Store: tools and machinery (#479) — *Manish*

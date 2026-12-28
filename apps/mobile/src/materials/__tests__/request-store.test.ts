@@ -5,7 +5,7 @@ import { openTestDeviceDb } from '../../db/test-support/sqljs-device-db';
 import { applyVerdicts, claimBatch, listRecords } from '../../sync/outbox';
 import { runPull, type MirrorSource } from '../../sync/pull';
 import { MovementError } from '../movement';
-import { loadSiteRequests, saveRequest } from '../request-store';
+import { linkReceipt, loadSiteRequests, saveRequest } from '../request-store';
 
 jest.mock('expo-crypto', () => {
   let n = 0;
@@ -44,6 +44,7 @@ const mirrorSource = (user = USER_A): MirrorSource => {
     party_entries: [],
     payment_requests: [],
     work_items: [],
+    expense_heads: [], material_requests: [],
   };
   return { currentUserId: async () => user, fetchPage: async (kind, _u, after) => (after === null ? data[kind] : []) };
 };
@@ -147,6 +148,44 @@ describe('request store', () => {
         [NOW.toISOString(), NOW.toISOString(), USER_A],
       );
       expect(await loadSiteRequests(db, USER_A, SITE)).toHaveLength(1);
+    });
+  });
+
+  describe('the office answer and the receipt (#476)', () => {
+    const ASK = 'c1000000-0000-4000-8000-000000000001';
+    const answered = (status: string, over: Record<string, unknown> = {}): MirrorSource => ({
+      currentUserId: async () => USER_A,
+      fetchPage: async (kind, user, after, limit) => {
+        if (kind !== 'material_requests') return mirrorSource().fetchPage(kind, user, after, limit);
+        const row = { id: ASK, site_id: SITE, material_id: CEMENT, quantity: 40, note: null, needed_by: '2026-10-25', status, reason: null, requested_at: NOW.toISOString(), material_request_receipts: [], ...over };
+        return after === null ? [row] : [];
+      },
+    });
+
+    it('saves the needed-by day offline', async () => {
+      await saveRequest(db, USER_A, draft({ neededBy: '2026-10-25' }), NOW);
+      expect((await listRecords(db, USER_A, 'material_requests'))[0]!.payload).toMatchObject({ needed_by: '2026-10-25' });
+    });
+
+    it.each(['pending', 'approved', 'sent', 'rejected'])('shows %s as the last pull saw it', async (status) => {
+      await runPull(db, answered(status), { now: () => NOW });
+      expect(await loadSiteRequests(db, USER_A, SITE)).toMatchObject([{ recordId: ASK, decision: status, received: false }]);
+    });
+
+    it('queues the receipt link and shows the request received at once', async () => {
+      await runPull(db, answered('sent'), { now: () => NOW });
+      await linkReceipt(db, USER_A, SITE, ASK, 'd1000000-0000-4000-8000-000000000001', NOW);
+      expect((await listRecords(db, USER_A, 'material_request_receipts'))[0]!.payload).toEqual({
+        site_id: SITE,
+        request_id: ASK,
+        transaction_id: 'd1000000-0000-4000-8000-000000000001',
+      });
+      expect((await loadSiteRequests(db, USER_A, SITE))[0]).toMatchObject({ received: true });
+    });
+
+    it('shows a request the server holds a receipt for as received', async () => {
+      await runPull(db, answered('approved', { material_request_receipts: [{ id: 'x' }] }), { now: () => NOW });
+      expect((await loadSiteRequests(db, USER_A, SITE))[0]).toMatchObject({ received: true });
     });
   });
 });

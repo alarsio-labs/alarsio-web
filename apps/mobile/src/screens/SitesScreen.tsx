@@ -27,13 +27,15 @@ export interface SitesScreenProps {
   onOpenRegister: (siteId: string) => void;
   onOpenReport: (siteId: string) => void;
   onOpenMaterials: (siteId: string) => void;
+  /** The site's name opens its tabs. */
+  onOpenSite: (siteId: string) => void;
 }
 
 type Load = { kind: 'loading' } | { kind: 'failed' } | { kind: 'ready'; sites: MirrorSite[] };
 
 const siteFields = (s: MirrorSite) => [s.name, s.address];
 
-export function SitesScreen({ openDb, userId, onOpenCheckIn, onOpenRegister, onOpenReport, onOpenMaterials }: SitesScreenProps) {
+export function SitesScreen({ openDb, userId, onOpenCheckIn, onOpenRegister, onOpenReport, onOpenMaterials, onOpenSite }: SitesScreenProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const [load, setLoad] = useState<Load>({ kind: 'loading' });
@@ -84,9 +86,17 @@ export function SitesScreen({ openDb, userId, onOpenCheckIn, onOpenRegister, onO
       {load.kind === 'ready' &&
         filter.shown.map((site) => (
           <Card key={site.id}>
-            <Text variant="heading" bold accessibilityRole="header">
-              {site.name}
-            </Text>
+            {site.approvalStatus === 'pending' ? (
+              <Text variant="heading" bold accessibilityRole="header">
+                {site.name}
+              </Text>
+            ) : (
+              <ListRow
+                title={site.name}
+                accessibilityLabel={t('sites.open', { site: site.name })}
+                onPress={() => onOpenSite(site.id)}
+              />
+            )}
             {site.address ? (
               <Text variant="small" color={colors.muted}>
                 {site.address}

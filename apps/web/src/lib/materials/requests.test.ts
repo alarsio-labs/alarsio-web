@@ -1,14 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { requestErrorCode, toRequestRow } from "./requests";
+import { requestErrorCode, requestStage, requestState, toRequestRow } from "./requests";
 
 const row = {
   id: "r1",
+  site_id: "s1",
   material_id: "m1",
   quantity: 40,
   note: "For the slab",
+  needed_by: null,
   status: "pending",
   requested_at: "2026-11-29T09:00:00Z",
-  reason: null
+  reason: null,
+  received: false,
+  photo: null
 };
 
 describe("toRequestRow", () => {
@@ -21,7 +25,7 @@ describe("toRequestRow", () => {
   });
 
   it("accepts every status and a rejection with its reason", () => {
-    for (const status of ["pending", "approved", "rejected"]) expect(toRequestRow({ ...row, status })).not.toBeNull();
+    for (const status of ["pending", "approved", "sent", "rejected"]) expect(toRequestRow({ ...row, status })).not.toBeNull();
     expect(toRequestRow({ ...row, status: "rejected", reason: "Too much" })?.reason).toBe("Too much");
   });
 
@@ -40,6 +44,24 @@ describe("toRequestRow", () => {
       { ...row, reason: 3 }
     ];
     for (const value of bad) expect(toRequestRow(value)).toBeNull();
+  });
+});
+
+describe("linked receipt and photo", () => {
+  it("reads them from the joined rows", () => {
+    const got = toRequestRow({ ...row, status: "sent", material_request_receipts: [{ id: "x" }], material_request_photos: { storage_path: "a/b.jpg" } });
+    expect(got).toMatchObject({ received: true, photo: "a/b.jpg" });
+  });
+});
+
+describe("requestStage", () => {
+  it("counts waiting, approved or sent, and finished requests apart", () => {
+    expect(requestStage({ status: "pending", received: false })).toBe("requested");
+    expect(requestStage({ status: "approved", received: false })).toBe("pending");
+    expect(requestStage({ status: "sent", received: false })).toBe("pending");
+    expect(requestStage({ status: "sent", received: true })).toBe("done");
+    expect(requestStage({ status: "rejected", received: false })).toBe("done");
+    expect(requestState({ status: "approved", received: true })).toBe("received");
   });
 });
 

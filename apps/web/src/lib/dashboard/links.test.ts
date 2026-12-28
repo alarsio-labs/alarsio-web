@@ -118,3 +118,12 @@ describe("siteMenu", () => {
     expect(siteMenu("supervisor", "o", "s", true, "hi").map((l) => l.label)).toEqual(["अग्रिम", "नकद", "दैनिक रिपोर्ट"]);
   });
 });
+
+describe("material requests in the Company menu (#476)", () => {
+  const ids = (role: "owner" | "accountant", on: boolean) => companyMenu(role, "org-1", "en", on).company.map((l) => l.id);
+  it("is drawn for the office only while the module is on", () => {
+    expect(ids("owner", true)).toContain("requests");
+    expect(ids("owner", false)).not.toContain("requests");
+    expect(ids("accountant", true)).not.toContain("requests");
+  });
+});

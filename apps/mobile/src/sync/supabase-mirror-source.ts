@@ -80,7 +80,7 @@ const SOURCES: Record<MirrorKind, { table: Relation; columns: string; key: strin
   // Cash book entries and their cancellations (ADR-058), under RLS like the advances: the owner sees all, an accountant or supervisor their sites.
   cash_entries: {
     table: 'cash_entries',
-    columns: 'id, site_id, entry_date, category, amount_paise, note, reverses_id, source',
+    columns: 'id, site_id, entry_date, category, amount_paise, note, reverses_id, source, head, quantity, rate_paise',
     key: 'id',
   },
   // Parties (any member reads them) and their bills (under RLS like the cash book), all of them: a balance
@@ -96,6 +96,12 @@ const SOURCES: Record<MirrorKind, { table: Relation; columns: string; key: strin
     key: 'id',
   },
   // Payment requests, under RLS like the cash book: the supervisor sees the answer to their own asks (ADR-085).
+  // The owner's own expense heads (ADR-092); any member reads them.
+  expense_heads: {
+    table: 'expense_heads',
+    columns: 'id, org_id, name',
+    key: 'id',
+  },
   payment_requests: {
     table: 'payment_request_status',
     columns: 'id, site_id, party_id, amount_paise, note, status, reason, requested_at, cash_entry_id',
@@ -111,6 +117,12 @@ const SOURCES: Record<MirrorKind, { table: Relation; columns: string; key: strin
   },
   // Daily Reporting's published view (ADR-086).
   work_items: { table: 'site_work_progress', columns: 'id, site_id, name, unit, closed', key: 'id' },
+  // Material requests with whether a receipt is linked (#476), under RLS.
+  material_requests: {
+    table: 'material_requests',
+    columns: 'id, site_id, material_id, quantity, note, needed_by, status, reason, requested_at, material_request_receipts(id)',
+    key: 'id',
+  },
 };
 
 export interface MirrorSourceOptions {
@@ -195,6 +207,7 @@ export function supabaseMirrorSource(
       // Approved days of the same window, so the phone holds the days its register can open (ADR-049).
       if (kind === 'approved_days') query = query.gte('work_date', windowFirstDay(now()));
       if (kind === 'month_entries') query = query.gte('work_date', monthWindowFirstDay(now()));
+      if (kind === 'material_requests') query = query.gte('requested_at', monthWindowFirstDay(now()));
       if (kind === 'advances') query = query.gte('paid_on', monthWindowFirstDay(now()));
       if (kind === 'cash_entries') query = query.gte('entry_date', monthWindowFirstDay(now()));
       // The signed-in author's own reports of the last two weeks (ADR-051); RLS also lets a

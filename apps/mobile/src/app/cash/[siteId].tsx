@@ -4,7 +4,10 @@ import { router, useLocalSearchParams } from 'expo-router';
 
 import { useSessionUser } from '../../auth/session-user';
 import { openAppDb } from '../../lib/app-db';
+import { devicePhotoFiles, pickAndCompress } from '../../reports/photo-device';
 import { SiteCashScreen } from '../../screens/SiteCashScreen';
+
+const photos = { files: devicePhotoFiles('money-photos'), pick: pickAndCompress };
 
 export default function SiteCashRoute() {
   const user = useSessionUser();
@@ -16,6 +19,7 @@ export default function SiteCashRoute() {
       openDb={openAppDb}
       userId={user.id}
       siteId={siteId}
+      photos={photos}
       onOpenParties={() => router.push({ pathname: '/parties/[siteId]', params: { siteId } })}
     />
   );

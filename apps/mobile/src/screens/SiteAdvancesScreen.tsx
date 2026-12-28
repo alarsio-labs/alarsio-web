@@ -26,6 +26,8 @@ import { FadeIn, useNewRows } from '../ui/motion';
 import { Screen } from '../ui/Screen';
 import { Skeleton } from '../ui/Skeleton';
 import { StatusBadge } from '../ui/StatusBadge';
+import { isRefused } from '../sync/entities';
+import { SummaryCard } from '../ui/SummaryCard';
 import { Text } from '../ui/Text';
 import { TextField } from '../ui/TextField';
 import { useTheme } from '../ui/useTheme';
@@ -177,6 +179,9 @@ export function SiteAdvancesScreen({ openDb, userId, siteId, now = () => new Dat
 
   return (
     <Screen
+      floating={
+        ready && ready.workers.length > 0 && form === null ? <Button label={t('siteAdvances.record')} onPress={open} /> : undefined
+      }
       refreshControl={refreshControl}
       footer={
         form && (
@@ -205,11 +210,14 @@ export function SiteAdvancesScreen({ openDb, userId, siteId, now = () => new Dat
             {t('siteAdvances.scopeNote')}
           </Text>
           {ready.hidden && <Text bold>{t('money.hidden')}</Text>}
+          <SummaryCard
+            label={t('siteAdvances.total')}
+            value={rupees(ready.advances.reduce((sum, a) => (a.cancelled || isRefused(a.status) ? sum : sum + a.amountPaise), 0))}
+          />
 
           {ready.workers.length === 0 && (
             <EmptyState title={t('siteAdvances.noWorkers')} hint={t('siteAdvances.noWorkersHint')} />
           )}
-          {ready.workers.length > 0 && form === null && <Button label={t('siteAdvances.record')} onPress={open} />}
 
           {form && (
             <FadeIn>

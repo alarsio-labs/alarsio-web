@@ -26,6 +26,7 @@ import { FadeIn, useNewRows } from '../ui/motion';
 import { Screen } from '../ui/Screen';
 import { Skeleton } from '../ui/Skeleton';
 import { StatusBadge } from '../ui/StatusBadge';
+import { SummaryCard } from '../ui/SummaryCard';
 import { Text } from '../ui/Text';
 import { TextField } from '../ui/TextField';
 import { useTheme } from '../ui/useTheme';
@@ -262,6 +263,14 @@ export function SitePartiesScreen({ openDb, userId, siteId, now = () => new Date
 
   return (
     <Screen
+      floating={
+        ready && form === null ? (
+          <Button
+            label={t(usable.length > 0 ? 'siteParties.addBill' : 'siteParties.addParty')}
+            onPress={usable.length > 0 ? openBill : openParty}
+          />
+        ) : undefined
+      }
       refreshControl={refreshControl}
       footer={
         form && (
@@ -291,10 +300,14 @@ export function SitePartiesScreen({ openDb, userId, siteId, now = () => new Date
           </Text>
           {ready.data.waiting > 0 && <StatusBadge tone="wait" label={t('siteParties.waiting', { count: ready.data.waiting })} />}
 
+          <SummaryCard
+            label={t('siteParties.total')}
+            value={rupees(ready.data.parties.reduce((sum, p) => (isRefused(p.status) ? sum : sum + Math.max(p.balance.owedPaise, 0)), 0))}
+          />
+
           {form === null && (
             <>
-              {usable.length > 0 && <Button label={t('siteParties.addBill')} onPress={openBill} />}
-              <Button kind={usable.length > 0 ? 'secondary' : 'primary'} label={t('siteParties.addParty')} onPress={openParty} />
+              {usable.length > 0 && <Button kind="secondary" label={t('siteParties.addParty')} onPress={openParty} />}
             </>
           )}
 
