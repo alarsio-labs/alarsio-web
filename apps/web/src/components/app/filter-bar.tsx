@@ -26,7 +26,7 @@ export function FilterBar({
   search?: string;
   clearHref: string;
 }) {
-  const active = Boolean(values.from || values.to || values.person || values.q);
+  const active = Boolean(values.from || values.to || values.person || values.q || selects.some((s) => s.allLabel && s.value));
   return (
     <form method="get" className="ax-filters ax-noprint">
       {Object.entries(hidden).map(([name, value]) => (

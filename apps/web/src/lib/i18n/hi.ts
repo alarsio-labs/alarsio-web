@@ -682,5 +682,14 @@ export const hi: Record<keyof typeof en, string> = {
   "list.addAdvance": "अग्रिम दर्ज करें",
   "list.view": "खोलें",
   "list.cancelAdvance": "अग्रिम रद्द करें",
-  "list.undoPayment": "भुगतान वापस लें"
+  "list.undoPayment": "भुगतान वापस लें",
+  "list.amount": "रकम",
+  "list.note": "नोट",
+  "list.state": "स्थिति",
+  "list.paidOn": "भुगतान की तारीख",
+  "list.asked": "कब माँगा",
+  "list.cancelled": "रद्द",
+  "list.cancellation": "रद्द करने की प्रविष्टि",
+  "list.noMatch": "इन फ़िल्टर से कुछ नहीं मिला।",
+  "list.actions": "काम"
 };

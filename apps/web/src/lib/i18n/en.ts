@@ -680,5 +680,14 @@ export const en = {
   "list.addAdvance": "Record an advance",
   "list.view": "Open",
   "list.cancelAdvance": "Cancel advance",
-  "list.undoPayment": "Undo payment"
+  "list.undoPayment": "Undo payment",
+  "list.amount": "Amount",
+  "list.note": "Note",
+  "list.state": "State",
+  "list.paidOn": "Paid on",
+  "list.asked": "Asked",
+  "list.cancelled": "Cancelled",
+  "list.cancellation": "Cancellation",
+  "list.noMatch": "Nothing matches these filters.",
+  "list.actions": "Actions"
 };
