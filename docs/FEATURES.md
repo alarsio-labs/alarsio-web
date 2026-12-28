@@ -526,6 +526,7 @@ The MVP is finished. These come from `docs/audit/core-features-2026-12.md`, one 
 - [x] Web lists (#468): one layout for advances, payment requests and wage periods, with filters and sort kept in the URL, pages, "Entered by", Excel and print. Not checked in a browser or on paper — *Manish*
 - [x] Web site cash statement (#471): credit, debit and balance per site, totals by type, advances, photos, Excel and print. Not checked in a browser or on paper — *Manish*
 - [x] Company and site dashboards (#469): an alert banner, count tiles, cash per site and spend by head for the owner; each site opens on today's numbers, with its details on a second tab. Unit and SQL tests in CI. Not checked in a browser or on a phone — *Manish*
+- [x] Web person pages (#470): one page each for a worker, a labour contractor and a party, with totals and tabs. A worker's balance counts advances only. Unit tests here, ledger rights in the SQL tests. Not checked in a browser or on paper — *Manish*
 - [ ] Other expenses, in the site cash book (#475) — *Nikhil's module, built by Manish*
 - [ ] Material requests: decisions on the phone and a link to the receipt (#476) — *Nikhil's module, built by Manish*
 - [ ] Materials extras: minimum stock, sub-items, vouchers; core, no switch (#477) — *Nikhil's module, built by Manish*

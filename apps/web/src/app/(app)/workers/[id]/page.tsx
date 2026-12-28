@@ -9,6 +9,13 @@ import { Button } from "@/components/app/button";
 import { Card } from "@/components/app/card";
 import { Notice } from "@/components/app/notice";
 import { PageHead } from "@/components/app/page-head";
+import { DataTable } from "@/components/app/data-table";
+import { MonthAttendance, type DayEntry } from "@/components/app/month-attendance";
+import { SummaryBar } from "@/components/app/summary-bar";
+import { Tabs } from "@/components/app/tabs";
+import { dayLabel } from "@/lib/app/dates";
+import { monthRange, readTab, workerLedger, type WorkerMonth } from "@/lib/people/ledger";
+import { formatPaise, formatQuantity } from "@/lib/wages/summary";
 import { StatusTag } from "@/components/app/status-tag";
 import { t as tr } from "@/lib/i18n";
 import { getLang } from "@/lib/i18n/server";
@@ -27,6 +34,9 @@ type Worker = {
 type Rate = { id: string; rate: number | string; effective_from: string };
 type RosterRow = { assignment_id: string; site_id: string; assigned_at: string; unassigned_at: string | null };
 type Site = { id: string; name: string; status: string };
+type Advance = { id: string; site_id: string; paid_on: string; amount_paise: number; note: string | null; reverses_id: string | null };
+
+const ADVANCE_LIMIT = 200;
 
 function rows<T>(data: unknown, keys: string[]): T[] {
   if (!Array.isArray(data)) return [];
@@ -89,8 +99,44 @@ export default async function WorkerPage({
       ? supabase.from("worker_roster").select("assignment_id, site_id, assigned_at, unassigned_at").eq("worker_id", id).order("assigned_at", { ascending: false })
       : none,
     // Site names through Sites' published view (ADR-025), never the table.
-    canManage === true ? supabase.from("site_directory").select("id, name, status").eq("org_id", org).order("name") : none
+    supabase.from("site_directory").select("id, name, status").eq("org_id", org).order("name")
   ]);
+
+  const seesAmounts = canSee === true;
+  const tabs = canWages === true ? (["details", "attendance", "payments", "ledger"] as const) : (["details", "attendance"] as const);
+  const tab = readTab<"details" | "attendance" | "payments" | "ledger">(query.tab, tabs);
+  const range = monthRange(query.month, todayInIndia());
+  // RLS keeps each read to the sites the caller can see; worker_ledger() does the same itself.
+  const [ledgerRes, daysRes, advancesRes] = await Promise.all([
+    canWages === true ? supabase.rpc("worker_ledger", { p_org_id: org, p_worker_id: id }) : none,
+    tab === "attendance"
+      ? supabase
+          .from("approved_attendance_days")
+          .select("entry_id, site_id, worker_id, work_date, status, overtime_hours")
+          .eq("org_id", org)
+          .eq("worker_id", id)
+          .gte("work_date", range.from)
+          .lte("work_date", range.to)
+          .order("work_date")
+      : none,
+    tab === "payments"
+      ? supabase
+          .from("worker_advance_lines")
+          .select("id, site_id, paid_on, amount_paise, note, reverses_id")
+          .eq("org_id", org)
+          .eq("worker_id", id)
+          .order("paid_on", { ascending: false })
+          .order("id")
+          .limit(ADVANCE_LIMIT)
+      : none
+  ]);
+  const ledger = workerLedger((ledgerRes.data ?? []) as WorkerMonth[]);
+  const advances = (advancesRes.data ?? []) as Advance[];
+  const cancelled = new Set(advances.flatMap((a) => (a.reverses_id ? [a.reverses_id] : [])));
+  const loadFailed = [ledgerRes, daysRes, advancesRes].some((r) => "error" in r && r.error);
+  const money = (paise: number | null) => (paise === null ? "" : formatPaise(Number(paise)));
+  const openSite = roster.find((r) => !r.unassigned_at)?.site_id;
+  const advanceHref = `/advances?org=${org}${openSite ? `&site=${openSite}` : ""}`;
 
   // RLS already returns no rates to someone who may not see them.
   const rates = rows<Rate>(ratesRes.data, ["id", "rate", "effective_from"]);
@@ -125,10 +171,92 @@ export default async function WorkerPage({
         </p>
       </div>
 
+      {canWages === true && !ledgerRes.error && (
+        <SummaryBar
+          items={[
+            { label: t("cl.days"), value: formatQuantity(ledger.total.days) },
+            ...(seesAmounts
+              ? [
+                  { label: t("wg.col.earned"), value: money(ledger.total.earned) },
+                  { label: t("cl.paid"), value: money(ledger.total.paid) },
+                  { label: t("cl.balance"), value: money(ledger.total.balance) }
+                ]
+              : [])
+          ]}
+        />
+      )}
+      {canWages === true && seesAmounts && (
+        <div>
+          <a href={advanceHref} className="ax-btn ax-btn-primary ax-noprint">{t("pp.giveAdvance")}</a>
+        </div>
+      )}
+
       {error && <Notice kind="error">{error}</Notice>}
       {notice && <Notice kind="info">{notice}</Notice>}
+      {loadFailed && <Notice kind="error">{t("common.loadFailed")}</Notice>}
+      {canWages === true && !seesAmounts && <Notice kind="info">{t("money.hidden")}</Notice>}
+      {seesAmounts && ledger.total.noRate > 0 && <Notice kind="error">{t("cl.noRate", { n: ledger.total.noRate })}</Notice>}
 
-      {manage && (
+      <Tabs
+        label={t("pp.tabs")}
+        current={tab}
+        tabs={tabs.map((id) => ({
+          id,
+          label: t(id === "payments" ? "pp.tab.paymentsAdvances" : `pp.tab.${id}`),
+          href: `/workers/${worker.id}?org=${org}&tab=${id}`
+        }))}
+      />
+
+      {tab === "attendance" && (
+        <MonthAttendance lang={lang} hidden={{ org, tab }} month={range.month} entries={(daysRes.data ?? []) as DayEntry[]} siteName={siteName} />
+      )}
+
+      {tab === "payments" && seesAmounts && (
+        <Card title={t("pp.tab.paymentsAdvances")} id="wk-paid">
+          <p className="ax-empty mb-3">{t("pp.advancesOnly")}</p>
+          {advances.length >= ADVANCE_LIMIT && <p className="ax-empty mb-3">{t("pp.capped", { n: ADVANCE_LIMIT })}</p>}
+          <DataTable<Advance>
+            caption={t("pp.tab.paymentsAdvances")}
+            rows={advances}
+            rowKey={(a) => a.id}
+            minWidth={520}
+            empty={t("pp.noPaid")}
+            columns={[
+              { key: "date", label: t("common.date"), render: (a) => dayLabel(a.paid_on, lang) },
+              { key: "site", label: t("common.site"), render: (a) => siteName.get(a.site_id) ?? "—" },
+              { key: "amount", label: t("cl.amount"), numeric: true, render: (a) => money(a.reverses_id ? -a.amount_paise : a.amount_paise) },
+              { key: "note", label: t("cl.note"), render: (a) => a.note ?? "" },
+              { key: "status", label: t("common.status"), render: (a) => (cancelled.has(a.id) || a.reverses_id ? <StatusTag tone="muted">{t("cl.cancelled")}</StatusTag> : "") }
+            ]}
+          />
+        </Card>
+      )}
+
+      {tab === "ledger" && (
+        <Card title={t("pp.tab.ledger")} id="wk-ledger">
+          {seesAmounts && <p className="ax-empty mb-3">{t("pp.advancesOnly")}</p>}
+          <DataTable<(typeof ledger.months)[number]>
+            caption={t("pp.tab.ledger")}
+            rows={ledger.months}
+            rowKey={(m) => m.month}
+            minWidth={seesAmounts ? 560 : 320}
+            empty={t("pp.noLedger")}
+            columns={[
+              { key: "month", label: t("pp.month"), render: (m) => m.month.slice(0, 7) },
+              { key: "days", label: t("cl.days"), numeric: true, render: (m) => formatQuantity(Number(m.working_days)) },
+              ...(seesAmounts
+                ? [
+                    { key: "earned", label: t("wg.col.earned"), numeric: true, render: (m: (typeof ledger.months)[number]) => money(m.earned_paise) },
+                    { key: "paid", label: t("cl.paid"), numeric: true, render: (m: (typeof ledger.months)[number]) => money(m.paid_paise) },
+                    { key: "balance", label: t("cl.balance"), numeric: true, render: (m: (typeof ledger.months)[number]) => money(m.balance_paise) }
+                  ]
+                : [])
+            ]}
+          />
+        </Card>
+      )}
+
+      {tab === "details" && manage && (
         <Card title={t("wk.details")} id="wk-details">
           <form action={saveWorker} className="max-w-md space-y-3">
             {hidden}
@@ -162,7 +290,7 @@ export default async function WorkerPage({
         </Card>
       )}
 
-      {!manage && (
+      {tab === "details" && !manage && (
         <Card title={t("wk.details")} id="wk-details">
           <dl className="db-review">
             <div><dt className="ax-eyebrow">{t("wk.f.code")}</dt><dd>{worker.code}</dd></div>
@@ -174,7 +302,7 @@ export default async function WorkerPage({
         </Card>
       )}
 
-      {canWages === true && (
+      {tab === "details" && canWages === true && (
         <Card title={t("wk.rate")} id="wk-rates">
           <p className="ax-empty">
             {t(worker.pay_type === "hourly" ? "wk.perHour" : "wk.perDay")}
@@ -208,7 +336,7 @@ export default async function WorkerPage({
         </Card>
       )}
 
-      {canManage === true && (
+      {tab === "details" && canManage === true && (
         <Card title={t("ma.sites")} id="wk-sites">
           {roster.length === 0 ? (
             <p className="ax-empty">{t("wk.noSites")}</p>
@@ -249,7 +377,7 @@ export default async function WorkerPage({
         </Card>
       )}
 
-      {manage && (
+      {tab === "details" && manage && (
         // A destructive action keeps its confirm step and the ordinary buttons: there is no red button.
         <Card title={t("wk.erase")} id="wk-remove">
           <Notice kind="error">{t("wk.irreversible")}</Notice>
