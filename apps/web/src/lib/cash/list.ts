@@ -75,7 +75,7 @@ export async function readCashStatement(
   };
 }
 
-const PHOTO_URL_SECONDS = 3600;
+export const PHOTO_URL_SECONDS = 3600;
 
 /** Payment request id to short-lived links to its photos. A failure gives no links, so the list still loads. */
 export async function readRequestPhotos(supabase: SupabaseClient, siteId: string, requestIds: readonly string[]) {

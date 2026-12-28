@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getAuthUser, supabaseServer } from "@/lib/supabase/server";
 import { UUID } from "@/lib/uuid";
@@ -82,7 +83,7 @@ export default async function PaymentsPage({
   const common = [
     { key: "when", label: t("list.asked"), sortable: true, render: (r: PaymentRow) => formatInstant(r.requested_at, lang) },
     { key: "site", label: t("common.site"), sortable: true, render: (r: PaymentRow) => siteName.get(r.site_id) ?? "Site" },
-    { key: "party", label: t("list.party"), sortable: true, render: (r: PaymentRow) => partyName.get(r.party_id) ?? "Party" },
+    { key: "party", label: t("list.party"), sortable: true, render: (r: PaymentRow) => <Link href={`/parties/${r.party_id}?org=${org}`} className="underline">{partyName.get(r.party_id) ?? "Party"}</Link> },
     { key: "amount", label: t("list.amount"), numeric: true, sortable: true, render: (r: PaymentRow) => formatRupees(r.amount_paise) },
     { key: "note", label: t("list.note"), render: (r: PaymentRow) => r.note ?? "" },
     { key: "by", label: t("list.enteredBy"), render: (r: PaymentRow) => names.get(r.requested_by ?? "") ?? "—" }
