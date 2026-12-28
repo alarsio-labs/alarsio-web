@@ -23,13 +23,14 @@ const LINKS: { id: LinkId; path: string; section: Section; roles: AppRole[] }[] 
   { id: "workers", path: "/workers", section: "sites", roles: ["owner", "project_manager", "accountant"] },
   { id: "wages", path: "/wages", section: "reports", roles: ["owner", "accountant"] },
   { id: "advances", path: "/advances", section: "reports", roles: ["owner", "accountant", "supervisor"] },
+  { id: "cash", path: "/cash", section: "reports", roles: ["owner", "accountant", "supervisor"] },
   { id: "payments", path: "/payments", section: "reports", roles: ["owner", "accountant"] },
   { id: "team", path: "/team", section: "more", roles: ["owner"] },
   { id: "settings", path: "/settings", section: "more", roles: ["owner"] },
   // #135: owners could not find the export page (smoke test S15).
   { id: "export", path: "/export", section: "reports", roles: ["owner"] }
 ];
-type LinkId = "overview" | "reports" | "attendance" | "edits" | "sites" | "materials" | "workers" | "wages" | "advances" | "payments" | "team" | "settings" | "export";
+type LinkId = "overview" | "reports" | "attendance" | "edits" | "sites" | "materials" | "workers" | "wages" | "advances" | "cash" | "payments" | "team" | "settings" | "export";
 
 function linksFor(role: AppRole, query: string, lang: Lang): OrgLink[] {
   return LINKS.filter((l) => l.roles.includes(role)).map(({ id, path, section }) => ({
@@ -49,8 +50,8 @@ export function orgLinks(role: AppRole, orgId: string, lang: Lang = "en"): OrgLi
 // LINKS, so a menu can never offer a page the role cannot open.
 const COMPANY_MENU: readonly LinkId[] = ["overview", "sites", "payments", "team", "reports", "edits", "export", "settings"];
 /** The site pages, opened for every site at once. */
-const ALL_SITES_MENU: readonly LinkId[] = ["attendance", "workers", "materials", "wages", "advances"];
-const SITE_MENU: readonly LinkId[] = ["workers", "attendance", "materials", "wages", "advances", "reports"];
+const ALL_SITES_MENU: readonly LinkId[] = ["attendance", "workers", "materials", "wages", "advances", "cash"];
+const SITE_MENU: readonly LinkId[] = ["workers", "attendance", "materials", "wages", "advances", "cash", "reports"];
 
 function menuFor(ids: readonly LinkId[], role: AppRole, query: string, lang: Lang): MenuLink[] {
   return ids.flatMap((id) => {

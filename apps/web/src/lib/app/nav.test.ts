@@ -69,7 +69,7 @@ describe("frameNav", () => {
     expect(nav.site?.name).toBe("Rohini");
     expect(nav.current?.id).toBe("site");
     expect(nav.home).toBe("/overview?org=org-1");
-    expect(nav.strip.map((l) => l.id)).toEqual(["site", "workers", "attendance", "materials", "wages", "advances", "reports"]);
+    expect(nav.strip.map((l) => l.id)).toEqual(["site", "workers", "attendance", "materials", "wages", "advances", "cash", "reports"]);
   });
 
   it("keeps the page when the site changes", () => {
