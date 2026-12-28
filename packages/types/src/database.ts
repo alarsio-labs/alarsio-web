@@ -4224,6 +4224,16 @@ export type Database = {
           error: true;
         } & "the function public.worker_code_sort_key with parameter or with a single unnamed json/jsonb parameter, but no matches were found in the schema cache";
       };
+      worker_ledger: {
+        Args: { p_org_id: string; p_worker_id: string };
+        Returns: {
+          earned_paise: number | null;
+          month: string;
+          no_rate_days: number;
+          paid_paise: number | null;
+          working_days: number;
+        }[];
+      };
       worker_rate_on: {
         Args: { p_on: string; p_worker_id: string };
         Returns: number;
