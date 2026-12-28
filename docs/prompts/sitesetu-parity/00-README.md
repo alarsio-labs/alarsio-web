@@ -39,7 +39,7 @@ so phones get the new screens.
 | :-- | :-- | :-- | :-- |
 | 1 | #463 | `01-supervisor-assign.md` | A1 Supervisor assign check and fix |
 | 2 | #464 | `02-apk-0-1-4.md` | A2 Ship APK 0.1.4 |
-| 3 | #465 | `03-scope-adr.md` | A3 Scope ADR-090 (no code) |
+| 3 | #465 | `03-scope-adr.md` | A3 Scope ADR-092 (no code) |
 | 4 | #466 | `04-app-shell.md` | B1 Sidebar with Company and Site menus |
 | 5 | #467 | `05-module-switches.md` | B2 Org module switches |
 | 6 | #468 | `06-table-kit.md` | B3 List template and table kit |
@@ -65,7 +65,7 @@ Parked (not picked): Transportation, Payroll (PF/ESIC/TDS), Performance, Member 
 - **Save context, the codebase is large.** Search first (Grep, Glob), then read only the lines you
   need. Never read a file over 300 lines whole. Read `CLAUDE.md` and `docs/DECISIONS-INDEX.md` once
   per session; from `docs/ARCHITECTURE.md` and `docs/DECISIONS.md` read only the sections the task
-  needs (ADR-090 once it exists). Do not re-read a file you have not changed. Bound output
+  needs (ADR-092 once it exists). Do not re-read a file you have not changed. Bound output
   (`git log -n 10 --oneline`, `git diff --stat`, `tail -30`). For a wide search, use an Explore agent.
 - RLS on every new table and view (views `security_invoker`). No service-role key. SECURITY DEFINER
   functions check the caller and set `search_path`.
