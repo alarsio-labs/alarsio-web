@@ -15,6 +15,7 @@ export type ScreenKey =
   | 'site_advances'
   | 'site_cash'
   | 'site_parties'
+  | 'site_more'
   | 'help'
   | 'profile'
   | 'delete_account'
