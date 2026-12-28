@@ -2466,6 +2466,17 @@ export type Database = {
         ComputedFields: never;
         Relationships: [];
       };
+      cash_book_heads: {
+        Row: {
+          head: string | null;
+          org_id: string | null;
+          paise: number;
+          site_id: string | null;
+          source: string | null;
+        };
+        ComputedFields: never;
+        Relationships: [];
+      };
       cash_book_totals: {
         Row: {
           advances_paise: number;

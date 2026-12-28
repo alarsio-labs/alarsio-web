@@ -33,6 +33,7 @@ declare
   worker uuid := '77000000-0000-0000-0000-000000000001';
   day date := current_date - 1;
   credit bigint; debit bigint; advances bigint; months bigint; days bigint; n bigint;
+  head_credit bigint; head_debit bigint;
 begin
   perform test_as(alice);
   perform apply_cash_entry('c5000000-0000-0000-0000-000000000001', site, day, 'received', 500000);
@@ -58,19 +59,28 @@ begin
     from worker_advance_lines where site_id = site and recorded_by = alice;
   select sum(in_paise - out_paise - advances_paise) into months from cash_book_totals where site_id = site;
   select sum(in_paise - out_paise - advances_paise) into days from cash_book_days where site_id = site;
+  -- The company dashboard's view (#469) gives the same two sides.
+  select sum(paise) filter (where source = 'office' or head = 'received'),
+         sum(paise) filter (where head <> 'received')
+    into head_credit, head_debit
+    from cash_book_heads where site_id = site;
   execute 'reset role';
 
   perform test_assert(credit = 570000 and debit = 80000, 'both sides carry the office entry: ' || credit || ' / ' || debit);
   perform test_assert(advances = 20000, 'the view names who entered each advance, cancellations netted: ' || advances);
   perform test_assert(credit - debit - advances = 470000 and months = 470000 and days = 470000,
     'the statement balances with the cash book: ' || (credit - debit - advances) || ', ' || months || ', ' || days);
+  -- Debit here includes the advances, as the statement page does.
+  perform test_assert(head_credit = 570000 and head_debit = 100000,
+    'the per-head view matches the statement: ' || head_credit || ' / ' || head_debit);
 
   perform test_as(alice);
   perform set_hide_amounts(org, dave, true);
   execute 'reset role';
   perform test_as(dave);
   select (select count(*) from cash_entries) + (select count(*) from worker_advance_lines)
-       + (select count(*) from cash_book_totals) + (select count(*) from cash_book_days) into n;
+       + (select count(*) from cash_book_totals) + (select count(*) from cash_book_days)
+       + (select count(*) from cash_book_heads) into n;
   execute 'reset role';
   perform test_assert(n = 0, 'a hidden-amounts user reads nothing of the statement: ' || n);
 end $$;
