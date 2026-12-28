@@ -25,6 +25,7 @@ type Worker = {
   id: string;
   code: string;
   full_name: string;
+  father_name: string | null;
   phone: string | null;
   trade: string;
   pay_type: string;
@@ -74,7 +75,7 @@ export default async function WorkerPage({
   const [{ data: workerRow }, { data: canManage }, { data: canWages }, { data: canSee }] = await Promise.all([
     supabase
       .from("workers")
-      .select("id, code, full_name, phone, trade, pay_type, status, anonymized_at")
+      .select("id, code, full_name, father_name, phone, trade, pay_type, status, anonymized_at")
       .eq("id", id)
       .eq("org_id", org)
       .maybeSingle(),
@@ -262,6 +263,9 @@ export default async function WorkerPage({
             {hidden}
             <Field label={t("ma.name")}>
               <input name="full_name" required maxLength={120} defaultValue={worker.full_name} className={inputClass} />
+            </Field>
+            <Field label={t("wk.f.father")}>
+              <input name="father_name" maxLength={120} defaultValue={worker.father_name ?? ""} className={inputClass} />
             </Field>
             <Field label={t("wk.f.trade")}>
               <input name="trade" required maxLength={60} defaultValue={worker.trade} className={inputClass} />

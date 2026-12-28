@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { supabaseServer } from "@/lib/supabase/server";
 import { UUID } from "@/lib/uuid";
-import { formText, workerErrorCode, workerFields } from "@/lib/workers/form";
+import { LIMITS, formText, workerErrorCode, workerFields } from "@/lib/workers/form";
 import { MAX_IMPORT_ROWS, type ImportRow } from "@/lib/workers/roster-file";
 
 export type ImportResultRow = {
@@ -119,7 +119,8 @@ export async function addWorker(form: FormData) {
   const orgId = formText(form, "org_id", 36) ?? "";
   if (!UUID.test(orgId)) redirect("/dashboard");
   const fields = workerFields(form);
-  if (!fields) backToList(orgId, "worker_invalid");
+  const father = formText(form, "father_name", LIMITS.full_name);
+  if (!fields || father === null) backToList(orgId, "worker_invalid");
   if (form.get("consent_attested") !== "on") backToList(orgId, "worker_consent");
 
   const supabase = await supabaseServer();
@@ -127,7 +128,7 @@ export async function addWorker(form: FormData) {
   // own checks. No code is sent: a trigger gives the next one (ADR-055).
   const { data, error } = await supabase
     .from("workers")
-    .insert({ org_id: orgId, ...fields, consent_attested: true })
+    .insert({ org_id: orgId, ...fields, ...(father ? { father_name: father } : {}), consent_attested: true })
     .select("id")
     .single();
   if (error || !data) backToList(orgId, workerErrorCode(error?.code));
