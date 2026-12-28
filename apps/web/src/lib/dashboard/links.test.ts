@@ -6,7 +6,7 @@ const labels = (role: Parameters<typeof orgLinks>[0]) => orgLinks(role, "org-1")
 // The same rules the dashboard drew before the v2 restyle, role by role.
 describe("orgLinks", () => {
   it("gives the owner every page, Team and Export included", () => {
-    expect(labels("owner")).toEqual(["Dashboard", "Daily reports", "Attendance", "Edit review", "Sites", "Materials", "Workers", "Wages", "Advances", "Payment requests", "Team and access", "Settings", "Export"]);
+    expect(labels("owner")).toEqual(["Dashboard", "Daily reports", "Attendance", "Edit review", "Sites", "Materials", "Workers", "Wages", "Advances", "Cash", "Payment requests", "Team and access", "Settings", "Export"]);
   });
 
   it("shows Export to the owner only (#135)", () => {
@@ -22,11 +22,11 @@ describe("orgLinks", () => {
   });
 
   it("gives a supervisor Daily reports and Advances on the web", () => {
-    expect(labels("supervisor")).toEqual(["Daily reports", "Advances"]);
+    expect(labels("supervisor")).toEqual(["Daily reports", "Advances", "Cash"]);
   });
 
   it("gives an accountant Workers, Wages, Advances and Payments, and no reports", () => {
-    expect(labels("accountant")).toEqual(["Workers", "Wages", "Advances", "Payment requests"]);
+    expect(labels("accountant")).toEqual(["Workers", "Wages", "Advances", "Cash", "Payment requests"]);
   });
 
   it("keeps Payments from a project manager and a supervisor, who cannot review them", () => {
@@ -34,7 +34,7 @@ describe("orgLinks", () => {
   });
 
   it("keeps Advances from a project manager, who cannot read them", () => {
-    expect(labels("project_manager")).not.toContain("Advances");
+    expect(labels("project_manager")).not.toContain("Advances", "Cash");
   });
 
   it("groups the pages into the phone's tabs, and only those the role can use", () => {
@@ -42,11 +42,11 @@ describe("orgLinks", () => {
     expect(tabs("owner")).toEqual([
       ["today", ["Dashboard", "Attendance", "Edit review"]],
       ["sites", ["Sites", "Materials", "Workers"]],
-      ["reports", ["Daily reports", "Wages", "Advances", "Payment requests", "Export"]],
+      ["reports", ["Daily reports", "Wages", "Advances", "Cash", "Payment requests", "Export"]],
       ["more", ["Team and access", "Settings"]]
     ]);
-    expect(tabs("supervisor")).toEqual([["reports", ["Daily reports", "Advances"]]]);
-    expect(tabs("accountant")).toEqual([["sites", ["Workers"]], ["reports", ["Wages", "Advances", "Payment requests"]]]);
+    expect(tabs("supervisor")).toEqual([["reports", ["Daily reports", "Advances", "Cash"]]]);
+    expect(tabs("accountant")).toEqual([["sites", ["Workers"]], ["reports", ["Wages", "Advances", "Cash", "Payment requests"]]]);
   });
 
   it("puts the organisation on every link", () => {
@@ -65,7 +65,7 @@ describe("companyMenu", () => {
   it("gives the owner the whole menu", () => {
     expect(menu("owner")).toEqual([
       ["Dashboard", "Sites", "Payment requests", "Team and access", "Daily reports", "Edit review", "Export", "Settings", "Account"],
-      ["Attendance", "Workers", "Materials", "Wages", "Advances"]
+      ["Attendance", "Workers", "Materials", "Wages", "Advances", "Cash"]
     ]);
   });
 
@@ -74,11 +74,11 @@ describe("companyMenu", () => {
   });
 
   it("gives a supervisor Daily reports and Advances", () => {
-    expect(menu("supervisor")).toEqual([["Daily reports", "Account"], ["Advances"]]);
+    expect(menu("supervisor")).toEqual([["Daily reports", "Account"], ["Advances", "Cash"]]);
   });
 
   it("gives an accountant the money pages and Workers", () => {
-    expect(menu("accountant")).toEqual([["Payment requests", "Account"], ["Workers", "Wages", "Advances"]]);
+    expect(menu("accountant")).toEqual([["Payment requests", "Account"], ["Workers", "Wages", "Advances", "Cash"]]);
   });
 
   it("leaves no page of the role out of the sidebar", () => {
@@ -94,10 +94,10 @@ describe("siteMenu", () => {
   const menu = (role: (typeof ROLES)[number], approved = true) => siteMenu(role, "org-1", "site-1", approved).map((l) => l.label);
 
   it("shows each role only its own pages", () => {
-    expect(menu("owner")).toEqual(["Dashboard", "Workers", "Attendance", "Materials", "Wages", "Advances", "Daily reports"]);
+    expect(menu("owner")).toEqual(["Dashboard", "Workers", "Attendance", "Materials", "Wages", "Advances", "Cash", "Daily reports"]);
     expect(menu("project_manager")).toEqual(["Dashboard", "Workers", "Attendance", "Materials", "Daily reports"]);
-    expect(menu("supervisor")).toEqual(["Advances", "Daily reports"]);
-    expect(menu("accountant")).toEqual(["Workers", "Wages", "Advances"]);
+    expect(menu("supervisor")).toEqual(["Advances", "Cash", "Daily reports"]);
+    expect(menu("accountant")).toEqual(["Workers", "Wages", "Advances", "Cash"]);
   });
 
   it("offers only the site's own page while the site is not approved (ADR-062)", () => {
@@ -114,6 +114,6 @@ describe("siteMenu", () => {
   });
 
   it("speaks Hindi", () => {
-    expect(siteMenu("supervisor", "o", "s", true, "hi").map((l) => l.label)).toEqual(["अग्रिम", "दैनिक रिपोर्ट"]);
+    expect(siteMenu("supervisor", "o", "s", true, "hi").map((l) => l.label)).toEqual(["अग्रिम", "नकद", "दैनिक रिपोर्ट"]);
   });
 });
