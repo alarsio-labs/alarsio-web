@@ -13,7 +13,7 @@ import { CEMENT_WORD, cementBySite, cementRows } from "@/lib/overview/cement";
 import { cashWeek, isCashDayRow, weekStart } from "@/lib/overview/cash";
 import { banner } from "@/lib/overview/banner";
 import { companyMoney, HEAD_LIMIT, type SiteBalance } from "@/lib/overview/company-money";
-import { cashTypeKey } from "@/lib/cash/view";
+import { headText } from "@/lib/cash/expense";
 import { isBalanceRow, isWaitingRow, owedBySite, waitingTotal } from "@/lib/overview/money";
 import { formatRupees } from "@/lib/advances/rows";
 import { formatQty } from "@/lib/materials/stock";
@@ -424,7 +424,7 @@ export default async function OverviewPage({
                     minWidth={280}
                     empty={t("ov.money.none")}
                     columns={[
-                      { key: "head", label: t("ov.spend.head"), render: (r) => t(cashTypeKey(r.head)) },
+                      { key: "head", label: t("ov.spend.head"), render: (r) => headText(lang, r.head) },
                       { key: "amount", label: t("ov.spend.amount"), numeric: true, render: (r) => formatRupees(r.paise) }
                     ]}
                   />

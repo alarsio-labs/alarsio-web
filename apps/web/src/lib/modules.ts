@@ -1,6 +1,6 @@
 // The add-on modules an owner can switch (ADR-092). Only add-ons that are built are listed:
 // a switch for an unbuilt one would do nothing. Core modules have no switch.
-export const ADD_ONS = ["material_requests"] as const;
+export const ADD_ONS = ["other_expenses", "material_requests"] as const;
 export type AddOn = (typeof ADD_ONS)[number];
 
 export const isAddOn = (v: unknown): v is AddOn => ADD_ONS.some((m) => m === v);

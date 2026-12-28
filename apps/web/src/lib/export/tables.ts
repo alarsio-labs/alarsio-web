@@ -230,7 +230,14 @@ export const EXPORT_TABLES: readonly ExportTable[] = [
     group: "Cash book",
     about: "Cash in and out of each site's cash box. Amounts are in paise (100 paise = ₹1).",
     orgColumn: "org_id",
-    columns: ["id", "org_id", "site_id", "entry_date", "category", "amount_paise", "note", "reverses_id", "recorded_by", "created_at", "source"]
+    columns: ["id", "org_id", "site_id", "entry_date", "category", "amount_paise", "note", "reverses_id", "recorded_by", "created_at", "source", "head", "quantity", "rate_paise"]
+  },
+  {
+    table: "expense_heads",
+    group: "Cash book",
+    about: "The expense heads you added to the default list.",
+    orgColumn: "org_id",
+    columns: ["id", "org_id", "name", "created_by", "created_at"]
   },
   // Party ledger (ADR-085)
   {
@@ -257,9 +264,9 @@ export const EXPORT_TABLES: readonly ExportTable[] = [
   {
     table: "money_photos",
     group: "Party ledger",
-    about: "Photos attached to bills and payment requests. The file names only, not the pictures.",
+    about: "Photos attached to bills, payment requests and expenses. The file names only, not the pictures.",
     orgColumn: "org_id",
-    columns: ["id", "org_id", "site_id", "bill_id", "request_id", "storage_path", "size_bytes", "content_type", "uploaded_by", "created_at"]
+    columns: ["id", "org_id", "site_id", "bill_id", "request_id", "cash_entry_id", "storage_path", "size_bytes", "content_type", "uploaded_by", "created_at"]
   },
   // Wage Summaries
   {
