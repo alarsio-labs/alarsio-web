@@ -237,6 +237,21 @@ export const EXPORT_TABLES: readonly ExportTable[] = [
     orgColumn: "org_id",
     columns: ["id", "org_id", "site_id", "material_id", "voucher_no", "quantity", "to_site_id", "to_material_id", "party_id", "note", "occurred_on", "reverses_id", "out_transaction_id", "in_transaction_id", "recorded_by", "created_at"]
   },
+  // Store (ADR-092, #479)
+  {
+    table: "store_items",
+    group: "Store",
+    about: "Tools and small machinery a site's store holds, with the minimum quantity.",
+    orgColumn: "org_id",
+    columns: ["id", "org_id", "site_id", "name", "min_quantity", "created_by", "created_at"]
+  },
+  {
+    table: "store_movements",
+    group: "Store",
+    about: "Every addition, issue, return and correction of store items. Stock is worked out from these.",
+    orgColumn: "org_id",
+    columns: ["id", "org_id", "site_id", "item_id", "kind", "quantity", "worker_id", "holder_name", "due_on", "issue_id", "condition", "note", "occurred_on", "recorded_by", "created_at"]
+  },
   // Worker advances (ADR-054)
   {
     table: "worker_advances",

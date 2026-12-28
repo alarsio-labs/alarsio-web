@@ -886,6 +886,92 @@ export type Database = {
           },
         ];
       };
+      store_items: {
+        Row: {
+          created_at: string;
+          created_by: string;
+          id: string;
+          min_quantity: number;
+          name: string;
+          org_id: string;
+          site_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by?: string;
+          id?: string;
+          min_quantity?: number;
+          name: string;
+          org_id: string;
+          site_id: string;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string;
+          id?: string;
+          min_quantity?: number;
+          name?: string;
+          org_id?: string;
+          site_id?: string;
+        };
+        Relationships: [];
+      };
+      store_movements: {
+        Row: {
+          condition: string | null;
+          created_at: string;
+          due_on: string | null;
+          holder_name: string | null;
+          id: string;
+          issue_id: string | null;
+          item_id: string;
+          kind: string;
+          note: string | null;
+          occurred_on: string;
+          org_id: string;
+          quantity: number;
+          recorded_by: string;
+          site_id: string;
+          worker_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          condition?: string | null;
+          created_at?: string;
+          due_on?: string | null;
+          holder_name?: string | null;
+          id?: string;
+          issue_id?: string | null;
+          item_id: string;
+          kind: string;
+          note?: string | null;
+          occurred_on: string;
+          org_id: string;
+          quantity: number;
+          recorded_by: string;
+          site_id: string;
+          worker_id?: string | null;
+        };
+        Update: {
+          condition?: string | null;
+          created_at?: string;
+          due_on?: string | null;
+          holder_name?: string | null;
+          id?: string;
+          issue_id?: string | null;
+          item_id?: string;
+          kind?: string;
+          note?: string | null;
+          occurred_on?: string;
+          org_id?: string;
+          quantity?: number;
+          recorded_by?: string;
+          site_id?: string;
+          worker_id?: string | null;
+        };
+        Relationships: [];
+      };
       material_vouchers: {
         Row: {
           created_at: string;
@@ -2876,6 +2962,36 @@ export type Database = {
           },
         ];
       };
+      store_out: {
+        Row: {
+          due_on: string | null;
+          holder_name: string | null;
+          issue_id: string | null;
+          issued_on: string | null;
+          item_id: string | null;
+          item_name: string | null;
+          org_id: string | null;
+          out_quantity: number | null;
+          site_id: string | null;
+          worker_id: string | null;
+        };
+        ComputedFields: never;
+        Relationships: [];
+      };
+      store_stock: {
+        Row: {
+          in_stock: number | null;
+          item_id: string | null;
+          low: boolean | null;
+          min_quantity: number | null;
+          name: string | null;
+          org_id: string | null;
+          out_quantity: number | null;
+          site_id: string | null;
+        };
+        ComputedFields: never;
+        Relationships: [];
+      };
       material_balances: {
         Row: {
           balance: number;
@@ -3899,6 +4015,23 @@ export type Database = {
       };
       can_manage_site: { Args: { p_site_id: string }; Returns: boolean };
       can_manage_sites: { Args: { p_org_id: string }; Returns: boolean };
+      apply_store_movement: {
+        Args: {
+          p_condition?: string;
+          p_due_on?: string;
+          p_holder_name?: string;
+          p_id: string;
+          p_issue_id?: string;
+          p_item_id: string;
+          p_kind: string;
+          p_note?: string;
+          p_occurred_on: string;
+          p_quantity: number;
+          p_worker_id?: string;
+        };
+        Returns: undefined;
+      };
+      sync_store_movements: { Args: { p_payload: Json; p_record_id: string }; Returns: Database["public"]["CompositeTypes"]["sync_result"] };
       cancel_material_voucher: {
         Args: { p_id: string; p_voucher_id: string };
         Returns: undefined;
