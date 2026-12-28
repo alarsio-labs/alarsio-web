@@ -3072,3 +3072,86 @@ keeps its ledgers append-only.
 **Consequences.** Wage lines show the gang, so the office does not pay a gang worker directly. A
 contractor ledger on the phone, payments from the phone and counting days from before grouping are
 not built.
+
+## ADR-092 · SiteSetu parity: nine additions, and add-on modules an owner switches on
+**Date:** 2026-12-28 · **Status:** Accepted · **By:** Manish (issue #465)
+
+**Context.** The nine-module list was set for the MVP deadline, and the MVP is finished. Contractors
+compare us with SiteSetu, which sells more modules in a clearer structure
+(`docs/research/sitesetu-2026-12.md`). Manish picked nine additions. This widens the scope on purpose
+and names the limits. No code comes with this decision.
+
+**Decision.**
+
+- N1 · **Core and add-ons.** The nine modules, worker advances, the site cash book and money control are
+  the core. They are always on. An add-on is off for every organisation until its owner switches it on.
+- N2 · **The nine additions.** Manish owns the new modules until this record says otherwise. Additions to
+  the cash book and Materials stay with Nikhil. Table names are the plan. The task that builds an
+  addition confirms its columns and publishes its reads in `ARCHITECTURE.md` in the same PR.
+
+| Addition (switch) | Lives in | Tables | Published reads | Who writes | Capture |
+| :-- | :-- | :-- | :-- | :-- | :-- |
+| Other expenses (`other_expenses`) | Site cash book | `expense_heads`; head, quantity and rate on `cash_entries` | the cash book's views, spend by head | who may record cash (ADR-058); Office entries as in ADR-085 M3 | Phone, offline |
+| Material requests (`material_requests`) | Materials | `material_requests` (exists, ADR-063) | request status for the phone, counts by status | a supervisor asks; `can_review_site` decides | Phone, offline; decisions on the web |
+| Materials extras (no switch) | Materials | `materials`, `material_transactions`; a voucher table if needed | `material_balances`, `material_alerts` | as Materials today | Phone for stock; vouchers on the web |
+| Subcontractors and work orders (`subcontractors`) | New module | `subcontractors`, `work_orders`, `work_entries`, `subcontractor_payments` | subcontractor balance and ledger lines | owner and assigned project manager set up; site recorders add work; owner and assigned accountant pay | Work entries on the phone, offline; the rest on the web |
+| Store (`store`) | New module | `store_items`, `store_movements` | stock per item, what is out and with whom | owner and assigned project manager set up; site recorders issue and return | Phone, offline |
+| Vehicles and fuel (`vehicles`) | New module | `vehicles`, `vehicle_days`, `fuel_movements` | vehicle days and cost, fuel stock, mileage | owner and assigned project manager set up; site recorders add days and fuel | Phone, offline |
+| Team tasks (`team_tasks`) | New module | `tasks`, `task_comments` | tasks with days late, in India time | owner and assigned project manager create; the assignee comments and marks done | Phone, offline for comments and done |
+| Company invoice (`company_invoice`) | New module | `client_invoices`, `client_invoice_lines` | invoice totals per site | owner and assigned accountant | Web only |
+| Employee documents (`employee_documents`) | Workforce | `worker_documents` and a private bucket | none | owner only, until its own ADR says otherwise | Web only |
+
+- N3 · **Materials extras has no switch.** Minimum stock, sub-items and vouchers change how core stock
+  counts. A switch would make a balance depend on a setting.
+- N4 · **Where the switch lives.** Identity owns one table, one row per organisation and add-on. Only the
+  owner changes it, through one function that checks the caller. Identity publishes
+  `module_enabled(org, module)`. No row means off, and so does a caller who is not a member. A core
+  module has no switch.
+- N5 · **The server refuses writes.** Every write path of an add-on asks `module_enabled`: the insert
+  policy, each `SECURITY DEFINER` write function and each sync handler. A refused phone record gets a
+  fixed reason and stays on the phone. A retry of a record the server already accepted still succeeds.
+- N6 · **Reads stay.** Read policies do not ask the switch. Switching off deletes nothing, so ledgers,
+  balances and the owner's export stay right, and switching on brings everything back. The switch is
+  not a privacy control. Roles, sites and `can_see_amounts` still decide who reads what.
+- N7 · **The screens hide it.** Web leaves a switched-off module out of menus, tabs and pages. The phone
+  pulls the switches, keeps the last answer when a pull fails, and hides a module it has no answer for.
+  Settings lists an add-on only once it is built.
+- N8 · **Module boundaries.** An add-on may use what a core module publishes. A core module never depends
+  on an add-on. One add-on uses another only if an ADR says so. Money paid by any add-on goes through
+  `apply_cash_entry`. A rented vehicle's owner and a fuel supplier are parties, and what they are owed
+  goes through `apply_party_bill`. Stock still moves only through `apply_material_transaction`.
+- N9 · **The rules hold.** Four roles, RLS on every table and view, one writer per table, append-only
+  ledgers, whole paise, and field capture that loses nothing on a weak signal (ADR-084).
+- N10 · **Structure, in our look.**
+  - *Company menu:* dashboard, sites, payment requests, material requests, team and access, daily
+    reports, edit review, search, export, account and settings.
+  - *Site menu,* after a site is picked: dashboard, workers, attendance, parties, materials, cash, then
+    the add-ons that are on.
+  - *List template:* title, main action, filters, a summary bar, the table, then export.
+  - *Person page:* one page per worker, contractor, party or subcontractor, with a summary and tabs.
+  - A role sees only its own links. We keep our colours, Hindi and phone speed, and do not copy
+    SiteSetu's 82 permissions.
+- N11 · **Company invoice** covers GST lines, totals and credit notes. It is not e-invoicing, accounting
+  or tax filing. Its GST rules need a short ADR when it is built.
+- N12 · **Employee documents and DPDP.** Aadhaar, PAN and bank proof are the most sensitive data we would
+  hold. No table, bucket or screen is built until a separate ADR is Accepted, `/security-review` has run
+  on the design and its findings are closed. That ADR must settle:
+  - the purpose of each document, and refusing any document without one;
+  - the worker's recorded consent, and how it is withdrawn;
+  - who may see a file (owner only by default) and how each view is recorded;
+  - numbers stored masked, last four digits only, and never in logs or `audit_log`;
+  - retention, and deletion of file and row when a worker is erased or a tenant closes;
+  - the export, the phone (no copy on the device) and what we do after a breach.
+- N13 · **Parked.** Transportation, Payroll (PF, ESIC, TDS), Performance, Member login and Office assets.
+  Procurement, BOQ, Property Sales and a general Approvals engine stay out too. Each needs its own ADR.
+
+**What this replaces.** ADR-085 M10 parked vehicles, fuel, store, GST invoices, team tasks and worker
+document storage. Those are now in scope as above. Performance, increments and transport stay parked.
+ADR-063 stands: approving a request still moves no stock.
+
+**Rejected.** Per-user module permissions (four roles are enough), one switch per site (an owner thinks
+in modules, not a grid), switches in environment variables (the same for every organisation), and hiding
+old rows by RLS when a module is off (ledgers would stop adding up).
+
+**Consequences.** Every add-on write path must ask the switch, and its tests must prove it. Owners see no
+change until they switch something on. There is more to maintain, so each addition ships alone.
