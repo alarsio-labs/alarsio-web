@@ -2,7 +2,6 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getAuthUser, supabaseServer } from "@/lib/supabase/server";
 import { UUID } from "@/lib/uuid";
-import { isOn } from "@/lib/flags";
 import { messageFor } from "@/lib/messages";
 import { siteFilter } from "@/lib/sites/filter";
 import { matchesText, searchTerm } from "@/lib/app/search";
@@ -89,8 +88,11 @@ export default async function MaterialsPage({
     alertsQuery = alertsQuery.eq("site_id", siteParam);
   }
 
-  // Requests are read for one site at a time, and only while the flag is on (ADR-063).
-  const requestSite = isOn("MATERIAL_REQUESTS") ? siteParam : null;
+  // Requests are read for one site at a time (ADR-063), and only while the owner has the module on (ADR-092).
+  const { data: requestsOn } = siteParam
+    ? await supabase.rpc("module_enabled", { p_org_id: org, p_module: "material_requests" })
+    : { data: false };
+  const requestSite = requestsOn === true ? siteParam : null;
 
   // Site names through Sites' published view, not its table.
   const [

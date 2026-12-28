@@ -48,6 +48,7 @@ describe("requestErrorCode", () => {
     expect(requestErrorCode("42501")).toBe("request_forbidden");
     expect(requestErrorCode("22023")).toBe("request_reason");
     expect(requestErrorCode("55000")).toBe("request_final");
+    expect(requestErrorCode("PS411")).toBe("module_off");
     expect(requestErrorCode("XX000")).toBe("generic");
     expect(requestErrorCode(undefined)).toBe("generic");
   });
