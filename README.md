@@ -33,7 +33,7 @@ These four roles are the only roles: `owner`, `project_manager`, `supervisor`, `
 
 ### MVP scope
 
-The MVP is **nine modules**. Nothing outside this list is in scope.
+The MVP is **nine modules**. Add-on modules decided after it are in ADR-092 and [`docs/FEATURES.md`](docs/FEATURES.md). Nothing else is in scope.
 
 | # | Module | Owner | What it owns |
 | :-- | :-- | :-- | :-- |

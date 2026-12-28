@@ -8,7 +8,8 @@ description: Use when creating a new module in the Alarsio monorepo, or when add
 ## Before anything
 
 Read `docs/ARCHITECTURE.md` for the module's boundary and `docs/FEATURES.md` to
-confirm it is in the MVP. Nine modules exist. There is no tenth.
+confirm it is in scope: the nine core modules, or an add-on in ADR-092. There is no other.
+An add-on's insert policies, write functions and sync handlers must all ask the module switch.
 
 ## Migration
 
