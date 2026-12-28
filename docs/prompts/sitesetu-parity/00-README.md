@@ -67,6 +67,11 @@ Parked (not picked): Transportation, Payroll (PF/ESIC/TDS), Performance, Member 
   per session; from `docs/ARCHITECTURE.md` and `docs/DECISIONS.md` read only the sections the task
   needs (ADR-092 once it exists). Do not re-read a file you have not changed. Bound output
   (`git log -n 10 --oneline`, `git diff --stat`, `tail -30`). For a wide search, use an Explore agent.
+- **Keep Bash output small (it was 29% of a session).** Never `cat` a file; use Read with
+  offset/limit or `sed -n 'A,Bp'`. Pipe long commands through `| tail -30` or `| grep`. Edit
+  `docs/FEATURES.md`, `docs/DECISIONS.md` and `STATUS.md` with Grep then Edit, never by reading them
+  whole. Wait for CI quietly: `gh pr checks <N> --watch > /dev/null 2>&1; gh pr checks <N> | tail -15`.
+  Never print `git diff` in full; use `--stat` or one file.
 - RLS on every new table and view (views `security_invoker`). No service-role key. SECURITY DEFINER
   functions check the caller and set `search_path`.
 - One writer per table. Ledgers append-only: a correction is a new row. Money in whole paise.
