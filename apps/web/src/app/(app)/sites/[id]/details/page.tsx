@@ -20,6 +20,7 @@ import { WorkItems } from "../work-items";
 import { getLang } from "@/lib/i18n/server";
 import { WORK_COLUMNS, isWorkProgressRow } from "@/lib/work/rows";
 import { strictRows } from "@/lib/overview/rows";
+import { SiteTabs } from "../site-tabs";
 import { archiveSite, setSiteStatus, updateSite } from "../../actions";
 
 export const metadata = { title: "Site" };
@@ -102,6 +103,7 @@ export default async function SitePage({
         <p className="at-meta"><StatusTag tone={tag.tone}>{tag.word}</StatusTag><span>{site.geofence_radius_m} m geofence</span>{unapproved && <StatusTag tone={approval.tone}>{approval.word}</StatusTag>}</p>
       </div>
 
+      {!unapproved && !archived && <SiteTabs org={org} siteId={site.id} current="details" lang={lang} />}
       {error && <Notice kind="error">{error}</Notice>}
       {saved && !error && <Notice kind="info">Saved.</Notice>}
       {unapproved && <Approval org={org} site={site} canReview={canReview} />}
