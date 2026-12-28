@@ -12,6 +12,7 @@ import { useOwnerToday } from '../../overview/use-owner-today';
 import { HomeScreen } from '../../screens/HomeScreen';
 import { WebHomeScreen } from '../../screens/WebHomeScreen';
 import { devicePhotoFiles, expoPhotoFiles, supabasePhotoStorage } from '../../reports/photo-device';
+import { REQUEST_PHOTOS } from '../../materials/request-store';
 import { MONEY_PHOTOS } from '../../party/money-photo';
 import { photosMayGo } from '../../reports/photo-network';
 import { runPhotoUploads } from '../../reports/photo-upload';
@@ -35,6 +36,7 @@ const startSync = config.ok
           if (!(await photosMayGo(AsyncStorage, NetInfo))) return;
           await runPhotoUploads(database, uid, supabasePhotoStorage(supabase), expoPhotoFiles);
           await runPhotoUploads(database, uid, supabasePhotoStorage(supabase, 'money-photos'), devicePhotoFiles('money-photos'), new Date(), MONEY_PHOTOS);
+          await runPhotoUploads(database, uid, supabasePhotoStorage(supabase, 'material-request-photos'), devicePhotoFiles('material-request-photos'), new Date(), REQUEST_PHOTOS);
         },
       });
     }

@@ -243,7 +243,9 @@
       "parties": "Party",
       "party_entries": "Party bill",
       "payment_requests": "Payment request",
-      "money_photos": "Bill or request photo"
+      "money_photos": "Bill or request photo",
+      "material_request_photos": "Material request photo",
+      "material_request_receipts": "Material request receipt"
     },
     "reason": {
       "appBug": "The app sent this wrongly. Please report it.",
@@ -441,7 +443,22 @@
       "material_not_found": "This material is not on this phone. Refresh and try again.",
       "generic": "Could not save on this phone. Try again."
     },
-    "total": "Materials on this site"
+    "total": "Materials on this site",
+    "neededBy": "Needed by",
+    "addNeededBy": "Add needed-by date",
+    "neededByLine": "Needed by {{day}}",
+    "addPhoto": "Add photo",
+    "photoAdded": "Photo added",
+    "photoDenied": "Allow the camera to add a photo.",
+    "photoFailed": "The photo could not be taken. Try again.",
+    "receive": "Receive {{name}}",
+    "state": {
+      "pending": "Waiting for the office",
+      "approved": "Approved",
+      "sent": "Sent to site",
+      "rejected": "Declined",
+      "received": "Received"
+    }
   },
   "siteAdvances": {
     "loadFailed": "Could not read the advances on this phone.",

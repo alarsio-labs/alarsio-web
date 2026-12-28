@@ -117,6 +117,12 @@ const SOURCES: Record<MirrorKind, { table: Relation; columns: string; key: strin
   },
   // Daily Reporting's published view (ADR-086).
   work_items: { table: 'site_work_progress', columns: 'id, site_id, name, unit, closed', key: 'id' },
+  // Material requests with whether a receipt is linked (#476), under RLS.
+  material_requests: {
+    table: 'material_requests',
+    columns: 'id, site_id, material_id, quantity, note, needed_by, status, reason, requested_at, material_request_receipts(id)',
+    key: 'id',
+  },
 };
 
 export interface MirrorSourceOptions {
@@ -201,6 +207,7 @@ export function supabaseMirrorSource(
       // Approved days of the same window, so the phone holds the days its register can open (ADR-049).
       if (kind === 'approved_days') query = query.gte('work_date', windowFirstDay(now()));
       if (kind === 'month_entries') query = query.gte('work_date', monthWindowFirstDay(now()));
+      if (kind === 'material_requests') query = query.gte('requested_at', monthWindowFirstDay(now()));
       if (kind === 'advances') query = query.gte('paid_on', monthWindowFirstDay(now()));
       if (kind === 'cash_entries') query = query.gte('entry_date', monthWindowFirstDay(now()));
       // The signed-in author's own reports of the last two weeks (ADR-051); RLS also lets a
