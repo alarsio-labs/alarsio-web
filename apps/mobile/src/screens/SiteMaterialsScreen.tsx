@@ -30,6 +30,7 @@ import { FadeIn, useNewRows } from '../ui/motion';
 import { Screen } from '../ui/Screen';
 import { Skeleton } from '../ui/Skeleton';
 import { StatusBadge } from '../ui/StatusBadge';
+import { SummaryCard } from '../ui/SummaryCard';
 import { Text } from '../ui/Text';
 import { TextField } from '../ui/TextField';
 import { useTheme } from '../ui/useTheme';
@@ -253,6 +254,8 @@ export function SiteMaterialsScreen({ openDb, userId, siteId, now = () => new Da
           {data.materials.length === 0 && (
             <EmptyState title={t('siteMaterials.empty')} hint={t('siteMaterials.emptyHint')} />
           )}
+
+          {data.materials.length > 0 && <SummaryCard label={t('siteMaterials.total')} value={String(data.materials.length)} />}
 
           {data.materials.map((m) => (
             <Card key={m.id}>

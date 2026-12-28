@@ -180,6 +180,7 @@ export function SiteCashScreen({ openDb, userId, siteId, now = () => new Date(),
 
   return (
     <Screen
+      floating={ready && form === null ? <Button label={t('siteCash.record')} onPress={open} /> : undefined}
       refreshControl={refreshControl}
       footer={
         form && (
@@ -234,7 +235,6 @@ export function SiteCashScreen({ openDb, userId, siteId, now = () => new Date(),
             {ready.cash.waiting > 0 && <StatusBadge tone="wait" label={t('siteCash.waiting', { count: ready.cash.waiting })} />}
           </Card>
 
-          {form === null && <Button label={t('siteCash.record')} onPress={open} />}
           {form === null && onOpenParties && <Button kind="secondary" label={t('siteCash.openParties')} onPress={onOpenParties} />}
 
           {form && (

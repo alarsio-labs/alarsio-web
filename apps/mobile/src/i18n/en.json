@@ -18,7 +18,8 @@
     "profile": "Profile",
     "settings": "Settings",
     "delete_account": "Delete account",
-    "change_password": "Change password"
+    "change_password": "Change password",
+    "site_more": "More"
   },
   "photos": {
     "title": "Photos",
@@ -76,7 +77,8 @@
     "register": "Day register",
     "report": "Daily report",
     "materials": "Materials",
-    "rowLabel": "{{site}}: {{action}}"
+    "rowLabel": "{{site}}: {{action}}",
+    "open": "Open {{site}}"
   },
   "syncPanel": {
     "sending": "Sending…",
@@ -438,7 +440,8 @@
       "opening_not_first": "Opening stock can only be the first entry for a material. Use Received or Adjustment instead.",
       "material_not_found": "This material is not on this phone. Refresh and try again.",
       "generic": "Could not save on this phone. Try again."
-    }
+    },
+    "total": "Materials on this site"
   },
   "siteAdvances": {
     "loadFailed": "Could not read the advances on this phone.",
@@ -482,7 +485,8 @@
       "advance_not_found": "This advance can't be cancelled from this phone.",
       "already_cancelled": "This advance is already cancelled.",
       "generic": "Could not save on this phone. Try again."
-    }
+    },
+    "total": "Total advances"
   },
   "siteCash": {
     "loadFailed": "Could not read the cash book on this phone.",
@@ -602,7 +606,8 @@
       "already_cancelled": "This bill is already cancelled.",
       "more_than_owed": "That is more than is owed to this party.",
       "generic": "Could not save on this phone. Try again."
-    }
+    },
+    "total": "You owe"
   },
   "dailyReport": {
     "loadFailed": "Could not read the records on this phone.",
@@ -984,5 +989,23 @@
     "failed": "Could not change the password. Nothing was changed.",
     "othersStillSignedIn": "Password changed. We could not sign out your other devices.",
     "done": "Password changed. Your other devices are signed out."
+  },
+  "siteTabs": {
+    "home": "Home",
+    "workers": "Workers",
+    "parties": "Parties",
+    "more": "More",
+    "dpr": "DPR"
+  },
+  "siteMore": {
+    "money": "Money",
+    "stock": "Stock and machines",
+    "team": "Team and work",
+    "cash": "Cash book",
+    "advances": "Advances",
+    "materials": "Materials",
+    "materialRequests": "Material requests",
+    "checkIn": "Check in",
+    "workerMonths": "Worker months"
   }
 }
