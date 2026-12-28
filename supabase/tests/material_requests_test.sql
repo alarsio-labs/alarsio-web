@@ -416,4 +416,30 @@ begin
   perform test_assert(n >= 1, '[9.02] a decision is audited');
 end $$;
 
+-- ================================================================ dashboard reads (#469)
+insert into public.material_transactions (org_id, site_id, material_id, kind, quantity, occurred_on, recorded_by)
+select "org", "site", "material", k, q, current_date, "who"
+  from (values ('aaaaaaaa-0000-0000-0000-000000000001'::uuid, '51000000-0000-0000-0000-000000000001'::uuid,
+                '3a000000-0000-0000-0000-000000000001'::uuid, 'a0000000-0000-0000-0000-00000000000a'::uuid)) f ("org", "site", "material", "who"),
+       (values ('receipt', 50), ('usage', 4), ('usage', 2.5)) v (k, q);
+
+do $$
+declare used numeric; counted bigint; direct bigint; n bigint;
+begin
+  perform test_as('a0000000-0000-0000-0000-00000000000a');
+  select sum(quantity) into used from public.material_used_days
+   where site_id = '51000000-0000-0000-0000-000000000001' and used_on = current_date;
+  select coalesce(sum(requests), 0) into counted from public.material_request_counts;
+  select count(*) into direct from public.material_requests;
+  reset role;
+  perform test_assert(used = 6.5, 'only usage is counted as used: ' || coalesce(used::text, 'nothing'));
+  perform test_assert(counted = direct and direct > 0, 'every request is counted once: ' || counted || ' of ' || direct);
+
+  -- The owner of another organisation reads neither.
+  perform test_as('e0000000-0000-0000-0000-00000000000e');
+  select (select count(*) from public.material_used_days) + (select count(*) from public.material_request_counts) into n;
+  reset role;
+  perform test_assert(n = 0, 'another organisation reads nothing: ' || n);
+end $$;
+
 rollback;

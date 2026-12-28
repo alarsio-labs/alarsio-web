@@ -13,14 +13,14 @@ function ids(form: FormData) {
   const org = String(form.get("org_id"));
   const site = String(form.get("site_id"));
   if (!UUID.test(org) || !UUID.test(site)) redirect("/dashboard");
-  return { org, site, back: `/sites/${site}?org=${org}` };
+  return { org, site, back: `/sites/${site}/details?org=${org}` };
 }
 
 const itemInput = (form: FormData) =>
   cleanWorkItem({ name: form.get("name"), target: form.get("target"), start: form.get("start"), end: form.get("end") });
 
 function done(site: string, back: string): never {
-  revalidatePath(`/sites/${site}`);
+  revalidatePath(`/sites/${site}/details`);
   redirect(`${back}&saved=1`);
 }
 

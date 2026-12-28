@@ -721,6 +721,16 @@ export type Database = {
           },
         ];
       };
+      material_request_counts: {
+        Row: {
+          org_id: string | null;
+          requests: number;
+          site_id: string | null;
+          status: string | null;
+        };
+        ComputedFields: never;
+        Relationships: [];
+      };
       material_transactions: {
         Row: {
           created_at: string;
@@ -782,6 +792,19 @@ export type Database = {
             referencedColumns: ["id", "site_id", "org_id"];
           },
         ];
+      };
+      material_used_days: {
+        Row: {
+          material_id: string | null;
+          name: string | null;
+          org_id: string | null;
+          quantity: number;
+          site_id: string | null;
+          unit: string | null;
+          used_on: string | null;
+        };
+        ComputedFields: never;
+        Relationships: [];
       };
       materials: {
         Row: {

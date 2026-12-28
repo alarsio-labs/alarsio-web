@@ -56,7 +56,7 @@ const ORG = "aaaaaaaa-0000-4000-8000-000000000001";
 const SITE = "51000000-0000-4000-8000-000000000001";
 const LIST = `/sites?org=${ORG}`;
 const NEW = `/sites/new?org=${ORG}`;
-const PAGE = `/sites/${SITE}?org=${ORG}`;
+const PAGE = `/sites/${SITE}/details?org=${ORG}`;
 
 const form = (fields: Record<string, string>) => {
   const f = new FormData();

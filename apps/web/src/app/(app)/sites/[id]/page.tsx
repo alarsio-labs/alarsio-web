@@ -1,30 +1,29 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { UUID } from "@/lib/uuid";
-import { messageFor } from "@/lib/messages";
-import { inputClass } from "@/components/form";
-import { Button, ButtonLink } from "@/components/app/button";
+import { istToday } from "@/lib/attendance/time";
+import { siteMenu } from "@/lib/dashboard/links";
+import { cashBalance, dprToday, presentToday, requestCount, usedToday, type Used } from "@/lib/sites/dashboard";
+import { formatRupees } from "@/lib/advances/rows";
+import { formatQty } from "@/lib/materials/stock";
+import { WORK_COLUMNS } from "@/lib/work/rows";
+import { t as tr, type Key, type Vars } from "@/lib/i18n";
+import { getLang } from "@/lib/i18n/server";
+import { ButtonLink } from "@/components/app/button";
 import { Card } from "@/components/app/card";
+import { DataTable } from "@/components/app/data-table";
 import { Notice } from "@/components/app/notice";
 import { PageHead } from "@/components/app/page-head";
+import { StatCard } from "@/components/app/stat-card";
 import { StatusTag } from "@/components/app/status-tag";
-import { approvalTag, siteTag } from "@/lib/sites/screen";
-import { SITE_STATUSES, mapUrl } from "@/lib/sites/input";
-import { toSiteRecord } from "@/lib/sites/rows";
-import { HISTORY_LIMIT, splitAssignments, toAssignmentRecord, toMemberName, toPendingInvite } from "@/lib/sites/assignments";
-import { requireSiteManager, showSiteReview } from "../guard";
-import { SiteForm } from "../site-form";
-import { Approval } from "./approval";
-import { Supervisors } from "./supervisors";
-import { WorkItems } from "./work-items";
-import { getLang } from "@/lib/i18n/server";
-import { WORK_COLUMNS, isWorkProgressRow } from "@/lib/work/rows";
-import { strictRows } from "@/lib/overview/rows";
-import { archiveSite, setSiteStatus, updateSite } from "../actions";
+import { requireSiteManager } from "../guard";
+import { SiteTabs } from "./site-tabs";
 
 export const metadata = { title: "Site" };
 
-export default async function SitePage({
+const ROWS = 1000;
+
+export default async function SiteDashboardPage({
   params,
   searchParams
 }: {
@@ -37,158 +36,135 @@ export default async function SitePage({
   const list = `/sites?org=${org}`;
   if (!UUID.test(id)) redirect(list);
 
-  // Both the id and the organisation in the URL must match, so an id from
-  // another organisation finds nothing; RLS would hide it anyway.
-  // The people on this site: names through Identity's published function (ADR-044),
-  // the rows from the table Sites owns. A row that cannot be read is a failure, not a
-  // gap; names that cannot be read leave the rows shown as "Unknown member".
-  // All reads start together; the checks below run once they are back.
-  const [{ data, error: readError }, namesResult, rowsResult, canReview, workResult, lang, ownerResult, invitedResult] = await Promise.all([
-    supabase
-      .from("sites")
-      .select("id, name, address, status, latitude, longitude, geofence_radius_m, archived_at, approval_status, rejection_reason")
-      .eq("id", id)
-      .eq("org_id", org)
-      .maybeSingle(),
-    supabase.rpc("org_member_names", { p_org_id: org }),
-    supabase
-      .from("site_assignments")
-      .select("id, user_id, assigned_by, assigned_at, unassigned_at, unassigned_by, backdate_limit_days")
-      .eq("site_id", id)
-      .eq("org_id", org)
-      // Open rows first, then the most recently removed, so the cap drops only old
-      // closed history and never an open assignment that still needs its Remove button.
-      .order("unassigned_at", { ascending: false, nullsFirst: true })
-      .limit(HISTORY_LIMIT),
-    showSiteReview(supabase, org),
-    supabase.from("site_work_progress").select(WORK_COLUMNS).eq("site_id", id).eq("org_id", org).order("closed").order("end_date").order("id"),
-    getLang(),
-    // Presentation only: set_backdate_limit() checks the caller itself.
+  const today = istToday(new Date());
+
+  // Published views only, as the signed-in user: RLS decides what each read returns.
+  const [siteRes, ownerRes, seeRes, wagesRes, recordRes, switchRes, attendanceRes, usedRes, reportRes, workRes, lang] = await Promise.all([
+    supabase.from("site_details").select("id, name, status, approval_status").eq("id", id).eq("org_id", org).maybeSingle(),
     supabase.rpc("is_org_owner", { p_org_id: org }),
-    supabase.rpc("org_pending_invites", { p_org_id: org })
+    supabase.rpc("can_see_amounts", { p_org_id: org }),
+    supabase.rpc("can_view_wages", { p_org_id: org }),
+    supabase.rpc("can_record_on_site", { p_site_id: id }),
+    supabase.rpc("module_enabled", { p_org_id: org, p_module: "material_requests" }),
+    supabase.from("attendance_month_entries").select("status").eq("site_id", id).eq("work_date", today).limit(ROWS),
+    supabase.from("material_used_days").select("material_id, name, unit, quantity").eq("site_id", id).eq("used_on", today).order("name").limit(ROWS),
+    supabase.from("daily_report_status").select("status").eq("site_id", id).eq("report_date", today).limit(1),
+    supabase.from("site_work_progress").select(WORK_COLUMNS).eq("site_id", id).eq("closed", false).lte("start_date", today).order("name").order("id").limit(ROWS),
+    getLang()
   ]);
-  const isOwner = ownerResult.data === true;
-  // A failed read is not "no such site": say so on the list.
-  if (readError) redirect(`${list}&error=generic`);
-  const site = toSiteRecord(data);
+  if (siteRes.error) redirect(`${list}&error=generic`);
+  const site = siteRes.data;
   if (!site) redirect(list);
-  if (rowsResult.error || !Array.isArray(rowsResult.data)) redirect(`${list}&error=generic`);
-  const records = rowsResult.data.map(toAssignmentRecord);
-  if (records.some((r) => r === null)) redirect(`${list}&error=generic`);
-  const { open, closed } = splitAssignments(records.filter((r) => r !== null));
-  const names = !namesResult.error && Array.isArray(namesResult.data) ? namesResult.data.map(toMemberName) : [null];
-  const members = names.some((m) => m === null) ? null : names.filter((m) => m !== null);
-  // A failed read (the function is not on the database yet) only drops the "not joined" list.
-  const invited = Array.isArray(invitedResult.data) ? invitedResult.data.map(toPendingInvite).filter((i) => i !== null) : [];
-  const capped = rowsResult.data.length >= HISTORY_LIMIT;
-  const work = workResult.error ? null : strictRows(workResult.data, isWorkProgressRow);
+  // An unapproved or archived site has no day to show: its page is the details (ADR-062).
+  if (site.approval_status !== "approved" || site.status === "archived") redirect(`/sites/${id}/details?org=${org}`);
 
-  const archived = site.status === "archived";
-  const confirming = !archived && query.confirm === "archive";
-  const error = messageFor(query.error);
-  const saved = query.saved === "1";
-  const map = mapUrl(site.latitude, site.longitude);
+  const t = (key: Key, vars?: Vars) => tr(lang, key, vars);
+  const isOwner = ownerRes.data === true;
+  // The cash book's own rule: see amounts, and view wages or record on this site. A hidden user
+  // reads no money rows, which would add up to zero, so nothing is read for them.
+  const moneyCheckFailed = Boolean(seeRes.error || wagesRes.error || recordRes.error);
+  const hidden = seeRes.data === false;
+  const readsMoney = seeRes.data === true && (wagesRes.data === true || recordRes.data === true);
+  const requestsOn = switchRes.data === true;
 
-  const tag = siteTag(site.status);
-  // An unapproved site shows where it stands and has no tabs to work from (ADR-062).
-  const unapproved = site.approval_status !== "approved";
-  const approval = approvalTag(site.approval_status);
+  const [cashRes, payRes, requestRes] = await Promise.all([
+    readsMoney ? supabase.from("cash_book_totals").select("in_paise, out_paise, advances_paise").eq("org_id", org).eq("site_id", id).limit(ROWS) : null,
+    readsMoney ? supabase.from("payment_request_status").select("id", { count: "exact", head: true }).eq("site_id", id).eq("status", "pending") : null,
+    requestsOn ? supabase.from("material_request_counts").select("requests").eq("site_id", id).eq("status", "pending") : null
+  ]);
+
+  const present = presentToday(attendanceRes);
+  const used = usedToday(usedRes);
+  const dpr = dprToday(site, reportRes, workRes);
+  const cash = cashRes ? cashBalance(cashRes) : null;
+  const payments = payRes && !payRes.error ? (payRes.count ?? null) : null;
+  const requests = requestRes ? requestCount(requestRes) : null;
+
+  const failed =
+    moneyCheckFailed ||
+    Boolean(switchRes.error) ||
+    present === null ||
+    used === null ||
+    dpr === null ||
+    (readsMoney && (cash === null || payments === null)) ||
+    (requestsOn && requests === null);
+
+  const q = `org=${encodeURIComponent(org)}&site=${encodeURIComponent(id)}`;
+  const links = siteMenu(isOwner ? "owner" : "project_manager", org, id, true, lang).filter((l) => l.id !== "site");
 
   return (
     <main className="mx-auto grid max-w-3xl gap-6 px-4 py-8 sm:py-10">
       <div>
-        <Link href={list} className="app-back">← Sites</Link>
-        <PageHead eyebrow="Site" title={site.name} />
-        <p className="at-meta"><StatusTag tone={tag.tone}>{tag.word}</StatusTag><span>{site.geofence_radius_m} m geofence</span>{unapproved && <StatusTag tone={approval.tone}>{approval.word}</StatusTag>}</p>
+        <Link href={list} className="app-back">← {t("link.sites")}</Link>
+        <PageHead eyebrow={t("common.site")} title={site.name ?? ""} />
+      </div>
+      <SiteTabs org={org} siteId={id} current="dashboard" lang={lang} />
+      {failed && <Notice kind="error">{t("common.loadFailed")}</Notice>}
+
+      <div className="grid grid-cols-2 gap-3">
+        <StatCard
+          label={t("site.dash.present")}
+          value={present === null ? "—" : present.marked === 0 ? t("site.dash.notMarked") : present.present}
+          foot={present && present.marked > 0 ? t("site.dash.ofMarked", { n: present.marked }) : undefined}
+          href={`/attendance?${q}`}
+        />
+        <StatCard label={t("site.dash.dpr")} value={dpr ? t(`site.dpr.${dpr.state}`) : "—"} href={`/reports?${q}`} />
+        {(readsMoney || hidden || moneyCheckFailed) && (
+          <StatCard
+            label={t("site.dash.cash")}
+            value={hidden ? t("money.hidden") : cash === null ? "—" : formatRupees(cash)}
+            href={readsMoney ? `/cash?${q}` : undefined}
+          />
+        )}
+        {readsMoney && (
+          <StatCard label={t("site.dash.payments")} value={payments ?? "—"} alertAbove0 href={isOwner ? `/payments?org=${encodeURIComponent(org)}` : undefined} />
+        )}
+        {requestsOn && <StatCard label={t("site.dash.requests")} value={requests ?? "—"} alertAbove0 href={`/materials?${q}`} />}
       </div>
 
-      {error && <Notice kind="error">{error}</Notice>}
-      {saved && !error && <Notice kind="info">Saved.</Notice>}
-      {unapproved && <Approval org={org} site={site} canReview={canReview} />}
+      <Card title={t("site.dash.used")} id="sd-used">
+        {used === null ? (
+          <Notice kind="error">{t("common.loadFailed")}</Notice>
+        ) : (
+          <DataTable<Used>
+            lang={lang}
+            caption={t("site.dash.used")}
+            rows={used}
+            rowKey={(r) => r.material_id}
+            minWidth={280}
+            empty={t("site.dash.used.none")}
+            columns={[
+              { key: "name", label: t("site.dash.material"), render: (r) => r.name },
+              { key: "quantity", label: t("site.dash.quantity"), numeric: true, render: (r) => `${formatQty(r.quantity)} ${r.unit}` }
+            ]}
+          />
+        )}
+      </Card>
 
-      {archived ? (
-        <>
-          <Notice kind="info">
-            This site was archived on {site.archived_at ? site.archived_at.slice(0, 10) : "an earlier date"} (UTC). It is
-            read-only, and its history stays.
-          </Notice>
-          <Card title="Details" id="si-details">
-            <dl className="db-review">
-              <div><dt className="ax-eyebrow">Address</dt><dd>{site.address}</dd></div>
-              <div>
-                <dt className="ax-eyebrow">Pin</dt>
-                <dd>
-                  {site.latitude}, {site.longitude}
-                  {map && (
-                    <>
-                      {" · "}
-                      <a href={map} target="_blank" rel="noopener noreferrer" className="underline">Find on map</a>
-                    </>
-                  )}
-                </dd>
-              </div>
-              <div><dt className="ax-eyebrow">Geofence radius</dt><dd>{site.geofence_radius_m} m</dd></div>
-            </dl>
-          </Card>
-          <Supervisors org={org} siteId={site.id} isOwner={isOwner} archived members={members} open={open} closed={closed} capped={capped} lang={lang} approval={site.approval_status} invited={invited} />
-          <WorkItems lang={lang} org={org} siteId={site.id} archived items={work} />
-        </>
-      ) : confirming ? (
-        // A destructive action keeps its confirm step and the ordinary buttons: there is no red button.
-        <Card title={`Archive ${site.name}?`} id="si-confirm">
-          <Notice kind="error">This cannot be undone. There is no unarchive.</Notice>
-          <ul className="mt-4 list-disc space-y-1 pl-5">
-            <li>Everyone assigned to this site is taken off it, and loses access to it.</li>
-            <li>The site becomes read-only. Its name stays taken.</li>
+      <Card title={t("ov.work")} id="sd-work">
+        {dpr === null ? (
+          <Notice kind="error">{t("common.loadFailed")}</Notice>
+        ) : dpr.items.length === 0 ? (
+          <p>{t("site.dash.work.none")}</p>
+        ) : (
+          <ul className="ov-alerts">
+            {dpr.items.map((i) => (
+              <li key={i.id} className={`ov-alert ${i.behind ? "ov-alert-warn" : "ov-alert-ok"}`}>
+                <span className="ov-alert-text">
+                  <span className="ov-alert-title">{t("ov.work.line", { name: i.name, percent: i.percent })}</span>
+                </span>
+                {i.behind && <StatusTag tone="attention">{t("work.behind")}</StatusTag>}
+              </li>
+            ))}
           </ul>
-          <div className="mt-4 flex flex-wrap items-center gap-3">
-            <form action={archiveSite}>
-              <input type="hidden" name="org_id" value={org} />
-              <input type="hidden" name="site_id" value={site.id} />
-              <Button type="submit">Yes, archive this site</Button>
-            </form>
-            <ButtonLink href={`/sites/${site.id}?org=${org}`} variant="secondary">Cancel</ButtonLink>
-          </div>
-        </Card>
-      ) : (
-        <>
-          <Card title="Status" id="si-status">
-            <form action={setSiteStatus} className="flex flex-wrap items-end gap-3">
-              <input type="hidden" name="org_id" value={org} />
-              <input type="hidden" name="site_id" value={site.id} />
-              <label className="au-field-row min-w-0 flex-1">
-                <span className="ax-eyebrow">Status</span>
-                <select name="status" defaultValue={site.status} className={inputClass}>
-                  {SITE_STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}
-                </select>
-              </label>
-              <Button type="submit">Change status</Button>
-            </form>
-            <p className="mt-2 ax-empty">Planned, active, paused and completed can be changed in any order.</p>
-          </Card>
+        )}
+      </Card>
 
-          <Supervisors org={org} siteId={site.id} isOwner={isOwner} archived={false} members={members} open={open} closed={closed} capped={capped} lang={lang} approval={site.approval_status} invited={invited} />
-
-          <WorkItems lang={lang} org={org} siteId={site.id} archived={false} items={work} />
-
-          <Card title="Details" id="si-details">
-            {map && (
-              <p className="mb-2">
-                <a href={map} target="_blank" rel="noopener noreferrer" className="underline">Find on map</a>
-                <span className="ax-empty"> (opens Google Maps)</span>
-              </p>
-            )}
-            <SiteForm action={updateSite} org={org} site={site} submitLabel="Save changes" />
-          </Card>
-
-          <Card title="Archive" id="si-archive">
-            <p className="ax-empty">Archiving ends the site for good. You will be asked to confirm.</p>
-            <div className="mt-3">
-              <ButtonLink href={`/sites/${site.id}?org=${org}&confirm=archive`} variant="secondary">Archive this site</ButtonLink>
-            </div>
-          </Card>
-        </>
-      )}
+      <nav className="flex flex-wrap gap-3" aria-label={t("common.site")}>
+        {links.map((l) => (
+          <ButtonLink key={l.id} href={l.path} variant="secondary">{l.label}</ButtonLink>
+        ))}
+      </nav>
     </main>
   );
 }
