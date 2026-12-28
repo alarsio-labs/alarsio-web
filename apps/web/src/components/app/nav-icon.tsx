@@ -71,6 +71,12 @@ const PATHS: Record<string, ReactNode> = {
       <circle cx="12" cy="12" r="2.5" />
     </>
   ),
+  search: (
+    <>
+      <circle cx="11" cy="11" r="7" />
+      <path d="M20 20l-4-4" />
+    </>
+  ),
   parties: (
     <>
       <circle cx="9" cy="8" r="3" />

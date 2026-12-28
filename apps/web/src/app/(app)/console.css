@@ -191,6 +191,8 @@
   display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; list-style: none; cursor: pointer;
   border-radius: 999px; background: rgb(255 255 255 / 0.12); border: 1px solid rgb(255 255 255 / 0.24); color: var(--color-on-header); font-weight: 700;
 }
+.cx-search { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; flex: none; border-radius: 999px; color: var(--color-on-header); }
+.cx-search:hover { background: rgb(255 255 255 / 0.12); }
 .cx-account-button::-webkit-details-marker { display: none; }
 .cx-pop {
   position: absolute; top: calc(100% + 8px); right: 0; z-index: 40; display: grid; gap: 8px; min-width: 240px; max-width: calc(100vw - 32px); padding: 8px;

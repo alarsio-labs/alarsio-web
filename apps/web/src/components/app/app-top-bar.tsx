@@ -127,6 +127,7 @@ export function AppTopBar({
 }) {
   const t = useT();
   const org = orgName ? <OrgSwitch orgName={orgName} roleLabel={roleLabel} /> : null;
+  const search = nav?.tabs.find((l) => l.id === "search");
   const menus = nav && (
     <>
       <SiteSwitch site={nav.site} choices={nav.choices} page={nav.current?.path ?? ""} />
@@ -149,6 +150,11 @@ export function AppTopBar({
             </div>
           )}
           <div className="cx-top-end">
+            {search && (
+              <Link href={search.path} className="cx-search" aria-label={search.label} title={search.label}>
+                <Icon name="search" />
+              </Link>
+            )}
             <div className="cx-org-wide">{org}</div>
             <AccountMenu email={email} name={name} updateName={updateName} signOut={signOut} org={org} />
           </div>

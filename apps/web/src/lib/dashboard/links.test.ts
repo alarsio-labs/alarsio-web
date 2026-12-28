@@ -6,7 +6,7 @@ const labels = (role: Parameters<typeof orgLinks>[0]) => orgLinks(role, "org-1")
 // The same rules the dashboard drew before the v2 restyle, role by role.
 describe("orgLinks", () => {
   it("gives the owner every page, Team and Export included", () => {
-    expect(labels("owner")).toEqual(["Dashboard", "Daily reports", "Attendance", "Edit review", "Sites", "Materials", "Workers", "Wages", "Advances", "Cash", "Payment requests", "Parties", "Team and access", "Settings", "Export"]);
+    expect(labels("owner")).toEqual(["Dashboard", "Daily reports", "Attendance", "Edit review", "Sites", "Materials", "Workers", "Search", "Wages", "Advances", "Cash", "Payment requests", "Parties", "Team and access", "Settings", "Export"]);
   });
 
   it("shows Export to the owner only (#135)", () => {
@@ -18,7 +18,7 @@ describe("orgLinks", () => {
   });
 
   it("gives a project manager everything except Wages and Team", () => {
-    expect(labels("project_manager")).toEqual(["Dashboard", "Daily reports", "Attendance", "Sites", "Materials", "Workers"]);
+    expect(labels("project_manager")).toEqual(["Dashboard", "Daily reports", "Attendance", "Sites", "Materials", "Workers", "Search"]);
   });
 
   it("gives a supervisor Daily reports and Advances on the web", () => {
@@ -26,7 +26,7 @@ describe("orgLinks", () => {
   });
 
   it("gives an accountant Workers, Wages, Advances and Payments, and no reports", () => {
-    expect(labels("accountant")).toEqual(["Workers", "Wages", "Advances", "Cash", "Payment requests", "Parties"]);
+    expect(labels("accountant")).toEqual(["Workers", "Search", "Wages", "Advances", "Cash", "Payment requests", "Parties"]);
   });
 
   it("keeps Payments from a project manager and a supervisor, who cannot review them", () => {
@@ -42,12 +42,12 @@ describe("orgLinks", () => {
     const tabs = (role: Parameters<typeof orgLinks>[0]) => groupBySection(orgLinks(role, "o")).map((g) => [g.section, g.links.map((l) => l.label)]);
     expect(tabs("owner")).toEqual([
       ["today", ["Dashboard", "Attendance", "Edit review"]],
-      ["sites", ["Sites", "Materials", "Workers"]],
+      ["sites", ["Sites", "Materials", "Workers", "Search"]],
       ["reports", ["Daily reports", "Wages", "Advances", "Cash", "Payment requests", "Parties", "Export"]],
       ["more", ["Team and access", "Settings"]]
     ]);
     expect(tabs("supervisor")).toEqual([["reports", ["Daily reports", "Advances", "Cash"]]]);
-    expect(tabs("accountant")).toEqual([["sites", ["Workers"]], ["reports", ["Wages", "Advances", "Cash", "Payment requests", "Parties"]]]);
+    expect(tabs("accountant")).toEqual([["sites", ["Workers", "Search"]], ["reports", ["Wages", "Advances", "Cash", "Payment requests", "Parties"]]]);
   });
 
   it("puts the organisation on every link", () => {
@@ -65,13 +65,13 @@ describe("companyMenu", () => {
 
   it("gives the owner the whole menu", () => {
     expect(menu("owner")).toEqual([
-      ["Dashboard", "Sites", "Payment requests", "Parties", "Team and access", "Daily reports", "Edit review", "Export", "Settings", "Account"],
+      ["Dashboard", "Search", "Sites", "Payment requests", "Parties", "Team and access", "Daily reports", "Edit review", "Export", "Settings", "Account"],
       ["Attendance", "Workers", "Materials", "Wages", "Advances", "Cash"]
     ]);
   });
 
   it("gives a project manager no money pages and no owner pages", () => {
-    expect(menu("project_manager")).toEqual([["Dashboard", "Sites", "Daily reports", "Account"], ["Attendance", "Workers", "Materials"]]);
+    expect(menu("project_manager")).toEqual([["Dashboard", "Search", "Sites", "Daily reports", "Account"], ["Attendance", "Workers", "Materials"]]);
   });
 
   it("gives a supervisor Daily reports and Advances", () => {
@@ -79,7 +79,7 @@ describe("companyMenu", () => {
   });
 
   it("gives an accountant the money pages and Workers", () => {
-    expect(menu("accountant")).toEqual([["Payment requests", "Parties", "Account"], ["Workers", "Wages", "Advances", "Cash"]]);
+    expect(menu("accountant")).toEqual([["Search", "Payment requests", "Parties", "Account"], ["Workers", "Wages", "Advances", "Cash"]]);
   });
 
   it("leaves no page of the role out of the sidebar", () => {

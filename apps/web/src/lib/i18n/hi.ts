@@ -783,6 +783,17 @@ export const hi: Record<keyof typeof en, string> = {
   "pp.noPhotos": "कोई बिल फ़ोटो नहीं।",
   "pp.photosFailed": "कुछ फ़ोटो लोड नहीं हुईं।",
   "pp.capped": "केवल नई {n} एंट्री दिख रही हैं।",
+  "link.search": "खोज",
+  "link.search.note": "मज़दूर, ठेकेदार और पार्टी",
+  "sr.label": "नाम, फ़ोन या मज़दूर ID",
+  "sr.tab.workers": "मज़दूर",
+  "sr.tab.contractors": "ठेकेदार",
+  "sr.tab.parties": "पार्टी",
+  "sr.none": "कोई नहीं मिला।",
+  "sr.more": "{total} में से {n} दिख रहे हैं। सूची छोटी करने के लिए और लिखें।",
+  "sr.detail": "ID और फ़ोन",
+  "sr.actions": "कार्रवाई",
+  "sr.payment": "भुगतान:",
   "link.parties": "पार्टियाँ",
   "link.parties.note": "सप्लायर और बकाया"
 };

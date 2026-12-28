@@ -129,7 +129,8 @@ describe("PageStrip", () => {
   });
 
   it("draws nothing for a section with one page", () => {
-    expect(strip(navFor("accountant", "/workers"))).toBe("");
+    const nav = navFor("accountant", "/workers");
+    expect(strip({ ...nav, strip: nav.strip.slice(0, 1) })).toBe("");
   });
 });
 
