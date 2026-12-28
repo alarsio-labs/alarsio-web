@@ -80,7 +80,7 @@ const SOURCES: Record<MirrorKind, { table: Relation; columns: string; key: strin
   // Cash book entries and their cancellations (ADR-058), under RLS like the advances: the owner sees all, an accountant or supervisor their sites.
   cash_entries: {
     table: 'cash_entries',
-    columns: 'id, site_id, entry_date, category, amount_paise, note, reverses_id, source',
+    columns: 'id, site_id, entry_date, category, amount_paise, note, reverses_id, source, head, quantity, rate_paise',
     key: 'id',
   },
   // Parties (any member reads them) and their bills (under RLS like the cash book), all of them: a balance
@@ -96,6 +96,12 @@ const SOURCES: Record<MirrorKind, { table: Relation; columns: string; key: strin
     key: 'id',
   },
   // Payment requests, under RLS like the cash book: the supervisor sees the answer to their own asks (ADR-085).
+  // The owner's own expense heads (ADR-092); any member reads them.
+  expense_heads: {
+    table: 'expense_heads',
+    columns: 'id, org_id, name',
+    key: 'id',
+  },
   payment_requests: {
     table: 'payment_request_status',
     columns: 'id, site_id, party_id, amount_paise, note, status, reason, requested_at, cash_entry_id',

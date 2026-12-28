@@ -364,6 +364,8 @@ export interface AttentionRow {
   siteId: string | null;
   /** The day the record is for (report_date or attendance_date); null if it has none. */
   day: string | null;
+  /** A bill photo of an expense: it is fixed on the cash book, not the parties screen. */
+  cashPhoto?: true;
 }
 
 /**
@@ -381,6 +383,7 @@ export async function listAttention(db: DeviceDb, authorId: string, limit = 50):
     updated_at: string;
     site_id: string | null;
     day: string | null;
+    cash_entry_id: string | null;
   }>(
     `select entity, record_id, ${SEND_STATUS} as status,
             case when status = 'synced' then 'photo_file' else reason end as reason, updated_at,
@@ -388,7 +391,8 @@ export async function listAttention(db: DeviceDb, authorId: string, limit = 50):
               json_extract(payload, '$.site_id'),
               (select m.site_id from mirror_materials m where m.id = json_extract(payload, '$.material_id'))
             ) as site_id,
-            coalesce(json_extract(payload, '$.report_date'), json_extract(payload, '$.attendance_date')) as day
+            coalesce(json_extract(payload, '$.report_date'), json_extract(payload, '$.attendance_date')) as day,
+            json_extract(payload, '$.cash_entry_id') as cash_entry_id
        from outbox
       where ${SEND_STATUS} in ('conflict', 'rejected') and author_id = ?
       order by updated_at desc, seq desc
@@ -403,6 +407,7 @@ export async function listAttention(db: DeviceDb, authorId: string, limit = 50):
     updatedAt: r.updated_at,
     siteId: r.site_id ? r.site_id.toLowerCase() : null,
     day: r.day,
+    ...(r.cash_entry_id ? { cashPhoto: true as const } : {}),
   }));
 }
 
@@ -497,7 +502,7 @@ export async function retryFailedNow(db: DeviceDb, authorId: string, now: Date =
 }
 
 /**
- * Sends this user's material requests again if they were refused only because the module was off,
+ * Sends this user's material requests and expenses again if they were refused only because the module was off,
  * and the last pull says it is on for the material's organisation (ADR-092). Returns how many changed.
  */
 export async function requeueModuleOff(db: DeviceDb, authorId: string, now: Date = new Date()): Promise<number> {
@@ -511,7 +516,15 @@ export async function requeueModuleOff(db: DeviceDb, authorId: string, now: Date
             join mirror_modules o on o.org_id = s.org_id and o.module = 'material_requests')`,
     [now.toISOString(), authorId.toLowerCase()],
   );
-  return changes;
+  const expenses = await db.run(
+    `update outbox set status = 'pending', dirty = 0, reason = null, attempts = 0, next_attempt_at = null, updated_at = ?
+      where entity = 'cash_entries' and status = 'rejected' and reason = 'module_off' and author_id = ?
+        and lower(json_extract(payload, '$.site_id')) in (
+          select s.id from mirror_sites s
+            join mirror_modules o on o.org_id = s.org_id and o.module = 'other_expenses')`,
+    [now.toISOString(), authorId.toLowerCase()],
+  );
+  return changes + expenses.changes;
 }
 
 function isResultRow(result: unknown): result is SyncResultRow {

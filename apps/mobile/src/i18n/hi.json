@@ -537,7 +537,21 @@
       "date_future": "तारीख़ आगे की नहीं हो सकती।",
       "entry_not_found": "यह प्रविष्टि इस फ़ोन से रद्द नहीं हो सकती।",
       "already_cancelled": "यह प्रविष्टि पहले ही रद्द हो चुकी है।",
-      "generic": "इस फ़ोन पर सहेज नहीं सके। फिर कोशिश करें।"
+      "generic": "इस फ़ोन पर सहेज नहीं सके। फिर कोशिश करें।",
+      "quantity_invalid": "मात्रा शून्य से बड़ी संख्या में लिखें।",
+      "rate_required": "दर लिखें।"
+    },
+    "head": "खर्च का प्रकार",
+    "quantityOptional": "मात्रा (वैकल्पिक)",
+    "rateOptional": "दर (₹, वैकल्पिक)",
+    "total": "राशि: {{amount}}",
+    "each": "{{quantity}} × {{rate}}",
+    "heads": {
+      "ration": "राशन",
+      "water": "पानी",
+      "tea": "चाय",
+      "electricity": "बिजली",
+      "repairs": "मरम्मत"
     }
   },
   "siteParties": {

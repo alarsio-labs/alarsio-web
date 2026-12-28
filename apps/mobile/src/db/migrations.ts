@@ -639,4 +639,19 @@ export const deviceMigrations: readonly DeviceMigration[] = [
     name: 'father name',
     sql: `alter table mirror_roster add column father_name text;`,
   },
+  {
+    // ADR-092, issue #475. Expense heads: on the cash mirror, and the owner's own to pick from.
+    version: 30,
+    name: 'expense heads',
+    sql: `
+      alter table mirror_cash_entries add column head text;
+      alter table mirror_cash_entries add column quantity real;
+      alter table mirror_cash_entries add column rate_paise integer;
+      create table mirror_expense_heads (
+        id     text primary key,
+        org_id text not null,
+        name   text not null
+      );
+    `,
+  },
 ];

@@ -82,6 +82,7 @@ export async function loadSiteCash(db: DeviceDb, userId: string, siteId: string,
   // A refused cancellation did not happen, so the entry can be cancelled again.
   const cancelledIds = new Set(all.filter((s) => s.entry.reversesId !== null && !isRefused(s.status)).map((s) => s.entry.reversesId));
   const paidRequests = new Set(requests.filter((r) => r.status === 'paid').map((r) => r.cashEntryId));
+  const savedHere = new Set(saved.map((r) => r.recordId));
   const entryLines = all.map(({ entry, office, ...row }): CashLine => {
     const cancelled = cancelledIds.has(row.recordId);
     const paidRequest = paidRequests.has(row.recordId);
@@ -90,6 +91,14 @@ export async function loadSiteCash(db: DeviceDb, userId: string, siteId: string,
       source: 'cash',
       entryDate: entry.entryDate,
       category: entry.category,
+      ...(entry.head
+        ? {
+            head: entry.head,
+            quantity: entry.quantity,
+            ratePaise: entry.ratePaise,
+            canAddPhoto: savedHere.has(row.recordId) && entry.reversesId === null && !isRefused(row.status) && !cancelled,
+          }
+        : {}),
       amountPaise: entry.amountPaise,
       note: entry.note,
       reversesId: entry.reversesId,
@@ -168,6 +177,8 @@ export async function reverseEntry(
         siteId,
         entryDate: target.entryDate,
         category: target.category,
+        // Shown on the cancellation line. The server copies the head itself.
+        ...(target.head ? { head: target.head, quantity: target.quantity, ratePaise: target.ratePaise } : {}),
         amountPaise: target.amountPaise,
         note: null,
         reversesId: target.recordId,

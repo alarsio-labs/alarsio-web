@@ -9,10 +9,15 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet } from 'react-native';
 
 import { NOTE_MAX, advanceStatusText, rupeesFor } from '../advances/advance';
-import { CASH_CATEGORIES, CashError, cashErrorText, type CashLine } from '../cash/cash';
+import { CASH_CATEGORIES, CashError, cashErrorText, expenseAmount, type CashLine } from '../cash/cash';
 import { loadSiteCash, reverseEntry, saveEntry, type SiteCash } from '../cash/cash-store';
+import { DEFAULT_HEADS, headText } from '../cash/expense';
 import type { DeviceDb } from '../db/device-db';
-import { istDate, readSites, type MirrorSite, readAmountsHidden } from '../sync/pull';
+import { addMoneyPhoto, listMoneyPhotos, moneyPhotoErrorText, type MoneyPhoto } from '../party/money-photo';
+import { PhotoError } from '../reports/photo';
+import type { PickResult } from '../reports/photo-device';
+import type { PhotoFiles } from '../reports/photo-store';
+import { istDate, readAmountsHidden, readExpenseHeads, readModuleOn, readSites, type MirrorSite } from '../sync/pull';
 import { space } from '../theme';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
@@ -27,6 +32,7 @@ import { TextField } from '../ui/TextField';
 import { useTheme } from '../ui/useTheme';
 import { DatePickerField, type OpenDatePicker } from './DatePickerField';
 import { LoadFailed } from './LoadFailed';
+import { MoneyPhotos } from './MoneyPhotos';
 import { ScreenTitle } from './ScreenTitle';
 import { usePoll } from '../lib/use-poll';
 import { usePullRefresh } from '../lib/use-pull-refresh';
@@ -44,22 +50,48 @@ export interface SiteCashScreenProps {
   pollMs?: number;
   /** Opens the site's parties and their bills (ADR-085). */
   onOpenParties?: () => void;
+  /** The camera, gallery and phone storage. Without them an expense has no photo button. */
+  photos?: {
+    files: PhotoFiles;
+    pick: (source: 'camera' | 'library') => Promise<PickResult>;
+  };
 }
 
 type Load =
   | { kind: 'loading' }
   | { kind: 'failed' }
   | { kind: 'missing' }
-  | { kind: 'ready'; site: MirrorSite; cash: SiteCash; hidden: boolean };
+  | {
+      kind: 'ready';
+      site: MirrorSite;
+      cash: SiteCash;
+      hidden: boolean;
+      /** The add-on is on: "Other" asks for a head. */
+      expensesOn: boolean;
+      customHeads: string[];
+      photoList: Record<string, MoneyPhoto[]>;
+    };
 
 interface Form {
   category: string;
   amount: string;
   note: string;
   entryDate: string;
+  head: string;
+  quantity: string;
+  rate: string;
 }
 
-export function SiteCashScreen({ openDb, userId, siteId, now = () => new Date(), pollMs = 3000, openDatePicker, onOpenParties }: SiteCashScreenProps) {
+/** Quantity × rate as typed so far, or null until both can be read. */
+function total(quantity: string, rate: string): number | null {
+  try {
+    return expenseAmount(quantity, rate).paise;
+  } catch {
+    return null;
+  }
+}
+
+export function SiteCashScreen({ openDb, userId, siteId, now = () => new Date(), pollMs = 3000, openDatePicker, onOpenParties, photos }: SiteCashScreenProps) {
   const { t } = useTranslation();
   const { colors, tone } = useTheme();
   const [db, setDb] = useState<DeviceDb | null>(null);
@@ -68,6 +100,8 @@ export function SiteCashScreen({ openDb, userId, siteId, now = () => new Date(),
   // The entry whose cancellation is waiting for a second tap.
   const [confirming, setConfirming] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  // The expense whose camera and gallery choice is open.
+  const [adding, setAdding] = useState<string | null>(null);
   const alive = useRef(true);
   // The last thing read, so a poll that finds nothing new changes nothing on screen.
   const snapshot = useRef('');
@@ -99,11 +133,14 @@ export function SiteCashScreen({ openDb, userId, siteId, now = () => new Date(),
       const site = (await readSites(db, userId)).find((s) => s.id === siteId);
       const cash = site ? await loadSiteCash(db, userId, siteId, now()) : null;
       const hidden = await readAmountsHidden(db, userId);
+      const expensesOn = site ? await readModuleOn(db, userId, site.orgId, 'other_expenses') : false;
+      const customHeads = site ? await readExpenseHeads(db, userId, site.orgId) : [];
+      const photoList = await listMoneyPhotos(db, userId);
       if (!alive.current) return;
-      const read = JSON.stringify([site ?? null, cash, hidden]);
+      const read = JSON.stringify([site ?? null, cash, hidden, expensesOn, customHeads, photoList]);
       if (read === snapshot.current) return;
       snapshot.current = read;
-      setLoad(site && cash ? { kind: 'ready', site, cash, hidden } : { kind: 'missing' });
+      setLoad(site && cash ? { kind: 'ready', site, cash, hidden, expensesOn, customHeads, photoList } : { kind: 'missing' });
     } catch {
       snapshot.current = '';
       if (alive.current) setLoad({ kind: 'failed' });
@@ -123,16 +160,21 @@ export function SiteCashScreen({ openDb, userId, siteId, now = () => new Date(),
 
   // A fixed sentence per failure, never the error's own text (it can name files).
   const errorText = (error: unknown) =>
-    error instanceof CashError ? cashErrorText(error.code) : t('siteCash.error.generic');
+    error instanceof CashError
+      ? cashErrorText(error.code)
+      : error instanceof PhotoError
+        ? moneyPhotoErrorText(error)
+        : t('siteCash.error.generic');
 
   // One tap at a time: a second tap while the first is still saving would write a second record.
-  async function guarded(work: () => Promise<void>) {
+  async function guarded(work: () => Promise<string | void>) {
     if (busy.current || !db) return;
     busy.current = true;
     try {
-      await work();
+      // A string is a sentence to show: the work itself did nothing.
+      const said = await work();
       if (!alive.current) return;
-      setMessage(null);
+      setMessage(said ?? null);
       await refresh();
     } catch (error) {
       if (alive.current) setMessage(errorText(error));
@@ -144,7 +186,8 @@ export function SiteCashScreen({ openDb, userId, siteId, now = () => new Date(),
   const open = () => {
     setMessage(null);
     setConfirming(null);
-    setForm({ category: '', amount: '', note: '', entryDate: istDate(now().toISOString()) });
+    setAdding(null);
+    setForm({ category: '', amount: '', note: '', entryDate: istDate(now().toISOString()), head: '', quantity: '', rate: '' });
   };
 
   const close = () => {
@@ -166,12 +209,30 @@ export function SiteCashScreen({ openDb, userId, siteId, now = () => new Date(),
       if (alive.current) setConfirming(null);
     });
 
+  const openPhoto = (recordId: string | null) => {
+    setMessage(null);
+    setAdding(recordId);
+  };
+
+  const addPhotoTo = (recordId: string, source: 'camera' | 'library') =>
+    guarded(async () => {
+      if (!db || !photos) return;
+      const picked = await photos.pick(source);
+      if (picked.kind === 'cancelled') return;
+      if (picked.kind === 'denied') return t('dailyReport.photoDenied');
+      if (picked.kind === 'failed') return moneyPhotoErrorText(null);
+      await addMoneyPhoto(db, userId, siteId, 'expense', recordId, picked.uri, photos.files, now());
+      if (alive.current) setAdding(null);
+    });
+
   const patch = (change: Partial<Form>) => setForm((f) => (f ? { ...f, ...change } : f));
 
   const label = (line: CashLine) =>
     line.category === null
       ? t('siteCash.advance', { worker: line.workerName })
-      : t(`siteCash.categories.${line.category}`);
+      : line.head
+        ? headText(line.head)
+        : t(`siteCash.categories.${line.category}`);
 
   const ready = load.kind === 'ready' ? load : null;
   const balance = ready?.cash.balance;
@@ -252,16 +313,56 @@ export function SiteCashScreen({ openDb, userId, siteId, now = () => new Date(),
                     label={t(`siteCash.categories.${category}`)}
                     kind={form.category === category ? 'primary' : 'secondary'}
                     icon={form.category === category ? 'ok' : undefined}
-                    onPress={() => patch({ category })}
+                    onPress={() => patch({ category, head: '', quantity: '', rate: '' })}
                   />
                 ))}
-                <TextField
-                  label={t('siteCash.amount')}
-                  value={form.amount}
-                  onChangeText={(amount) => patch({ amount })}
-                  keyboardType="decimal-pad"
-                  autoCorrect={false}
-                />
+                {form.category === 'other' && ready.expensesOn && (
+                  <>
+                    <Text variant="small" bold color={colors.muted}>
+                      {t('siteCash.head')}
+                    </Text>
+                    {[...DEFAULT_HEADS, ...ready.customHeads].map((head) => (
+                      <Button
+                        key={head}
+                        label={headText(head)}
+                        kind={form.head === head ? 'primary' : 'secondary'}
+                        icon={form.head === head ? 'ok' : undefined}
+                        onPress={() => patch(form.head === head ? { head: '', quantity: '', rate: '' } : { head })}
+                      />
+                    ))}
+                  </>
+                )}
+                {form.head !== '' && (
+                  <>
+                    <TextField
+                      label={t('siteCash.quantityOptional')}
+                      value={form.quantity}
+                      onChangeText={(quantity) => patch({ quantity })}
+                      keyboardType="decimal-pad"
+                      autoCorrect={false}
+                    />
+                    <TextField
+                      label={t('siteCash.rateOptional')}
+                      value={form.rate}
+                      onChangeText={(rate) => patch({ rate })}
+                      keyboardType="decimal-pad"
+                      autoCorrect={false}
+                    />
+                  </>
+                )}
+                {form.quantity === '' && form.rate === '' ? (
+                  <TextField
+                    label={t('siteCash.amount')}
+                    value={form.amount}
+                    onChangeText={(amount) => patch({ amount })}
+                    keyboardType="decimal-pad"
+                    autoCorrect={false}
+                  />
+                ) : (
+                  total(form.quantity, form.rate) !== null && (
+                    <Text bold>{t('siteCash.total', { amount: rupeesFor(false)(total(form.quantity, form.rate)!) })}</Text>
+                  )
+                )}
                 <TextField
                   label={t('siteCash.noteOptional')}
                   value={form.note}
@@ -290,7 +391,7 @@ export function SiteCashScreen({ openDb, userId, siteId, now = () => new Date(),
             </Text>
           )}
           {/* A message about a cancellation shows here, since no form is open. */}
-          {form === null && message && (
+          {form === null && adding === null && message && (
             <Text color={tone.attention.text} accessibilityLiveRegion="polite">
               {message}
             </Text>
@@ -302,6 +403,11 @@ export function SiteCashScreen({ openDb, userId, siteId, now = () => new Date(),
               <FadeIn key={line.recordId} skip={!isNew(line.recordId)}>
                 <Card>
                   <Text bold>{t('siteCash.entry', { label: label(line), amount, date: line.entryDate })}</Text>
+                  {line.quantity !== undefined && line.ratePaise !== undefined && (
+                    <Text variant="small" color={colors.muted}>
+                      {t('siteCash.each', { quantity: line.quantity, rate: rupees(line.ratePaise) })}
+                    </Text>
+                  )}
                   {line.source === 'advance' && (
                     <Text variant="small" color={colors.muted}>
                       {t('siteCash.advanceHint')}
@@ -329,6 +435,17 @@ export function SiteCashScreen({ openDb, userId, siteId, now = () => new Date(),
                   )}
                   <StatusBadge tone={status.tone} label={status.text} />
                   {line.cancelled && <StatusBadge tone="wait" label={t('siteCash.cancelled')} />}
+                  {line.head !== undefined && (
+                    <MoneyPhotos
+                      list={ready.photoList[line.recordId] ?? []}
+                      canAdd={line.canAddPhoto === true && photos !== undefined && form === null}
+                      adding={adding === line.recordId}
+                      message={message}
+                      onOpen={() => openPhoto(line.recordId)}
+                      onClose={() => openPhoto(null)}
+                      onPick={(source) => void addPhotoTo(line.recordId, source)}
+                    />
+                  )}
                   {line.canCancel && confirming !== line.recordId && (
                     <Button kind="secondary" label={t('siteCash.cancelEntry')} onPress={() => setConfirming(line.recordId)} />
                   )}
@@ -345,7 +462,7 @@ export function SiteCashScreen({ openDb, userId, siteId, now = () => new Date(),
           })}
         </>
       )}
-      <LeaveGuard dirty={!!form && (form.category !== '' || form.amount !== '' || form.note !== '')} />
+      <LeaveGuard dirty={!!form && (form.category !== '' || form.amount !== '' || form.note !== '' || form.quantity !== '' || form.rate !== '')} />
     </Screen>
   );
 }
