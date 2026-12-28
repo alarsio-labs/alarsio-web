@@ -60,10 +60,11 @@ revoke all on function public.add_expense_head(uuid, text) from public, anon;
 grant execute on function public.add_expense_head(uuid, text) to authenticated;
 
 -- ------------------------------------------------------------ cash entries
+-- One column a statement: the export's table test reads them that way.
+alter table public.cash_entries add column head text check (head is null or (head = btrim(head) and char_length(head) between 1 and 40));
+alter table public.cash_entries add column quantity numeric(12,3) check (quantity > 0);
+alter table public.cash_entries add column rate_paise bigint check (rate_paise > 0);
 alter table public.cash_entries
-  add column head       text check (head is null or (head = btrim(head) and char_length(head) between 1 and 40)),
-  add column quantity   numeric(12,3) check (quantity > 0),
-  add column rate_paise bigint check (rate_paise > 0),
   add constraint cash_entries_expense_shape check (
     (head is null or category = 'other')
     and (quantity is null) = (rate_paise is null)
