@@ -4,7 +4,6 @@ import { getAuthUser, supabaseServer } from "@/lib/supabase/server";
 import { UUID } from "@/lib/uuid";
 import { siteFilter } from "@/lib/sites/filter";
 import { SitePicker } from "@/components/app/site-picker";
-import { SiteTabs } from "@/components/app/site-tabs";
 import { isSiteRow, rows } from "@/lib/reports/rows";
 import { messageFor } from "@/lib/messages";
 import { Field, buttonClass, inputClass } from "@/components/form";
@@ -186,7 +185,6 @@ export default async function WagePeriodPage({
       </div>
 
       {sites.length > 0 && <SitePicker org={org} sites={sites} value={siteId} allLabel={t("att.allSites")} />}
-      {siteId && <SiteTabs org={org} siteId={siteId} pathname={`/wages/${periodId}`} />}
       {siteRow && (
         <Notice kind="info">
           {t("wg.siteNote", { site: siteRow.name })}{" "}

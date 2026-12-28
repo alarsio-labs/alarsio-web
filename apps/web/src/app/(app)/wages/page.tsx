@@ -3,7 +3,6 @@ import { redirect } from "next/navigation";
 import { getAuthUser, supabaseServer } from "@/lib/supabase/server";
 import { UUID } from "@/lib/uuid";
 import { siteFilter } from "@/lib/sites/filter";
-import { SiteTabs } from "@/components/app/site-tabs";
 import { messageFor } from "@/lib/messages";
 import { Field, buttonClass, inputClass } from "@/components/form";
 import { readPeriods, type Period } from "@/lib/wages/read";
@@ -65,7 +64,6 @@ export default async function WagesPage({
       <PageHead eyebrow={siteRow ? `${orgRow.name} · ${siteRow.name}` : orgRow.name} title={t("wg.title")} />
       {siteId && (
         <>
-          <SiteTabs org={org} siteId={siteId} pathname="/wages" />
           <p className="ax-empty">
             {t("wg.openPeriod", { site: siteRow?.name ?? "" })}{" "}
             <Link href={`/wages?org=${org}`} className="underline">{t("wg.showAllSites")}</Link>

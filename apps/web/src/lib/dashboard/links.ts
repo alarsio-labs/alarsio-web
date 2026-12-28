@@ -12,17 +12,16 @@ export type Section = (typeof SECTIONS)[number];
 export type MenuLink = { id: LinkId | "site" | "account"; label: string; path: string };
 export type OrgLink = MenuLink & { note: string; section: Section };
 
-// `id` picks the words in lib/i18n (link.<id> and link.<id>.note). `site: true` marks a page that also
-// opens filtered to one site (?site=), so it is a tab on the site page.
-const LINKS: { id: LinkId; path: string; section: Section; roles: AppRole[]; site?: true }[] = [
+// `id` picks the words in lib/i18n (link.<id> and link.<id>.note).
+const LINKS: { id: LinkId; path: string; section: Section; roles: AppRole[] }[] = [
   { id: "overview", path: "/overview", section: "today", roles: ["owner", "project_manager"] },
-  { id: "reports", path: "/reports", section: "reports", roles: ["owner", "project_manager", "supervisor"], site: true },
-  { id: "attendance", path: "/attendance", section: "today", roles: ["owner", "project_manager"], site: true },
+  { id: "reports", path: "/reports", section: "reports", roles: ["owner", "project_manager", "supervisor"] },
+  { id: "attendance", path: "/attendance", section: "today", roles: ["owner", "project_manager"] },
   { id: "edits", path: "/edits", section: "today", roles: ["owner"] },
   { id: "sites", path: "/sites", section: "sites", roles: ["owner", "project_manager"] },
-  { id: "materials", path: "/materials", section: "sites", roles: ["owner", "project_manager"], site: true },
-  { id: "workers", path: "/workers", section: "sites", roles: ["owner", "project_manager", "accountant"], site: true },
-  { id: "wages", path: "/wages", section: "reports", roles: ["owner", "accountant"], site: true },
+  { id: "materials", path: "/materials", section: "sites", roles: ["owner", "project_manager"] },
+  { id: "workers", path: "/workers", section: "sites", roles: ["owner", "project_manager", "accountant"] },
+  { id: "wages", path: "/wages", section: "reports", roles: ["owner", "accountant"] },
   { id: "advances", path: "/advances", section: "reports", roles: ["owner", "accountant", "supervisor"] },
   { id: "payments", path: "/payments", section: "reports", roles: ["owner", "accountant"] },
   { id: "team", path: "/team", section: "more", roles: ["owner"] },
@@ -32,8 +31,8 @@ const LINKS: { id: LinkId; path: string; section: Section; roles: AppRole[]; sit
 ];
 type LinkId = "overview" | "reports" | "attendance" | "edits" | "sites" | "materials" | "workers" | "wages" | "advances" | "payments" | "team" | "settings" | "export";
 
-function linksFor(role: AppRole, query: string, lang: Lang, only?: (l: (typeof LINKS)[number]) => boolean): OrgLink[] {
-  return LINKS.filter((l) => l.roles.includes(role) && (only?.(l) ?? true)).map(({ id, path, section }) => ({
+function linksFor(role: AppRole, query: string, lang: Lang): OrgLink[] {
+  return LINKS.filter((l) => l.roles.includes(role)).map(({ id, path, section }) => ({
     id,
     label: t(lang, `link.${id}`),
     note: t(lang, `link.${id}.note`),
@@ -44,15 +43,6 @@ function linksFor(role: AppRole, query: string, lang: Lang, only?: (l: (typeof L
 
 export function orgLinks(role: AppRole, orgId: string, lang: Lang = "en"): OrgLink[] {
   return linksFor(role, `org=${encodeURIComponent(orgId)}`, lang);
-}
-
-/**
- * The pages a role can open filtered to one site: the tabs on that site's page. A site that is
- * not approved takes no records (ADR-062), so it has no tabs to invite anyone to work on it.
- */
-export function siteLinks(role: AppRole, orgId: string, siteId: string, approved = true, lang: Lang = "en"): OrgLink[] {
-  if (!approved) return [];
-  return linksFor(role, `org=${encodeURIComponent(orgId)}&site=${encodeURIComponent(siteId)}`, lang, (l) => l.site === true);
 }
 
 // The sidebar (ADR-092 N10), in menu order. A page joins a list only once it exists. The roles come from
