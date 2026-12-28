@@ -2323,6 +2323,7 @@ export type Database = {
           consent_recorded_by: string | null;
           created_at: string;
           created_by: string;
+          father_name: string | null;
           full_name: string;
           id: string;
           org_id: string;
@@ -2342,6 +2343,7 @@ export type Database = {
           consent_recorded_by?: string | null;
           created_at?: string;
           created_by?: string;
+          father_name?: string | null;
           full_name: string;
           id?: string;
           org_id: string;
@@ -2359,6 +2361,7 @@ export type Database = {
           consent_recorded_by?: string | null;
           created_at?: string;
           created_by?: string;
+          father_name?: string | null;
           full_name?: string;
           id?: string;
           org_id?: string;
@@ -3517,6 +3520,9 @@ export type Database = {
         Row: {
           assigned_at: string;
           assignment_id: string;
+          contractor_id: string | null;
+          contractor_name: string | null;
+          father_name: string | null;
           name: string;
           org_id: string;
           site_id: string;

@@ -854,6 +854,16 @@
     "proposeLabel": "Propose correction for {{name}}",
     "reasonLabel": "Reason for the correction",
     "reasonPlaceholder": "Why should this change?",
+    "show": {
+      "all": "All",
+      "notMarked": "Not marked",
+      "present": "Present",
+      "leave": "Leave"
+    },
+    "search": "Name, worker ID or father's name",
+    "showLabel": "Show: {{name}}",
+    "direct": "Direct",
+    "father": "Father: {{name}}",
     "countPresent": "Present",
     "countAbsent": "Absent",
     "countLeft": "Left",

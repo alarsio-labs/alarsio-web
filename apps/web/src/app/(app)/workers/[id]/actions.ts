@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { todayInIndia } from "@/lib/dates";
 import type { MessageCode } from "@/lib/messages";
 import { supabaseServer } from "@/lib/supabase/server";
-import { UUID, formText, parseDate, parseRate, rateDateWindow, workerErrorCode, workerFields } from "@/lib/workers/form";
+import { LIMITS, UUID, formText, parseDate, parseRate, rateDateWindow, workerErrorCode, workerFields } from "@/lib/workers/form";
 
 // Every action runs as the signed-in user. RLS, column grants and the
 // database's own checks decide; these only shape input and pick a message.
@@ -30,12 +30,13 @@ export async function saveWorker(form: FormData) {
   const at = ids(form);
   const fields = workerFields(form);
   const status = formText(form, "status", 10);
-  if (!fields || (status !== "active" && status !== "inactive")) back(at, { error: "worker_invalid" });
+  const father = formText(form, "father_name", LIMITS.full_name);
+  if (!fields || father === null || (status !== "active" && status !== "inactive")) back(at, { error: "worker_invalid" });
 
   const supabase = await supabaseServer();
   const { data, error } = await supabase
     .from("workers")
-    .update({ ...fields, status, consent_attested: form.get("consent_attested") === "on" })
+    .update({ ...fields, father_name: father || null, status, consent_attested: form.get("consent_attested") === "on" })
     .eq("id", at.workerId)
     .select("id");
   if (error) back(at, { error: workerErrorCode(error.code) });

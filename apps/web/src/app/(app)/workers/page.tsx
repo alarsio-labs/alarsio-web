@@ -142,6 +142,9 @@ export default async function WorkersPage({
               <Field label={t("ma.name")}>
                 <input name="full_name" required maxLength={120} className={inputClass} />
               </Field>
+              <Field label={t("wk.f.father")}>
+                <input name="father_name" maxLength={120} className={inputClass} />
+              </Field>
               <Field label={t("wk.f.trade")}>
                 <input name="trade" required maxLength={60} placeholder={t("wk.tradeHint")} className={inputClass} />
               </Field>

@@ -108,6 +108,7 @@ export interface RosterWorker {
   /** The labour contractor whose gang the worker is in today, if any (ADR-091). */
   contractorId: string | null;
   contractorName: string | null;
+  fatherName: string | null;
 }
 
 /** The statuses an attendance entry can hold (attendance_entries). */
@@ -352,9 +353,9 @@ export async function runPull(
       }
       for (const w of roster) {
         await db.run(
-          `insert into mirror_roster (assignment_id, worker_id, site_id, code, name, trade, assigned_on, unassigned_on, contractor_id, contractor_name)
-           values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-          [w.assignmentId, w.workerId, w.siteId, w.code, w.name, w.trade, w.assignedOn, w.unassignedOn, w.contractorId, w.contractorName],
+          `insert into mirror_roster (assignment_id, worker_id, site_id, code, name, trade, assigned_on, unassigned_on, contractor_id, contractor_name, father_name)
+           values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          [w.assignmentId, w.workerId, w.siteId, w.code, w.name, w.trade, w.assignedOn, w.unassignedOn, w.contractorId, w.contractorName, w.fatherName],
         );
       }
       for (const a of approved) {
@@ -611,6 +612,7 @@ interface RosterRow {
   trade: string;
   contractor_id: string | null;
   contractor_name: string | null;
+  father_name: string | null;
 }
 
 const toRosterWorker = (r: RosterRow): RosterWorker => ({
@@ -621,6 +623,7 @@ const toRosterWorker = (r: RosterRow): RosterWorker => ({
   trade: r.trade,
   contractorId: r.contractor_id,
   contractorName: r.contractor_name,
+  fatherName: r.father_name,
 });
 
 /**
@@ -636,7 +639,7 @@ export async function readRosterOn(db: DeviceDb, userId: string, siteId: string 
   if (!(await ownedBy(db, userId))) return [];
   const rows = await db.all<RosterRow>(
     `select worker_id, site_id, min(code) as code, min(name) as name, min(trade) as trade,
-            max(contractor_id) as contractor_id, max(contractor_name) as contractor_name
+            max(contractor_id) as contractor_id, max(contractor_name) as contractor_name, max(father_name) as father_name
        from mirror_roster
       where (? is null or site_id = ?) and assigned_on <= ? and (unassigned_on is null or unassigned_on >= ?)
       group by worker_id, site_id
@@ -930,7 +933,7 @@ export async function readSiteWorkers(db: DeviceDb, userId: string, siteId: stri
   if (!(await ownedBy(db, userId))) return [];
   const rows = await db.all<RosterRow>(
     `select worker_id, site_id, min(code) as code, min(name) as name, min(trade) as trade,
-            max(contractor_id) as contractor_id, max(contractor_name) as contractor_name
+            max(contractor_id) as contractor_id, max(contractor_name) as contractor_name, max(father_name) as father_name
        from mirror_roster where site_id = ? group by worker_id, site_id order by min(name), worker_id`,
     [siteId],
   );
@@ -1130,6 +1133,8 @@ function toAssignment(v: unknown): AssignmentRow {
   }
   const gang = v.contractor_id ?? null;
   if (gang !== null && !(isId(gang) && isText(v.contractor_name))) return bad('roster');
+  const father = v.father_name ?? null;
+  if (father !== null && !isText(father)) return bad('roster');
   let assignedOn: string;
   let unassignedOn: string | null;
   try {
@@ -1147,6 +1152,7 @@ function toAssignment(v: unknown): AssignmentRow {
     trade: v.trade,
     contractorId: gang === null ? null : gang.toLowerCase(),
     contractorName: gang === null ? null : (v.contractor_name as string),
+    fatherName: father,
     assignedOn,
     unassignedOn,
   };

@@ -634,4 +634,9 @@ export const deviceMigrations: readonly DeviceMigration[] = [
       );
     `,
   },
+  {
+    version: 29,
+    name: 'father name',
+    sql: `alter table mirror_roster add column father_name text;`,
+  },
 ];

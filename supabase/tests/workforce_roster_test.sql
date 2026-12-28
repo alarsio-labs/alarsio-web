@@ -54,7 +54,7 @@ do $$ begin
   perform test_assert(
     (select array_agg(attname::text order by attnum) from pg_attribute
       where attrelid = 'public.worker_roster'::regclass and attnum > 0 and not attisdropped)
-    = array['assignment_id', 'org_id', 'site_id', 'worker_id', 'worker_code', 'name', 'trade', 'status', 'assigned_at', 'unassigned_at', 'contractor_id', 'contractor_name'],
+    = array['assignment_id', 'org_id', 'site_id', 'worker_id', 'worker_code', 'name', 'trade', 'status', 'assigned_at', 'unassigned_at', 'contractor_id', 'contractor_name', 'father_name'],
     'worker_roster has exactly the agreed columns, no rate');
 
   -- owner: every assignment of org A, open and closed, none of org B.
@@ -95,6 +95,22 @@ begin
   reset role;
   perform test_assert(denied, 'anon cannot read worker_roster');
 end $$;
+
+-- Father's name: a manager sets it, the roster shows it, anonymizing removes it.
+do $$ begin
+  perform test_as('a0000000-0000-0000-0000-00000000000a');
+  update public.workers set father_name = 'Mohan', consent_attested = true where id = '77000000-0000-0000-0000-000000000001';
+  perform test_assert(
+    (select father_name from public.worker_roster where worker_id = '77000000-0000-0000-0000-000000000001') = 'Mohan',
+    'the roster carries the father name');
+  perform public.anonymize_worker('77000000-0000-0000-0000-000000000001');
+  perform test_assert(
+    (select father_name from public.workers where id = '77000000-0000-0000-0000-000000000001') is null,
+    'anonymizing removes the father name');
+  reset role;
+end $$;
+-- The rest of the file writes as the table owner, with nobody signed in.
+select set_config('request.jwt.claim.sub', '', true);
 
 -- Age the closed fixture and leave the transfer to site 2 intact.
 update public.workers set phone = '+91 90000 00002' where code = 'W-002';

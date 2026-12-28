@@ -100,6 +100,7 @@ export default async function SiteDashboardPage({
       </div>
       <SiteTabs org={org} siteId={id} current="dashboard" lang={lang} />
       {failed && <Notice kind="error">{t("common.loadFailed")}</Notice>}
+      <Link href={`/attendance/mark?${q}`} className="ax-btn justify-self-start">{t("att.mk.title")}</Link>
 
       <div className="grid grid-cols-2 gap-3">
         <StatCard

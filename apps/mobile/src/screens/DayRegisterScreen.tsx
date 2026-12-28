@@ -58,6 +58,16 @@ type Load = { kind: 'loading' } | { kind: 'failed' } | { kind: 'missing' } | { k
 
 type Editing = { workerId: string; correction: boolean };
 
+const SHOW = ['all', 'notMarked', 'present', 'leave'] as const;
+type Show = (typeof SHOW)[number];
+
+/** Whether a worker's mark for the day passes the chosen filter. Half day counts as present. */
+const passes = (show: Show, status: EntryStatus | null): boolean =>
+  show === 'all' ||
+  (show === 'notMarked' && status === null) ||
+  (show === 'present' && (status === 'present' || status === 'half_day')) ||
+  (show === 'leave' && status === 'leave');
+
 // One tap: Present, Half day, Absent. Selected is solid in the status colour; colour is never the only signal (the letter and the label).
 const QUICK = [
   { status: 'present', short: 'register.shortPresent', label: 'register.markPresent', tone: 'ok' },
@@ -88,6 +98,7 @@ export function DayRegisterScreen({ openDb, userId, siteId, now = () => new Date
   const [editing, setEditing] = useState<Editing | null>(null);
   const [otFor, setOtFor] = useState<string | null>(null);
   const [gangId, setGangId] = useState<string | null>(null);
+  const [show, setShow] = useState<Show>('all');
   const [status, setStatus] = useState<EntryStatus>('present');
   const [overtime, setOvertime] = useState('');
   const [note, setNote] = useState('');
@@ -335,9 +346,33 @@ export function DayRegisterScreen({ openDb, userId, siteId, now = () => new Date
           )}
           {register.rows.length === 0 && <Text>{t('register.noWorkers')}</Text>}
 
-          <SearchField filter={filter} placeholder={t('common.searchWorkers')} />
+          <View style={styles.row}>
+            {SHOW.map((id) => (
+              <Pressable
+                key={id}
+                accessibilityRole="button"
+                accessibilityLabel={t('register.showLabel', { name: t(`register.show.${id}`) })}
+                accessibilityState={{ selected: show === id }}
+                onPress={() => {
+                  closeEditor();
+                  setShow(id);
+                }}
+                style={({ pressed }) => [
+                  styles.gang,
+                  { borderColor: show === id ? colors.strong : colors.field, backgroundColor: show === id ? colors.strong : colors.card },
+                  pressed && styles.quickPressed,
+                ]}
+              >
+                <Text bold color={show === id ? colors.onStrong : colors.text}>
+                  {t(`register.show.${id}`)}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
 
-          {filter.shown.filter(inGang).map((row) => {
+          <SearchField filter={filter} placeholder={t('register.search')} />
+
+          {filter.shown.filter((r) => inGang(r) && passes(show, statusOf(r))).map((row) => {
             const id = row.worker.workerId;
             const shown = row.correction ? row.correction.mark : row.entry?.mark ?? null;
             const text = row.correction
@@ -360,7 +395,12 @@ export function DayRegisterScreen({ openDb, userId, siteId, now = () => new Date
             return (
               <Card key={id}>
                 <Text bold>{row.worker.name}</Text>
-                <Text variant="small" color={colors.muted}>{`${row.worker.code} · ${row.worker.trade}`}</Text>
+                <Text variant="small" color={colors.muted}>{`${row.worker.code} · ${row.worker.trade} · ${row.worker.contractorName ?? t('register.direct')}`}</Text>
+                {row.worker.fatherName && (
+                  <Text variant="small" color={colors.muted}>
+                    {t('register.father', { name: row.worker.fatherName })}
+                  </Text>
+                )}
                 <Text>{line}</Text>
                 {text && (
                   <View accessibilityLiveRegion="polite">
@@ -489,7 +529,7 @@ export function DayRegisterScreen({ openDb, userId, siteId, now = () => new Date
   );
 }
 
-const rowFields = (r: { worker: RosterWorker }) => [r.worker.name, r.worker.code, r.worker.trade];
+const rowFields = (r: { worker: RosterWorker }) => [r.worker.name, r.worker.code, r.worker.trade, r.worker.fatherName];
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
