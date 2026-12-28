@@ -6,9 +6,10 @@
 import type { AttentionRow } from './outbox';
 
 /** The app route for a row, or null when there is no screen to open (no site, or a report photo). */
-export function attentionRoute(row: Pick<AttentionRow, 'entity' | 'siteId' | 'day'>): string | null {
+export function attentionRoute(row: Pick<AttentionRow, 'entity' | 'siteId' | 'day' | 'cashPhoto'>): string | null {
   const { entity, siteId, day } = row;
   if (!siteId) return null;
+  if (row.cashPhoto) return `/cash/${siteId}`;
   switch (entity) {
     case 'site_visits':
       return `/attendance/${siteId}`;

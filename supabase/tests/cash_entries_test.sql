@@ -91,14 +91,14 @@ do $$ begin
     'write_audit() is attached to cash_entries');
   perform test_assert(
     (select prosecdef and proconfig @> array['search_path=public'] from pg_proc
-      where oid = 'public.apply_cash_entry(uuid, uuid, date, text, bigint, text, uuid, text)'::regprocedure),
+      where oid = 'public.apply_cash_entry(uuid, uuid, date, text, bigint, text, uuid, text, text, numeric, bigint)'::regprocedure),
     'apply_cash_entry is security definer with search_path = public');
   perform test_assert(
     (select not prosecdef and proconfig @> array['search_path=public'] from pg_proc
       where oid = 'public.sync_cash_entries(uuid, jsonb)'::regprocedure),
     'the sync handler is security invoker with search_path = public');
   perform test_assert(
-    not has_function_privilege('anon', 'public.apply_cash_entry(uuid, uuid, date, text, bigint, text, uuid, text)', 'execute'),
+    not has_function_privilege('anon', 'public.apply_cash_entry(uuid, uuid, date, text, bigint, text, uuid, text, text, numeric, bigint)', 'execute'),
     'anon cannot execute apply_cash_entry');
 end $$;
 

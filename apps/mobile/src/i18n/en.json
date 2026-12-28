@@ -537,7 +537,21 @@
       "date_future": "The date cannot be in the future.",
       "entry_not_found": "This entry can't be cancelled from this phone.",
       "already_cancelled": "This entry is already cancelled.",
-      "generic": "Could not save on this phone. Try again."
+      "generic": "Could not save on this phone. Try again.",
+      "quantity_invalid": "Enter the quantity as a number above zero.",
+      "rate_required": "Enter the rate."
+    },
+    "head": "Expense head",
+    "quantityOptional": "Quantity (optional)",
+    "rateOptional": "Rate (₹, optional)",
+    "total": "Amount: {{amount}}",
+    "each": "{{quantity}} × {{rate}}",
+    "heads": {
+      "ration": "Ration",
+      "water": "Water",
+      "tea": "Tea",
+      "electricity": "Electricity",
+      "repairs": "Repairs"
     }
   },
   "siteParties": {

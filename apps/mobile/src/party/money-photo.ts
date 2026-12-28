@@ -1,4 +1,4 @@
-// Photos of this user's supplier bills and payment requests. Owner: Offline Sync (Nikhil). ADR-088.
+// Photos of this user's supplier bills, payment requests and other expenses. Owner: Offline Sync (Nikhil). ADR-088.
 // Saved like a report photo: the encrypted file and its queue row first, then the metadata in the
 // outbox, after its bill or request, so that is sent first. Photos are only added.
 
@@ -22,7 +22,9 @@ export const MONEY_PHOTOS: AddQueue = {
   max: MONEY_PHOTO_MAX,
 };
 
-export type PhotoKind = 'bill' | 'request';
+export type PhotoKind = 'bill' | 'request' | 'expense';
+
+const ENTITY_OF = { bill: 'party_entries', request: 'payment_requests', expense: 'cash_entries' } as const;
 
 export type MoneyPhoto = Omit<StoredPhoto, 'reportId' | 'outbox'> & { outbox: OutboxStatus };
 
@@ -41,7 +43,7 @@ export async function addMoneyPhoto(
   now: Date = new Date(),
 ): Promise<string> {
   const id = recordId.toLowerCase();
-  const entity = kind === 'bill' ? 'party_entries' : 'payment_requests';
+  const entity = ENTITY_OF[kind];
   const [rows, sites] = await Promise.all([listRecords(db, userId, entity, { siteId, limit: 500 }), readSites(db, userId)]);
   const orgId = sites.find((s) => s.id === siteId)?.orgId;
   if (!orgId || !rows.some((r) => r.recordId === id)) throw new PhotoError('not_found');
@@ -56,6 +58,7 @@ export async function addMoneyPhoto(
       site_id: siteId,
       bill_id: kind === 'bill' ? id : null,
       request_id: kind === 'request' ? id : null,
+      ...(kind === 'expense' ? { cash_entry_id: id } : {}),
       storage_path: storagePath,
       size_bytes: sizeBytes,
       content_type: 'image/jpeg',

@@ -19,3 +19,14 @@ export async function setModuleEnabled(form: FormData) {
   revalidatePath("/", "layout");
   if (error) redirect(`/settings?org=${orgId}&error=module_failed`);
 }
+
+// add_expense_head checks the caller is the owner and the add-on is on.
+export async function addExpenseHead(form: FormData) {
+  const orgId = form.get("org_id");
+  const name = form.get("name");
+  if (typeof orgId !== "string" || !UUID.test(orgId) || typeof name !== "string" || !name.trim()) return;
+  const supabase = await supabaseServer();
+  const { error } = await supabase.rpc("add_expense_head", { p_org_id: orgId, p_name: name.trim() });
+  revalidatePath("/settings");
+  if (error) redirect(`/settings?org=${orgId}&error=expense_head_taken`);
+}

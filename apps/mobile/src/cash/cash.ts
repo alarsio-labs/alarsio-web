@@ -8,6 +8,7 @@
 
 import { AMOUNT_MAX_PAISE, NOTE_MAX, cleanNote, isCalendarDay, parseAmount, type AmountErrorCode } from '../advances/advance';
 import i18n from '../i18n';
+import { parseQuantity } from '../materials/movement';
 import { isRefused, type OutboxStatus } from '../sync/entities';
 
 const t = i18n.t.bind(i18n);
@@ -24,6 +25,8 @@ export const isCashIn = (category: CashCategory): boolean => category === 'recei
 export type CashErrorCode =
   | AmountErrorCode
   | 'category_invalid'
+  | 'quantity_invalid'
+  | 'rate_required'
   | 'note_too_long'
   | 'date_invalid'
   | 'date_future'
@@ -48,6 +51,11 @@ export interface CashEntry {
   category: CashCategory;
   amountPaise: number;
   note: string | null;
+  /** Set on an expense only (ADR-092). Its category is 'other'. */
+  head?: string;
+  /** Given together, and then the amount is their product. */
+  quantity?: number;
+  ratePaise?: number;
 }
 
 export interface CashInput {
@@ -55,19 +63,44 @@ export interface CashInput {
   amount: string;
   note: string;
   entryDate: string;
+  head?: string;
+  quantity?: string;
+  rate?: string;
+}
+
+/** Quantity and rate of an expense with the amount they make, as the server rounds it. */
+export function expenseAmount(quantity: string, rate: string) {
+  const q = parseQuantity(quantity, 'usage');
+  if (!q.ok) throw new CashError('quantity_invalid');
+  if (rate.trim() === '') throw new CashError('rate_required');
+  const r = parseAmount(rate);
+  if (!r.ok) throw new CashError(r.code);
+  const paise = Math.round((q.milli * r.paise) / 1000);
+  if (paise <= 0) throw new CashError('amount_zero');
+  if (paise > AMOUNT_MAX_PAISE) throw new CashError('amount_too_large');
+  return { quantity: q.milli / 1000, ratePaise: r.paise, paise };
 }
 
 /** Validates one entry. `today` is the Asia/Kolkata day on the phone (ADR-021 D10). */
 export function buildEntry(input: CashInput, today: string): CashEntry {
   if (!isCashCategory(input.category)) throw new CashError('category_invalid');
-  const amount = parseAmount(input.amount);
+  const head = input.category === 'other' ? input.head || undefined : undefined;
+  const parts = head && (input.quantity?.trim() || input.rate?.trim()) ? expenseAmount(input.quantity ?? '', input.rate ?? '') : null;
+  const amount = parts ? { ok: true as const, paise: parts.paise } : parseAmount(input.amount);
   if (!amount.ok) throw new CashError(amount.code);
   if (!isCalendarDay(input.entryDate)) throw new CashError('date_invalid');
   if (input.entryDate > today) throw new CashError('date_future');
   const note = cleanNote(input.note);
   // Counted in characters, as the database counts them, not in UTF-16 units.
   if (note !== null && [...note].length > NOTE_MAX) throw new CashError('note_too_long');
-  return { entryDate: input.entryDate, category: input.category, amountPaise: amount.paise, note };
+  return {
+    entryDate: input.entryDate,
+    category: input.category,
+    amountPaise: amount.paise,
+    note,
+    ...(head ? { head } : {}),
+    ...(parts ? { quantity: parts.quantity, ratePaise: parts.ratePaise } : {}),
+  };
 }
 
 export interface StoredCashEntry extends CashEntry {
@@ -83,6 +116,9 @@ export type CashPayload = {
   amount_paise: number;
   note: string | null;
   reverses_id: string | null;
+  head?: string;
+  quantity?: number;
+  rate_paise?: number;
 };
 
 /** What sync_cash_entries reads. */
@@ -94,6 +130,8 @@ export function buildPayload(entry: StoredCashEntry): CashPayload {
     amount_paise: entry.amountPaise,
     note: entry.note,
     reverses_id: entry.reversesId,
+    ...(entry.head ? { head: entry.head } : {}),
+    ...(entry.quantity && entry.ratePaise ? { quantity: entry.quantity, rate_paise: entry.ratePaise } : {}),
   };
 }
 
@@ -108,7 +146,17 @@ export function parsePayload(payload: Record<string, unknown>): StoredCashEntry 
   if (amountPaise <= 0 || amountPaise > AMOUNT_MAX_PAISE) return null;
   if (note !== null && note !== undefined && typeof note !== 'string') return null;
   if (reversesId !== null && reversesId !== undefined && !isId(reversesId)) return null;
-  return { siteId, entryDate, category, amountPaise, note: note ?? null, reversesId: reversesId ?? null };
+  const { head, quantity, rate_paise: ratePaise } = payload;
+  return {
+    siteId,
+    entryDate,
+    category,
+    amountPaise,
+    note: note ?? null,
+    reversesId: reversesId ?? null,
+    ...(isId(head) ? { head } : {}),
+    ...(typeof quantity === 'number' && typeof ratePaise === 'number' ? { quantity, ratePaise } : {}),
+  };
 }
 
 /** One row of the cash book: a cash entry, or an advance paid at the site (read-only cash out). */
@@ -118,6 +166,11 @@ export interface CashLine {
   entryDate: string;
   /** An advance has none: the screen says "Advance". */
   category: CashCategory | null;
+  head?: string;
+  quantity?: number;
+  ratePaise?: number;
+  /** An expense saved on this phone takes a bill photo. */
+  canAddPhoto?: boolean;
   amountPaise: number;
   note: string | null;
   /** The entry this line cancels. Always null for an advance line. */

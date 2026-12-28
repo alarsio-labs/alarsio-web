@@ -300,9 +300,12 @@ export type Database = {
           category: string;
           created_at: string;
           entry_date: string;
+          head: string | null;
           id: string;
           note: string | null;
           org_id: string;
+          quantity: number | null;
+          rate_paise: number | null;
           recorded_by: string;
           reverses_id: string | null;
           site_id: string;
@@ -314,9 +317,12 @@ export type Database = {
           category: string;
           created_at?: string;
           entry_date: string;
+          head?: string | null;
           id?: string;
           note?: string | null;
           org_id: string;
+          quantity?: number | null;
+          rate_paise?: number | null;
           recorded_by: string;
           reverses_id?: string | null;
           site_id: string;
@@ -327,9 +333,12 @@ export type Database = {
           category?: string;
           created_at?: string;
           entry_date?: string;
+          head?: string | null;
           id?: string;
           note?: string | null;
           org_id?: string;
+          quantity?: number | null;
+          rate_paise?: number | null;
           recorded_by?: string;
           reverses_id?: string | null;
           site_id?: string;
@@ -888,6 +897,7 @@ export type Database = {
       money_photos: {
         Row: {
           bill_id: string | null;
+          cash_entry_id: string | null;
           content_type: string;
           created_at: string;
           id: string;
@@ -901,6 +911,7 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           bill_id?: string | null;
+          cash_entry_id?: string | null;
           content_type: string;
           created_at?: string;
           id?: string;
@@ -913,6 +924,7 @@ export type Database = {
         };
         Update: {
           bill_id?: string | null;
+          cash_entry_id?: string | null;
           content_type?: string;
           created_at?: string;
           id?: string;
@@ -2588,6 +2600,31 @@ export type Database = {
           },
         ];
       };
+      expense_heads: {
+        Row: {
+          created_at: string;
+          created_by: string;
+          id: string;
+          name: string;
+          org_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by: string;
+          id?: string;
+          name: string;
+          org_id: string;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string;
+          id?: string;
+          name?: string;
+          org_id?: string;
+        };
+        Relationships: [];
+      };
       edit_events: {
         Row: {
           actor_id: string | null;
@@ -3581,6 +3618,7 @@ export type Database = {
     };
     Functions: {
       accept_invite: { Args: { p_token: string }; Returns: string };
+      add_expense_head: { Args: { p_name: string; p_org_id: string }; Returns: undefined };
       active_worker_ids_for_capture: {
         Args: { p_day: string; p_site: string };
         Returns: string[];
@@ -3591,8 +3629,11 @@ export type Database = {
           p_amount_paise: number;
           p_category: string;
           p_entry_date: string;
+          p_head?: string;
           p_id: string;
           p_note?: string;
+          p_quantity?: number;
+          p_rate_paise?: number;
           p_reverses_id?: string;
           p_site_id: string;
           p_source?: string;

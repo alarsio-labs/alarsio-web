@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { readCashStatement } from "@/lib/cash/list";
+import { headText } from "@/lib/cash/expense";
 import { isCashType, statementTotals } from "@/lib/cash/statement";
 import { CASH_SORTS, cashSortValues, cashTypeKey } from "@/lib/cash/view";
 import { xlsxResponse } from "@/lib/export/xlsx-response";
@@ -50,7 +51,7 @@ export async function GET(request: NextRequest) {
     [
       ...sorted.map((r) => [
         r.date,
-        t(lang, cashTypeKey(r.type)),
+        r.head ? headText(lang, r.head) : t(lang, cashTypeKey(r.type)),
         r.name,
         r.note,
         t(lang, r.source === "office" ? "list.office" : "list.site"),
