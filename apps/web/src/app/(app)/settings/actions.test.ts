@@ -49,7 +49,8 @@ describe("setModuleEnabled", () => {
   });
 
   it("asks the database nothing for a core module, a bad organisation or a bad setting", async () => {
-    for (const bad of [{ module: "attendance" }, { module: "" }, { org_id: "x" }, { enabled: "yes" }]) await setModuleEnabled(form(bad));
+    const wrong: Record<string, string>[] = [{ module: "attendance" }, { module: "" }, { org_id: "x" }, { enabled: "yes" }];
+    for (const bad of wrong) await setModuleEnabled(form(bad));
     expect(db.rpcs).toEqual([]);
   });
 
