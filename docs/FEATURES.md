@@ -1,7 +1,7 @@
 # Features — the single source of scope
 
-**This file decides what is in the MVP.** If a feature is not here, it is not in
-scope. A PR that adds a feature must update this file in the same PR.
+**This file decides what is in scope.** The MVP is the nine modules below. ADR-092 adds the
+add-ons listed under "SiteSetu parity". If a feature is not here, it is not in scope. A PR that adds a feature must update this file in the same PR.
 
 Status: `⬜ not started` · `🟡 in progress` · `✅ done` · `⛔ blocked`
 
@@ -514,6 +514,25 @@ The MVP is finished. These come from `docs/audit/core-features-2026-12.md`, one 
 - [x] Phone: the Today material card opens on the site you logged at last, with a Change site button for a user with more than one site (it used to log to the first site only). After you pick Used or Received it offers "Same as last: 10 bag", one tap to fill the quantity from your last entry of that material and kind; Save is still yours to tap, so a quantity is never filled in unasked. Read from the phone's outbox, no new table; one read function added in Materials (`lastMovementSiteId`), for Nikhil to review. Screen tested, not run on a handset — *Manish*
 - [x] Web: the Workers page has a "Paste workers" box: one worker per line, `name, phone` (optional `, trade, pay`), tick consent, Add. New workers only, next code `W001…`; a blank trade becomes Labour and a blank pay type daily (ADR-082). Uses the existing `import_workers`, no database change. Tested as code, not tried in a browser — *Manish*
 - [ ] Handset check of all of the above: `docs/audit/phone-test-checklist.md` S14 — *Manish*
+
+---
+
+## SiteSetu parity: add-ons (ADR-092)
+
+*Decided, not built. An add-on is off until the owner switches it on. Tick a row only when its issue is merged and tested.*
+
+- [ ] Module switches: the owner turns each add-on on or off, and the server refuses writes when off (#467) — *Manish*
+- [ ] Other expenses, in the site cash book (#475) — *Nikhil's module, built by Manish*
+- [ ] Material requests: decisions on the phone and a link to the receipt (#476) — *Nikhil's module, built by Manish*
+- [ ] Materials extras: minimum stock, sub-items, vouchers; core, no switch (#477) — *Nikhil's module, built by Manish*
+- [ ] Subcontractors and work orders (#478) — *Manish*
+- [ ] Store: tools and machinery (#479) — *Manish*
+- [ ] Vehicles and fuel (#480) — *Manish*
+- [ ] Team tasks (#481) — *Manish*
+- [ ] Company invoice with GST (#482) — *Manish*
+- [ ] Employee documents (#483), only after its own ADR and a security review — *Manish*
+
+Parked: Transportation, Payroll (PF, ESIC, TDS), Performance, Member login, Office assets.
 
 ---
 

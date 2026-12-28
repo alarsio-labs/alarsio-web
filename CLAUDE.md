@@ -11,8 +11,9 @@ left, cash, the daily report) without calling anyone. One trusted site record tu
 attendance into wages and material into stock, in place of WhatsApp groups and paper
 registers. Field capture keeps working on a weak signal (rule 6, ADR-084).
 
-The MVP is **nine modules**, listed in `docs/FEATURES.md`. Nothing outside that
-list is in scope. If a request implies a tenth module, stop and say so.
+The core is **nine modules**, plus the add-on modules decided in ADR-092. Both are listed in
+`docs/FEATURES.md`. Nothing outside that list is in scope. If a request needs another module, stop and
+say so. An add-on is off until the owner switches it on, and the server refuses its writes while off.
 
 ## Team
 
@@ -74,8 +75,8 @@ These come from `docs/ARCHITECTURE.md`. Breaking one is a blocking review commen
    `SECURITY DEFINER` function that checks the caller itself.
 3. **One writer per table.** To change another module's data, call that module's
    published function. Never write to a table your module does not own.
-4. **No MVP module may call, join to, or read a module from a later release.**
-   If you need Approvals, Procurement, BOQ or Sales — stop. Those are post-MVP.
+4. **No core module may call, join to, or read an add-on (ADR-092) or a later release.**
+   If you need Approvals, Procurement, BOQ or Sales — stop. Those are not in scope.
 5. **Ledgers are append-only.** Corrections are new rows, never updates.
 6. **Field capture must not lose data.** On a weak or dropped signal, records save on the
    phone and send when the signal returns (ADR-084). New non-field features need not work offline.

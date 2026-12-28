@@ -1,7 +1,7 @@
-# A3 · Scope ADR-090 (no code)
+# A3 · Scope ADR-092 (no code)
 
 ```text
-autopilot. Issue #465. Task A3: write ADR-090 'SiteSetu parity modules'. No code. Follow the shared rules in docs/prompts/sitesetu-parity/00-README.md. Do not stop until it is merged, unless truly blocked.
+autopilot. Issue #465. Task A3: write ADR-092 'SiteSetu parity modules'. No code. Follow the shared rules in docs/prompts/sitesetu-parity/00-README.md. Do not stop until it is merged, unless truly blocked.
 
 Read docs/research/sitesetu-2026-12.md, docs/prompts/sitesetu-parity/00-README.md (the task list), docs/FEATURES.md, docs/ARCHITECTURE.md, ADR-085 and ADR-084.
 

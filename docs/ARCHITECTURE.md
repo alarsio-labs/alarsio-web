@@ -5,7 +5,7 @@ The full document with diagrams is `docs/reference/alarsio-technical-design.pdf`
 
 ## Shape
 
-One deployment, one PostgreSQL database, one monorepo. Nine modules for the MVP.
+One deployment, one PostgreSQL database, one monorepo. Nine core modules, plus the add-ons in ADR-092.
 No message queue, no event bus, no second service.
 
 ```
@@ -30,6 +30,17 @@ apps/mobile (Expo)  ─┘    every request runs as the signed-in user
 
 Dependencies point **downward** only. Identity → Sites → field capture → wages.
 A new arrow pointing up is a decision, not a shortcut.
+
+## Add-on modules (ADR-092, not built yet)
+
+Off for every organisation until its owner switches it on. Other expenses extends the Site cash book,
+Material requests extends Materials, and Employee documents extends Workforce. Subcontractors, Store,
+Vehicles and fuel, Team tasks and Company invoice are new modules. Tables and writers are in ADR-092 N2.
+
+- An add-on may use what a core module publishes. A core module never depends on an add-on, and one
+  add-on uses another only if an ADR says so.
+- Every write path of an add-on asks Identity's switch: insert policies, write functions and sync
+  handlers. Read policies do not, so switching off loses no data.
 
 ## Public surface — what each module publishes
 
@@ -183,7 +194,7 @@ the design is wrong for this release — raise it in `docs/DECISIONS.md`.
 ## Rules
 
 1. One writer per table. To change another module's data, call its function.
-2. No MVP module may call, join to, or read a module from a later release.
+2. No core module may call, join to, or read an add-on (ADR-092) or a module from a later release.
 3. Ledgers stay append-only. Corrections are new rows.
 4. Read another module only through a published view, and keep it `security_invoker`.
 5. Keep `sync_push` a thin router.
