@@ -29,11 +29,13 @@ export interface ScreenProps {
   refreshControl?: ReactElement<RefreshControlProps>;
   /** Pinned below the scroll, in reach of the thumb. */
   footer?: ReactNode;
+  /** An Add button that stays on top of the list, bottom right. */
+  floating?: ReactNode;
 }
 
 const NO_TOP: Edge[] = ['left', 'right', 'bottom'];
 
-export function Screen({ children, scroll = true, edges = NO_TOP, contentStyle, refreshControl, footer }: ScreenProps) {
+export function Screen({ children, scroll = true, edges = NO_TOP, contentStyle, refreshControl, footer, floating }: ScreenProps) {
   const { colors } = useTheme();
   const ground = { backgroundColor: colors.ground };
   return (
@@ -45,13 +47,14 @@ export function Screen({ children, scroll = true, edges = NO_TOP, contentStyle, 
             style={styles.fill}
             keyboardShouldPersistTaps="handled"
             refreshControl={refreshControl}
-            contentContainerStyle={[styles.content, contentStyle]}
+            contentContainerStyle={[styles.content, floating ? styles.underFloating : null, contentStyle]}
           >
             {children}
           </ScrollView>
         ) : (
           <View style={[styles.fill, styles.content, contentStyle]}>{children}</View>
         )}
+        {floating && <View style={styles.floating}>{floating}</View>}
         {footer && (
           <View testID="screen-footer" style={[styles.footer, ground, { borderTopColor: colors.border }]}>
             {footer}
@@ -65,5 +68,8 @@ export function Screen({ children, scroll = true, edges = NO_TOP, contentStyle, 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   content: { padding: space.lg, gap: space.md },
+  // Room to scroll the last row clear of the floating button.
+  underFloating: { paddingBottom: 96 },
+  floating: { position: 'absolute', right: space.lg, bottom: space.lg },
   footer: { padding: space.lg, gap: space.sm, borderTopWidth: StyleSheet.hairlineWidth },
 });
