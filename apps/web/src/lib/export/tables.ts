@@ -200,7 +200,7 @@ export const EXPORT_TABLES: readonly ExportTable[] = [
     group: "Materials",
     about: "The materials tracked at each site, with the unit and the low-stock level.",
     orgColumn: "org_id",
-    columns: ["id", "org_id", "site_id", "name", "unit", "low_stock_threshold", "created_by", "created_at", "updated_at"]
+    columns: ["id", "org_id", "site_id", "name", "unit", "low_stock_threshold", "created_by", "created_at", "updated_at", "parent_id"]
   },
   {
     table: "material_transactions",
@@ -229,6 +229,13 @@ export const EXPORT_TABLES: readonly ExportTable[] = [
     about: "Which receipt brought the material a request asked for.",
     orgColumn: "org_id",
     columns: ["id", "org_id", "site_id", "request_id", "transaction_id", "linked_by", "linked_at"]
+  },
+  {
+    table: "material_vouchers",
+    group: "Materials",
+    about: "Material sent to another site or returned to a party. A cancellation is its own row.",
+    orgColumn: "org_id",
+    columns: ["id", "org_id", "site_id", "material_id", "voucher_no", "quantity", "to_site_id", "to_material_id", "party_id", "note", "occurred_on", "reverses_id", "out_transaction_id", "in_transaction_id", "recorded_by", "created_at"]
   },
   // Worker advances (ADR-054)
   {
