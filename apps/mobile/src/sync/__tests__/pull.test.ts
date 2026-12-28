@@ -238,7 +238,7 @@ describe('pull (#49)', () => {
       { id: ID('a1000000', 1), siteId: SITE_1, name: 'Material 1', unit: 'bag', thresholdMilli: 5000, balanceMilli: 10000 },
     ]);
     expect(await readRosterOn(db, USER_A, SITE_1, '2026-10-20')).toEqual([
-      { workerId: ID('77000000', 1), siteId: SITE_1, code: 'W-1', name: 'Worker 1', trade: 'mason', contractorId: null, contractorName: null },
+      { workerId: ID('77000000', 1), siteId: SITE_1, code: 'W-1', name: 'Worker 1', trade: 'mason', contractorId: null, contractorName: null, fatherName: null },
     ]);
   });
 
