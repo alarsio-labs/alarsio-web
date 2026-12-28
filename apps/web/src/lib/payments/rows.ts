@@ -20,6 +20,7 @@ export type PaymentRow = {
   requested_at: string;
   reviewed_at: string | null;
   reason: string | null;
+  requested_by?: string | null;
 };
 export type PartyRow = { id: string; name: string };
 
