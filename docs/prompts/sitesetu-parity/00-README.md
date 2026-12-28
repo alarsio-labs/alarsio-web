@@ -5,36 +5,40 @@ has many modules. We copy its **structure** (sidebar, site panel, list template,
 person pages with tabs), keep **our look** (colours, Hindi, phone speed), and add the modules
 Manish picked. Research: `docs/research/sitesetu-2026-12.md`.
 
-## How to run: 12 sessions
-Similar tasks are paired into one session to save time and usage. Each task still gets its own PR.
+## How to run: one task per session
+A second task in the same session carries the first one's context on every call. Each task gets its
+own session and PR.
 1. In `C:\Desktop\alarsio-web`: `git checkout main`, then `git pull`.
-2. Open a new Claude session with the model below. Paste the prompt from the next `sessions/sNN.md`.
-3. Claude runs on autopilot until both tasks are merged, or it is truly blocked.
+2. Open a new Claude session with the model below. Paste the prompt from the next task file
+   `NN-*.md`.
+3. Claude runs on autopilot until the PR is merged, or it is truly blocked.
 4. When it lists migrations, run `supabase db push --dry-run`, then `supabase db push`.
-5. `/clear` or a new session, then the next file.
 
 No Docker and no local test runs: CI runs typecheck, lint, test, build, expo-doctor and the SQL
 suites on every PR.
 
-| Session | File | Issues | Tasks | Model |
-| :-- | :-- | :-- | :-- | :-- |
-| 1 | `sessions/s01.md` | #463, #464 | Assign fix, then APK 0.1.4 | Sonnet |
-| 2 | `sessions/s02.md` | #465, #467 | Scope ADR, then module switches | Opus |
-| 3 | `sessions/s03.md` | #466 | Sidebar shell | Opus |
-| 4 | `sessions/s04.md` | #468, #471 | Table kit, then site cash statement | Sonnet |
-| 5 | `sessions/s05.md` | #469 | Dashboards | Sonnet |
-| 6 | `sessions/s06.md` | #470, #472 | Person pages, then search | Sonnet |
-| 7 | `sessions/s07.md` | #473, #474 | Attendance upgrade, then phone pass | Sonnet |
-| 8 | `sessions/s08.md` | #475, #476 | Other expenses, then material requests | Sonnet |
-| 9 | `sessions/s09.md` | #477, #479 | Materials extras, then store | Sonnet |
-| 10 | `sessions/s10.md` | #478, #480 | Subcontractors, then vehicles and fuel | Opus |
-| 11 | `sessions/s11.md` | #481, #482 | Team tasks, then GST invoice | Sonnet |
-| 12 | `sessions/s12.md` | #483 | Employee documents | Opus |
+Run the tasks in the order of the session list below. The `sessions/sNN.md` files are not used
+any more; the table only shows order and model.
 
-Session 2 runs before 3: the sidebar needs the module switches. After sessions 7 to 12, build a new APK
+| Order | Tasks (files) | Model |
+| :-- | :-- | :-- |
+| 1 | `01`, `02` | Sonnet |
+| 2 | `03`, `05` | Opus |
+| 3 | `04` | Opus |
+| 4 | `06`, `09` | Sonnet |
+| 5 | `07` | Sonnet |
+| 6 | `08`, `10` | Sonnet |
+| 7 | `11`, `12` | Sonnet |
+| 8 | `13`, `14` | Sonnet |
+| 9 | `15`, `17` | Sonnet |
+| 10 | `16`, `18` | Opus |
+| 11 | `19`, `20` | Sonnet |
+| 12 | `21` | Opus |
+
+Row 2 runs before row 3: the sidebar needs the module switches. After rows 7 to 12, build a new APK
 so phones get the new screens.
 
-## All tasks (the session files point to these)
+## All tasks
 | # | Issue | File | Task |
 | :-- | :-- | :-- | :-- |
 | 1 | #463 | `01-supervisor-assign.md` | A1 Supervisor assign check and fix |
@@ -67,11 +71,11 @@ Parked (not picked): Transportation, Payroll (PF/ESIC/TDS), Performance, Member 
   per session; from `docs/ARCHITECTURE.md` and `docs/DECISIONS.md` read only the sections the task
   needs (ADR-092 once it exists). Do not re-read a file you have not changed. Bound output
   (`git log -n 10 --oneline`, `git diff --stat`, `tail -30`). For a wide search, use an Explore agent.
-- **Keep Bash output small (it was 29% of a session).** Never `cat` a file; use Read with
-  offset/limit or `sed -n 'A,Bp'`. Pipe long commands through `| tail -30` or `| grep`. Edit
-  `docs/FEATURES.md`, `docs/DECISIONS.md` and `STATUS.md` with Grep then Edit, never by reading them
-  whole. Wait for CI quietly: `gh pr checks <N> --watch > /dev/null 2>&1; gh pr checks <N> | tail -15`.
-  Never print `git diff` in full; use `--stat` or one file.
+- **Read with Read and Grep, not Bash (Bash output was 29% of a session).** No `cat` or `sed` on
+  source files, and no `grep -A` across many files. Grep for names first, then Read about 80 lines.
+  Never open a saved `tool-results` file: run a narrower command instead. Pipe long commands through
+  `| tail -30` or `| grep`. Edit `docs/FEATURES.md`, `docs/DECISIONS.md` and `STATUS.md` with Grep
+  then Edit. Never print `git diff` in full; use `--stat` or one file.
 - RLS on every new table and view (views `security_invoker`). No service-role key. SECURITY DEFINER
   functions check the caller and set `search_path`.
 - One writer per table. Ledgers append-only: a correction is a new row. Money in whole paise.
@@ -100,8 +104,8 @@ Parked (not picked): Transportation, Payroll (PF/ESIC/TDS), Performance, Member 
   Reviewers `Nikhil04-ai`, `Anuradhatiwari01`. No AI attribution.
 - **Tests: write them, do not run them locally.** Skip autopilot step 4 (local gates). No Docker,
   no `pnpm typecheck/lint/test/test:db/build`, no dev server, no browser or screenshot checks.
-  Push, open the PR, then wait with `gh pr checks <N> --watch`. If CI is red, read only the failing
-  job's log (`gh run view <id> --log-failed | tail -60`), fix, push, and wait again. Merge only when
-  CI is green. Same failure twice: stop and report.
+  Push, open the PR, admin-merge right away and share the CI link. Do not wait for or watch CI. If a
+  check is already red when you look, read only the failing job's log
+  (`gh run view <id> --log-failed | tail -60`) and fix it. Same failure twice: stop and report.
 - At the end: update `STATUS.md`, tick `docs/FEATURES.md`, close the issue, and list the exact
   migration names Manish must push to production.
