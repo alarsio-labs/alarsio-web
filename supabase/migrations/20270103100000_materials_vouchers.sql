@@ -5,8 +5,9 @@
 --   apply_material_voucher   the writer: owner or project manager of every site involved
 --   cancel_material_voucher  the reversal
 --
--- Stock moves only through apply_material_transaction(), as signed adjustments, so balances, alerts
--- and phones need no change. A return records which party took the material; no money moves.
+-- Stock moves as signed adjustments in material_transactions, so balances, alerts and phones need no
+-- change. The functions write those rows themselves: apply_material_transaction() is for supervisors,
+-- and a voucher is an owner's or project manager's. A return records which party took the material; no money moves.
 --
 -- minimize_audit_snapshot is 20261228090000 and purge_closed_tenant is 20270102090000, each with only
 -- the new names added.
@@ -156,13 +157,26 @@ begin
   perform pg_advisory_xact_lock(hashtextextended('material_vouchers:' || v_from.org_id::text, 0));
   select coalesce(max(voucher_no), 0) + 1 into v_no from public.material_vouchers where org_id = v_from.org_id;
 
-  -- The ledger's own checks apply to both movements: role, dates and the back-date limit.
-  perform public.apply_material_transaction(v_out, v_from.id, 'adjustment', -v_quantity, p_occurred_on,
-    left(format('Voucher %s: %s %s', v_no, case when v_in is null then 'returned to' else 'sent to' end, v_dest), 500));
+  if p_occurred_on is null or p_occurred_on > (now() at time zone 'utc')::date + 1
+     or p_occurred_on < (now() at time zone 'utc')::date - 365 then
+    raise exception 'occurred_on is missing, in the future or over 365 days ago' using errcode = '22023';
+  end if;
+  perform public.check_backdate_limit(v_from.site_id, p_occurred_on);
+
+  insert into public.material_transactions
+    (id, org_id, site_id, material_id, kind, quantity, reason, occurred_on, recorded_by)
+  values
+    (v_out, v_from.org_id, v_from.site_id, v_from.id, 'adjustment', -v_quantity,
+     left(format('Voucher %s: %s %s', v_no, case when v_in is null then 'returned to' else 'sent to' end, v_dest), 500),
+     p_occurred_on, v_uid);
   if v_in is not null then
-    perform public.apply_material_transaction(v_in, v_to.id, 'adjustment', v_quantity, p_occurred_on,
-      left(format('Voucher %s: received from %s', v_no,
-        (select name from public.sites where id = v_from.site_id)), 500));
+    perform public.check_backdate_limit(v_to.site_id, p_occurred_on);
+    insert into public.material_transactions
+      (id, org_id, site_id, material_id, kind, quantity, reason, occurred_on, recorded_by)
+    values
+      (v_in, v_to.org_id, v_to.site_id, v_to.id, 'adjustment', v_quantity,
+       left(format('Voucher %s: received from %s', v_no, (select name from public.sites where id = v_from.site_id)), 500),
+       p_occurred_on, v_uid);
   end if;
 
   insert into public.material_vouchers
@@ -222,10 +236,16 @@ begin
   select coalesce(max(voucher_no), 0) + 1 into v_no from public.material_vouchers where org_id = v_row.org_id;
   v_reason := format('Voucher %s: cancels voucher %s', v_no, v_row.voucher_no);
 
-  perform public.apply_material_transaction(v_out, v_row.material_id, 'adjustment', v_row.quantity, v_today, v_reason);
+  insert into public.material_transactions
+    (id, org_id, site_id, material_id, kind, quantity, reason, occurred_on, recorded_by)
+  values
+    (v_out, v_row.org_id, v_row.site_id, v_row.material_id, 'adjustment', v_row.quantity, v_reason, v_today, v_uid);
   if v_row.to_material_id is not null then
     v_in := gen_random_uuid();
-    perform public.apply_material_transaction(v_in, v_row.to_material_id, 'adjustment', -v_row.quantity, v_today, v_reason);
+    insert into public.material_transactions
+      (id, org_id, site_id, material_id, kind, quantity, reason, occurred_on, recorded_by)
+    values
+      (v_in, v_row.org_id, v_row.to_site_id, v_row.to_material_id, 'adjustment', -v_row.quantity, v_reason, v_today, v_uid);
   end if;
 
   insert into public.material_vouchers
