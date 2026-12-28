@@ -12,15 +12,15 @@ import { approvalTag, siteTag } from "@/lib/sites/screen";
 import { SITE_STATUSES, mapUrl } from "@/lib/sites/input";
 import { toSiteRecord } from "@/lib/sites/rows";
 import { HISTORY_LIMIT, splitAssignments, toAssignmentRecord, toMemberName, toPendingInvite } from "@/lib/sites/assignments";
-import { requireSiteManager, showSiteReview } from "../guard";
-import { SiteForm } from "../site-form";
-import { Approval } from "./approval";
-import { Supervisors } from "./supervisors";
-import { WorkItems } from "./work-items";
+import { requireSiteManager, showSiteReview } from "../../guard";
+import { SiteForm } from "../../site-form";
+import { Approval } from "../approval";
+import { Supervisors } from "../supervisors";
+import { WorkItems } from "../work-items";
 import { getLang } from "@/lib/i18n/server";
 import { WORK_COLUMNS, isWorkProgressRow } from "@/lib/work/rows";
 import { strictRows } from "@/lib/overview/rows";
-import { archiveSite, setSiteStatus, updateSite } from "../actions";
+import { archiveSite, setSiteStatus, updateSite } from "../../actions";
 
 export const metadata = { title: "Site" };
 
@@ -33,7 +33,7 @@ export default async function SitePage({
 }) {
   const { id } = await params;
   const query = await searchParams;
-  const { supabase, org } = await requireSiteManager(query.org, (o) => `/sites/${id}?org=${o}`);
+  const { supabase, org } = await requireSiteManager(query.org, (o) => `/sites/${id}/details?org=${o}`);
   const list = `/sites?org=${org}`;
   if (!UUID.test(id)) redirect(list);
 
@@ -147,7 +147,7 @@ export default async function SitePage({
               <input type="hidden" name="site_id" value={site.id} />
               <Button type="submit">Yes, archive this site</Button>
             </form>
-            <ButtonLink href={`/sites/${site.id}?org=${org}`} variant="secondary">Cancel</ButtonLink>
+            <ButtonLink href={`/sites/${site.id}/details?org=${org}`} variant="secondary">Cancel</ButtonLink>
           </div>
         </Card>
       ) : (
@@ -184,7 +184,7 @@ export default async function SitePage({
           <Card title="Archive" id="si-archive">
             <p className="ax-empty">Archiving ends the site for good. You will be asked to confirm.</p>
             <div className="mt-3">
-              <ButtonLink href={`/sites/${site.id}?org=${org}&confirm=archive`} variant="secondary">Archive this site</ButtonLink>
+              <ButtonLink href={`/sites/${site.id}/details?org=${org}&confirm=archive`} variant="secondary">Archive this site</ButtonLink>
             </div>
           </Card>
         </>

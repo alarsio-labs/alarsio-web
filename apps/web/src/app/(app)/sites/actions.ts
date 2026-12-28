@@ -29,7 +29,7 @@ function siteIds(form: FormData) {
   const org = orgId(form);
   const site = field(form, "site_id");
   if (site === null || !UUID.test(site)) redirect("/dashboard");
-  return { org, site, back: `/sites/${site}?org=${org}` };
+  return { org, site, back: `/sites/${site}/details?org=${org}` };
 }
 
 export async function createSite(form: FormData) {
