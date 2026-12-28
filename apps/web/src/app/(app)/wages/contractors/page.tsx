@@ -113,7 +113,7 @@ export default async function ContractorLedgerPage({
             minWidth={seesAmounts ? 640 : 320}
             empty={t("cl.empty")}
             columns={[
-              { key: "name", label: t("wk.gang.col"), render: (l) => l.name },
+              { key: "name", label: t("wk.gang.col"), render: (l) => <Link href={`/wages/contractors/${l.contractor_id}?org=${org}`} className="underline">{l.name}</Link> },
               { key: "days", label: t("cl.days"), numeric: true, render: (l) => formatQuantity(Number(l.working_days)) },
               ...(seesAmounts
                 ? [

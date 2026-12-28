@@ -263,6 +263,7 @@ export default async function WorkersPage({
                   <input name="phone" type="tel" maxLength={20} defaultValue={g?.phone ?? ""} className={inputClass} />
                 </Field>
                 <button type="submit" className={buttonClass}>{g ? t("wk.gang.save") : t("wk.gang.add")}</button>
+                {g && canWages === true && <Link href={`/wages/contractors/${g.id}?org=${org}`} className="underline">{t("pp.view")}</Link>}
               </form>
             ))}
           </div>
