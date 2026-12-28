@@ -3309,6 +3309,7 @@ export type Database = {
           note: string | null;
           org_id: string;
           paid_on: string;
+          recorded_by: string;
           reverses_id: string | null;
           site_id: string;
           worker_id: string;
@@ -3320,6 +3321,7 @@ export type Database = {
           note?: string | null;
           org_id?: string | null;
           paid_on?: string | null;
+          recorded_by?: string | null;
           reverses_id?: string | null;
           site_id?: string | null;
           worker_id?: string | null;
@@ -3330,6 +3332,7 @@ export type Database = {
           note?: string | null;
           org_id?: string | null;
           paid_on?: string | null;
+          recorded_by?: string | null;
           reverses_id?: string | null;
           site_id?: string | null;
           worker_id?: string | null;
