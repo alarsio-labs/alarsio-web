@@ -8,7 +8,6 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
-import { isOn } from '../config/flags';
 import type { DeviceDb } from '../db/device-db';
 import { DAILY_KINDS, kindLabel, MORE_KINDS, type MaterialKind } from '../materials/kinds';
 import {
@@ -20,7 +19,7 @@ import {
 } from '../materials/movement';
 import { loadSiteMaterials, saveMovement, type SiteMaterial, type SiteMaterials } from '../materials/movement-store';
 import { loadSiteRequests, saveRequest, type SiteRequest } from '../materials/request-store';
-import { istDate, readSites, type MirrorSite } from '../sync/pull';
+import { istDate, readModuleOn, readSites, type MirrorSite } from '../sync/pull';
 import { ageText } from '../sync/status-text';
 import { space } from '../theme';
 import { Button } from '../ui/Button';
@@ -51,15 +50,13 @@ export interface SiteMaterialsScreenProps {
   openDatePicker?: OpenDatePicker;
   /** How often the screen re-reads the outbox to show a verdict. 0 turns it off. */
   pollMs?: number;
-  /** Whether the request form shows (FLAG_MATERIAL_REQUESTS). Tests pass their own. */
-  requestsOn?: boolean;
 }
 
 type Load =
   | { kind: 'loading' }
   | { kind: 'failed' }
   | { kind: 'missing' }
-  | { kind: 'ready'; site: MirrorSite; data: SiteMaterials; requests: SiteRequest[] };
+  | { kind: 'ready'; site: MirrorSite; data: SiteMaterials; requestsOn: boolean; requests: SiteRequest[] };
 
 interface Form {
   materialId: string;
@@ -84,7 +81,7 @@ function takesBelowZero(material: SiteMaterial, form: Form): boolean {
   return delta < 0 && material.estimateMilli + delta < 0;
 }
 
-export function SiteMaterialsScreen({ openDb, userId, siteId, now = () => new Date(), pollMs = 3000, openDatePicker, requestsOn = isOn('MATERIAL_REQUESTS') }: SiteMaterialsScreenProps) {
+export function SiteMaterialsScreen({ openDb, userId, siteId, now = () => new Date(), pollMs = 3000, openDatePicker }: SiteMaterialsScreenProps) {
   const { t } = useTranslation();
   const { colors, tone } = useTheme();
   const [db, setDb] = useState<DeviceDb | null>(null);
@@ -124,17 +121,19 @@ export function SiteMaterialsScreen({ openDb, userId, siteId, now = () => new Da
     try {
       const site = (await readSites(db, userId)).find((s) => s.id === siteId);
       const data = site ? await loadSiteMaterials(db, userId, siteId) : null;
-      const requests = site && requestsOn ? await loadSiteRequests(db, userId, siteId) : [];
+      // Material requests are an add-on: hidden while the owner has them off (ADR-092).
+      const requestsOn = site ? await readModuleOn(db, userId, site.orgId, 'material_requests') : false;
+      const requests = requestsOn ? await loadSiteRequests(db, userId, siteId) : [];
       if (!alive.current) return;
-      const read = JSON.stringify([site ?? null, data, requests]);
+      const read = JSON.stringify([site ?? null, data, requestsOn, requests]);
       if (read === snapshot.current) return;
       snapshot.current = read;
-      setLoad(site && data ? { kind: 'ready', site, data, requests } : { kind: 'missing' });
+      setLoad(site && data ? { kind: 'ready', site, data, requestsOn, requests } : { kind: 'missing' });
     } catch {
       snapshot.current = '';
       if (alive.current) setLoad({ kind: 'failed' });
     }
-  }, [db, userId, siteId, requestsOn]);
+  }, [db, userId, siteId]);
 
   // Try again: open the database again if it failed to open, and read the records again.
   const retry = () => {
@@ -274,7 +273,7 @@ export function SiteMaterialsScreen({ openDb, userId, siteId, now = () => new Da
               {form === null && requestForm === null && (
                 <Button kind="secondary" label={t('siteMaterials.record', { name: m.name })} onPress={() => open(m)} />
               )}
-              {requestsOn && form === null && requestForm === null && (
+              {load.requestsOn && form === null && requestForm === null && (
                 <Button kind="secondary" label={t('siteMaterials.requestMore', { name: m.name })} onPress={() => openRequest(m)} />
               )}
             </Card>

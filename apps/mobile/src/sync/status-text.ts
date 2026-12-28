@@ -48,6 +48,7 @@ const REASONS = {
   sent_back: 'sync.reason.sent_back',
   locked: 'sync.reason.locked',
   outside_edit_window: 'sync.reason.outside_edit_window',
+  module_off: 'sync.reason.module_off',
   // Set on the phone by listAttention, not by the server.
   photo_file: 'sync.reason.photo_file',
 } as const;

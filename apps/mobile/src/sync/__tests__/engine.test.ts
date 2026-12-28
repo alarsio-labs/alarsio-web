@@ -373,6 +373,44 @@ describe('startSyncEngine', () => {
       return { source, pulls: () => pulls };
     }
 
+    it('sends a request refused by a switched-off module again, in the run that learns it is on (ADR-092)', async () => {
+      const CEMENT = 'a1000000-0000-4000-8000-000000000001';
+      let on = false;
+      const verdicts: string[] = [];
+      const transport: SyncTransport = {
+        currentUserId: async () => USER_A,
+        push: async (batch): Promise<PushResponse> => {
+          verdicts.push(on ? 'accepted' : 'rejected');
+          return {
+            results: batch.records.map((r) => ({
+              entity: r.entity,
+              record_id: r.record_id,
+              verdict: on ? ('accepted' as const) : ('rejected' as const),
+              reason: on ? null : 'module_off',
+            })),
+          };
+        },
+      };
+      const cement = { material_id: CEMENT, site_id: SITE.id, name: 'Cement', unit: 'bag', low_stock_threshold: null, balance: 40 };
+      const source: MirrorSource = {
+        currentUserId: async () => USER_A,
+        fetchPage: async (kind, _userId, after) => (after !== null ? [] : kind === 'sites' ? [SITE] : kind === 'materials' ? [cement] : []),
+        moduleOn: async () => on,
+      };
+      await enqueue(db, { entity: 'material_requests', recordId: ID(1), authorId: USER_A, payload: { material_id: CEMENT, quantity: 5 } });
+      const handle = startSyncEngine(db, transport, { userId: USER_A, mirrorSource: source }, fakeEnv().env);
+
+      await handle.syncNow();
+      expect(verdicts).toEqual(['rejected']);
+      expect(handle.getStatus().counts).toMatchObject({ rejected: 1 });
+
+      on = true;
+      await handle.retryNow();
+      expect(verdicts).toEqual(['rejected', 'accepted']);
+      expect(handle.getStatus().counts).toMatchObject({ rejected: 0, synced: 1 });
+      handle.stop();
+    });
+
     it('pulls once at start, then at most every 5 minutes, and Sync now forces one', async () => {
       let clock = 1_000_000;
       const f = fakeEnv();

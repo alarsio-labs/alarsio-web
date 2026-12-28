@@ -8,7 +8,7 @@ import NetInfo from '@react-native-community/netinfo';
 
 import type { DeviceDb } from '../db/device-db';
 import type { OutboxStatus } from './entities';
-import { countByStatus, listAttention, retryFailedNow, type AttentionRow } from './outbox';
+import { countByStatus, listAttention, requeueModuleOff, retryFailedNow, type AttentionRow } from './outbox';
 import { mirrorSummary, runPull, type MirrorSource, type MirrorSummary, type PullResult } from './pull';
 import { runSync, singleFlight, type SyncRunResult, type SyncTransport } from './sender';
 
@@ -201,7 +201,14 @@ export function startSyncEngine(
       // runPull reports its own failures; the message of anything else can name files.
       const pulled = await runPull(db, mirrorSource).catch((): PullResult => ({ kind: 'failed', reason: 'local_error' }));
       // Only a finished pull resets the clock, so a failed one is tried next run.
-      if (pulled.kind === 'done') lastPullAt = now();
+      if (pulled.kind === 'done') {
+        lastPullAt = now();
+        // Records refused while an add-on was off go now that the pull says it is on (ADR-092).
+        if ((await requeueModuleOff(db, userId).catch(() => 0)) > 0) {
+          result = await runSync(db, transport).catch(localFailure);
+          await refreshCounts();
+        }
+      }
       publish({ lastPull: pulled });
       await refreshMirror();
     }

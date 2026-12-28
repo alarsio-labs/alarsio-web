@@ -39,6 +39,9 @@ insert into public.materials (id, org_id, site_id, name, unit, created_by) value
   ('3a000000-0000-0000-0000-000000000001', 'aaaaaaaa-0000-0000-0000-000000000001', '51000000-0000-0000-0000-000000000001', 'Cement', 'bag', 'a0000000-0000-0000-0000-00000000000a'),
   ('3a000000-0000-0000-0000-000000000002', 'aaaaaaaa-0000-0000-0000-000000000001', '51000000-0000-0000-0000-000000000002', 'Cement', 'bag', 'a0000000-0000-0000-0000-00000000000a'),
   ('3a000000-0000-0000-0000-000000000003', 'aaaaaaaa-0000-0000-0000-000000000001', '51000000-0000-0000-0000-000000000003', 'Sand', 'tonne', 'a0000000-0000-0000-0000-00000000000a');
+-- The add-on is on throughout; module_switches_test.sql covers it switched off (ADR-092).
+insert into public.org_modules (org_id, module, enabled) values
+  ('aaaaaaaa-0000-0000-0000-000000000001', 'material_requests', true);
 
 -- ================================================================ 1. who may request
 do $$

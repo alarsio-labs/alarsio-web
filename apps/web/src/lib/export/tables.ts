@@ -48,6 +48,13 @@ export const EXPORT_TABLES: readonly ExportTable[] = [
     orgColumn: "org_id",
     columns: ["id", "org_id", "email", "role", "expires_at", "created_by", "created_at", "accepted_at", "accepted_by", "revoked_at", "revoked_by"]
   },
+  {
+    table: "org_modules",
+    group: "Identity & Access",
+    about: "Which add-on modules you have switched on or off.",
+    orgColumn: "org_id",
+    columns: ["id", "org_id", "module", "enabled", "updated_at"]
+  },
   // Sites
   {
     table: "sites",

@@ -36,10 +36,11 @@ export function toRequestRow(v: unknown): RequestRow | null {
   };
 }
 
-/** What review_material_request answers, as fixed codes: not allowed, no reason given, already decided. */
+/** What review_material_request answers, as fixed codes: not allowed, no reason given, already decided, module off. */
 export function requestErrorCode(sqlstate: string | undefined): MessageCode {
   if (sqlstate === "42501") return "request_forbidden";
   if (sqlstate === "22023") return "request_reason";
   if (sqlstate === "55000") return "request_final";
+  if (sqlstate === "PS411") return "module_off";
   return "generic";
 }

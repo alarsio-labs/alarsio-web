@@ -12,7 +12,7 @@ const LABEL = { pending: "Waiting", approved: "Approved", rejected: "Rejected" }
 const TONE = { pending: "action", approved: "ink", rejected: "muted" } as const;
 
 // What supervisors asked for at one site, and the approve and reject buttons for whoever may decide
-// (ADR-063). Drawn only while FLAG_MATERIAL_REQUESTS is on; review_material_request() decides who may.
+// (ADR-063). Drawn only while the module is on (ADR-092); review_material_request() decides who may.
 export function Requests({
   lang,
   org,

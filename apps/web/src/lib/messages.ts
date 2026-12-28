@@ -83,6 +83,8 @@ const MESSAGES = {
   revoke_failed: "Could not revoke the invite. It may already be used or expired. Reload the page and try again.",
   role_change_failed: "Could not change the role. Reload the page and try again.",
   hide_amounts_failed: "Could not change who sees amounts. Reload the page and try again.",
+  module_failed: "Could not change the module. Reload the page and try again.",
+  module_off: "This module is switched off. The owner can switch it on in Settings.",
   member_remove_failed: "Could not remove the member. Reload the page and try again.",
   last_owner:"An organisation needs at least one owner. Make someone else an owner first.",
   members_failed:"Could not load the members. Reload the page.",

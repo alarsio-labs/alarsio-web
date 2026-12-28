@@ -6,11 +6,15 @@ const labels = (role: Parameters<typeof orgLinks>[0]) => orgLinks(role, "org-1")
 // The same rules the dashboard drew before the v2 restyle, role by role.
 describe("orgLinks", () => {
   it("gives the owner every page, Team and Export included", () => {
-    expect(labels("owner")).toEqual(["Overview", "Daily reports", "Attendance", "Edit review", "Sites", "Materials", "Workers", "Wages", "Advances", "Payments", "Team", "Export"]);
+    expect(labels("owner")).toEqual(["Overview", "Daily reports", "Attendance", "Edit review", "Sites", "Materials", "Workers", "Wages", "Advances", "Payments", "Team", "Settings", "Export"]);
   });
 
   it("shows Export to the owner only (#135)", () => {
     for (const role of ["project_manager", "supervisor", "accountant"] as const) expect(labels(role)).not.toContain("Export");
+  });
+
+  it("shows Settings to the owner only (ADR-092)", () => {
+    for (const role of ["project_manager", "supervisor", "accountant"] as const) expect(labels(role)).not.toContain("Settings");
   });
 
   it("gives a project manager everything except Wages and Team", () => {
@@ -39,7 +43,7 @@ describe("orgLinks", () => {
       ["today", ["Overview", "Attendance", "Edit review"]],
       ["sites", ["Sites", "Materials", "Workers"]],
       ["reports", ["Daily reports", "Wages", "Advances", "Payments", "Export"]],
-      ["more", ["Team"]]
+      ["more", ["Team", "Settings"]]
     ]);
     expect(tabs("supervisor")).toEqual([["reports", ["Daily reports", "Advances"]]]);
     expect(tabs("accountant")).toEqual([["sites", ["Workers"]], ["reports", ["Wages", "Advances", "Payments"]]]);

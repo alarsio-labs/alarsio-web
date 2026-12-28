@@ -24,10 +24,11 @@ const LINKS: { id: LinkId; path: string; section: Section; roles: AppRole[]; sit
   { id: "advances", path: "/advances", section: "reports", roles: ["owner", "accountant", "supervisor"] },
   { id: "payments", path: "/payments", section: "reports", roles: ["owner", "accountant"] },
   { id: "team", path: "/team", section: "more", roles: ["owner"] },
+  { id: "settings", path: "/settings", section: "more", roles: ["owner"] },
   // #135: owners could not find the export page (smoke test S15).
   { id: "export", path: "/export", section: "reports", roles: ["owner"] }
 ];
-type LinkId = "overview" | "reports" | "attendance" | "edits" | "sites" | "materials" | "workers" | "wages" | "advances" | "payments" | "team" | "export";
+type LinkId = "overview" | "reports" | "attendance" | "edits" | "sites" | "materials" | "workers" | "wages" | "advances" | "payments" | "team" | "settings" | "export";
 
 function linksFor(role: AppRole, query: string, lang: Lang, only?: (l: (typeof LINKS)[number]) => boolean): OrgLink[] {
   return LINKS.filter((l) => l.roles.includes(role) && (only?.(l) ?? true)).map(({ id, path, section }) => ({
