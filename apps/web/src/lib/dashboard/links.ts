@@ -21,6 +21,7 @@ const LINKS: { id: LinkId; path: string; section: Section; roles: AppRole[] }[] 
   { id: "sites", path: "/sites", section: "sites", roles: ["owner", "project_manager"] },
   { id: "materials", path: "/materials", section: "sites", roles: ["owner", "project_manager"] },
   { id: "workers", path: "/workers", section: "sites", roles: ["owner", "project_manager", "accountant"] },
+  { id: "search", path: "/search", section: "sites", roles: ["owner", "project_manager", "accountant"] },
   { id: "wages", path: "/wages", section: "reports", roles: ["owner", "accountant"] },
   { id: "advances", path: "/advances", section: "reports", roles: ["owner", "accountant", "supervisor"] },
   { id: "cash", path: "/cash", section: "reports", roles: ["owner", "accountant", "supervisor"] },
@@ -31,7 +32,7 @@ const LINKS: { id: LinkId; path: string; section: Section; roles: AppRole[] }[] 
   // #135: owners could not find the export page (smoke test S15).
   { id: "export", path: "/export", section: "reports", roles: ["owner"] }
 ];
-type LinkId = "overview" | "reports" | "attendance" | "edits" | "sites" | "materials" | "workers" | "wages" | "advances" | "cash" | "payments" | "parties" | "team" | "settings" | "export";
+type LinkId = "overview" | "reports" | "attendance" | "edits" | "sites" | "materials" | "workers" | "search" | "wages" | "advances" | "cash" | "payments" | "parties" | "team" | "settings" | "export";
 
 function linksFor(role: AppRole, query: string, lang: Lang): OrgLink[] {
   return LINKS.filter((l) => l.roles.includes(role)).map(({ id, path, section }) => ({
@@ -49,7 +50,7 @@ export function orgLinks(role: AppRole, orgId: string, lang: Lang = "en"): OrgLi
 
 // The sidebar (ADR-092 N10), in menu order. A page joins a list only once it exists. The roles come from
 // LINKS, so a menu can never offer a page the role cannot open.
-const COMPANY_MENU: readonly LinkId[] = ["overview", "sites", "payments", "parties", "team", "reports", "edits", "export", "settings"];
+const COMPANY_MENU: readonly LinkId[] = ["overview", "search", "sites", "payments", "parties", "team", "reports", "edits", "export", "settings"];
 /** The site pages, opened for every site at once. */
 const ALL_SITES_MENU: readonly LinkId[] = ["attendance", "workers", "materials", "wages", "advances", "cash"];
 const SITE_MENU: readonly LinkId[] = ["workers", "attendance", "materials", "wages", "advances", "cash", "reports"];
