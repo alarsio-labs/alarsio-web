@@ -307,7 +307,7 @@ decide, the reason on a rejection, a decision being final, `sync_push` verdicts,
 that approving changes no balance and writes no movement. The phone screen and the manager's table are
 unit-tested only (`request.test.ts`, `request-store.test.ts`, `SiteMaterialsScreen.test.tsx`,
 `requests.test.ts`, `actions.test.ts`); no human has used them on a real device or browser. Both are
-behind `MATERIAL_REQUESTS`. The phone shows a request as sent or refused, not as approved or rejected,
+behind the owner's `material_requests` switch (#467, ADR-092). The phone shows a request as sent or refused, not as approved or rejected,
 until a decision mirror is added (ADR-063 R8).*
 
 *These rows are the database side (ADR-015, ADR-017), which `sync_push` and the web already use.
@@ -519,9 +519,9 @@ The MVP is finished. These come from `docs/audit/core-features-2026-12.md`, one 
 
 ## SiteSetu parity: add-ons (ADR-092)
 
-*Decided, not built. An add-on is off until the owner switches it on. Tick a row only when its issue is merged and tested.*
+*Decided; only ticked rows are built. An add-on is off until the owner switches it on. Tick a row only when its issue is merged and tested.*
 
-- [ ] Module switches: the owner turns each add-on on or off, and the server refuses writes when off (#467) — *Manish*
+- [x] Module switches: the owner turns each add-on on or off in Settings, and the server refuses writes when off (#467). Proven in `module_switches_test.sql`: off refuses, a retry still succeeds, on again loses nothing. The phone hides an off module and sends refused requests again once it is on. Not tried in a browser or on a phone — *Manish*
 - [ ] Other expenses, in the site cash book (#475) — *Nikhil's module, built by Manish*
 - [ ] Material requests: decisions on the phone and a link to the receipt (#476) — *Nikhil's module, built by Manish*
 - [ ] Materials extras: minimum stock, sub-items, vouchers; core, no switch (#477) — *Nikhil's module, built by Manish*
