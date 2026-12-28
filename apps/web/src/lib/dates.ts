@@ -19,3 +19,6 @@ export function formatInstant(iso: string, lang: Lang = "en"): string {
 export function todayInIndia(now: Date = new Date()): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(now);
 }
+
+/** The India day of a timestamp, as YYYY-MM-DD. */
+export const dayOfInstant = (iso: string): string => todayInIndia(new Date(iso));

@@ -3155,3 +3155,16 @@ old rows by RLS when a module is off (ledgers would stop adding up).
 
 **Consequences.** Every add-on write path must ask the switch, and its tests must prove it. Owners see no
 change until they switch something on. There is more to maintain, so each addition ships alone.
+
+## ADR-093 · Names of who entered a money record
+**Date:** 2026-12-28 · **Status:** Accepted · **By:** Manish (issue #468)
+
+**Context.** Money lists show "Entered by" (ADR-092 N10). `org_member_names` (ADR-044) is for owners
+and project managers only, so an accountant or a supervisor cannot read a colleague's name.
+
+**Decision.** `member_names_for_ids(p_org_id, p_user_ids)` returns the id and name of the asked members,
+and nothing else. The caller must pass `can_view_wages` for the organisation or `can_record_on_site` for
+one of its sites. It is `SECURITY DEFINER`, owned by Identity & Access.
+
+**Rejected.** Widening `org_member_names`: it lists everyone with their role. Opening `profiles`: it
+holds phone numbers (ADR-006).

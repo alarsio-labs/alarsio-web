@@ -527,3 +527,26 @@ a.cx-crumb:hover { color: var(--ink); }
 .app .a2hs { display: flex; align-items: center; gap: 12px; margin: 12px var(--pad) 0; padding: 10px 12px; background: var(--paper); border: 1px solid var(--hair); border-left: 4px solid var(--accent); border-radius: var(--r-sm); color: var(--ink); font-size: 14px; line-height: 1.4; }
 .app .a2hs p { flex: 1; margin: 0; }
 .app .a2hs button { min-height: 44px; padding: 0 12px; background: none; border: 0; color: var(--accent-text); font: inherit; font-weight: 600; cursor: pointer; }
+
+/* List pages (issue #468): title card, filter and export bars, sort, pages, icon actions, print. */
+.ax-title-card { display: grid; gap: 16px; }
+.ax-summary { display: flex; flex-wrap: wrap; gap: 12px; margin: 0; }
+.ax-summary > div { flex: 1 1 150px; padding: 14px 16px; border: 1px solid var(--hair); border-radius: 12px; background: var(--paper); }
+.ax-summary dt { font-size: 14px; color: var(--faint); }
+.ax-summary dd { margin: 0; font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.ax-filters, .ax-export { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
+.app .ax-table .ax-sort { color: inherit; font-weight: inherit; }
+.ax-pager { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
+.ax-table tr.ax-off-page { display: none; }
+.ax-icon-btn { display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; border: 1px solid var(--hair); border-radius: 10px; background: var(--paper); color: var(--ink); cursor: pointer; }
+@media (pointer: coarse) { .ax-icon-btn { width: 44px; height: 44px; } }
+@media print {
+  .cx-top, .cx-side, .cx-crumbs, .cx-tabs-bottom, .app .app-back, .app .ax-noprint { display: none !important; }
+  .app, .app * { background: transparent !important; color: black !important; box-shadow: none !important; }
+  .app .cx-side ~ :is(.cx-crumbs, .app-body) { margin-left: 0; }
+  .app .app-body { padding: 0; }
+  .app .ax-table-wrap { overflow: visible; }
+  .app .ax-table { min-width: 0 !important; }
+  .app .ax-table :is(th, td):first-child { position: static; }
+  .app .ax-table tr.ax-off-page { display: table-row; }
+}
