@@ -52,6 +52,7 @@ function mirrorSource(user = USER_A, extraMaterials: ReturnType<typeof material>
     party_entries: [],
     payment_requests: [],
     work_items: [],
+    expense_heads: [],
   };
   return {
     currentUserId: async () => user,
