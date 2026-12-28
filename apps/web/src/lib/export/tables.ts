@@ -212,9 +212,23 @@ export const EXPORT_TABLES: readonly ExportTable[] = [
   {
     table: "material_requests",
     group: "Materials",
-    about: "What supervisors asked for, and whether the owner or a project manager approved it. Approving moves no stock.",
+    about: "What supervisors asked for, and whether the owner or a project manager approved it, marked it sent or declined it. Approving moves no stock.",
     orgColumn: "org_id",
-    columns: ["id", "org_id", "site_id", "material_id", "quantity", "note", "status", "requested_by", "requested_at", "reviewed_by", "reviewed_at", "reason"]
+    columns: ["id", "org_id", "site_id", "material_id", "quantity", "note", "status", "requested_by", "requested_at", "reviewed_by", "reviewed_at", "reason", "needed_by"]
+  },
+  {
+    table: "material_request_photos",
+    group: "Materials",
+    about: "The photo sent with a material request.",
+    orgColumn: "org_id",
+    columns: ["id", "org_id", "site_id", "request_id", "storage_path", "size_bytes", "content_type", "uploaded_by", "created_at"]
+  },
+  {
+    table: "material_request_receipts",
+    group: "Materials",
+    about: "Which receipt brought the material a request asked for.",
+    orgColumn: "org_id",
+    columns: ["id", "org_id", "site_id", "request_id", "transaction_id", "linked_by", "linked_at"]
   },
   // Worker advances (ADR-054)
   {

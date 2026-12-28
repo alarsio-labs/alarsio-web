@@ -17,6 +17,7 @@ import type { NameState } from "@/app/(app)/account-actions";
 export function AppFrame({
   memberships,
   sites,
+  requestOrgs = [],
   email,
   name,
   updateName,
@@ -24,6 +25,8 @@ export function AppFrame({
 }: {
   memberships: readonly Membership[];
   sites: readonly MenuSite[];
+  /** The organisations with the Material requests add-on on. */
+  requestOrgs?: readonly string[];
   email?: string;
   name?: string | null;
   updateName?: (prev: NameState, form: FormData) => Promise<NameState>;
@@ -35,7 +38,7 @@ export function AppFrame({
   const query = useSearchParams();
   const org = query.get("org");
   const current = memberships.find((m) => m.orgId === org) ?? null;
-  const nav = current && frameNav(current, sites, pathname, query.get("site"), lang);
+  const nav = current && frameNav(current, sites, pathname, query.get("site"), lang, requestOrgs.includes(current.orgId));
   return (
     <>
       <AppTopBar
