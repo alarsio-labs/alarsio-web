@@ -79,7 +79,8 @@ describe('DayRegisterScreen and the approved-day mirror (#127)', () => {
     expect(screen.getByRole('button', { name: 'Propose correction for Worker 2' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: /^Mark everyone present/ })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Change Worker 1' })).toBeNull();
-    expect(screen.queryByText('Not marked')).toBeNull();
+    // Only the filter chip says it; no worker card does.
+    expect(screen.queryAllByText('Not marked')).toHaveLength(1);
   });
 
   it('puts the server values in the correction form, and saves it to the outbox', async () => {
@@ -112,6 +113,39 @@ describe('DayRegisterScreen and the approved-day mirror (#127)', () => {
     expect(rows.map((r) => (JSON.parse(r.payload) as { worker_id: string }).worker_id)).toEqual([W2]);
     await fireEvent.press(screen.getByRole('button', { name: 'All' }));
     expect(screen.getByRole('button', { name: 'Mark everyone present (1)' })).toBeTruthy();
+  });
+
+  it('filters by mark, searches by father name and still marks in one tap with no signal (#473)', async () => {
+    await seed(db, []);
+    for (let i = 3; i <= 6; i += 1) {
+      await db.run(
+        `insert into mirror_roster (assignment_id, worker_id, site_id, code, name, trade, assigned_on, unassigned_on)
+         values (?, ?, ?, ?, ?, 'mason', '2026-10-01', null)`,
+        [`aaaaaaaa-0000-4000-8000-00000000000${i}`, `77777777-0000-4000-8000-00000000000${i}`, SITE, `W${i}`, `Worker ${i}`],
+      );
+    }
+    await db.run(`update mirror_roster set father_name = 'Mohan' where worker_id = ?`, [W2]);
+    await show();
+
+    expect(await screen.findByText('Father: Mohan')).toBeTruthy();
+    await fireEvent.changeText(screen.getByPlaceholderText("Name, worker ID or father's name"), 'mohan');
+    expect(screen.queryByText('Worker 1')).toBeNull();
+    expect(screen.getByText('Worker 2')).toBeTruthy();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Mark Worker 2 present' }));
+    await fireEvent.changeText(screen.getByPlaceholderText("Name, worker ID or father's name"), '');
+    await waitFor(async () =>
+      expect(await db.all("select 1 from outbox where entity = 'attendance_entries'")).toHaveLength(1),
+    );
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Show: Not marked' }));
+    expect(screen.queryByText('Worker 2')).toBeNull();
+    expect(screen.getByText('Worker 1')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Show: Present' }));
+    expect(screen.getByText('Worker 2')).toBeTruthy();
+    expect(screen.queryByText('Worker 1')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Show: Leave' }));
+    expect(screen.queryByText('Worker 2')).toBeNull();
   });
 
   it('adds overtime in two taps with no signal, keeps it when the status changes, and removes it', async () => {

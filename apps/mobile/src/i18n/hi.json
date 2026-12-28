@@ -854,6 +854,16 @@
     "proposeLabel": "{{name}} के लिए सुधार का प्रस्ताव",
     "reasonLabel": "सुधार का कारण",
     "reasonPlaceholder": "यह क्यों बदलना चाहिए?",
+    "show": {
+      "all": "सभी",
+      "notMarked": "बिना हाज़िरी",
+      "present": "हाज़िर",
+      "leave": "छुट्टी"
+    },
+    "search": "नाम, कामगार ID या पिता का नाम",
+    "showLabel": "दिखाएँ: {{name}}",
+    "direct": "सीधे",
+    "father": "पिता: {{name}}",
     "countPresent": "हाज़िर",
     "countAbsent": "ग़ैरहाज़िर",
     "countLeft": "बाकी",
