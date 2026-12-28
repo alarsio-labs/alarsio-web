@@ -721,13 +721,6 @@ export type Database = {
           },
         ];
       };
-      material_request_counts: {
-        Row: {
-          org_id: string | null;
-          requests: number;
-          site_id: string | null;
-          status: string | null;
-        };
         ComputedFields: never;
         Relationships: [];
       };
@@ -793,16 +786,6 @@ export type Database = {
           },
         ];
       };
-      material_used_days: {
-        Row: {
-          material_id: string | null;
-          name: string | null;
-          org_id: string | null;
-          quantity: number;
-          site_id: string | null;
-          unit: string | null;
-          used_on: string | null;
-        };
         ComputedFields: never;
         Relationships: [];
       };
@@ -2749,6 +2732,23 @@ export type Database = {
           },
         ];
       };
+      material_request_counts: {
+        Row: {
+          org_id: string | null;
+          requests: number;
+          site_id: string | null;
+          status: string | null;
+        };
+      material_used_days: {
+        Row: {
+          material_id: string | null;
+          name: string | null;
+          org_id: string | null;
+          quantity: number;
+          site_id: string | null;
+          unit: string | null;
+          used_on: string | null;
+        };
       party_balances: {
         Row: {
           balance_paise: number | null;
