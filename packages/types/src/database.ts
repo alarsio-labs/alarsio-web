@@ -721,9 +721,6 @@ export type Database = {
           },
         ];
       };
-        ComputedFields: never;
-        Relationships: [];
-      };
       material_transactions: {
         Row: {
           created_at: string;
@@ -785,9 +782,6 @@ export type Database = {
             referencedColumns: ["id", "site_id", "org_id"];
           },
         ];
-      };
-        ComputedFields: never;
-        Relationships: [];
       };
       materials: {
         Row: {
@@ -2739,6 +2733,9 @@ export type Database = {
           site_id: string | null;
           status: string | null;
         };
+        ComputedFields: never;
+        Relationships: [];
+      };
       material_used_days: {
         Row: {
           material_id: string | null;
@@ -2749,6 +2746,9 @@ export type Database = {
           unit: string | null;
           used_on: string | null;
         };
+        ComputedFields: never;
+        Relationships: [];
+      };
       party_balances: {
         Row: {
           balance_paise: number | null;
