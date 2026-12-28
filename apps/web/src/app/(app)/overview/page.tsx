@@ -11,6 +11,9 @@ import { isOvertimeRow, overtimeBySite } from "@/lib/overview/overtime";
 import { hoursLabel } from "@/lib/attendance/labels";
 import { CEMENT_WORD, cementBySite, cementRows } from "@/lib/overview/cement";
 import { cashWeek, isCashDayRow, weekStart } from "@/lib/overview/cash";
+import { banner } from "@/lib/overview/banner";
+import { companyMoney, HEAD_LIMIT, type SiteBalance } from "@/lib/overview/company-money";
+import { cashTypeKey } from "@/lib/cash/view";
 import { isBalanceRow, isWaitingRow, owedBySite, waitingTotal } from "@/lib/overview/money";
 import { formatRupees } from "@/lib/advances/rows";
 import { formatQty } from "@/lib/materials/stock";
@@ -28,6 +31,7 @@ import { Notice } from "@/components/app/notice";
 import { PageHead } from "@/components/app/page-head";
 import { StatCard } from "@/components/app/stat-card";
 import { StatusTag } from "@/components/app/status-tag";
+import { SummaryBar } from "@/components/app/summary-bar";
 
 // One day of 20 sites is 20 reports and a few exceptions; approved days are one row
 // per worker, so their cap is the one a large roster could reach. Each read is
@@ -186,6 +190,13 @@ export default async function OverviewPage({
           .order("party_id")
           .limit(OWED_LIMIT);
 
+  // Site balances and spend by head (#469): all time, the owner's only. A failure here blanks only
+  // these two cards, so the rest of the page works before the view's migration is pushed.
+  const headsRes =
+    isOwner !== true
+      ? null
+      : await supabase.from("cash_book_heads").select("site_id, source, head, paise").eq("org_id", org).order("site_id").order("source").order("head").limit(HEAD_LIMIT);
+
   // Edits the owner has not checked yet (#438): all of them, not only the day shown.
   const editsRes =
     isOwner !== true
@@ -251,6 +262,23 @@ export default async function OverviewPage({
   const yesterday = previousDay(today);
   const q = encodeURIComponent(org);
   const todo = needsYou(board, org, date, lang);
+  const money = headsRes ? companyMoney(sites, headsRes) : null;
+  const edits = isOwner === true ? (editsRes?.count ?? null) : undefined;
+  const attention = banner(
+    {
+      dpr: dprMissing.length === 0 && dprCut ? null : dprMissing.length,
+      payments: isOwner === true ? waiting.count : undefined,
+      edits,
+      lowStock: stats.lowStock
+    },
+    org
+  );
+  const alertText = {
+    dpr: (n: number) => tn(lang, "ov.banner.dpr", n),
+    payments: (n: number) => `${tn(lang, "ov.banner.payments", n)} · ${formatRupees(waiting.totalPaise)}`,
+    edits: (n: number) => tn(lang, "ov.edits", n),
+    lowStock: (n: number) => tn(lang, "ov.banner.lowStock", n)
+  };
   const capped = [
     sites.length === SITE_LIMIT && t("ov.cap.sites", { n: SITE_LIMIT }),
     reports.length === REPORT_LIMIT && t("ov.cap.reports", { n: REPORT_LIMIT }),
@@ -300,11 +328,24 @@ export default async function OverviewPage({
         <Notice kind="error">{t("ov.loadFailed")}</Notice>
       ) : (
         <>
-          {todo.length > 0 ? (
-            <Notice kind="error">{todo.length === 1 ? t("ov.needs.one") : t("ov.needs.many", { n: todo.length })}</Notice>
+          {attention.alerts.length > 0 ? (
+            <Card title={t("ov.banner.title")} id="ov-banner">
+              <ul className="ov-alerts">
+                {attention.alerts.map((a) => (
+                  <li key={a.key} className="ov-alert ov-alert-act">
+                    <span className="ov-alert-text">
+                      <span className="ov-alert-title">{alertText[a.key](a.n)}</span>
+                    </span>
+                    <ButtonLink href={a.href} variant="secondary">{t("common.open")}</ButtonLink>
+                  </li>
+                ))}
+              </ul>
+              <p className="ax-empty mt-2">{t("ov.banner.synced")}</p>
+            </Card>
           ) : (
-            <Notice kind="info">{t("ov.needs.none")}</Notice>
+            !attention.unsure && <Notice kind="info">{t("ov.needs.none")}</Notice>
           )}
+          {attention.unsure && <Notice kind="error">{t("ov.banner.unsure")}</Notice>}
 
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <StatCard
@@ -341,14 +382,55 @@ export default async function OverviewPage({
               foot={t("ov.stat.lowOrBelow")}
               footEnd={tn(lang, "ov.stat.acrossSites", details.lowStockSites)}
             />
+            <StatCard label={t("ov.stat.dprMissing")} value={dprMissing.length === 0 && dprCut ? "—" : dprMissing.length} alertAbove0 href={`/reports?org=${q}`} foot={t("common.today")} />
+            {isOwner === true && <StatCard label={t("ov.pay")} value={waiting.count} alertAbove0 href={`/payments?org=${q}`} foot={formatRupees(waiting.totalPaise)} />}
+            {isOwner === true && <StatCard label={t("ov.stat.edits")} value={edits ?? "—"} alertAbove0 href={`/edits?org=${q}`} />}
           </div>
 
-          {isOwner === true && (
-            <Card title={t("link.edits")} id="ov-edits">
-              <p>{editsRes?.count ? tn(lang, "ov.edits", editsRes.count) : t("ed.empty.pending")}</p>
-              <ButtonLink href={`/edits?org=${q}`} variant="secondary">{t("common.open")}</ButtonLink>
-            </Card>
-          )}
+          {isOwner === true &&
+            (money === null ? (
+              <Notice kind="error">{t("ov.money.failed")}</Notice>
+            ) : (
+              <div className="ov-columns">
+                <Card title={t("ov.money")} id="ov-money">
+                  {money.sites.length > 0 && (
+                    <SummaryBar
+                      items={[
+                        { label: t("cash.credit"), value: formatRupees(money.total.credit) },
+                        { label: t("cash.debit"), value: formatRupees(money.total.debit) },
+                        { label: t("ov.money.net"), value: formatRupees(money.total.net) }
+                      ]}
+                    />
+                  )}
+                  <DataTable<SiteBalance>
+                    caption={t("ov.money")}
+                    rows={money.sites}
+                    rowKey={(r) => r.siteId}
+                    minWidth={480}
+                    empty={t("ov.money.none")}
+                    columns={[
+                      { key: "site", label: t("common.site"), render: (r) => <a href={`/cash?org=${q}&site=${encodeURIComponent(r.siteId)}`} className="underline">{r.siteName}</a> },
+                      { key: "credit", label: t("cash.credit"), numeric: true, render: (r) => formatRupees(r.credit) },
+                      { key: "debit", label: t("cash.debit"), numeric: true, render: (r) => formatRupees(r.debit) },
+                      { key: "net", label: t("ov.money.net"), numeric: true, render: (r) => formatRupees(r.net) }
+                    ]}
+                  />
+                </Card>
+                <Card title={t("ov.spend")} id="ov-spend">
+                  <DataTable<(typeof money.heads)[number]>
+                    caption={t("ov.spend")}
+                    rows={money.heads}
+                    rowKey={(r) => r.head}
+                    minWidth={280}
+                    empty={t("ov.money.none")}
+                    columns={[
+                      { key: "head", label: t("ov.spend.head"), render: (r) => t(cashTypeKey(r.head)) },
+                      { key: "amount", label: t("ov.spend.amount"), numeric: true, render: (r) => formatRupees(r.paise) }
+                    ]}
+                  />
+                </Card>
+              </div>
+            ))}
 
           {isOn("AI_ASK") && isOwner === true && <AskCard org={org} />}
 
@@ -522,39 +604,26 @@ export default async function OverviewPage({
           )}
 
           {isOwner === true && (
-            <>
-              <Card title={t("ov.pay")} id="ov-pay">
-                <p className="ax-empty">{t("ov.pay.note")}</p>
-                {waiting.count === 0 ? (
-                  <p>{t("ov.pay.none")}</p>
-                ) : (
-                  <>
-                    <p>{t("ov.pay.waiting", { n: waiting.count, amount: formatRupees(waiting.totalPaise) })}</p>
-                    <ButtonLink href={`/payments?org=${q}`}>{t("ov.pay.open")}</ButtonLink>
-                  </>
-                )}
-              </Card>
-              <Card title={t("ov.owed")} id="ov-owed">
-                <p className="ax-empty">{t("ov.owed.note")}</p>
-                {owed.sites.length === 0 ? (
-                  <p>{t("ov.owed.none")}</p>
-                ) : (
-                  <>
-                    <p>{t("ov.owed.total", { amount: formatRupees(owed.totalPaise) })}</p>
-                    <ul className="ov-alerts">
-                      {owed.sites.map((s) => (
-                        <li key={s.siteId} className="ov-alert ov-alert-ok">
-                          <span className="ov-alert-text">
-                            <span className="ov-alert-title">{s.siteName}</span>
-                            <span className="ov-alert-sub">{t("ov.owed.total", { amount: formatRupees(s.owedPaise) })}</span>
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                  </>
-                )}
-              </Card>
-            </>
+            <Card title={t("ov.owed")} id="ov-owed">
+              <p className="ax-empty">{t("ov.owed.note")}</p>
+              {owed.sites.length === 0 ? (
+                <p>{t("ov.owed.none")}</p>
+              ) : (
+                <>
+                  <p>{t("ov.owed.total", { amount: formatRupees(owed.totalPaise) })}</p>
+                  <ul className="ov-alerts">
+                    {owed.sites.map((s) => (
+                      <li key={s.siteId} className="ov-alert ov-alert-ok">
+                        <span className="ov-alert-text">
+                          <span className="ov-alert-title">{s.siteName}</span>
+                          <span className="ov-alert-sub">{t("ov.owed.total", { amount: formatRupees(s.owedPaise) })}</span>
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+            </Card>
           )}
 
           {capped.length > 0 && (

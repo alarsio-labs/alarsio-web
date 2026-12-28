@@ -30,7 +30,8 @@ export function StatCard({
   progress
 }: {
   label: string;
-  value: number;
+  /** A string is a word in place of a count, such as "Not marked". */
+  value: number | string;
   alertAbove0?: boolean;
   unit?: string;
   href?: string;
@@ -39,7 +40,7 @@ export function StatCard({
   progress?: Progress;
 }) {
   const t = useT();
-  const alert = alertAbove0 && value > 0;
+  const alert = alertAbove0 && typeof value === "number" && value > 0;
   const pct = progressPercent(progress);
   return (
     <div className={`ax-stat${alert ? " ax-stat-alert" : ""}`}>
@@ -52,7 +53,7 @@ export function StatCard({
         )}
       </div>
       <p className="ax-stat-value">
-        {value.toLocaleString("en-IN")}
+        {typeof value === "number" ? value.toLocaleString("en-IN") : value}
         {unit && <span className="ax-stat-unit">{unit}</span>}
       </p>
       {(foot || footEnd) && (
