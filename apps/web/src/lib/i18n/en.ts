@@ -781,6 +781,17 @@ export const en = {
   "pp.noPhotos": "No bill photos.",
   "pp.photosFailed": "Some photos could not be loaded.",
   "pp.capped": "Only the latest {n} entries are shown.",
+  "link.search": "Search",
+  "link.search.note": "Workers, contractors and parties",
+  "sr.label": "Name, phone or worker ID",
+  "sr.tab.workers": "Workers",
+  "sr.tab.contractors": "Contractors",
+  "sr.tab.parties": "Parties",
+  "sr.none": "No one found.",
+  "sr.more": "Showing {n} of {total}. Type more to narrow the list.",
+  "sr.detail": "ID and phone",
+  "sr.actions": "Actions",
+  "sr.payment": "Payment for",
   "link.parties": "Parties",
   "link.parties.note": "Suppliers and balances"
 };
