@@ -122,6 +122,7 @@ describe('home route wiring', () => {
     // Bill and request photos go to their own bucket and queue (ADR-088).
     expect(runPhotoUploads).toHaveBeenCalledWith(mockDb, USER.id, 'money-photos', 'money-photos', expect.any(Date), expect.objectContaining({ table: 'money_photo_files', entity: 'money_photos' }));
     expect(runPhotoUploads).toHaveBeenCalledWith(mockDb, USER.id, 'material-request-photos', 'material-request-photos', expect.any(Date), expect.objectContaining({ entity: 'material_request_photos' }));
+    expect(runPhotoUploads).toHaveBeenCalledWith(mockDb, USER.id, 'task-photos', 'task-photos', expect.any(Date), expect.objectContaining({ entity: 'task_photos' }));
     expect(runPhotoUploads).toHaveBeenCalledWith(mockDb, USER.id, 'work-entry-photos', 'work-entry-photos', expect.any(Date), expect.objectContaining({ entity: 'work_entry_photos' }));
   });
 
@@ -141,7 +142,7 @@ describe('home route wiring', () => {
     it('uploads on mobile data while the setting is off', async () => {
       mockNetType = 'cellular';
       await afterRun();
-      expect(runPhotoUploads).toHaveBeenCalledTimes(4);
+      expect(runPhotoUploads).toHaveBeenCalledTimes(5);
     });
 
     it('holds the photos on mobile data when Wi-Fi only is on', async () => {
@@ -155,7 +156,7 @@ describe('home route wiring', () => {
       mockStore.set('alarsio.photos.wifiOnly', '1');
       mockNetType = 'wifi';
       await afterRun();
-      expect(runPhotoUploads).toHaveBeenCalledTimes(4);
+      expect(runPhotoUploads).toHaveBeenCalledTimes(5);
     });
   });
 

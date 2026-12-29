@@ -15,6 +15,7 @@ export type ScreenKey =
   | 'site_store'
   | 'site_subcontract'
   | 'site_vehicles'
+  | 'site_tasks'
   | 'site_advances'
   | 'site_cash'
   | 'site_parties'
