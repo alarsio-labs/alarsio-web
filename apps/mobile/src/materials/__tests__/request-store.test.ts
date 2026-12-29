@@ -5,7 +5,7 @@ import { openTestDeviceDb } from '../../db/test-support/sqljs-device-db';
 import { applyVerdicts, claimBatch, listRecords } from '../../sync/outbox';
 import { runPull, type MirrorSource } from '../../sync/pull';
 import { MovementError } from '../movement';
-import { linkReceipt, loadSiteRequests, saveRequest } from '../request-store';
+import { addRequestPhoto, linkReceipt, loadSiteRequests, saveRequest } from '../request-store';
 
 jest.mock('expo-crypto', () => {
   let n = 0;
@@ -148,6 +148,31 @@ describe('request store', () => {
         [NOW.toISOString(), NOW.toISOString(), USER_A],
       );
       expect(await loadSiteRequests(db, USER_A, SITE)).toHaveLength(1);
+    });
+  });
+
+  describe('addRequestPhoto', () => {
+    const files = {
+      keep: async (_source: string, id: string) => ({ uri: `file:///${id}.jpg`, sizeBytes: 100 }),
+      read: async () => new Uint8Array(),
+      remove: async () => undefined,
+    };
+
+    it('queues one photo with no signal, under the request it belongs to', async () => {
+      const { recordId } = await saveRequest(db, USER_A, draft(), NOW);
+      const photoId = await addRequestPhoto(db, USER_A, SITE, recordId, 'file:///a.jpg', files, NOW);
+
+      const rows = await listRecords(db, USER_A, 'material_request_photos');
+      expect(rows).toHaveLength(1);
+      expect(rows[0]).toMatchObject({ recordId: photoId, status: 'pending' });
+      expect(rows[0]!.payload).toEqual({
+        site_id: SITE,
+        request_id: recordId,
+        storage_path: `${ORG}/${SITE}/${recordId}/${photoId}.jpg`,
+        size_bytes: 100,
+        content_type: 'image/jpeg',
+      });
+      await expect(addRequestPhoto(db, USER_A, SITE, recordId, 'file:///b.jpg', files, NOW)).rejects.toMatchObject({ code: 'too_many' });
     });
   });
 
