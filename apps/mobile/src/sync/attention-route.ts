@@ -25,6 +25,8 @@ export function attentionRoute(row: Pick<AttentionRow, 'entity' | 'siteId' | 'da
     case 'material_request_photos':
     case 'material_request_receipts':
       return `/materials/${siteId}`;
+    case 'store_movements':
+      return `/store/${siteId}`;
     case 'worker_advances':
       return `/advances/${siteId}`;
     case 'cash_entries':

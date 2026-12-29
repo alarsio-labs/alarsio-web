@@ -11,6 +11,7 @@
     "daily_report": "दैनिक रिपोर्ट",
     "materials_sites": "सामग्री",
     "site_materials": "सामग्री",
+    "site_store": "स्टोर",
     "site_advances": "अग्रिम",
     "site_cash": "नकद बही",
     "site_parties": "पार्टी के बिल",
@@ -245,7 +246,8 @@
       "payment_requests": "भुगतान का अनुरोध",
       "money_photos": "बिल या अनुरोध की फ़ोटो",
       "material_request_photos": "सामग्री अनुरोध की फ़ोटो",
-      "material_request_receipts": "सामग्री अनुरोध की रसीद"
+      "material_request_receipts": "सामग्री अनुरोध की रसीद",
+      "store_movements": "स्टोर से दिया या लौटा"
     },
     "reason": {
       "appBug": "ऐप ने यह ग़लत भेजा। कृपया इसकी सूचना दें।",
@@ -1028,6 +1030,46 @@
     "more": "और",
     "dpr": "DPR"
   },
+  "siteStore": {
+    "loadFailed": "स्टोर लोड नहीं हुआ।",
+    "missing": "इस साइट के लिए स्टोर उपलब्ध नहीं है।",
+    "outTitle": "अभी बाहर",
+    "outEmpty": "कुछ भी बाहर नहीं है।",
+    "itemsTitle": "सामान",
+    "empty": "अभी कोई सामान नहीं।",
+    "emptyHint": "ऑफ़िस वेब पर सामान जोड़ता है।",
+    "outLine": "{{holder}}: {{item}} × {{count}}",
+    "since": "{{day}} को दिया",
+    "dueLine": "{{day}} तक लौटाना है",
+    "overdue": "देर हो चुकी",
+    "waiting": "भेजना बाकी",
+    "takeBack": "वापस लें",
+    "takeName": "{{name}} वापस लें",
+    "giveOut": "दें",
+    "giveName": "{{name}} दें",
+    "inStock": "स्टॉक में: {{count}}",
+    "low": "न्यूनतम से कम",
+    "quantity": "कितने",
+    "holder": "किसे दिया",
+    "addDue": "लौटाने की तारीख जोड़ें",
+    "due": "लौटाने की तारीख",
+    "warnBelowZero": "यह स्टॉक से ज़्यादा है।",
+    "save": "सेव करें",
+    "cancel": "रद्द करें",
+    "condition": {
+      "good": "ठीक हालत में लौटा",
+      "damaged": "टूटा-फूटा लौटा",
+      "lost": "खो गया"
+    },
+    "error": {
+      "quantity_invalid": "1 या उससे बड़ी पूरी संख्या लिखें।",
+      "name_missing": "लिखें कि किसे दिया।",
+      "due_before_issue": "लौटाने की तारीख आज से पहले है।",
+      "more_than_out": "इतना बाहर नहीं है।",
+      "not_found": "यह रिकॉर्ड अब यहाँ नहीं है।",
+      "generic": "सेव नहीं हुआ। फिर से कोशिश करें।"
+    }
+  },
   "siteMore": {
     "money": "पैसा",
     "stock": "सामान और मशीन",
@@ -1036,6 +1078,7 @@
     "advances": "एडवांस",
     "materials": "सामान",
     "materialRequests": "सामान की माँग",
+    "store": "स्टोर",
     "checkIn": "चेक इन",
     "workerMonths": "मज़दूर का महीना"
   }
