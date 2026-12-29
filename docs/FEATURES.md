@@ -536,7 +536,7 @@ The MVP is finished. These come from `docs/audit/core-features-2026-12.md`, one 
 - [x] Store: tools and machinery, an add-on (#479; migration `20270104090000_store.sql`; phone database step 32): items with a minimum per site, issue and return offline with date and condition, what is out and overdue on web and phone. `store_test.sql` covers stock, roles and the switch. Not checked in a browser or on a phone — *Manish*
 - [x] Vehicles and fuel, an add-on (#480; migration `20270106090000_vehicles_fuel.sql`; phone database step 34): own and rented vehicles, days or hours worked and fuel offline, rented cost and fuel bills into the party ledger, litres in, out and stock, and mileage on the web. `vehicles_fuel_test.sql` covers attendance, rented cost, stock, mileage, the switch and hidden amounts. The migration was corrected after merge: as first merged it did not run, so no database had applied it. Not checked in a browser or on a phone — *Manish*
 - [x] Team tasks (#481) — *Manish*
-- [ ] Company invoice with GST (#482) — *Manish*
+- [x] Company invoice with GST (#482) — *Manish*
 - [ ] Employee documents (#483), only after its own ADR and a security review — *Manish*
 
 Parked: Transportation, Payroll (PF, ESIC, TDS), Performance, Member login, Office assets.

@@ -3168,3 +3168,32 @@ one of its sites. It is `SECURITY DEFINER`, owned by Identity & Access.
 
 **Rejected.** Widening `org_member_names`: it lists everyone with their role. Opening `profiles`: it
 holds phone numbers (ADR-006).
+
+## ADR-094 · Company invoice: the GST choices
+**Date:** 2026-12-29 · **Status:** Accepted · **By:** Manish (issue #482)
+
+**Context.** A contractor bills the client for a site (ADR-092, add-on `company_invoice`). The GST rules
+must be fixed before an invoice is numbered, because an issued invoice cannot be changed.
+
+**Decision.**
+- **Which tax.** The site's state is the place of supply. The same state as the seller's gives CGST and
+  SGST, another state gives IGST.
+- **GSTIN.** The seller's is needed to issue. A GSTIN must start with its state's code.
+- **Rate.** One GST rate per invoice, 18% unless changed. Each line has a SAC code, 9954 unless changed.
+- **Rounding.** Tax is kept to the paisa. The total is rounded to the rupee and the difference is shown as
+  "Round off". The database does the sums.
+- **Numbering.** A number is given at issue, never to a draft: `INV/2026-27/0001` and `CN/2026-27/0001`,
+  per organisation and financial year (April to March), with no gaps.
+- **Corrections.** An issued invoice never changes. A credit note corrects it, with its parties, states and
+  rate. The credit notes of an invoice cannot add up to more than its taxable value.
+- **Who.** The owner, and the site's accountant. Someone amounts are hidden from can neither see nor make
+  an invoice.
+- **Parties.** Seller and client details are saved on each invoice and filled from the last one, so
+  organisation and site records do not change.
+- **PDF.** The browser's print dialog, "Save as PDF".
+
+**Left out.** E-invoicing (no IRN or QR code), TDS, reverse charge, a separate UTGST label, and linking a
+payment to an invoice. The product does not claim to file or report anything to the GST system.
+
+**Rejected.** A PDF library: the print page already gives a PDF. A client master table: one more screen
+for details that repeat from the last invoice.
