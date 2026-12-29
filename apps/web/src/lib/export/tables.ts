@@ -324,6 +324,28 @@ export const EXPORT_TABLES: readonly ExportTable[] = [
     orgColumn: "org_id",
     columns: ["id", "org_id", "site_id", "kind", "entry_date", "litres", "vehicle_id", "party_id", "note", "reverses_id", "recorded_by", "created_at"]
   },
+  // Team tasks (ADR-092, #481)
+  {
+    table: "tasks",
+    group: "Team tasks",
+    about: "Tasks given to people at a site, and when each was marked done.",
+    orgColumn: "org_id",
+    columns: ["id", "org_id", "site_id", "title", "assignee_id", "due_on", "created_by", "created_at", "done_at", "done_by"]
+  },
+  {
+    table: "task_comments",
+    group: "Team tasks",
+    about: "Comments on tasks.",
+    orgColumn: "org_id",
+    columns: ["id", "org_id", "site_id", "task_id", "body", "author_id", "created_at"]
+  },
+  {
+    table: "task_photos",
+    group: "Team tasks",
+    about: "Photos attached to tasks.",
+    orgColumn: "org_id",
+    columns: ["id", "org_id", "site_id", "task_id", "storage_path", "size_bytes", "content_type", "uploaded_by", "created_at"]
+  },
   // Worker advances (ADR-054)
   {
     table: "worker_advances",

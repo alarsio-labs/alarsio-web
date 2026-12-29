@@ -20,6 +20,8 @@ describe('moreGrid (#474)', () => {
     expect(keys('capture', [])).not.toContain('subcontract');
     expect(keys('capture', ['vehicles'])).toContain('vehicles');
     expect(keys('capture', [])).not.toContain('vehicles');
+    expect(keys('capture', ['team_tasks'])).toContain('tasks');
+    expect(keys('capture', [])).not.toContain('tasks');
   });
 
   it.each(['web', 'none'] as const)('gives the %s role nothing', (access) => {

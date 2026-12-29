@@ -15,6 +15,7 @@ import { devicePhotoFiles, expoPhotoFiles, supabasePhotoStorage } from '../../re
 import { REQUEST_PHOTOS } from '../../materials/request-store';
 import { MONEY_PHOTOS } from '../../party/money-photo';
 import { WORK_PHOTOS } from '../../subcontract/work-store';
+import { TASK_PHOTOS } from '../../tasks/task-store';
 import { photosMayGo } from '../../reports/photo-network';
 import { runPhotoUploads } from '../../reports/photo-upload';
 import { startSyncEngine } from '../../sync/engine';
@@ -39,6 +40,7 @@ const startSync = config.ok
           await runPhotoUploads(database, uid, supabasePhotoStorage(supabase, 'money-photos'), devicePhotoFiles('money-photos'), new Date(), MONEY_PHOTOS);
           await runPhotoUploads(database, uid, supabasePhotoStorage(supabase, 'material-request-photos'), devicePhotoFiles('material-request-photos'), new Date(), REQUEST_PHOTOS);
           await runPhotoUploads(database, uid, supabasePhotoStorage(supabase, 'work-entry-photos'), devicePhotoFiles('work-entry-photos'), new Date(), WORK_PHOTOS);
+          await runPhotoUploads(database, uid, supabasePhotoStorage(supabase, 'task-photos'), devicePhotoFiles('task-photos'), new Date(), TASK_PHOTOS);
         },
       });
     }

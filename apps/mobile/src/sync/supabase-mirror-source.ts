@@ -135,6 +135,9 @@ const SOURCES: Record<MirrorKind, { table: Relation; columns: string; key: strin
   // Vehicles and fuel (#480). No rates: the phone shows no money for them.
   vehicles: { table: 'vehicles', columns: 'id, site_id, name, number, rate_unit, meter', key: 'id' },
   fuel_stock: { table: 'fuel_stock', columns: 'site_id, in_litres, out_litres', key: 'site_id' },
+  // Team tasks (#481), under RLS: a person's own, or all of a site they review.
+  tasks: { table: 'task_list', columns: 'id, site_id, title, due_on, done_at', key: 'id' },
+  task_comments: { table: 'task_comments', columns: 'id, task_id, author_id, body, created_at', key: 'id' },
 };
 
 export interface MirrorSourceOptions {
@@ -220,6 +223,9 @@ export function supabaseMirrorSource(
       if (kind === 'approved_days') query = query.gte('work_date', windowFirstDay(now()));
       if (kind === 'month_entries') query = query.gte('work_date', monthWindowFirstDay(now()));
       if (kind === 'material_requests') query = query.gte('requested_at', monthWindowFirstDay(now()));
+      // Open tasks, and those done since the start of last month; comments of that window.
+      if (kind === 'tasks') query = query.or(`done_at.is.null,done_at.gte.${monthWindowFirstDay(now())}`);
+      if (kind === 'task_comments') query = query.gte('created_at', monthWindowFirstDay(now()));
       if (kind === 'advances') query = query.gte('paid_on', monthWindowFirstDay(now()));
       if (kind === 'cash_entries') query = query.gte('entry_date', monthWindowFirstDay(now()));
       // The signed-in author's own reports of the last two weeks (ADR-051); RLS also lets a

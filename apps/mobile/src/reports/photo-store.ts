@@ -54,7 +54,7 @@ async function ownReport(db: DeviceDb, userId: string, recordId: string): Promis
 /** A queue photos are added to. The names come from code, never from input. */
 export interface AddQueue extends PhotoQueue {
   /** The queue's column for what the photo belongs to. */
-  parentColumn: 'report_id' | 'entry_id';
+  parentColumn: 'report_id' | 'entry_id' | 'task_id';
   /** The most photos one parent may have. */
   max: number;
 }

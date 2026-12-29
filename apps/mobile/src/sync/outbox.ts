@@ -283,11 +283,12 @@ export const SYNCED_KEEP_DAYS = 90;
 
 // A photo is two sends: the record, then its file (#81, ADR-088). A file still to go keeps the
 // record waiting, and a refused one needs attention.
-const PHOTO_ENTITIES = `('report_photos', 'money_photos', 'material_request_photos', 'work_entry_photos')`;
+const PHOTO_ENTITIES = `('report_photos', 'money_photos', 'material_request_photos', 'work_entry_photos', 'task_photos')`;
 const PHOTO_FILES = `(select record_id, state from report_photo_files
   union all select record_id, state from money_photo_files
   union all select record_id, state from material_request_photo_files
-  union all select record_id, state from work_entry_photo_files)`;
+  union all select record_id, state from work_entry_photo_files
+  union all select record_id, state from task_photo_files)`;
 const SEND_STATUS = `case when status = 'synced' and entity in ${PHOTO_ENTITIES} then coalesce(
   (select case f.state when 'waiting' then 'pending' when 'refused' then 'rejected' end
      from ${PHOTO_FILES} f where f.record_id = outbox.record_id), 'synced') else status end`;
@@ -504,7 +505,7 @@ export async function retryFailedNow(db: DeviceDb, authorId: string, now: Date =
 }
 
 /**
- * Sends this user's material requests, expenses, store, subcontractor and vehicle records again if they were refused only because the module was off,
+ * Sends this user's material requests, expenses, store, subcontractor, vehicle and task records again if they were refused only because the module was off,
  * and the last pull says it is on for the material's organisation (ADR-092). Returns how many changed.
  */
 export async function requeueModuleOff(db: DeviceDb, authorId: string, now: Date = new Date()): Promise<number> {
@@ -560,7 +561,15 @@ export async function requeueModuleOff(db: DeviceDb, authorId: string, now: Date
             join mirror_modules o on o.org_id = s.org_id and o.module = 'vehicles')`,
     [now.toISOString(), authorId.toLowerCase()],
   );
-  return changes + extras.changes + expenses.changes + store.changes + work.changes + vehicles.changes;
+  const tasks = await db.run(
+    `update outbox set status = 'pending', dirty = 0, reason = null, attempts = 0, next_attempt_at = null, updated_at = ?
+      where entity in ('task_comments', 'task_completions', 'task_photos') and status = 'rejected' and reason = 'module_off' and author_id = ?
+        and lower(json_extract(payload, '$.site_id')) in (
+          select s.id from mirror_sites s
+            join mirror_modules o on o.org_id = s.org_id and o.module = 'team_tasks')`,
+    [now.toISOString(), authorId.toLowerCase()],
+  );
+  return changes + extras.changes + expenses.changes + store.changes + work.changes + vehicles.changes + tasks.changes;
 }
 
 function isResultRow(result: unknown): result is SyncResultRow {
