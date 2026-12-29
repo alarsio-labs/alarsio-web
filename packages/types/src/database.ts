@@ -1084,6 +1084,114 @@ export type Database = {
         };
         Relationships: [];
       };
+      tasks: {
+        Row: {
+          assignee_id: string;
+          created_at: string;
+          created_by: string;
+          done_at: string | null;
+          done_by: string | null;
+          due_on: string;
+          id: string;
+          org_id: string;
+          site_id: string;
+          title: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          assignee_id: string;
+          created_at?: string;
+          created_by: string;
+          done_at?: string | null;
+          done_by?: string | null;
+          due_on: string;
+          id?: string;
+          org_id: string;
+          site_id: string;
+          title: string;
+        };
+        Update: {
+          assignee_id?: string;
+          created_at?: string;
+          created_by?: string;
+          done_at?: string | null;
+          done_by?: string | null;
+          due_on?: string;
+          id?: string;
+          org_id?: string;
+          site_id?: string;
+          title?: string;
+        };
+        Relationships: [];
+      };
+      task_comments: {
+        Row: {
+          author_id: string;
+          body: string;
+          created_at: string;
+          id: string;
+          org_id: string;
+          site_id: string;
+          task_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          author_id: string;
+          body: string;
+          created_at?: string;
+          id?: string;
+          org_id: string;
+          site_id: string;
+          task_id: string;
+        };
+        Update: {
+          author_id?: string;
+          body?: string;
+          created_at?: string;
+          id?: string;
+          org_id?: string;
+          site_id?: string;
+          task_id?: string;
+        };
+        Relationships: [];
+      };
+      task_photos: {
+        Row: {
+          content_type: string;
+          created_at: string;
+          id: string;
+          org_id: string;
+          site_id: string;
+          size_bytes: number;
+          storage_path: string;
+          task_id: string;
+          uploaded_by: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          content_type: string;
+          created_at?: string;
+          id?: string;
+          org_id: string;
+          site_id: string;
+          size_bytes: number;
+          storage_path: string;
+          task_id: string;
+          uploaded_by?: string;
+        };
+        Update: {
+          content_type?: string;
+          created_at?: string;
+          id?: string;
+          org_id?: string;
+          site_id?: string;
+          size_bytes?: number;
+          storage_path?: string;
+          task_id?: string;
+          uploaded_by?: string;
+        };
+        Relationships: [];
+      };
       vehicles: {
         Row: {
           created_at: string;
@@ -3317,6 +3425,24 @@ export type Database = {
           },
         ];
       };
+      task_list: {
+        Row: {
+          assignee_id: string | null;
+          bucket: string | null;
+          created_at: string | null;
+          created_by: string | null;
+          days_late: number | null;
+          done_at: string | null;
+          done_by: string | null;
+          due_on: string | null;
+          id: string | null;
+          org_id: string | null;
+          site_id: string | null;
+          title: string | null;
+        };
+        ComputedFields: never;
+        Relationships: [];
+      };
       work_order_progress: {
         Row: {
           created_at: string | null;
@@ -4386,6 +4512,13 @@ export type Database = {
     };
     Functions: {
       accept_invite: { Args: { p_token: string }; Returns: string };
+      add_task_comment: { Args: { p_body: string; p_id: string; p_task_id: string }; Returns: undefined };
+      complete_task: { Args: { p_done_at?: string; p_task_id: string }; Returns: undefined };
+      create_task: { Args: { p_assignee_id: string; p_due_on: string; p_id: string; p_site_id: string; p_title: string }; Returns: undefined };
+      task_days_late: { Args: { p_done_at: string; p_due_on: string; p_now?: string }; Returns: number };
+      sync_task_comments: { Args: { p_payload: Json; p_record_id: string }; Returns: Database["public"]["CompositeTypes"]["sync_result"] };
+      sync_task_completions: { Args: { p_payload: Json; p_record_id: string }; Returns: Database["public"]["CompositeTypes"]["sync_result"] };
+      sync_task_photos: { Args: { p_payload: Json; p_record_id: string }; Returns: Database["public"]["CompositeTypes"]["sync_result"] };
       add_expense_head: { Args: { p_name: string; p_org_id: string }; Returns: undefined };
       active_worker_ids_for_capture: {
         Args: { p_day: string; p_site: string };
