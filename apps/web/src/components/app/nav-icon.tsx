@@ -38,6 +38,7 @@ const PATHS: Record<string, ReactNode> = {
       <path d="M3 8v8l9 5 9-5V8M12 13v8" />
     </>
   ),
+  invoices: <path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6" />,
   tasks: <path d="M9 6h11M9 12h11M9 18h11M3 6l1.5 1.5L7 5M3 12l1.5 1.5L7 11M3 18l1.5 1.5L7 17" />,
   store: <path d="M14 6a4 4 0 0 0 5 5l-9 9-3-3 9-9a4 4 0 0 1-2-2zM14 6a4 4 0 0 1 5-3l-2.5 2.5 2 2L21 5a4 4 0 0 1-2 6" />,
   subcontractors: <path d="M4 20h16M6 20V9l6-5 6 5v11M10 20v-5h4v5" />,

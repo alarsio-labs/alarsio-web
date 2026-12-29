@@ -159,3 +159,15 @@ describe("tasks in the Company menu (#481)", () => {
     expect(ids("owner", false)).not.toContain("tasks");
   });
 });
+
+describe("invoices in the Company menu (#482)", () => {
+  const ids = (role: "owner" | "accountant" | "project_manager" | "supervisor", on: boolean) =>
+    companyMenu(role, "org-1", "en", on ? ["company_invoice"] : []).company.map((l) => l.id);
+  it("is drawn for the owner and an accountant, only while the module is on", () => {
+    expect(ids("owner", true)).toContain("invoices");
+    expect(ids("accountant", true)).toContain("invoices");
+    expect(ids("project_manager", true)).not.toContain("invoices");
+    expect(ids("supervisor", true)).not.toContain("invoices");
+    expect(ids("owner", false)).not.toContain("invoices");
+  });
+});
