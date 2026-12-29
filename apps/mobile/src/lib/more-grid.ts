@@ -4,13 +4,14 @@ import type { CaptureAccess } from '../auth/role';
 import type { AddOnModule } from '../sync/pull';
 
 export type GridGroup = 'money' | 'stock' | 'team';
-export type GridKey = 'cash' | 'advances' | 'materials' | 'materialRequests' | 'workerMonths' | 'checkIn';
+export type GridKey = 'cash' | 'advances' | 'materials' | 'materialRequests' | 'store' | 'workerMonths' | 'checkIn';
 
 const ITEMS: { key: GridKey; group: GridGroup; module?: AddOnModule }[] = [
   { key: 'cash', group: 'money' },
   { key: 'advances', group: 'money' },
   { key: 'materials', group: 'stock' },
   { key: 'materialRequests', group: 'stock', module: 'material_requests' },
+  { key: 'store', group: 'stock', module: 'store' },
   { key: 'checkIn', group: 'team' },
   { key: 'workerMonths', group: 'team' },
 ];
