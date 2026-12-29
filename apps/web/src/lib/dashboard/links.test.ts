@@ -138,3 +138,14 @@ describe("subcontractors in the Company menu (#478)", () => {
     expect(ids("owner", false)).not.toContain("subcontractors");
   });
 });
+
+describe("vehicles in the Company menu (#480)", () => {
+  const ids = (role: "owner" | "accountant" | "supervisor", on: boolean) =>
+    companyMenu(role, "org-1", "en", on ? ["vehicles"] : []).company.map((l) => l.id);
+  it("is drawn for those who set up vehicles or pay, only while the module is on", () => {
+    expect(ids("owner", true)).toContain("vehicles");
+    expect(ids("accountant", true)).toContain("vehicles");
+    expect(ids("supervisor", true)).not.toContain("vehicles");
+    expect(ids("owner", false)).not.toContain("vehicles");
+  });
+});
