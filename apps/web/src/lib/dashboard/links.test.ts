@@ -149,3 +149,13 @@ describe("vehicles in the Company menu (#480)", () => {
     expect(ids("owner", false)).not.toContain("vehicles");
   });
 });
+
+describe("tasks in the Company menu (#481)", () => {
+  const ids = (role: "owner" | "supervisor", on: boolean) =>
+    companyMenu(role, "org-1", "en", on ? ["team_tasks"] : []).company.map((l) => l.id);
+  it("is drawn for anyone a task can be given to, only while the module is on", () => {
+    expect(ids("owner", true)).toContain("tasks");
+    expect(ids("supervisor", true)).toContain("tasks");
+    expect(ids("owner", false)).not.toContain("tasks");
+  });
+});
