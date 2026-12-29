@@ -250,7 +250,9 @@
       "material_request_receipts": "Material request receipt",
       "store_movements": "Store issue or return",
       "work_entries": "Subcontractor work",
-      "work_entry_photos": "Work photo"
+      "work_entry_photos": "Work photo",
+      "vehicle_days": "Vehicle days",
+      "fuel_movements": "Fuel"
     },
     "reason": {
       "appBug": "The app sent this wrongly. Please report it.",

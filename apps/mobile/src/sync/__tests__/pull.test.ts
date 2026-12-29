@@ -72,7 +72,7 @@ const approvedDay = (n: number, siteId = SITE_1, workDate = '2026-10-20', status
 
 type Rows = Record<string, unknown>[];
 // A test that is not about approved days, report statuses, advances or cash entries leaves them out: the server then returns none.
-type Data = Omit<Record<MirrorKind, Rows>, 'approved_days' | 'report_status' | 'month_entries' | 'advances' | 'cash_entries' | 'parties' | 'party_entries' | 'payment_requests' | 'work_items' | 'expense_heads' | 'material_requests' | 'store_items' | 'store_out' | 'work_orders'> & {
+type Data = Omit<Record<MirrorKind, Rows>, 'approved_days' | 'report_status' | 'month_entries' | 'advances' | 'cash_entries' | 'parties' | 'party_entries' | 'payment_requests' | 'work_items' | 'expense_heads' | 'material_requests' | 'store_items' | 'store_out' | 'work_orders' | 'vehicles' | 'fuel_stock'> & {
   approved_days?: Rows;
   report_status?: Rows;
   month_entries?: Rows;
@@ -87,6 +87,8 @@ type Data = Omit<Record<MirrorKind, Rows>, 'approved_days' | 'report_status' | '
   store_items?: Rows;
   store_out?: Rows;
   work_orders?: Rows;
+  vehicles?: Rows;
+  fuel_stock?: Rows;
 };
 const KEY: Record<MirrorKind, string> = {
   sites: 'id',
@@ -106,6 +108,8 @@ const KEY: Record<MirrorKind, string> = {
   store_items: 'item_id',
   store_out: 'issue_id',
   work_orders: 'id',
+  vehicles: 'id',
+  fuel_stock: 'site_id',
 };
 
 const reportStatus = (n: number, siteId = SITE_1, reportDate = '2026-10-20', status = 'rejected', note: unknown = 'Add photos of the slab') => ({

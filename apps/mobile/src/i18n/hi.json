@@ -250,7 +250,9 @@
       "material_request_receipts": "सामग्री अनुरोध की रसीद",
       "store_movements": "स्टोर से दिया या लौटा",
       "work_entries": "ठेकेदार का काम",
-      "work_entry_photos": "काम की फ़ोटो"
+      "work_entry_photos": "काम की फ़ोटो",
+      "vehicle_days": "वाहन के दिन",
+      "fuel_movements": "ईंधन"
     },
     "reason": {
       "appBug": "ऐप ने यह ग़लत भेजा। कृपया इसकी सूचना दें।",
