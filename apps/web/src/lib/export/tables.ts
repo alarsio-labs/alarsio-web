@@ -295,6 +295,35 @@ export const EXPORT_TABLES: readonly ExportTable[] = [
     orgColumn: "org_id",
     columns: ["id", "org_id", "site_id", "entry_id", "storage_path", "size_bytes", "content_type", "uploaded_by", "created_at"]
   },
+  // Vehicles and fuel (ADR-092, #480)
+  {
+    table: "vehicles",
+    group: "Vehicles and fuel",
+    about: "Vehicles and machines at a site: own or rented.",
+    orgColumn: "org_id",
+    columns: ["id", "org_id", "site_id", "name", "number", "ownership", "rate_unit", "meter", "party_id", "created_by", "created_at"]
+  },
+  {
+    table: "vehicle_rates",
+    group: "Vehicles and fuel",
+    about: "What a rented vehicle costs for a day or an hour, in paise (100 paise = ₹1).",
+    orgColumn: "org_id",
+    columns: ["id", "org_id", "site_id", "rate_paise", "created_at"]
+  },
+  {
+    table: "vehicle_days",
+    group: "Vehicles and fuel",
+    about: "Days or hours each vehicle worked, and the rows that cancel a mistake.",
+    orgColumn: "org_id",
+    columns: ["id", "org_id", "site_id", "vehicle_id", "work_date", "quantity", "meter_reading", "note", "reverses_id", "recorded_by", "created_at"]
+  },
+  {
+    table: "fuel_movements",
+    group: "Vehicles and fuel",
+    about: "Fuel bought and fuel issued, in litres.",
+    orgColumn: "org_id",
+    columns: ["id", "org_id", "site_id", "kind", "entry_date", "litres", "vehicle_id", "party_id", "note", "reverses_id", "recorded_by", "created_at"]
+  },
   // Worker advances (ADR-054)
   {
     table: "worker_advances",
