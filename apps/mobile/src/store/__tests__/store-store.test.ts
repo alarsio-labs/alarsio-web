@@ -66,7 +66,7 @@ describe('store on the phone (#479)', () => {
   it('keeps a record refused while the store was off, and sends it again once it is on', async () => {
     const recordId = await saveIssue(db, USER, SITE, issue('1'), NOW);
     await claimBatch(db, USER);
-    await applyVerdicts(db, USER, [{ entity: 'store_movements', record_id: recordId, verdict: 'rejected', reason: 'module_off' }]);
+    await applyVerdicts(db, [{ entity: 'store_movements', record_id: recordId, verdict: 'rejected', reason: 'module_off' }]);
     expect((await getStatus(db, 'store_movements', recordId))?.status).toBe('rejected');
     await requeueModuleOff(db, USER, NOW);
     expect((await getStatus(db, 'store_movements', recordId))?.status).toBe('pending');
