@@ -43,7 +43,7 @@ import { cancelPayment, cancelWork, createWorkOrder, recordPayment, updateSubcon
 const LIMIT = 500;
 
 export async function generateMetadata(): Promise<Metadata> {
-  return { title: tr(await getLang(), "sc.one") };
+  return { title: tr(await getLang(), "sc.person") };
 }
 
 export default async function SubcontractorPage({
@@ -152,7 +152,7 @@ export default async function SubcontractorPage({
     <main className="mx-auto grid max-w-6xl gap-6 px-4 py-8 sm:py-10">
       <div>
         <Link href={`/subcontractors?org=${org}`} className="app-back">← {t("link.subcontractors")}</Link>
-        <PageHead eyebrow={t("sc.one")} title={sub.name} />
+        <PageHead eyebrow={t("sc.person")} title={sub.name} />
       </div>
       {seesPayments && !balanceRead.error && (
         <SummaryBar
