@@ -7,6 +7,11 @@ import { runPull, type MirrorSource } from '../../sync/pull';
 import { StoreError } from '../store';
 import { loadSiteStore, saveIssue, saveReturn } from '../store-store';
 
+jest.mock('expo-crypto', () => {
+  let n = 0;
+  return { randomUUID: () => `eeeeeeee-0000-4000-8000-${String((n += 1)).padStart(12, '0')}` };
+});
+
 const USER = '11111111-0000-4000-8000-00000000000a';
 const ORG = '0a0a0a0a-0000-4000-8000-0000000000a1';
 const SITE = '51000000-0000-4000-8000-000000000001';
