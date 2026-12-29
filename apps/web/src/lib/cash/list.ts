@@ -81,15 +81,12 @@ export const PHOTO_URL_SECONDS = 3600;
  * Payment request or expense id to short-lived links to its photos. A failure gives no links, so the
  * list still loads.
  */
-export async function readRecordPhotos(supabase: SupabaseClient, siteId: string, recordIds: readonly string[]) {
+export async function readRecordPhotos(supabase: SupabaseClient, siteId: string | null, recordIds: readonly string[]) {
   const links = new Map<string, string[]>();
   if (recordIds.length === 0) return { links, failed: false };
-  const { data, error } = await supabase
-    .from("money_photos")
-    .select("request_id, cash_entry_id, storage_path")
-    .eq("site_id", siteId)
-    .is("bill_id", null)
-    .order("created_at");
+  const all = supabase.from("money_photos").select("request_id, cash_entry_id, storage_path").order("created_at");
+  // With no site, the ids are request ids. They go in the URL, so a long list reads by its site.
+  const { data, error } = await (siteId ? all.eq("site_id", siteId).is("bill_id", null) : all.in("request_id", recordIds));
   const wanted = new Set(recordIds);
   const photos = ((data ?? []) as { request_id: string | null; cash_entry_id: string | null; storage_path: string }[])
     .map((p) => ({ record: p.request_id ?? p.cash_entry_id ?? "", storage_path: p.storage_path }))
