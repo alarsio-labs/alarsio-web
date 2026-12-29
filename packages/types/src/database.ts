@@ -1084,6 +1084,163 @@ export type Database = {
         };
         Relationships: [];
       };
+      vehicles: {
+        Row: {
+          created_at: string;
+          created_by: string;
+          id: string;
+          meter: string;
+          name: string;
+          number: string | null;
+          org_id: string;
+          ownership: string;
+          party_id: string | null;
+          rate_unit: string;
+          site_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by: string;
+          id?: string;
+          meter: string;
+          name: string;
+          number?: string | null;
+          org_id: string;
+          ownership: string;
+          party_id?: string | null;
+          rate_unit: string;
+          site_id: string;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string;
+          id?: string;
+          meter?: string;
+          name?: string;
+          number?: string | null;
+          org_id?: string;
+          ownership?: string;
+          party_id?: string | null;
+          rate_unit?: string;
+          site_id?: string;
+        };
+        Relationships: [];
+      };
+      vehicle_rates: {
+        Row: {
+          created_at: string;
+          id: string;
+          org_id: string;
+          rate_paise: number;
+          site_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id: string;
+          org_id: string;
+          rate_paise: number;
+          site_id: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          org_id?: string;
+          rate_paise?: number;
+          site_id?: string;
+        };
+        Relationships: [];
+      };
+      vehicle_days: {
+        Row: {
+          created_at: string;
+          id: string;
+          meter_reading: number | null;
+          note: string | null;
+          org_id: string;
+          quantity: number;
+          recorded_by: string;
+          reverses_id: string | null;
+          site_id: string;
+          vehicle_id: string;
+          work_date: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: string;
+          meter_reading?: number | null;
+          note?: string | null;
+          org_id: string;
+          quantity: number;
+          recorded_by: string;
+          reverses_id?: string | null;
+          site_id: string;
+          vehicle_id: string;
+          work_date: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          meter_reading?: number | null;
+          note?: string | null;
+          org_id?: string;
+          quantity?: number;
+          recorded_by?: string;
+          reverses_id?: string | null;
+          site_id?: string;
+          vehicle_id?: string;
+          work_date?: string;
+        };
+        Relationships: [];
+      };
+      fuel_movements: {
+        Row: {
+          created_at: string;
+          entry_date: string;
+          id: string;
+          kind: string;
+          litres: number;
+          note: string | null;
+          org_id: string;
+          party_id: string | null;
+          recorded_by: string;
+          reverses_id: string | null;
+          site_id: string;
+          vehicle_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          entry_date: string;
+          id?: string;
+          kind: string;
+          litres: number;
+          note?: string | null;
+          org_id: string;
+          party_id?: string | null;
+          recorded_by: string;
+          reverses_id?: string | null;
+          site_id: string;
+          vehicle_id?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          entry_date?: string;
+          id?: string;
+          kind?: string;
+          litres?: number;
+          note?: string | null;
+          org_id?: string;
+          party_id?: string | null;
+          recorded_by?: string;
+          reverses_id?: string | null;
+          site_id?: string;
+          vehicle_id?: string | null;
+        };
+        Relationships: [];
+      };
       store_items: {
         Row: {
           created_at: string;
@@ -3226,6 +3383,83 @@ export type Database = {
         ComputedFields: never;
         Relationships: [];
       };
+      vehicle_day_lines: {
+        Row: {
+          amount_paise: number | null;
+          cancelled: boolean | null;
+          created_at: string | null;
+          id: string | null;
+          meter_reading: number | null;
+          name: string | null;
+          note: string | null;
+          org_id: string | null;
+          quantity: number | null;
+          rate_unit: string | null;
+          recorded_by: string | null;
+          reverses_id: string | null;
+          site_id: string | null;
+          vehicle_id: string | null;
+          work_date: string | null;
+        };
+        ComputedFields: never;
+        Relationships: [];
+      };
+      fuel_lines: {
+        Row: {
+          amount_paise: number | null;
+          cancelled: boolean | null;
+          created_at: string | null;
+          entry_date: string | null;
+          id: string | null;
+          kind: string | null;
+          litres: number | null;
+          note: string | null;
+          org_id: string | null;
+          party_id: string | null;
+          party_name: string | null;
+          recorded_by: string | null;
+          reverses_id: string | null;
+          site_id: string | null;
+          vehicle_id: string | null;
+          vehicle_name: string | null;
+        };
+        ComputedFields: never;
+        Relationships: [];
+      };
+      fuel_stock: {
+        Row: {
+          in_litres: number | null;
+          org_id: string | null;
+          out_litres: number | null;
+          site_id: string | null;
+          stock_litres: number | null;
+        };
+        ComputedFields: never;
+        Relationships: [];
+      };
+      vehicle_summary: {
+        Row: {
+          cost_paise: number | null;
+          id: string | null;
+          litres: number | null;
+          meter: string | null;
+          meter_first: number | null;
+          meter_last: number | null;
+          mileage: number | null;
+          name: string | null;
+          number: string | null;
+          org_id: string | null;
+          ownership: string | null;
+          party_id: string | null;
+          party_name: string | null;
+          rate_paise: number | null;
+          rate_unit: string | null;
+          site_id: string | null;
+          worked: number | null;
+        };
+        ComputedFields: never;
+        Relationships: [];
+      };
       store_out: {
         Row: {
           due_on: string | null;
@@ -4285,6 +4519,11 @@ export type Database = {
       record_subcontractor_payment: { Args: { p_amount_paise: number; p_entry_date: string; p_id: string; p_note?: string; p_site_id: string; p_subcontractor_id: string }; Returns: undefined };
       sync_work_entries: { Args: { p_payload: Json; p_record_id: string }; Returns: Database["public"]["CompositeTypes"]["sync_result"] };
       sync_work_entry_photos: { Args: { p_payload: Json; p_record_id: string }; Returns: Database["public"]["CompositeTypes"]["sync_result"] };
+      apply_fuel_movement: { Args: { p_amount_paise?: number; p_entry_date: string; p_id: string; p_kind: string; p_litres: number; p_note?: string; p_party_id?: string; p_reverses_id?: string; p_site_id: string; p_vehicle_id?: string }; Returns: undefined };
+      apply_vehicle: { Args: { p_id: string; p_meter: string; p_name: string; p_number: string; p_ownership: string; p_party_id?: string; p_rate_paise?: number; p_rate_unit: string; p_site_id: string }; Returns: undefined };
+      apply_vehicle_day: { Args: { p_id: string; p_meter?: number; p_note?: string; p_quantity: number; p_reverses_id?: string; p_vehicle_id: string; p_work_date: string }; Returns: undefined };
+      sync_fuel_movements: { Args: { p_payload: Json; p_record_id: string }; Returns: Database["public"]["CompositeTypes"]["sync_result"] };
+      sync_vehicle_days: { Args: { p_payload: Json; p_record_id: string }; Returns: Database["public"]["CompositeTypes"]["sync_result"] };
       apply_store_movement: {
         Args: {
           p_condition?: string;

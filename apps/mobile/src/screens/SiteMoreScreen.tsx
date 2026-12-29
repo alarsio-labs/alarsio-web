@@ -32,7 +32,7 @@ export function SiteMoreScreen({ openDb, userId, siteId, onOpen }: SiteMoreScree
       .then(async (db) => {
         const found = (await readSites(db, userId)).find((s) => s.id === siteId);
         const on: AddOnModule[] = [];
-        for (const module of ['material_requests', 'store', 'subcontractors'] as const) {
+        for (const module of ['material_requests', 'store', 'subcontractors', 'vehicles'] as const) {
           if (found && (await readModuleOn(db, userId, found.orgId, module))) on.push(module);
         }
         if (!cancelled) setSite({ name: found?.name, on });

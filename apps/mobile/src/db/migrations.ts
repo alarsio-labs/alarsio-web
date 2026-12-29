@@ -867,4 +867,58 @@ export const deviceMigrations: readonly DeviceMigration[] = [
       );
     `,
   },
+  {
+    version: 34,
+    name: 'vehicles and fuel',
+    sql: `
+      create table outbox_new (
+        seq             integer primary key autoincrement,
+        entity          text not null check (entity in (
+                          'site_visits', 'attendance_days', 'attendance_entries',
+                          'attendance_corrections', 'daily_reports', 'report_photos',
+                          'material_transactions', 'worker_advances', 'cash_entries',
+                          'material_requests', 'parties', 'party_entries', 'payment_requests',
+                          'money_photos', 'material_request_photos', 'material_request_receipts',
+                          'store_movements', 'work_entries', 'work_entry_photos',
+                          'vehicle_days', 'fuel_movements')),
+        record_id       text not null check (length(record_id) = 36),
+        payload         text not null check (json_valid(payload) and json_type(payload) = 'object'),
+        status          text not null default 'pending' check (status in (
+                          'pending', 'syncing', 'synced', 'failed', 'conflict', 'rejected')),
+        reason          text,
+        attempts        integer not null default 0 check (attempts >= 0),
+        next_attempt_at text,
+        dirty           integer not null default 0 check (dirty in (0, 1)),
+        created_at      text not null,
+        updated_at      text not null,
+        author_id       text check (author_id is null or length(author_id) = 36),
+        site_id         text check (site_id is null or length(site_id) = 36),
+        unique (entity, record_id)
+      );
+      insert into outbox_new (seq, entity, record_id, payload, status, reason, attempts,
+                              next_attempt_at, dirty, created_at, updated_at, author_id, site_id)
+        select seq, entity, record_id, payload, status, reason, attempts,
+               next_attempt_at, dirty, created_at, updated_at, author_id, site_id
+          from outbox;
+      drop table outbox;
+      alter table outbox_new rename to outbox;
+      create index outbox_status_seq on outbox (status, seq);
+      create index outbox_author_status_seq on outbox (author_id, status, seq);
+      create index outbox_author_entity_site_seq on outbox (author_id, entity, site_id, seq);
+      create index outbox_author_entity_seq on outbox (author_id, entity, seq);
+      create table mirror_vehicles (
+        id        text primary key,
+        site_id   text not null,
+        name      text not null,
+        number    text,
+        rate_unit text not null check (rate_unit in ('day', 'hour')),
+        meter     text not null check (meter in ('km', 'hour'))
+      );
+      create table mirror_fuel_stock (
+        site_id   text primary key,
+        in_centi  integer not null,
+        out_centi integer not null
+      );
+    `,
+  },
 ];

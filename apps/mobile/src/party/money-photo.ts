@@ -22,9 +22,10 @@ export const MONEY_PHOTOS: AddQueue = {
   max: MONEY_PHOTO_MAX,
 };
 
-export type PhotoKind = 'bill' | 'request' | 'expense';
+/** A fuel purchase is a party bill with the fuel movement's id (#480). */
+export type PhotoKind = 'bill' | 'request' | 'expense' | 'fuel';
 
-const ENTITY_OF = { bill: 'party_entries', request: 'payment_requests', expense: 'cash_entries' } as const;
+const ENTITY_OF = { bill: 'party_entries', request: 'payment_requests', expense: 'cash_entries', fuel: 'fuel_movements' } as const;
 
 export type MoneyPhoto = Omit<StoredPhoto, 'reportId' | 'outbox'> & { outbox: OutboxStatus };
 
@@ -56,7 +57,7 @@ export async function addMoneyPhoto(
     ({ storagePath, sizeBytes }) => ({
       // Not read by the server: it lets the sync panel open the right site.
       site_id: siteId,
-      bill_id: kind === 'bill' ? id : null,
+      bill_id: kind === 'bill' || kind === 'fuel' ? id : null,
       request_id: kind === 'request' ? id : null,
       ...(kind === 'expense' ? { cash_entry_id: id } : {}),
       storage_path: storagePath,

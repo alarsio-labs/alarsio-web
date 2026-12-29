@@ -504,7 +504,7 @@ export async function retryFailedNow(db: DeviceDb, authorId: string, now: Date =
 }
 
 /**
- * Sends this user's material requests, expenses, store and subcontractor records again if they were refused only because the module was off,
+ * Sends this user's material requests, expenses, store, subcontractor and vehicle records again if they were refused only because the module was off,
  * and the last pull says it is on for the material's organisation (ADR-092). Returns how many changed.
  */
 export async function requeueModuleOff(db: DeviceDb, authorId: string, now: Date = new Date()): Promise<number> {
@@ -552,7 +552,15 @@ export async function requeueModuleOff(db: DeviceDb, authorId: string, now: Date
             join mirror_modules o on o.org_id = s.org_id and o.module = 'subcontractors')`,
     [now.toISOString(), authorId.toLowerCase()],
   );
-  return changes + extras.changes + expenses.changes + store.changes + work.changes;
+  const vehicles = await db.run(
+    `update outbox set status = 'pending', dirty = 0, reason = null, attempts = 0, next_attempt_at = null, updated_at = ?
+      where entity in ('vehicle_days', 'fuel_movements') and status = 'rejected' and reason = 'module_off' and author_id = ?
+        and lower(json_extract(payload, '$.site_id')) in (
+          select s.id from mirror_sites s
+            join mirror_modules o on o.org_id = s.org_id and o.module = 'vehicles')`,
+    [now.toISOString(), authorId.toLowerCase()],
+  );
+  return changes + extras.changes + expenses.changes + store.changes + work.changes + vehicles.changes;
 }
 
 function isResultRow(result: unknown): result is SyncResultRow {

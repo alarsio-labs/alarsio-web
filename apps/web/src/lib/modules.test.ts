@@ -4,7 +4,7 @@ import { isAddOn, modulesOn } from "./modules";
 describe("isAddOn", () => {
   it("takes a built add-on, and never a core or unbuilt module", () => {
     expect(isAddOn("material_requests")).toBe(true);
-    for (const v of ["attendance", "materials", "vehicles", "", null, undefined, 1]) expect(isAddOn(v)).toBe(false);
+    for (const v of ["attendance", "materials", "equipment", "", null, undefined, 1]) expect(isAddOn(v)).toBe(false);
   });
 });
 
@@ -14,7 +14,7 @@ describe("modulesOn", () => {
   });
 
   it("holds only the ones that are on, and skips an unknown one", () => {
-    expect([...modulesOn([{ module: "material_requests", enabled: true }, { module: "vehicles", enabled: true }])]).toEqual(["material_requests"]);
+    expect([...modulesOn([{ module: "material_requests", enabled: true }, { module: "equipment", enabled: true }])]).toEqual(["material_requests"]);
     expect([...modulesOn([{ module: "material_requests", enabled: false }])]).toEqual([]);
   });
 });

@@ -21,6 +21,8 @@ export const SYNC_ENTITIES = [
   'store_movements',
   'work_entries',
   'work_entry_photos',
+  'vehicle_days',
+  'fuel_movements',
 ] as const;
 
 export type SyncEntity = (typeof SYNC_ENTITIES)[number];

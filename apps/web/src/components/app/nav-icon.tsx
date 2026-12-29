@@ -40,6 +40,7 @@ const PATHS: Record<string, ReactNode> = {
   ),
   store: <path d="M14 6a4 4 0 0 0 5 5l-9 9-3-3 9-9a4 4 0 0 1-2-2zM14 6a4 4 0 0 1 5-3l-2.5 2.5 2 2L21 5a4 4 0 0 1-2 6" />,
   subcontractors: <path d="M4 20h16M6 20V9l6-5 6 5v11M10 20v-5h4v5" />,
+  vehicles: <path d="M3 6h11v10H3zM14 9h4l3 3v4h-7M7 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM17 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z" />,
   workers: (
     <>
       <circle cx="9" cy="8" r="3.5" />

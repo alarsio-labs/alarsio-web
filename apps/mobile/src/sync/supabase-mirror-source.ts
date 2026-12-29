@@ -132,6 +132,9 @@ const SOURCES: Record<MirrorKind, { table: Relation; columns: string; key: strin
   },
   // Subcontractor work (#478): the published view. Its money columns are not asked for.
   work_orders: { table: 'work_order_progress', columns: 'id, site_id, subcontractor_name, work_type, unit, quantity, done_quantity', key: 'id' },
+  // Vehicles and fuel (#480). No rates: the phone shows no money for them.
+  vehicles: { table: 'vehicles', columns: 'id, site_id, name, number, rate_unit, meter', key: 'id' },
+  fuel_stock: { table: 'fuel_stock', columns: 'site_id, in_litres, out_litres', key: 'site_id' },
 };
 
 export interface MirrorSourceOptions {

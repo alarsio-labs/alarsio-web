@@ -9,7 +9,7 @@ import { t, type Lang } from "@/lib/i18n";
 export const SECTIONS = ["today", "sites", "reports", "more"] as const;
 export type Section = (typeof SECTIONS)[number];
 /** One entry of the sidebar. `id` is the page, the same for the company and for any site. */
-export type MenuLink = { id: LinkId | "requests" | "store" | "subcontractors" | "site" | "account"; label: string; path: string };
+export type MenuLink = { id: LinkId | "requests" | "store" | "subcontractors" | "vehicles" | "site" | "account"; label: string; path: string };
 export type OrgLink = MenuLink & { note: string; section: Section };
 
 // `id` picks the words in lib/i18n (link.<id> and link.<id>.note).
@@ -70,11 +70,12 @@ export function companyMenu(role: AppRole, orgId: string, lang: Lang = "en", add
   const query = `org=${encodeURIComponent(orgId)}`;
   const company = menuFor(COMPANY_MENU, role, query, lang);
   // Each goes right after Sites, so the last one added is the first shown.
-  const addOnLink = (module: string, id: "requests" | "store" | "subcontractors", roles: readonly AppRole[]) => {
+  const addOnLink = (module: string, id: "requests" | "store" | "subcontractors" | "vehicles", roles: readonly AppRole[]) => {
     if (!addOns.includes(module) || !roles.includes(role)) return;
     company.splice(company.findIndex((l) => l.id === "sites") + 1, 0, { id, label: t(lang, `link.${id}`), path: `/${id}?${query}` });
   };
   addOnLink("material_requests", "requests", ["owner", "project_manager"]);
+  addOnLink("vehicles", "vehicles", ["owner", "project_manager", "accountant"]);
   addOnLink("subcontractors", "subcontractors", ["owner", "project_manager", "accountant"]);
   addOnLink("store", "store", ["owner", "project_manager"]);
   return {
