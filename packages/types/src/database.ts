@@ -886,6 +886,204 @@ export type Database = {
           },
         ];
       };
+      subcontractors: {
+        Row: {
+          created_at: string;
+          created_by: string;
+          id: string;
+          name: string;
+          org_id: string;
+          phone: string | null;
+          work_types: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by?: string;
+          id?: string;
+          name: string;
+          org_id: string;
+          phone?: string | null;
+          work_types?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string;
+          id?: string;
+          name?: string;
+          org_id?: string;
+          phone?: string | null;
+          work_types?: string | null;
+        };
+        Relationships: [];
+      };
+      work_orders: {
+        Row: {
+          created_at: string;
+          created_by: string;
+          id: string;
+          org_id: string;
+          quantity: number;
+          site_id: string;
+          subcontractor_id: string;
+          unit: string;
+          work_type: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by: string;
+          id?: string;
+          org_id: string;
+          quantity: number;
+          site_id: string;
+          subcontractor_id: string;
+          unit: string;
+          work_type: string;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string;
+          id?: string;
+          org_id?: string;
+          quantity?: number;
+          site_id?: string;
+          subcontractor_id?: string;
+          unit?: string;
+          work_type?: string;
+        };
+        Relationships: [];
+      };
+      work_order_rates: {
+        Row: {
+          created_at: string;
+          id: string;
+          org_id: string;
+          rate_paise: number;
+          site_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id: string;
+          org_id: string;
+          rate_paise: number;
+          site_id: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          org_id?: string;
+          rate_paise?: number;
+          site_id?: string;
+        };
+        Relationships: [];
+      };
+      work_entries: {
+        Row: {
+          created_at: string;
+          entry_date: string;
+          id: string;
+          note: string | null;
+          org_id: string;
+          quantity: number;
+          recorded_by: string;
+          reverses_id: string | null;
+          site_id: string;
+          work_order_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          entry_date: string;
+          id?: string;
+          note?: string | null;
+          org_id: string;
+          quantity: number;
+          recorded_by: string;
+          reverses_id?: string | null;
+          site_id: string;
+          work_order_id: string;
+        };
+        Update: {
+          created_at?: string;
+          entry_date?: string;
+          id?: string;
+          note?: string | null;
+          org_id?: string;
+          quantity?: number;
+          recorded_by?: string;
+          reverses_id?: string | null;
+          site_id?: string;
+          work_order_id?: string;
+        };
+        Relationships: [];
+      };
+      subcontractor_payments: {
+        Row: {
+          created_at: string;
+          id: string;
+          org_id: string;
+          recorded_by: string;
+          site_id: string;
+          subcontractor_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id: string;
+          org_id: string;
+          recorded_by: string;
+          site_id: string;
+          subcontractor_id: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          org_id?: string;
+          recorded_by?: string;
+          site_id?: string;
+          subcontractor_id?: string;
+        };
+        Relationships: [];
+      };
+      work_entry_photos: {
+        Row: {
+          content_type: string;
+          created_at: string;
+          entry_id: string;
+          id: string;
+          org_id: string;
+          site_id: string;
+          size_bytes: number;
+          storage_path: string;
+          uploaded_by: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          content_type: string;
+          created_at?: string;
+          entry_id: string;
+          id?: string;
+          org_id: string;
+          site_id: string;
+          size_bytes: number;
+          storage_path: string;
+          uploaded_by?: string;
+        };
+        Update: {
+          content_type?: string;
+          created_at?: string;
+          entry_id?: string;
+          id?: string;
+          org_id?: string;
+          site_id?: string;
+          size_bytes?: number;
+          storage_path?: string;
+          uploaded_by?: string;
+        };
+        Relationships: [];
+      };
       store_items: {
         Row: {
           created_at: string;
@@ -2962,6 +3160,72 @@ export type Database = {
           },
         ];
       };
+      work_order_progress: {
+        Row: {
+          created_at: string | null;
+          done_quantity: number | null;
+          id: string | null;
+          org_id: string | null;
+          over_quantity: boolean | null;
+          quantity: number | null;
+          rate_paise: number | null;
+          site_id: string | null;
+          subcontractor_id: string | null;
+          subcontractor_name: string | null;
+          total_paise: number | null;
+          unit: string | null;
+          work_type: string | null;
+        };
+        ComputedFields: never;
+        Relationships: [];
+      };
+      work_entry_lines: {
+        Row: {
+          amount_paise: number | null;
+          cancelled: boolean | null;
+          created_at: string | null;
+          entry_date: string | null;
+          id: string | null;
+          note: string | null;
+          org_id: string | null;
+          quantity: number | null;
+          recorded_by: string | null;
+          reverses_id: string | null;
+          site_id: string | null;
+          subcontractor_id: string | null;
+          unit: string | null;
+          work_order_id: string | null;
+          work_type: string | null;
+        };
+        ComputedFields: never;
+        Relationships: [];
+      };
+      subcontractor_payment_lines: {
+        Row: {
+          amount_paise: number | null;
+          cancelled: boolean | null;
+          entry_date: string | null;
+          id: string | null;
+          note: string | null;
+          org_id: string | null;
+          site_id: string | null;
+          subcontractor_id: string | null;
+        };
+        ComputedFields: never;
+        Relationships: [];
+      };
+      subcontractor_balances: {
+        Row: {
+          balance_paise: number | null;
+          billed_paise: number | null;
+          org_id: string | null;
+          paid_paise: number | null;
+          site_id: string | null;
+          subcontractor_id: string | null;
+        };
+        ComputedFields: never;
+        Relationships: [];
+      };
       store_out: {
         Row: {
           due_on: string | null;
@@ -4015,6 +4279,12 @@ export type Database = {
       };
       can_manage_site: { Args: { p_site_id: string }; Returns: boolean };
       can_manage_sites: { Args: { p_org_id: string }; Returns: boolean };
+      apply_work_entry: { Args: { p_entry_date: string; p_id: string; p_note?: string; p_quantity: number; p_reverses_id?: string; p_work_order_id: string }; Returns: undefined };
+      apply_work_order: { Args: { p_id: string; p_quantity: number; p_rate_paise: number; p_site_id: string; p_subcontractor_id: string; p_unit: string; p_work_type: string }; Returns: undefined };
+      is_own_work_entry: { Args: { p_id: string }; Returns: boolean };
+      record_subcontractor_payment: { Args: { p_amount_paise: number; p_entry_date: string; p_id: string; p_note?: string; p_site_id: string; p_subcontractor_id: string }; Returns: undefined };
+      sync_work_entries: { Args: { p_payload: Json; p_record_id: string }; Returns: Database["public"]["CompositeTypes"]["sync_result"] };
+      sync_work_entry_photos: { Args: { p_payload: Json; p_record_id: string }; Returns: Database["public"]["CompositeTypes"]["sync_result"] };
       apply_store_movement: {
         Args: {
           p_condition?: string;
