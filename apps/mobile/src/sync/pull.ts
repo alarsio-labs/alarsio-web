@@ -20,7 +20,7 @@ export const PULL_PAGE_SIZE = 1000;
 /** A safety stop, far above any real size, so a misbehaving server cannot loop a pull forever. */
 const MAX_PAGES = 1000;
 
-export type MirrorKind = 'sites' | 'materials' | 'roster' | 'approved_days' | 'report_status' | 'month_entries' | 'advances' | 'cash_entries' | 'parties' | 'party_entries' | 'payment_requests' | 'work_items' | 'expense_heads' | 'material_requests';
+export type MirrorKind = 'sites' | 'materials' | 'roster' | 'approved_days' | 'report_status' | 'month_entries' | 'advances' | 'cash_entries' | 'parties' | 'party_entries' | 'payment_requests' | 'work_items' | 'expense_heads' | 'material_requests' | 'store_items' | 'store_out';
 
 /** The column each source is ordered and paged by. */
 const KEY_FIELD: Record<MirrorKind, string> = {
@@ -38,6 +38,8 @@ const KEY_FIELD: Record<MirrorKind, string> = {
   expense_heads: 'id',
   work_items: 'id',
   material_requests: 'id',
+  store_items: 'item_id',
+  store_out: 'issue_id',
 };
 
 export interface MirrorSource {
@@ -59,7 +61,7 @@ export interface MirrorSource {
 }
 
 /** The add-on modules this app has screens for. */
-const ADD_ON_MODULES = ['material_requests', 'other_expenses'] as const;
+const ADD_ON_MODULES = ['material_requests', 'other_expenses', 'store'] as const;
 export type AddOnModule = (typeof ADD_ON_MODULES)[number];
 
 export type PullResult =
@@ -267,6 +269,7 @@ export async function runPull(
   let work: WorkItem[] | null;
   let heads: ExpenseHead[] | null;
   let asks: MirroredAsk[] | null;
+  let store: { items: MirroredStoreItem[]; out: MirroredStoreOut[] } | null;
   // Null: the server could not be asked, so the last answer stands.
   let hidden: boolean | null;
   let modules: [orgId: string, module: AddOnModule][] | null;
@@ -296,6 +299,10 @@ export async function runPull(
     work = await fetchOptional(source, 'work_items', userId, pageSize, toWorkItem);
     heads = await fetchOptional(source, 'expense_heads', userId, pageSize, toExpenseHead);
     asks = await fetchOptional(source, 'material_requests', userId, pageSize, toMirroredAsk);
+    // Items and what is out go together, like a party and its bills.
+    const storeItems = await fetchOptional(source, 'store_items', userId, pageSize, toStoreItem);
+    const storeOut = await fetchOptional(source, 'store_out', userId, pageSize, toStoreOut);
+    store = storeItems && storeOut ? { items: storeItems, out: storeOut } : null;
 
     // Still the same user? A sign-out that landed while the pages were coming in
     // must not be undone by a write of that user's data afterwards. This narrows
@@ -322,6 +329,7 @@ export async function runPull(
   requests = requests?.filter((r) => siteIds.has(r.siteId)) ?? null;
   work = work?.filter((w) => siteIds.has(w.siteId)) ?? null;
   asks = asks?.filter((a) => siteIds.has(a.siteId)) ?? null;
+  store = store && { items: store.items.filter((i) => siteIds.has(i.siteId)), out: store.out.filter((o) => siteIds.has(o.siteId)) };
 
   const owner = userId.toLowerCase();
   try {
@@ -344,9 +352,20 @@ export async function runPull(
     const keepModules = modules === null && before?.userId === owner;
     const keepHeads = heads === null && before?.userId === owner;
     const keepAsks = asks === null && before?.userId === owner;
+    const keepStore = store === null && before?.userId === owner;
     const monthRefreshedAt = now().toISOString();
     await db.transaction(async () => {
-      await deleteMirrors(db, keepMonth, keepAdvances, keepCash, keepParty, keepRequests, keepWork, keepModules, keepHeads, keepAsks);
+      await deleteMirrors(db, keepMonth, keepAdvances, keepCash, keepParty, keepRequests, keepWork, keepModules, keepHeads, keepAsks, keepStore);
+      for (const i of store?.items ?? []) {
+        await db.run(`insert into mirror_store_items (id, site_id, name, min_quantity, in_stock) values (?, ?, ?, ?, ?)`, [i.id, i.siteId, i.name, i.minQuantity, i.inStock]);
+      }
+      for (const o of store?.out ?? []) {
+        await db.run(
+          `insert into mirror_store_out (issue_id, site_id, item_id, item_name, holder_name, issued_on, due_on, quantity)
+           values (?, ?, ?, ?, ?, ?, ?, ?)`,
+          [o.issueId, o.siteId, o.itemId, o.itemName, o.holderName, o.issuedOn, o.dueOn, o.quantity],
+        );
+      }
       for (const row of modules ?? []) await db.run(`insert into mirror_modules (org_id, module) values (?, ?)`, row);
       if (hide) await db.run(`delete from mirror_party_entries`);
       for (const h of heads ?? []) await db.run(`insert into mirror_expense_heads (id, org_id, name) values (?, ?, ?)`, [h.id, h.orgId, h.name]);
@@ -1035,7 +1054,7 @@ async function fetchOptional<T>(
   }
 }
 
-async function deleteMirrors(db: DeviceDb, keepMonth = false, keepAdvances = false, keepCash = false, keepParty = false, keepRequests = false, keepWork = false, keepModules = false, keepHeads = false, keepAsks = false): Promise<void> {
+async function deleteMirrors(db: DeviceDb, keepMonth = false, keepAdvances = false, keepCash = false, keepParty = false, keepRequests = false, keepWork = false, keepModules = false, keepHeads = false, keepAsks = false, keepStore = false): Promise<void> {
   await db.run(`delete from mirror_sites`);
   await db.run(`delete from mirror_materials`);
   await db.run(`delete from mirror_roster`);
@@ -1053,6 +1072,10 @@ async function deleteMirrors(db: DeviceDb, keepMonth = false, keepAdvances = fal
   if (!keepModules) await db.run(`delete from mirror_modules`);
   if (!keepHeads) await db.run(`delete from mirror_expense_heads`);
   if (!keepAsks) await db.run(`delete from mirror_material_requests`);
+  if (!keepStore) {
+    await db.run(`delete from mirror_store_items`);
+    await db.run(`delete from mirror_store_out`);
+  }
   await db.run(`delete from mirror_state`);
 }
 
@@ -1535,4 +1558,77 @@ function toWorkItem(v: unknown): WorkItem {
     return bad('work_items');
   }
   return { id: v.id.toLowerCase(), siteId: v.site_id.toLowerCase(), name: v.name, unit: v.unit, closed: v.closed };
+}
+
+export interface MirroredStoreItem {
+  id: string;
+  siteId: string;
+  name: string;
+  minQuantity: number;
+  /** As the server held it at the last pull. */
+  inStock: number;
+}
+
+export interface MirroredStoreOut {
+  issueId: string;
+  siteId: string;
+  itemId: string;
+  itemName: string;
+  holderName: string;
+  issuedOn: string;
+  dueOn: string | null;
+  /** How many of that issue are still out. */
+  quantity: number;
+}
+
+function toStoreItem(v: unknown): MirroredStoreItem {
+  if (!isRow(v) || !isId(v.item_id) || !isId(v.site_id) || !isText(v.name) || !isNum(v.min_quantity) || !isNum(v.in_stock)) return bad('store_items');
+  return { id: v.item_id, siteId: v.site_id, name: v.name, minQuantity: v.min_quantity, inStock: v.in_stock };
+}
+
+function toStoreOut(v: unknown): MirroredStoreOut {
+  if (
+    !isRow(v) || !isId(v.issue_id) || !isId(v.site_id) || !isId(v.item_id) || !isText(v.item_name) ||
+    !isText(v.holder_name) || !isText(v.issued_on) || !isNum(v.out_quantity)
+  ) {
+    return bad('store_out');
+  }
+  return {
+    issueId: v.issue_id,
+    siteId: v.site_id,
+    itemId: v.item_id,
+    itemName: v.item_name,
+    holderName: v.holder_name,
+    issuedOn: v.issued_on,
+    dueOn: isText(v.due_on) ? v.due_on : null,
+    quantity: v.out_quantity,
+  };
+}
+
+export async function readStoreItems(db: DeviceDb, userId: string, siteId: string): Promise<MirroredStoreItem[]> {
+  if (!(await ownedBy(db, userId))) return [];
+  const rows = await db.all<{ id: string; name: string; min_quantity: number; in_stock: number }>(
+    `select id, name, min_quantity, in_stock from mirror_store_items where site_id = ? order by name, id`,
+    [siteId],
+  );
+  return rows.map((r) => ({ id: r.id, siteId, name: r.name, minQuantity: r.min_quantity, inStock: r.in_stock }));
+}
+
+export async function readStoreOut(db: DeviceDb, userId: string, siteId: string): Promise<MirroredStoreOut[]> {
+  if (!(await ownedBy(db, userId))) return [];
+  const rows = await db.all<{ issue_id: string; item_id: string; item_name: string; holder_name: string; issued_on: string; due_on: string | null; quantity: number }>(
+    `select issue_id, item_id, item_name, holder_name, issued_on, due_on, quantity
+       from mirror_store_out where site_id = ? order by issued_on, issue_id`,
+    [siteId],
+  );
+  return rows.map((r) => ({
+    issueId: r.issue_id,
+    siteId,
+    itemId: r.item_id,
+    itemName: r.item_name,
+    holderName: r.holder_name,
+    issuedOn: r.issued_on,
+    dueOn: r.due_on,
+    quantity: r.quantity,
+  }));
 }

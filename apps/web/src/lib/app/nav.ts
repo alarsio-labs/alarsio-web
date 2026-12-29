@@ -46,7 +46,7 @@ export type FrameNav = {
 };
 
 /** Everything the frame draws for one page of one organisation (docs/DESIGN.md section 5). */
-export function frameNav(membership: Membership, allSites: readonly MenuSite[], pathname: string, siteParam: string | null, lang: Lang, requests = false): FrameNav {
+export function frameNav(membership: Membership, allSites: readonly MenuSite[], pathname: string, siteParam: string | null, lang: Lang, requests = false, store = false): FrameNav {
   const { role, orgId } = membership;
   const sites = allSites.filter((s) => s.orgId === orgId);
   const menuOf = (s: MenuSite) => siteMenu(role, orgId, s.id, s.approved, lang);
@@ -54,7 +54,7 @@ export function frameNav(membership: Membership, allSites: readonly MenuSite[], 
   const siteId = siteInUrl(pathname, siteParam);
   const picked = sites.find((s) => s.id === siteId);
   const pickedMenu = picked ? menuOf(picked) : [];
-  const company = companyMenu(role, orgId, lang, requests);
+  const company = companyMenu(role, orgId, lang, requests, store);
   const groups: MenuGroup[] =
     pickedMenu.length > 0
       ? [{ title: "thisSite", links: pickedMenu }]

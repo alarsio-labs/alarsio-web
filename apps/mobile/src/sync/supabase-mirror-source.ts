@@ -123,6 +123,13 @@ const SOURCES: Record<MirrorKind, { table: Relation; columns: string; key: strin
     columns: 'id, site_id, material_id, quantity, note, needed_by, status, reason, requested_at, material_request_receipts(id)',
     key: 'id',
   },
+  // Store (#479): the two published views, under RLS.
+  store_items: { table: 'store_stock', columns: 'item_id, site_id, name, min_quantity, in_stock', key: 'item_id' },
+  store_out: {
+    table: 'store_out',
+    columns: 'issue_id, site_id, item_id, item_name, holder_name, issued_on, due_on, out_quantity',
+    key: 'issue_id',
+  },
 };
 
 export interface MirrorSourceOptions {

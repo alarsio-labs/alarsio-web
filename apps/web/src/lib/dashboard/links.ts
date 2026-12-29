@@ -9,7 +9,7 @@ import { t, type Lang } from "@/lib/i18n";
 export const SECTIONS = ["today", "sites", "reports", "more"] as const;
 export type Section = (typeof SECTIONS)[number];
 /** One entry of the sidebar. `id` is the page, the same for the company and for any site. */
-export type MenuLink = { id: LinkId | "requests" | "site" | "account"; label: string; path: string };
+export type MenuLink = { id: LinkId | "requests" | "store" | "site" | "account"; label: string; path: string };
 export type OrgLink = MenuLink & { note: string; section: Section };
 
 // `id` picks the words in lib/i18n (link.<id> and link.<id>.note).
@@ -63,14 +63,17 @@ function menuFor(ids: readonly LinkId[], role: AppRole, query: string, lang: Lan
 }
 
 /**
- * The Company menu, and the group of pages that show every site together. Material requests is an
- * add-on (ADR-092): its link is drawn only while the module is on.
+ * The Company menu, and the group of pages that show every site together. Material requests and Store
+ * are add-ons (ADR-092): each link is drawn only while its module is on.
  */
-export function companyMenu(role: AppRole, orgId: string, lang: Lang = "en", requests = false): { company: MenuLink[]; allSites: MenuLink[] } {
+export function companyMenu(role: AppRole, orgId: string, lang: Lang = "en", requests = false, store = false): { company: MenuLink[]; allSites: MenuLink[] } {
   const query = `org=${encodeURIComponent(orgId)}`;
   const company = menuFor(COMPANY_MENU, role, query, lang);
   if (requests && (role === "owner" || role === "project_manager")) {
     company.splice(company.findIndex((l) => l.id === "sites") + 1, 0, { id: "requests", label: t(lang, "link.requests"), path: `/requests?${query}` });
+  }
+  if (store && (role === "owner" || role === "project_manager")) {
+    company.splice(company.findIndex((l) => l.id === "sites") + 1, 0, { id: "store", label: t(lang, "link.store"), path: `/store?${query}` });
   }
   return {
     company: [...company, { id: "account", label: t(lang, "menu.account"), path: `/account?${query}` }],

@@ -11,6 +11,7 @@
     "daily_report": "Daily report",
     "materials_sites": "Materials",
     "site_materials": "Materials",
+    "site_store": "Store",
     "site_advances": "Advances",
     "site_cash": "Cash book",
     "site_parties": "Party bills",
@@ -245,7 +246,8 @@
       "payment_requests": "Payment request",
       "money_photos": "Bill or request photo",
       "material_request_photos": "Material request photo",
-      "material_request_receipts": "Material request receipt"
+      "material_request_receipts": "Material request receipt",
+      "store_movements": "Store issue or return"
     },
     "reason": {
       "appBug": "The app sent this wrongly. Please report it.",
@@ -1028,6 +1030,46 @@
     "more": "More",
     "dpr": "DPR"
   },
+  "siteStore": {
+    "loadFailed": "Could not load the store.",
+    "missing": "Store is not available for this site.",
+    "outTitle": "Out now",
+    "outEmpty": "Nothing is out.",
+    "itemsTitle": "Items",
+    "empty": "No items yet.",
+    "emptyHint": "The office adds items on the web.",
+    "outLine": "{{holder}}: {{item}} × {{count}}",
+    "since": "Given on {{day}}",
+    "dueLine": "Return by {{day}}",
+    "overdue": "Overdue",
+    "waiting": "Waiting to send",
+    "takeBack": "Take back",
+    "takeName": "Take back {{name}}",
+    "giveOut": "Give out",
+    "giveName": "Give out {{name}}",
+    "inStock": "In stock: {{count}}",
+    "low": "Below minimum",
+    "quantity": "How many",
+    "holder": "Given to",
+    "addDue": "Add return date",
+    "due": "Return by",
+    "warnBelowZero": "This is more than the stock shows.",
+    "save": "Save",
+    "cancel": "Cancel",
+    "condition": {
+      "good": "Returned good",
+      "damaged": "Returned damaged",
+      "lost": "Lost"
+    },
+    "error": {
+      "quantity_invalid": "Enter a whole number, 1 or more.",
+      "name_missing": "Enter who it is given to.",
+      "due_before_issue": "The return date is before today.",
+      "more_than_out": "That is more than is out.",
+      "not_found": "That record is no longer here.",
+      "generic": "Could not save. Try again."
+    }
+  },
   "siteMore": {
     "money": "Money",
     "stock": "Stock and machines",
@@ -1036,6 +1078,7 @@
     "advances": "Advances",
     "materials": "Materials",
     "materialRequests": "Material requests",
+    "store": "Store",
     "checkIn": "Check in",
     "workerMonths": "Worker months"
   }

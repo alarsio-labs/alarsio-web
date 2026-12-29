@@ -29,14 +29,14 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   } = await getAuthUser();
   // The memberships, the person's own name (audit issue 6) and the sites for the switcher, read side by side.
   const supabase = await supabaseServer();
-  const [rows, profile, sites, requestsOn] = await Promise.all([
+  const [rows, profile, sites, addOns] = await Promise.all([
     getMembershipRows(),
     user ? supabase.from("profiles").select("full_name").eq("id", user.id).maybeSingle() : Promise.resolve(null),
     user ? readMenuSites(supabase) : [],
-    user ? supabase.from("org_modules").select("org_id").eq("module", "material_requests").eq("enabled", true) : null
+    user ? supabase.from("org_modules").select("org_id, module").in("module", ["material_requests", "store"]).eq("enabled", true) : null
   ]);
   const memberships = toMemberships(rows);
-  const requestOrgs = (requestsOn?.data ?? []).map((r: { org_id: string }) => r.org_id);
+  const orgsWith = (module: string) => (addOns?.data ?? []).filter((r) => r.module === module).map((r) => r.org_id);
   const fullName: unknown = profile?.data?.full_name;
   const name = shownName(typeof fullName === "string" ? fullName : null);
 
@@ -46,7 +46,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       <script nonce={nonce} dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       <LangProvider lang={lang}>
         <Suspense fallback={<AppTopBar email={user?.email} name={name} signOut={signOut} />}>
-          <AppFrame memberships={memberships} sites={sites} requestOrgs={requestOrgs} email={user?.email} name={name} updateName={updateMyName} signOut={signOut} />
+          <AppFrame memberships={memberships} sites={sites} requestOrgs={orgsWith("material_requests")} storeOrgs={orgsWith("store")} email={user?.email} name={name} updateName={updateMyName} signOut={signOut} />
         </Suspense>
         {/* Each page draws its own <main>; this wrapper is the skip link's target. */}
         <div id="main" tabIndex={-1} className="app-body">

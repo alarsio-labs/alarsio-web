@@ -14,6 +14,8 @@ describe('moreGrid (#474)', () => {
   it('shows material requests only when that add-on is on', () => {
     expect(keys('capture', [])).not.toContain('materialRequests');
     expect(keys('capture', ['material_requests'])).toContain('materialRequests');
+    expect(keys('capture', ['store'])).toContain('store');
+    expect(keys('capture', ['material_requests'])).not.toContain('store');
   });
 
   it.each(['web', 'none'] as const)('gives the %s role nothing', (access) => {

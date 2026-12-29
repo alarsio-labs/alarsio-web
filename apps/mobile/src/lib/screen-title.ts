@@ -12,6 +12,7 @@ export type ScreenKey =
   | 'daily_report'
   | 'materials_sites'
   | 'site_materials'
+  | 'site_store'
   | 'site_advances'
   | 'site_cash'
   | 'site_parties'

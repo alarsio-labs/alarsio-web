@@ -7,7 +7,7 @@ import { StyleSheet, View } from 'react-native';
 import { useAccess } from '../auth/capture-access-context';
 import type { DeviceDb } from '../db/device-db';
 import { moreGrid, type GridKey } from '../lib/more-grid';
-import { readModuleOn, readSites } from '../sync/pull';
+import { readModuleOn, readSites, type AddOnModule } from '../sync/pull';
 import { space } from '../theme';
 import { Button } from '../ui/Button';
 import { Screen } from '../ui/Screen';
@@ -24,15 +24,18 @@ export interface SiteMoreScreenProps {
 export function SiteMoreScreen({ openDb, userId, siteId, onOpen }: SiteMoreScreenProps) {
   const { t } = useTranslation();
   const access = useAccess();
-  const [site, setSite] = useState<{ name?: string; requestsOn: boolean }>({ requestsOn: false });
+  const [site, setSite] = useState<{ name?: string; on: AddOnModule[] }>({ on: [] });
 
   useEffect(() => {
     let cancelled = false;
     openDb()
       .then(async (db) => {
         const found = (await readSites(db, userId)).find((s) => s.id === siteId);
-        const requestsOn = found ? await readModuleOn(db, userId, found.orgId, 'material_requests') : false;
-        if (!cancelled) setSite({ name: found?.name, requestsOn });
+        const on: AddOnModule[] = [];
+        for (const module of ['material_requests', 'store'] as const) {
+          if (found && (await readModuleOn(db, userId, found.orgId, module))) on.push(module);
+        }
+        if (!cancelled) setSite({ name: found?.name, on });
       })
       // The core tiles still work; only an add-on tile stays hidden.
       .catch(() => undefined);
@@ -44,7 +47,7 @@ export function SiteMoreScreen({ openDb, userId, siteId, onOpen }: SiteMoreScree
   return (
     <Screen>
       <ScreenTitle screen="site_more" siteName={site.name} />
-      {moreGrid(access, site.requestsOn ? ['material_requests'] : []).map(({ group, keys }) => (
+      {moreGrid(access, site.on).map(({ group, keys }) => (
         <View key={group} style={styles.group}>
           <Text variant="heading" bold accessibilityRole="header">
             {t(`siteMore.${group}`)}
