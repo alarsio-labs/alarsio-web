@@ -545,7 +545,7 @@ export const hi: Record<keyof typeof en, string> = {
   "link.store": "स्टोर",
   "link.subcontractors": "ठेकेदार",
   "module.subcontractors": "ठेकेदार: काम के आदेश और भुगतान",
-  "sc.one": "ठेकेदार",
+  "sc.person": "ठेकेदार",
   "sc.add": "ठेकेदार जोड़ें",
   "sc.empty": "अभी कोई ठेकेदार नहीं।",
   "sc.phone": "फ़ोन",

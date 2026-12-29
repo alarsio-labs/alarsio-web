@@ -543,7 +543,7 @@ export const en = {
   "link.store": "Store",
   "link.subcontractors": "Subcontractors",
   "module.subcontractors": "Subcontractors: work orders and payments",
-  "sc.one": "Subcontractor",
+  "sc.person": "Subcontractor",
   "sc.add": "Add subcontractor",
   "sc.empty": "No subcontractors yet.",
   "sc.phone": "Phone",
