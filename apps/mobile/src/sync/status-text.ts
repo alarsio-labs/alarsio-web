@@ -28,6 +28,8 @@ const ENTITY_LABELS = {
   material_request_photos: 'sync.entity.material_request_photos',
   material_request_receipts: 'sync.entity.material_request_receipts',
   store_movements: 'sync.entity.store_movements',
+  work_entries: 'sync.entity.work_entries',
+  work_entry_photos: 'sync.entity.work_entry_photos',
 } as const satisfies Record<SyncEntity, string>;
 
 export function entityLabel(entity: SyncEntity): string {

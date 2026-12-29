@@ -17,8 +17,7 @@ import type { NameState } from "@/app/(app)/account-actions";
 export function AppFrame({
   memberships,
   sites,
-  requestOrgs = [],
-  storeOrgs = [],
+  addOns = [],
   email,
   name,
   updateName,
@@ -26,10 +25,8 @@ export function AppFrame({
 }: {
   memberships: readonly Membership[];
   sites: readonly MenuSite[];
-  /** The organisations with the Material requests add-on on. */
-  requestOrgs?: readonly string[];
-  /** The organisations with the Store add-on on. */
-  storeOrgs?: readonly string[];
+  /** The add-ons that are switched on, by organisation. */
+  addOns?: readonly { org_id: string; module: string }[];
   email?: string;
   name?: string | null;
   updateName?: (prev: NameState, form: FormData) => Promise<NameState>;
@@ -41,7 +38,7 @@ export function AppFrame({
   const query = useSearchParams();
   const org = query.get("org");
   const current = memberships.find((m) => m.orgId === org) ?? null;
-  const nav = current && frameNav(current, sites, pathname, query.get("site"), lang, requestOrgs.includes(current.orgId), storeOrgs.includes(current.orgId));
+  const nav = current && frameNav(current, sites, pathname, query.get("site"), lang, addOns.filter((a) => a.org_id === current.orgId).map((a) => a.module));
   return (
     <>
       <AppTopBar

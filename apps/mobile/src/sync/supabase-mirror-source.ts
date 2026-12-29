@@ -130,6 +130,8 @@ const SOURCES: Record<MirrorKind, { table: Relation; columns: string; key: strin
     columns: 'issue_id, site_id, item_id, item_name, holder_name, issued_on, due_on, out_quantity',
     key: 'issue_id',
   },
+  // Subcontractor work (#478): the published view. Its money columns are not asked for.
+  work_orders: { table: 'work_order_progress', columns: 'id, site_id, subcontractor_name, work_type, unit, quantity, done_quantity', key: 'id' },
 };
 
 export interface MirrorSourceOptions {

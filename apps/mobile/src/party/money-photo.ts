@@ -69,16 +69,16 @@ export async function addMoneyPhoto(
   );
 }
 
-/** This user's photos by the bill or request they belong to, oldest first. */
-export async function listMoneyPhotos(db: DeviceDb, userId: string): Promise<Record<string, MoneyPhoto[]>> {
+/** This user's photos by the record they belong to, oldest first. */
+export async function listMoneyPhotos(db: DeviceDb, userId: string, queue: AddQueue = MONEY_PHOTOS): Promise<Record<string, MoneyPhoto[]>> {
   // Without a user there is nothing: never another user's photos (ADR-020).
   if (!userId) return {};
   // A pruned outbox row was accepted and its file uploaded.
   const rows = await db.all<{ record_id: string; entry_id: string; state: UploadState; outbox: OutboxStatus; reason: string | null; created_at: string }>(
     `select f.record_id, f.entry_id, f.state, f.created_at, o.reason,
             coalesce(o.status, case f.state when 'uploaded' then 'synced' else 'pending' end) as outbox
-       from money_photo_files f
-       left join outbox o on o.entity = 'money_photos' and o.record_id = f.record_id
+       from ${queue.table} f
+       left join outbox o on o.entity = '${queue.entity}' and o.record_id = f.record_id
       where f.author_id = ?
       order by f.created_at, f.record_id`,
     [userId.toLowerCase()],

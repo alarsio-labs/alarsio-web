@@ -11,6 +11,7 @@ const PATHS = {
   materials: '/materials/[siteId]',
   materialRequests: '/materials/[siteId]',
   store: '/store/[siteId]',
+  subcontract: '/subcontract/[siteId]',
   checkIn: '/attendance/[siteId]',
   workerMonths: '/attendance/workers/[siteId]',
 } as const satisfies Record<GridKey, string>;

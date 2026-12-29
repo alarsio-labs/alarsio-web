@@ -252,6 +252,49 @@ export const EXPORT_TABLES: readonly ExportTable[] = [
     orgColumn: "org_id",
     columns: ["id", "org_id", "site_id", "item_id", "kind", "quantity", "worker_id", "holder_name", "due_on", "issue_id", "condition", "note", "occurred_on", "recorded_by", "created_at"]
   },
+  // Subcontractors (ADR-092, #478)
+  {
+    table: "subcontractors",
+    group: "Subcontractors",
+    about: "Subcontractors: name, phone and the kinds of work they do.",
+    orgColumn: "org_id",
+    columns: ["id", "org_id", "name", "phone", "work_types", "created_by", "created_at"]
+  },
+  {
+    table: "work_orders",
+    group: "Subcontractors",
+    about: "Work given to a subcontractor at a site: type, quantity and unit.",
+    orgColumn: "org_id",
+    columns: ["id", "org_id", "site_id", "subcontractor_id", "work_type", "quantity", "unit", "created_by", "created_at"]
+  },
+  {
+    table: "work_order_rates",
+    group: "Subcontractors",
+    about: "The rate of each work order, in paise per unit (100 paise = ₹1).",
+    orgColumn: "org_id",
+    columns: ["id", "org_id", "site_id", "rate_paise", "created_at"]
+  },
+  {
+    table: "work_entries",
+    group: "Subcontractors",
+    about: "Work done against a work order, and the entries that cancel a mistake.",
+    orgColumn: "org_id",
+    columns: ["id", "org_id", "site_id", "work_order_id", "entry_date", "quantity", "note", "reverses_id", "recorded_by", "created_at"]
+  },
+  {
+    table: "subcontractor_payments",
+    group: "Subcontractors",
+    about: "Which cash book entry paid which subcontractor.",
+    orgColumn: "org_id",
+    columns: ["id", "org_id", "site_id", "subcontractor_id", "recorded_by", "created_at"]
+  },
+  {
+    table: "work_entry_photos",
+    group: "Subcontractors",
+    about: "Photos of work done.",
+    orgColumn: "org_id",
+    columns: ["id", "org_id", "site_id", "entry_id", "storage_path", "size_bytes", "content_type", "uploaded_by", "created_at"]
+  },
   // Worker advances (ADR-054)
   {
     table: "worker_advances",

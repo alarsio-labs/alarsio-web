@@ -30,6 +30,7 @@ const NOTES: Readonly<Record<string, string>> = {
   report_photos: "Photo files are not included; storage_path names each file in the report-photos bucket.",
   material_request_photos: "Photo files are not included; storage_path names each file in the material-request-photos bucket.",
   money_photos: "Photo files are not included; storage_path names each file in the money-photos bucket.",
+  work_entry_photos: "Photo files are not included; storage_path names each file in the work-entry-photos bucket.",
   invites: "Invite tokens are never exported.",
   audit_log: "Only event identifiers, actor identifiers, operation and occurrence time are included."
 };

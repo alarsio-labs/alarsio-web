@@ -12,6 +12,7 @@
     "materials_sites": "सामग्री",
     "site_materials": "सामग्री",
     "site_store": "स्टोर",
+    "site_subcontract": "ठेकेदार का काम",
     "site_advances": "अग्रिम",
     "site_cash": "नकद बही",
     "site_parties": "पार्टी के बिल",
@@ -247,7 +248,9 @@
       "money_photos": "बिल या अनुरोध की फ़ोटो",
       "material_request_photos": "सामग्री अनुरोध की फ़ोटो",
       "material_request_receipts": "सामग्री अनुरोध की रसीद",
-      "store_movements": "स्टोर से दिया या लौटा"
+      "store_movements": "स्टोर से दिया या लौटा",
+      "work_entries": "ठेकेदार का काम",
+      "work_entry_photos": "काम की फ़ोटो"
     },
     "reason": {
       "appBug": "ऐप ने यह ग़लत भेजा। कृपया इसकी सूचना दें।",
@@ -1070,10 +1073,35 @@
       "generic": "सेव नहीं हुआ। फिर से कोशिश करें।"
     }
   },
+  "siteSubcontract": {
+    "loadFailed": "काम के आदेश लोड नहीं हो सके।",
+    "missing": "इस साइट पर ठेकेदार का काम उपलब्ध नहीं है।",
+    "empty": "इस साइट पर कोई काम का आदेश नहीं।",
+    "emptyHint": "दफ़्तर वेब पर काम के आदेश जोड़ता है।",
+    "done": "{{quantity}} {{unit}} में से {{done}} पूरा",
+    "over": "आदेश से ज़्यादा",
+    "add": "हुआ काम जोड़ें",
+    "addName": "{{name}} का काम जोड़ें",
+    "quantity": "कितना काम हुआ ({{unit}})",
+    "note": "नोट (ज़रूरी नहीं)",
+    "warnOver": "यह आदेश से ज़्यादा है। आप फिर भी सेव कर सकते हैं।",
+    "save": "सेव करें",
+    "cancel": "रद्द करें",
+    "recent": "इस फ़ोन पर दर्ज",
+    "entryLine": "{{name}}: {{work}} {{quantity}} {{unit}}",
+    "waiting": "भेजना बाकी",
+    "refused": "स्वीकार नहीं हुआ",
+    "error": {
+      "quantity_invalid": "0 से ज़्यादा मात्रा लिखें, दशमलव के बाद 3 अंक तक।",
+      "not_found": "यह काम का आदेश अब फ़ोन पर नहीं है।",
+      "generic": "सेव नहीं हुआ। फिर से करें।"
+    }
+  },
   "siteMore": {
     "money": "पैसा",
     "stock": "सामान और मशीन",
     "team": "टीम और काम",
+    "subcontract": "ठेकेदार का काम",
     "cash": "कैश बुक",
     "advances": "एडवांस",
     "materials": "सामान",

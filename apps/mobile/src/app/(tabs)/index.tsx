@@ -14,6 +14,7 @@ import { WebHomeScreen } from '../../screens/WebHomeScreen';
 import { devicePhotoFiles, expoPhotoFiles, supabasePhotoStorage } from '../../reports/photo-device';
 import { REQUEST_PHOTOS } from '../../materials/request-store';
 import { MONEY_PHOTOS } from '../../party/money-photo';
+import { WORK_PHOTOS } from '../../subcontract/work-store';
 import { photosMayGo } from '../../reports/photo-network';
 import { runPhotoUploads } from '../../reports/photo-upload';
 import { startSyncEngine } from '../../sync/engine';
@@ -37,6 +38,7 @@ const startSync = config.ok
           await runPhotoUploads(database, uid, supabasePhotoStorage(supabase), expoPhotoFiles);
           await runPhotoUploads(database, uid, supabasePhotoStorage(supabase, 'money-photos'), devicePhotoFiles('money-photos'), new Date(), MONEY_PHOTOS);
           await runPhotoUploads(database, uid, supabasePhotoStorage(supabase, 'material-request-photos'), devicePhotoFiles('material-request-photos'), new Date(), REQUEST_PHOTOS);
+          await runPhotoUploads(database, uid, supabasePhotoStorage(supabase, 'work-entry-photos'), devicePhotoFiles('work-entry-photos'), new Date(), WORK_PHOTOS);
         },
       });
     }

@@ -120,10 +120,21 @@ describe("siteMenu", () => {
 });
 
 describe("material requests in the Company menu (#476)", () => {
-  const ids = (role: "owner" | "accountant", on: boolean) => companyMenu(role, "org-1", "en", on).company.map((l) => l.id);
+  const ids = (role: "owner" | "accountant", on: boolean) => companyMenu(role, "org-1", "en", on ? ["material_requests"] : []).company.map((l) => l.id);
   it("is drawn for the office only while the module is on", () => {
     expect(ids("owner", true)).toContain("requests");
     expect(ids("owner", false)).not.toContain("requests");
     expect(ids("accountant", true)).not.toContain("requests");
+  });
+});
+
+describe("subcontractors in the Company menu (#478)", () => {
+  const ids = (role: "owner" | "accountant" | "supervisor", on: boolean) =>
+    companyMenu(role, "org-1", "en", on ? ["subcontractors"] : []).company.map((l) => l.id);
+  it("is drawn for those who set up work or pay, only while the module is on", () => {
+    expect(ids("owner", true)).toContain("subcontractors");
+    expect(ids("accountant", true)).toContain("subcontractors");
+    expect(ids("supervisor", true)).not.toContain("subcontractors");
+    expect(ids("owner", false)).not.toContain("subcontractors");
   });
 });
