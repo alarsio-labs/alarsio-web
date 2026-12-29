@@ -921,4 +921,87 @@ export const deviceMigrations: readonly DeviceMigration[] = [
       );
     `,
   },
+  {
+    // ADR-092, issue #481. Team tasks: the outbox takes a comment, a completion and a photo (rebuilt
+    // like version 31), the file store takes their bucket, and the person's tasks get a mirror.
+    version: 35,
+    name: 'team tasks',
+    sql: `
+      create table outbox_new (
+        seq             integer primary key autoincrement,
+        entity          text not null check (entity in (
+                          'site_visits', 'attendance_days', 'attendance_entries',
+                          'attendance_corrections', 'daily_reports', 'report_photos',
+                          'material_transactions', 'worker_advances', 'cash_entries',
+                          'material_requests', 'parties', 'party_entries', 'payment_requests',
+                          'money_photos', 'material_request_photos', 'material_request_receipts',
+                          'store_movements', 'work_entries', 'work_entry_photos',
+                          'vehicle_days', 'fuel_movements',
+                          'task_comments', 'task_completions', 'task_photos')),
+        record_id       text not null check (length(record_id) = 36),
+        payload         text not null check (json_valid(payload) and json_type(payload) = 'object'),
+        status          text not null default 'pending' check (status in (
+                          'pending', 'syncing', 'synced', 'failed', 'conflict', 'rejected')),
+        reason          text,
+        attempts        integer not null default 0 check (attempts >= 0),
+        next_attempt_at text,
+        dirty           integer not null default 0 check (dirty in (0, 1)),
+        created_at      text not null,
+        updated_at      text not null,
+        author_id       text check (author_id is null or length(author_id) = 36),
+        site_id         text check (site_id is null or length(site_id) = 36),
+        unique (entity, record_id)
+      );
+      insert into outbox_new (seq, entity, record_id, payload, status, reason, attempts,
+                              next_attempt_at, dirty, created_at, updated_at, author_id, site_id)
+        select seq, entity, record_id, payload, status, reason, attempts,
+               next_attempt_at, dirty, created_at, updated_at, author_id, site_id
+          from outbox;
+      drop table outbox;
+      alter table outbox_new rename to outbox;
+      create index outbox_status_seq on outbox (status, seq);
+      create index outbox_author_status_seq on outbox (author_id, status, seq);
+      create index outbox_author_entity_site_seq on outbox (author_id, entity, site_id, seq);
+      create index outbox_author_entity_seq on outbox (author_id, entity, seq);
+      create table device_files_new (
+        kind text not null check (kind in ('report-photos', 'avatars', 'money-photos', 'material-request-photos', 'work-entry-photos', 'task-photos')),
+        id text not null check (length(id) = 36),
+        bytes blob not null,
+        primary key (kind, id)
+      );
+      insert into device_files_new (kind, id, bytes) select kind, id, bytes from device_files;
+      drop table device_files;
+      alter table device_files_new rename to device_files;
+      create table task_photo_files (
+        record_id       text primary key check (length(record_id) = 36),
+        author_id       text not null check (length(author_id) = 36),
+        task_id         text not null check (length(task_id) = 36),
+        local_uri       text not null,
+        storage_path    text not null,
+        content_type    text not null check (content_type in ('image/jpeg', 'image/png', 'image/webp')),
+        size_bytes      integer not null check (size_bytes between 1 and 10485760),
+        state           text not null default 'waiting' check (state in ('waiting', 'uploaded', 'refused')),
+        attempts        integer not null default 0 check (attempts >= 0),
+        next_attempt_at text,
+        created_at      text not null,
+        updated_at      text not null
+      );
+      create index task_photo_files_author on task_photo_files (author_id, state, created_at);
+      create index task_photo_files_task on task_photo_files (author_id, task_id, created_at);
+      create table mirror_tasks (
+        id      text primary key,
+        site_id text not null,
+        title   text not null,
+        due_on  text not null,
+        done_at text
+      );
+      create table mirror_task_comments (
+        id         text primary key,
+        task_id    text not null,
+        author_id  text not null,
+        body       text not null,
+        created_at text not null
+      );
+    `,
+  },
 ];

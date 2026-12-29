@@ -14,6 +14,7 @@
     "site_store": "Store",
     "site_subcontract": "Subcontractor work",
     "site_vehicles": "Vehicles and fuel",
+    "site_tasks": "Tasks",
     "site_advances": "Advances",
     "site_cash": "Cash book",
     "site_parties": "Party bills",
@@ -253,7 +254,10 @@
       "work_entries": "Subcontractor work",
       "work_entry_photos": "Work photo",
       "vehicle_days": "Vehicle days",
-      "fuel_movements": "Fuel"
+      "fuel_movements": "Fuel",
+      "task_comments": "Task comment",
+      "task_completions": "Task done",
+      "task_photos": "Task photo"
     },
     "reason": {
       "appBug": "The app sent this wrongly. Please report it.",
@@ -1144,12 +1148,44 @@
       "generic": "Could not save. Try again."
     }
   },
+  "siteTasks": {
+    "loadFailed": "Could not load the tasks.",
+    "missing": "Tasks are not available for this site.",
+    "empty": "No tasks for you at this site.",
+    "overdue": "Overdue",
+    "due_today": "Due today",
+    "upcoming": "Upcoming",
+    "done": "Done",
+    "due": "Due {{date}}",
+    "late_one": "{{count}} day late",
+    "late_other": "{{count}} days late",
+    "doneName": "Mark done: {{name}}",
+    "comment": "Comment",
+    "commentName": "Comment on: {{name}}",
+    "photo": "Add photo",
+    "photoName": "Add photo to: {{name}}",
+    "photos_one": "{{count}} photo added",
+    "photos_other": "{{count}} photos added",
+    "camera": "Take photo",
+    "library": "Choose from phone",
+    "save": "Save",
+    "cancel": "Cancel",
+    "you": "You",
+    "other": "Team member",
+    "waiting": "Waiting to send",
+    "refused": "Not accepted",
+    "error": {
+      "comment": "Write a comment of up to 1000 characters.",
+      "generic": "Could not save. Try again."
+    }
+  },
   "siteMore": {
     "money": "Money",
     "stock": "Stock and machines",
     "team": "Team and work",
     "subcontract": "Subcontractor work",
     "vehicles": "Vehicles and fuel",
+    "tasks": "Tasks",
     "cash": "Cash book",
     "advances": "Advances",
     "materials": "Materials",

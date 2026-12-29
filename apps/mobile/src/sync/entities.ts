@@ -23,6 +23,9 @@ export const SYNC_ENTITIES = [
   'work_entry_photos',
   'vehicle_days',
   'fuel_movements',
+  'task_comments',
+  'task_completions',
+  'task_photos',
 ] as const;
 
 export type SyncEntity = (typeof SYNC_ENTITIES)[number];

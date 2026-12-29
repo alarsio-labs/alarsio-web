@@ -14,6 +14,7 @@
     "site_store": "स्टोर",
     "site_subcontract": "ठेकेदार का काम",
     "site_vehicles": "वाहन और ईंधन",
+    "site_tasks": "काम",
     "site_advances": "अग्रिम",
     "site_cash": "नकद बही",
     "site_parties": "पार्टी के बिल",
@@ -253,7 +254,10 @@
       "work_entries": "ठेकेदार का काम",
       "work_entry_photos": "काम की फ़ोटो",
       "vehicle_days": "वाहन के दिन",
-      "fuel_movements": "ईंधन"
+      "fuel_movements": "ईंधन",
+      "task_comments": "काम पर टिप्पणी",
+      "task_completions": "काम पूरा",
+      "task_photos": "काम की फ़ोटो"
     },
     "reason": {
       "appBug": "ऐप ने यह ग़लत भेजा। कृपया इसकी सूचना दें।",
@@ -1144,12 +1148,44 @@
       "generic": "सेव नहीं हुआ। फिर से करें।"
     }
   },
+  "siteTasks": {
+    "loadFailed": "काम लोड नहीं हुए।",
+    "missing": "इस साइट पर काम की सूची उपलब्ध नहीं है।",
+    "empty": "इस साइट पर आपके लिए कोई काम नहीं है।",
+    "overdue": "देर हो गई",
+    "due_today": "आज करना है",
+    "upcoming": "आगे के काम",
+    "done": "पूरे हुए",
+    "due": "आख़िरी तारीख़ {{date}}",
+    "late_one": "{{count}} दिन की देर",
+    "late_other": "{{count}} दिन की देर",
+    "doneName": "पूरा हुआ: {{name}}",
+    "comment": "टिप्पणी",
+    "commentName": "टिप्पणी करें: {{name}}",
+    "photo": "फ़ोटो जोड़ें",
+    "photoName": "फ़ोटो जोड़ें: {{name}}",
+    "photos_one": "{{count}} फ़ोटो जोड़ी",
+    "photos_other": "{{count}} फ़ोटो जोड़ीं",
+    "camera": "फ़ोटो खींचें",
+    "library": "फ़ोन से चुनें",
+    "save": "सेव करें",
+    "cancel": "रद्द करें",
+    "you": "आप",
+    "other": "टीम का सदस्य",
+    "waiting": "भेजना बाकी है",
+    "refused": "स्वीकार नहीं हुआ",
+    "error": {
+      "comment": "1000 अक्षर तक की टिप्पणी लिखें।",
+      "generic": "सेव नहीं हुआ। फिर से करें।"
+    }
+  },
   "siteMore": {
     "money": "पैसा",
     "stock": "सामान और मशीन",
     "team": "टीम और काम",
     "subcontract": "ठेकेदार का काम",
     "vehicles": "वाहन और ईंधन",
+    "tasks": "काम",
     "cash": "कैश बुक",
     "advances": "एडवांस",
     "materials": "सामान",

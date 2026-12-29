@@ -20,7 +20,7 @@ export const PULL_PAGE_SIZE = 1000;
 /** A safety stop, far above any real size, so a misbehaving server cannot loop a pull forever. */
 const MAX_PAGES = 1000;
 
-export type MirrorKind = 'sites' | 'materials' | 'roster' | 'approved_days' | 'report_status' | 'month_entries' | 'advances' | 'cash_entries' | 'parties' | 'party_entries' | 'payment_requests' | 'work_items' | 'expense_heads' | 'material_requests' | 'store_items' | 'store_out' | 'work_orders' | 'vehicles' | 'fuel_stock';
+export type MirrorKind = 'sites' | 'materials' | 'roster' | 'approved_days' | 'report_status' | 'month_entries' | 'advances' | 'cash_entries' | 'parties' | 'party_entries' | 'payment_requests' | 'work_items' | 'expense_heads' | 'material_requests' | 'store_items' | 'store_out' | 'work_orders' | 'vehicles' | 'fuel_stock' | 'tasks' | 'task_comments';
 
 /** The column each source is ordered and paged by. */
 const KEY_FIELD: Record<MirrorKind, string> = {
@@ -43,6 +43,8 @@ const KEY_FIELD: Record<MirrorKind, string> = {
   work_orders: 'id',
   vehicles: 'id',
   fuel_stock: 'site_id',
+  tasks: 'id',
+  task_comments: 'id',
 };
 
 export interface MirrorSource {
@@ -64,7 +66,7 @@ export interface MirrorSource {
 }
 
 /** The add-on modules this app has screens for. */
-const ADD_ON_MODULES = ['material_requests', 'other_expenses', 'store', 'subcontractors', 'vehicles'] as const;
+const ADD_ON_MODULES = ['material_requests', 'other_expenses', 'store', 'subcontractors', 'vehicles', 'team_tasks'] as const;
 export type AddOnModule = (typeof ADD_ON_MODULES)[number];
 
 export type PullResult =
@@ -275,6 +277,7 @@ export async function runPull(
   let store: { items: MirroredStoreItem[]; out: MirroredStoreOut[] } | null;
   let orders: MirroredWorkOrder[] | null;
   let yard: { vehicles: MirroredVehicle[]; stock: MirroredFuelStock[] } | null;
+  let board: { tasks: MirroredTask[]; comments: MirroredTaskComment[] } | null;
   // Null: the server could not be asked, so the last answer stands.
   let hidden: boolean | null;
   let modules: [orgId: string, module: AddOnModule][] | null;
@@ -313,6 +316,10 @@ export async function runPull(
     const vehicles = await fetchOptional(source, 'vehicles', userId, pageSize, toVehicle);
     const stock = await fetchOptional(source, 'fuel_stock', userId, pageSize, toFuelStock);
     yard = vehicles && stock ? { vehicles, stock } : null;
+    // Tasks and their comments go together.
+    const tasks = await fetchOptional(source, 'tasks', userId, pageSize, toTask);
+    const taskComments = await fetchOptional(source, 'task_comments', userId, pageSize, toTaskComment);
+    board = tasks && taskComments ? { tasks, comments: taskComments } : null;
 
     // Still the same user? A sign-out that landed while the pages were coming in
     // must not be undone by a write of that user's data afterwards. This narrows
@@ -343,6 +350,7 @@ export async function runPull(
 
   orders = orders?.filter((o) => siteIds.has(o.siteId)) ?? null;
   yard = yard && { vehicles: yard.vehicles.filter((v) => siteIds.has(v.siteId)), stock: yard.stock.filter((s) => siteIds.has(s.siteId)) };
+  board = board && { tasks: board.tasks.filter((t) => siteIds.has(t.siteId)), comments: board.comments };
 
   const owner = userId.toLowerCase();
   try {
@@ -368,9 +376,16 @@ export async function runPull(
     const keepStore = store === null && before?.userId === owner;
     const keepOrders = orders === null && before?.userId === owner;
     const keepYard = yard === null && before?.userId === owner;
+    const keepBoard = board === null && before?.userId === owner;
     const monthRefreshedAt = now().toISOString();
     await db.transaction(async () => {
-      await deleteMirrors(db, keepMonth, keepAdvances, keepCash, keepParty, keepRequests, keepWork, keepModules, keepHeads, keepAsks, keepStore, keepOrders, keepYard);
+      await deleteMirrors(db, keepMonth, keepAdvances, keepCash, keepParty, keepRequests, keepWork, keepModules, keepHeads, keepAsks, keepStore, keepOrders, keepYard, keepBoard);
+      for (const t of board?.tasks ?? []) {
+        await db.run(`insert into mirror_tasks (id, site_id, title, due_on, done_at) values (?, ?, ?, ?, ?)`, [t.id, t.siteId, t.title, t.dueOn, t.doneAt]);
+      }
+      for (const c of board?.comments ?? []) {
+        await db.run(`insert into mirror_task_comments (id, task_id, author_id, body, created_at) values (?, ?, ?, ?, ?)`, [c.id, c.taskId, c.authorId, c.body, c.createdAt]);
+      }
       for (const v of yard?.vehicles ?? []) {
         await db.run(`insert into mirror_vehicles (id, site_id, name, number, rate_unit, meter) values (?, ?, ?, ?, ?, ?)`, [v.id, v.siteId, v.name, v.number, v.rateUnit, v.meter]);
       }
@@ -1081,7 +1096,7 @@ async function fetchOptional<T>(
   }
 }
 
-async function deleteMirrors(db: DeviceDb, keepMonth = false, keepAdvances = false, keepCash = false, keepParty = false, keepRequests = false, keepWork = false, keepModules = false, keepHeads = false, keepAsks = false, keepStore = false, keepOrders = false, keepYard = false): Promise<void> {
+async function deleteMirrors(db: DeviceDb, keepMonth = false, keepAdvances = false, keepCash = false, keepParty = false, keepRequests = false, keepWork = false, keepModules = false, keepHeads = false, keepAsks = false, keepStore = false, keepOrders = false, keepYard = false, keepBoard = false): Promise<void> {
   await db.run(`delete from mirror_sites`);
   await db.run(`delete from mirror_materials`);
   await db.run(`delete from mirror_roster`);
@@ -1107,6 +1122,10 @@ async function deleteMirrors(db: DeviceDb, keepMonth = false, keepAdvances = fal
   if (!keepYard) {
     await db.run(`delete from mirror_vehicles`);
     await db.run(`delete from mirror_fuel_stock`);
+  }
+  if (!keepBoard) {
+    await db.run(`delete from mirror_tasks`);
+    await db.run(`delete from mirror_task_comments`);
   }
   await db.run(`delete from mirror_state`);
 }
@@ -1743,4 +1762,59 @@ export async function readFuelStock(db: DeviceDb, userId: string, siteId: string
   if (!(await ownedBy(db, userId))) return none;
   const [row] = await db.all<{ in_centi: number; out_centi: number }>(`select in_centi, out_centi from mirror_fuel_stock where site_id = ?`, [siteId]);
   return row ? { siteId, inCenti: row.in_centi, outCenti: row.out_centi } : none;
+}
+
+// ---- team tasks (#481)
+
+export interface MirroredTask {
+  id: string;
+  siteId: string;
+  title: string;
+  dueOn: string;
+  doneAt: string | null;
+}
+
+export interface MirroredTaskComment {
+  id: string;
+  taskId: string;
+  authorId: string;
+  body: string;
+  createdAt: string;
+}
+
+function toTask(v: unknown): MirroredTask {
+  if (!isRow(v) || !isId(v.id) || !isId(v.site_id) || !isText(v.title) || !isText(v.due_on) || !(v.done_at === null || isText(v.done_at))) {
+    return bad('tasks');
+  }
+  return { id: v.id, siteId: v.site_id, title: v.title, dueOn: v.due_on, doneAt: v.done_at };
+}
+
+function toTaskComment(v: unknown): MirroredTaskComment {
+  if (!isRow(v) || !isId(v.id) || !isId(v.task_id) || !isId(v.author_id) || !isText(v.body) || !isText(v.created_at)) {
+    return bad('task_comments');
+  }
+  return { id: v.id, taskId: v.task_id, authorId: v.author_id, body: v.body, createdAt: v.created_at };
+}
+
+/** The site's tasks this user can see, the oldest due date first. */
+export async function readTasks(db: DeviceDb, userId: string, siteId: string): Promise<MirroredTask[]> {
+  if (!(await ownedBy(db, userId))) return [];
+  const rows = await db.all<{ id: string; title: string; due_on: string; done_at: string | null }>(
+    `select id, title, due_on, done_at from mirror_tasks where site_id = ? order by due_on, title, id`,
+    [siteId],
+  );
+  return rows.map((r) => ({ id: r.id, siteId, title: r.title, dueOn: r.due_on, doneAt: r.done_at }));
+}
+
+/** The comments on that site's tasks, oldest first. */
+export async function readTaskComments(db: DeviceDb, userId: string, siteId: string): Promise<MirroredTaskComment[]> {
+  if (!(await ownedBy(db, userId))) return [];
+  const rows = await db.all<{ id: string; task_id: string; author_id: string; body: string; created_at: string }>(
+    `select c.id, c.task_id, c.author_id, c.body, c.created_at from mirror_task_comments c
+       join mirror_tasks t on t.id = c.task_id
+      where t.site_id = ?
+      order by c.created_at, c.id`,
+    [siteId],
+  );
+  return rows.map((r) => ({ id: r.id, taskId: r.task_id, authorId: r.author_id, body: r.body, createdAt: r.created_at }));
 }
