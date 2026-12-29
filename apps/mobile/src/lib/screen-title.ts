@@ -13,6 +13,7 @@ export type ScreenKey =
   | 'materials_sites'
   | 'site_materials'
   | 'site_store'
+  | 'site_subcontract'
   | 'site_advances'
   | 'site_cash'
   | 'site_parties'
