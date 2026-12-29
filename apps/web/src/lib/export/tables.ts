@@ -352,7 +352,7 @@ export const EXPORT_TABLES: readonly ExportTable[] = [
     group: "Company invoice",
     about: "Invoices and credit notes to clients, drafts included.",
     orgColumn: "org_id",
-    columns: ["id", "org_id", "site_id", "kind", "corrects_id", "status", "number", "fy", "seq", "invoice_date", "seller_name", "seller_address", "seller_gstin", "seller_state", "client_name", "client_address", "client_gstin", "client_state", "supply_state", "gst_rate_bp", "taxable_paise", "cgst_paise", "sgst_paise", "igst_paise", "round_off_paise", "total_paise", "created_by", "created_at", "issued_by", "issued_at"]
+    columns: ["id", "org_id", "site_id", "kind", "corrects_id", "status", "fy", "seq", "number", "invoice_date", "seller_name", "seller_address", "seller_gstin", "seller_state", "client_name", "client_address", "client_gstin", "client_state", "supply_state", "gst_rate_bp", "taxable_paise", "cgst_paise", "sgst_paise", "igst_paise", "round_off_paise", "total_paise", "created_by", "created_at", "issued_by", "issued_at"]
   },
   {
     table: "client_invoice_lines",
