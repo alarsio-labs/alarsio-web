@@ -533,7 +533,7 @@ The MVP is finished. These come from `docs/audit/core-features-2026-12.md`, one 
 - [x] Material requests: decisions on the phone and a link to the receipt (#476; migration `20270102090000_materials_request_status_receipts.sql`; phone database step 31): needed-by day and one photo; approve, sent or decline; a web page with Requested, Pending and Done counts; Receive on the phone fills the receipt form and links it. SQL and unit tests in CI. Not checked in a browser or on a phone — *Nikhil's module, built by Manish*
 - [x] Materials extras: minimum stock, sub-items, vouchers; core, no switch (#477; migrations `20270103090000_materials_sub_items.sql`, `20270103100000_materials_vouchers.sql`): low rows are red and the dashboard banner names them; sub-items with their own stock; vouchers to another site or back to a party, cancelled by a reversal. Web only. SQL and unit tests in CI. Not checked in a browser — *Nikhil's module, built by Manish*
 - [ ] Subcontractors and work orders (#478) — *Manish*
-- [ ] Store: tools and machinery (#479) — *Manish*
+- [x] Store: tools and machinery, an add-on (#479; migration `20270104090000_store.sql`; phone database step 32): items with a minimum per site, issue and return offline with date and condition, what is out and overdue on web and phone. `store_test.sql` covers stock, roles and the switch. Not checked in a browser or on a phone — *Manish*
 - [ ] Vehicles and fuel (#480) — *Manish*
 - [ ] Team tasks (#481) — *Manish*
 - [ ] Company invoice with GST (#482) — *Manish*
