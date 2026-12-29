@@ -12,6 +12,7 @@
     "materials_sites": "Materials",
     "site_materials": "Materials",
     "site_store": "Store",
+    "site_subcontract": "Subcontractor work",
     "site_advances": "Advances",
     "site_cash": "Cash book",
     "site_parties": "Party bills",
@@ -247,7 +248,9 @@
       "money_photos": "Bill or request photo",
       "material_request_photos": "Material request photo",
       "material_request_receipts": "Material request receipt",
-      "store_movements": "Store issue or return"
+      "store_movements": "Store issue or return",
+      "work_entries": "Subcontractor work",
+      "work_entry_photos": "Work photo"
     },
     "reason": {
       "appBug": "The app sent this wrongly. Please report it.",
@@ -1070,10 +1073,35 @@
       "generic": "Could not save. Try again."
     }
   },
+  "siteSubcontract": {
+    "loadFailed": "Could not load the work orders.",
+    "missing": "Subcontractor work is not available for this site.",
+    "empty": "No work orders for this site.",
+    "emptyHint": "The office adds work orders on the web.",
+    "done": "Done {{done}} of {{quantity}} {{unit}}",
+    "over": "Over the order",
+    "add": "Add work done",
+    "addName": "Add work by {{name}}",
+    "quantity": "Quantity done ({{unit}})",
+    "note": "Note (optional)",
+    "warnOver": "This is more than the order. You can still save it.",
+    "save": "Save",
+    "cancel": "Cancel",
+    "recent": "Recorded on this phone",
+    "entryLine": "{{name}}: {{quantity}} {{unit}} {{work}}",
+    "waiting": "Waiting to send",
+    "refused": "Not accepted",
+    "error": {
+      "quantity_invalid": "Enter a quantity above 0, with up to 3 decimals.",
+      "not_found": "This work order is no longer on the phone.",
+      "generic": "Could not save. Try again."
+    }
+  },
   "siteMore": {
     "money": "Money",
     "stock": "Stock and machines",
     "team": "Team and work",
+    "subcontract": "Subcontractor work",
     "cash": "Cash book",
     "advances": "Advances",
     "materials": "Materials",
