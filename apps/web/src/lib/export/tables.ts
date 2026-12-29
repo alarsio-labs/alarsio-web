@@ -346,6 +346,21 @@ export const EXPORT_TABLES: readonly ExportTable[] = [
     orgColumn: "org_id",
     columns: ["id", "org_id", "site_id", "task_id", "storage_path", "size_bytes", "content_type", "uploaded_by", "created_at"]
   },
+  // Company invoices with GST (ADR-094, #482)
+  {
+    table: "client_invoices",
+    group: "Company invoice",
+    about: "Invoices and credit notes to clients, drafts included.",
+    orgColumn: "org_id",
+    columns: ["id", "org_id", "site_id", "kind", "corrects_id", "status", "number", "fy", "seq", "invoice_date", "seller_name", "seller_address", "seller_gstin", "seller_state", "client_name", "client_address", "client_gstin", "client_state", "supply_state", "gst_rate_bp", "taxable_paise", "cgst_paise", "sgst_paise", "igst_paise", "round_off_paise", "total_paise", "created_by", "created_at", "issued_by", "issued_at"]
+  },
+  {
+    table: "client_invoice_lines",
+    group: "Company invoice",
+    about: "The lines of each invoice and credit note.",
+    orgColumn: "org_id",
+    columns: ["id", "org_id", "invoice_id", "position", "description", "sac", "quantity", "unit", "rate_paise", "amount_paise"]
+  },
   // Worker advances (ADR-054)
   {
     table: "worker_advances",
