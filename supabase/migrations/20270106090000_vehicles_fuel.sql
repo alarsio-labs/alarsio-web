@@ -399,7 +399,7 @@ begin
     select coalesce(sum(case when d.reverses_id is null then d.quantity else -d.quantity end), 0) into v_day
       from public.vehicle_days d
      where d.vehicle_id = v_vehicle.id and d.work_date = p_work_date;
-    if v_day + p_quantity > case v_vehicle.rate_unit when 'day' then 1 else 24 end then
+    if v_day + p_quantity > (case v_vehicle.rate_unit when 'day' then 1 else 24 end) then
       raise exception 'this vehicle is already marked for %', p_work_date using errcode = '23514';
     end if;
   end if;
