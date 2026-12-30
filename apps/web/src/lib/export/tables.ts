@@ -113,6 +113,20 @@ export const EXPORT_TABLES: readonly ExportTable[] = [
     orgColumn: "org_id",
     columns: ["id", "org_id", "worker_id", "rate", "effective_from", "created_by", "created_at"]
   },
+  {
+    table: "worker_documents",
+    group: "Workforce",
+    about: "Which worker documents are kept (records only, not the photos). Owner only.",
+    orgColumn: "org_id",
+    columns: ["id", "org_id", "worker_id", "kind", "last4", "storage_path", "size_bytes", "content_type", "consent_attested", "uploaded_by", "created_at"]
+  },
+  {
+    table: "worker_document_views",
+    group: "Workforce",
+    about: "Who opened or deleted a worker document, and when. Owner only.",
+    orgColumn: "org_id",
+    columns: ["id", "org_id", "worker_id", "document_id", "action", "viewed_by", "viewed_at"]
+  },
   // Attendance & Site Presence
   {
     table: "site_visits",

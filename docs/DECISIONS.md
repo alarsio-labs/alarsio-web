@@ -3218,7 +3218,8 @@ PAN and bank proof are the most sensitive data we hold (DPDP).
 - E5 · **Numbers.** Only the last four characters are stored, and they are optional. They never reach
   `audit_log`. The photo may show the full number, so the screen asks for a masked Aadhaar.
 - E6 · **Files.** JPG, PNG or WebP, up to 4 MB, one per worker and kind. A replacement is a delete and
-  a new upload. Web only: nothing is kept on the phone, and no export includes documents.
+  a new upload. Web only: nothing is kept on the phone, and no export includes the document files (the data export lists the
+  records).
 - E7 · **Retention.** A document is kept until the owner deletes it, the worker is erased or the
   organisation closes. An inactive worker keeps documents: they may return, and wage disputes need them.
 - E8 · **Deletion.** The file is removed through Storage first, then the row. `anonymize_worker()` is
