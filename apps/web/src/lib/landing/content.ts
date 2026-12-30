@@ -65,7 +65,7 @@ export const ROLES = {
   eyebrow: "Four roles",
   title: "Each person sees only their part.",
   cards: [
-    { role: "Owner", where: "Web", does: "Creates the company, its sites and its team.", sees: "Every site, every day, and wages. Downloads all the company's data.", cta: { label: "Book a demo", href: "/demo" } },
+    { role: "Owner", where: "Web", does: "Creates the company, its sites and its team.", sees: "Every site, every day, and wages. Downloads all the company's data.", cta: { label: "Book a free demo", href: "/demo" } },
     { role: "Project manager", where: "Phone and web", does: "Approves or sends back each attendance day and report.", sees: "Reports and attendance of the sites the owner assigns to them.", cta: { label: "Get the app", href: "/download" } },
     { role: "Supervisor", where: "Phone", does: "Checks in, marks the register, files the report, logs materials.", sees: "Only the sites assigned to them.", cta: { label: "Get the app", href: "/download" } },
     { role: "Accountant", where: "Web", does: "Runs wage periods, locks them and exports CSV or Excel.", sees: "Approved attendance and wages.", cta: { label: "Sign in", href: "/sign-in" } }
@@ -76,7 +76,7 @@ export const STEPS = {
   eyebrow: "How it works",
   title: "From the first site to the first wage sheet.",
   items: [
-    { title: "Book a demo", body: "We check your company, then create your account and add the first site with you." },
+    { title: "Book a free demo", body: "We check your company, then create your account and add the first site with you." },
     { title: "Invite your team", body: "Send each person an invite link. Their role decides what they see." },
     { title: "Add your workers", body: "Type them in, or import your list from a CSV file saved from Excel." },
     { title: "Record the day on site", body: "Check in, register, report and materials, from the supervisor's phone. The owner sees it the same day." },
@@ -127,7 +127,7 @@ export const FAQ: { q: string; a: string }[] = [
   { q: "Can a supervisor mark attendance from home?", a: "Check-in records whether the phone was inside the site boundary, and every attendance day needs a project manager's approval before it counts for wages. Nobody approves a day they recorded." },
   { q: "Can I bring my worker list from Excel?", a: "Yes. Save the sheet as a CSV file and import it on the Workers page. A template file shows the columns." },
   { q: "What does it cost?", a: "It is free during the pilot, and no card is needed to start. You can download all of your company's data at any time." },
-  { q: "How do I get an account?", a: "Book a demo. We check your company, then create your account and set up your first site with you. Sign in is for people we have already set up." },
+  { q: "How do I get an account?", a: "Book a free demo. Accounts are created during assisted pilot onboarding after the demo: we check your company, create your account and set up your first site with you. Sign in is for people we have already set up." },
   { q: "Is it in Hindi?", a: "Partly. This website has Hindi pages for Home, Pricing, Download and Contact. The app's Hindi is in the newest build, and the pilot file on the Download page may still be English only. Tell us which language your supervisors need." },
   { q: "Can I take my data out?", a: "Yes. The owner can download all of the company's data as CSV files at any time, and wage summaries export to CSV and Excel." }
 ];
@@ -162,10 +162,10 @@ export const PRICING = {
 };
 
 export const CTA = {
-  title: "Run 2 to 20 sites? Book a demo.",
+  title: "Run 2 to 20 sites? Book a free demo.",
   body: "Tell us about your sites. We'll call or WhatsApp you, show you Alarsio and set up your first site with you.",
   note: "Free during the pilot. No card needed.",
-  primary: { label: "Book a demo", href: "/demo" },
+  primary: { label: "Book a free demo", href: "/demo" },
   secondary: { label: "Sign in", href: "/sign-in" },
   download: { label: "Download Android app", href: "/download" }
 };

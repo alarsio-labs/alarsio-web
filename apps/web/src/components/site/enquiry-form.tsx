@@ -42,7 +42,7 @@ export function EnquiryForm({ whatsApp, call }: { whatsApp: string | null; call:
       <div className="ef-done" role="status">
         <h2 ref={done} tabIndex={-1}>Got it. We&apos;ll be in touch soon.</h2>
         <p>
-          We reply within {REPLY_PROMISE.within}, on WhatsApp or by phone, the way you chose.
+          We will contact you to set up your free pilot account. We reply within {REPLY_PROMISE.within}, on WhatsApp or by phone, the way you chose.
         </p>
         {whatsApp ? (
           <a className="lp-pill lp-pill-ink" href={whatsApp} target="_blank" rel="noopener noreferrer">
@@ -161,7 +161,7 @@ export function EnquiryForm({ whatsApp, call }: { whatsApp: string | null; call:
       <input type="hidden" name="started" value={started} />
 
       <button type="submit" className="lp-pill lp-pill-red ef-submit" disabled={pending}>
-        {pending ? "Sending…" : "Book my demo →"}
+        {pending ? "Sending…" : "Book my free demo →"}
       </button>
       <p className="ef-fine">
         We use these details only to contact you about Alarsio. No email needed, no spam. See our{" "}

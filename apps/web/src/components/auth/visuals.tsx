@@ -62,39 +62,6 @@ export function TodayVisual() {
   );
 }
 
-export const SIGN_UP_STEPS = [
-  { title: "Create your account", body: "Your name, email and a password." },
-  { title: "Confirm your email", body: "Tap the link we send you." },
-  { title: "Name your company", body: "Then add your first site." }
-] as const;
-
-/** Create account: the three steps to a working pilot, with the first one lit. */
-export function PathVisual() {
-  return (
-    <div className="sx-stage sx-path">
-      <p className="sx-path-kicker">Free pilot · about 5 minutes</p>
-      <ol>
-        {SIGN_UP_STEPS.map((s, i) => (
-          <li key={s.title} className={i === 0 ? "sx-path-now" : undefined}>
-            <span className="sx-path-n">{i + 1}</span>
-            <span>
-              <b>{s.title}</b>
-              <small>{s.body}</small>
-            </span>
-          </li>
-        ))}
-      </ol>
-      <div className="sx-path-card">
-        <span className="sx-path-ic">↓</span>
-        <span>
-          <b>Your data stays yours</b>
-          <small>An owner can export all of it, any time.</small>
-        </span>
-      </div>
-    </div>
-  );
-}
-
 /** Check email: a phone with the confirmation email arriving. */
 export function InboxVisual({ reset = false }: { reset?: boolean }) {
   return (
@@ -193,19 +160,6 @@ export function StatusChip() {
       <i />
       See every site today
     </span>
-  );
-}
-
-export function StepStrip({ at }: { at: 1 | 2 | 3 }) {
-  return (
-    <ol className="sx-steps">
-      {SIGN_UP_STEPS.map((s, i) => (
-        <li key={s.title} data-state={i + 1 < at ? "done" : i + 1 === at ? "now" : "todo"}>
-          <span>{i + 1}</span>
-          {s.title.replace("Create your account", "Account").replace("Confirm your email", "Confirm").replace("Name your company", "Company")}
-        </li>
-      ))}
-    </ol>
   );
 }
 

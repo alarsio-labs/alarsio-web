@@ -57,6 +57,8 @@ export async function signIn(form: FormData) {
 
 export async function signUp(form: FormData) {
   const next = safeNextPath(form.get("next"));
+  // Only invited people make their own account; pilot owners are set up after a demo.
+  if (!next.startsWith("/invite/")) redirect("/demo");
   // The confirm link may lose `next`; the dashboard then finds the invite here.
   await rememberInvite(next);
   const fullName = text(form, "full_name").slice(0, 120);

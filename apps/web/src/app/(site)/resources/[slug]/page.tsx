@@ -45,7 +45,7 @@ export default async function GuidePage({ params }: Props) {
             <section id="in-alarsio" aria-labelledby="in-alarsio-h">
               <h2 id="in-alarsio-h">How Alarsio helps</h2>
               <p>{g.alarsio}</p>
-              <p><Link href="/demo">Book a demo</Link> to see it on your own sites.</p>
+              <p><Link href="/demo">Book a free demo</Link> to see it on your own sites.</p>
             </section>
             <section id="hindi" lang="hi" className={`da-hi ${devanagari.variable}`} aria-labelledby="hindi-h">
               <h2 id="hindi-h">{g.hindi.title}</h2>

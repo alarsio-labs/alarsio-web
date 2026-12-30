@@ -27,12 +27,12 @@ export default function DemoPage() {
   return (
     <div className="hm">
       <PageHero
-        crumb="Book a demo"
+        crumb="Book a free demo"
         eyebrow="Free during the pilot"
-        title="Book a demo"
-        lede="Tell us a little about your sites. We'll call or WhatsApp you, show you Alarsio and set up your first site with you."
+        title="Book a free demo"
+        lede="Tell us a little about your sites. We'll call or WhatsApp you, show you Alarsio. We set up your free pilot account after the demo."
       />
-      <section className="hm-band hm-paper" aria-label="Book a demo">
+      <section className="hm-band hm-paper" aria-label="Book a free demo">
       <div className="hm-wrap ef-layout">
         <section className="ef-card" aria-labelledby="ef-title">
           <h2 id="ef-title" className="ef-title">Your details</h2>
@@ -66,7 +66,7 @@ export default function DemoPage() {
           ) : null}
 
           <p className="ef-signup">
-            We create each company&apos;s account with you after the demo. Already have one? <a href="/sign-in">Sign in</a>.
+            We set up your free pilot account after a demo. Already have one? <a href="/sign-in">Sign in</a>.
           </p>
         </aside>
       </div>

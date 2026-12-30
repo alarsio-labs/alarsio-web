@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 // app/(auth)/auth.css. Each page picks a tone, a picture for wide screens and a small header
 // for phones, so the pages share one look but are not copies of each other.
 
-export type AuthTone = "warm" | "fresh" | "mail" | "alert" | "key" | "invite";
+export type AuthTone = "warm" | "mail" | "alert" | "key" | "invite";
 
 export function AuthScene({
   tone,

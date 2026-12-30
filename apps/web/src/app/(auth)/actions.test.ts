@@ -164,45 +164,47 @@ describe("signIn", () => {
 });
 
 describe("signUp", () => {
-  const good = { full_name: "Asha Patil", email: "Asha@Example.com", password: "long-passphrase", terms: "on" };
+  const good = { full_name: "Asha Patil", email: "Asha@Example.com", password: "long-passphrase", terms: "on", next: "/invite/abc" };
   const redirectTo = () => (called("signUp")[0]?.args[0] as { options: { emailRedirectTo: string } }).options.emailRedirectTo;
 
-  it("ignores a next that leaves the site in the verification link", async () => {
-    expect(await target(() => signUp(form({ ...good, next: "https://evil.test" })))).toBe("/check-email");
-    expect(redirectTo()).toBe("https://app.test/auth/confirm?next=%2Fdashboard");
+  it("sends anyone without an invite to the demo page, without calling Supabase", async () => {
+    for (const next of ["", "/team", "https://evil.test"]) {
+      expect(await target(() => signUp(form({ ...good, next })))).toBe("/demo");
+    }
+    expect(called("signUp")).toHaveLength(0);
   });
 
   it("refuses missing fields, a short password and an unticked agreement before calling Supabase", async () => {
-    expect(await target(() => signUp(form({ ...good, full_name: " " })))).toBe("/sign-up?error=missing_fields");
-    expect(await target(() => signUp(form({ ...good, password: "short" })))).toBe("/sign-up?error=weak_password");
-    expect(await target(() => signUp(form({ ...good, password: "elevenChars" })))).toBe("/sign-up?error=weak_password");
-    expect(await target(() => signUp(form({ ...good, terms: "" })))).toBe("/sign-up?error=terms_required");
+    expect(await target(() => signUp(form({ ...good, full_name: " " })))).toBe("/sign-up?error=missing_fields&next=%2Finvite%2Fabc");
+    expect(await target(() => signUp(form({ ...good, password: "short" })))).toBe("/sign-up?error=weak_password&next=%2Finvite%2Fabc");
+    expect(await target(() => signUp(form({ ...good, password: "elevenChars" })))).toBe("/sign-up?error=weak_password&next=%2Finvite%2Fabc");
+    expect(await target(() => signUp(form({ ...good, terms: "" })))).toBe("/sign-up?error=terms_required&next=%2Finvite%2Fabc");
     expect(called("signUp")).toHaveLength(0);
   });
 
   it("does not reveal that an email already has an account", async () => {
     sb.signUp = { error: { code: "user_already_exists" } };
-    expect(await target(() => signUp(form(good)))).toBe("/check-email");
+    expect(await target(() => signUp(form(good)))).toBe("/check-email?next=%2Finvite%2Fabc");
   });
 
   it("shows a failure for any other error", async () => {
     sb.signUp = { error: { code: "validation_failed", status: 422 } };
-    expect(await target(() => signUp(form({ ...good, next: "/team" })))).toBe("/sign-up?error=sign_up_failed&next=%2Fteam");
+    expect(await target(() => signUp(form({ ...good, next: "/invite/abc" })))).toBe("/sign-up?error=sign_up_failed&next=%2Finvite%2Fabc");
   });
 
   it("asks to wait when the email limit is reached", async () => {
     sb.signUp = { error: { code: "over_email_send_rate_limit", status: 429 } };
-    expect(await target(() => signUp(form(good)))).toBe("/sign-up?error=resend_rate");
+    expect(await target(() => signUp(form(good)))).toBe("/sign-up?error=resend_rate&next=%2Finvite%2Fabc");
   });
 
   it("says the email could not be sent when the mail server fails", async () => {
     sb.signUp = { error: { code: "unexpected_failure", status: 500 } };
-    expect(await target(() => signUp(form(good)))).toBe("/sign-up?error=email_failed");
+    expect(await target(() => signUp(form(good)))).toBe("/sign-up?error=email_failed&next=%2Finvite%2Fabc");
   });
 
   it("says the password is not accepted when the server rejects it", async () => {
     sb.signUp = { error: { code: "weak_password", status: 422 } };
-    expect(await target(() => signUp(form(good)))).toBe("/sign-up?error=password_rejected");
+    expect(await target(() => signUp(form(good)))).toBe("/sign-up?error=password_rejected&next=%2Finvite%2Fabc");
   });
 
   describe("remembers the address for the check-email page", () => {
@@ -225,11 +227,11 @@ describe("signUp", () => {
   });
 
   it("signs up with the name and a verification link that keeps a safe next", async () => {
-    expect(await target(() => signUp(form({ ...good, next: "/team?org=o1" })))).toBe("/check-email?next=%2Fteam%3Forg%3Do1");
+    expect(await target(() => signUp(form({ ...good, next: "/invite/abc" })))).toBe("/check-email?next=%2Finvite%2Fabc");
     const args = called("signUp")[0]?.args[0] as { email: string; options: { data: { full_name: string } } };
     expect(args.email).toBe("asha@example.com");
     expect(args.options.data.full_name).toBe("Asha Patil");
-    expect(redirectTo()).toBe("https://app.test/auth/confirm?next=%2Fteam%3Forg%3Do1");
+    expect(redirectTo()).toBe("https://app.test/auth/confirm?next=%2Finvite%2Fabc");
   });
 });
 

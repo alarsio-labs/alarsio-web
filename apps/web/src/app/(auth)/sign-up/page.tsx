@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
 import { MIN_PASSWORD_LENGTH } from "@/lib/auth/password";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { signUp } from "../actions";
 import { AuthField, AuthFoot, AuthNotice, AuthScene, AuthTitle } from "@/components/auth/scene";
 import { GoogleButton } from "@/components/auth/google-button";
 import { PasswordField } from "@/components/auth/password-field";
 import { SubmitButton } from "@/components/auth/submit-button";
 import { PendingLink } from "@/components/auth/pending-link";
-import { PathVisual, StepStrip } from "@/components/auth/visuals";
+import { IconBadge, InviteVisual } from "@/components/auth/visuals";
 import { messageFor } from "@/lib/messages";
 import { safeNextPath } from "@/lib/safe-redirect";
 
@@ -21,15 +22,12 @@ export default async function SignUpPage({
   const params = await searchParams;
   const next = safeNextPath(params.next);
   const error = messageFor(params.error);
-  const signInHref = next === "/dashboard" ? "/sign-in" : `/sign-in?next=${encodeURIComponent(next)}`;
-  const invited = next.startsWith("/invite/");
+  const signInHref = `/sign-in?next=${encodeURIComponent(next)}`;
+  if (!next.startsWith("/invite/")) redirect("/demo");
 
   return (
-    <AuthScene tone="fresh" visual={<PathVisual />} mobileTop={<StepStrip at={1} />}>
-      <AuthTitle
-        title={invited ? "Create your account" : "Start your free pilot"}
-        sub={invited ? "Then you join the team that invited you." : "Create your account first. Next you confirm your email and name your company."}
-      />
+    <AuthScene tone="invite" visual={<InviteVisual />} mobileTop={<IconBadge kind="invite" />}>
+      <AuthTitle title="Create your account" sub="Then you join the team that invited you." />
       {error && <AuthNotice kind="error">{error}</AuthNotice>}
       <GoogleButton next={next} />
       <form action={signUp}>
@@ -49,7 +47,6 @@ export default async function SignUpPage({
         <p>
           Have an account? <PendingLink href={signInHref}>Sign in</PendingLink>
         </p>
-        {!invited && <p>Joining a team? Open the invite link your owner sent you.</p>}
       </AuthFoot>
     </AuthScene>
   );

@@ -37,10 +37,10 @@ export const HI_HEADER_ITEMS: NavLink[] = [
   { href: "/hi/contact", label: "संपर्क" }
 ];
 
-export const HI_MENU_LINKS: NavLink[] = [...HI_HEADER_ITEMS, { href: "/demo", label: "डेमो बुक करें" }];
+export const HI_MENU_LINKS: NavLink[] = [...HI_HEADER_ITEMS, { href: "/demo", label: "मुफ़्त डेमो बुक करें" }];
 
 /**
- * The small links under the sign-in, sign-up and other account pages, which have no site header or
+ * The small links under the sign-in and other account pages, which have no site header or
  * footer: a visitor who lands there can still find the app and a way to reach us.
  */
 export const AUTH_FOOTER_LINKS: NavLink[] = [
@@ -57,7 +57,7 @@ export const MENU_LINKS: NavLink[] = [
   { href: "/download", label: "Download app" },
   { href: "/#faq", label: "Questions" },
   { href: "/about", label: "About" },
-  { href: "/demo", label: "Book a demo" },
+  { href: "/demo", label: "Book a free demo" },
   { href: "/contact", label: "Contact" }
 ];
 
@@ -76,7 +76,7 @@ export const FOOTER_COLUMNS: { title: string; links: NavLink[] }[] = [
   {
     title: "Get started",
     links: [
-      { href: "/demo", label: "Book a demo" },
+      { href: "/demo", label: "Book a free demo" },
       { href: "/download", label: "Download app" },
       { href: "/sign-in", label: "Sign in" }
     ]

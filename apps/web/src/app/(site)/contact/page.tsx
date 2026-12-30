@@ -26,9 +26,9 @@ function Mail({ subject, label }: { subject: string; label: string }) {
 const TOPICS: { title: string; body: string; subject: string; label: string; href?: string }[] = [
   {
     title: "Sales and pilots",
-    body: "Want to try Alarsio on your sites? Book a demo and we'll call or WhatsApp you, then set up your first site with you.",
+    body: "Want to try Alarsio on your sites? Book a free demo and we'll call or WhatsApp you, then set up your first site with you.",
     subject: "Pilot enquiry",
-    label: "Book a demo",
+    label: "Book a free demo",
     href: "/demo"
   },
   {

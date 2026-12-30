@@ -84,7 +84,7 @@
 .lp-role { color: var(--red-deep); }
 
 /* v2.1 header: page links on wide screens, a Menu button that opens the full-screen menu.
-   Desktop: wordmark · links · Sign in · Start free pilot · Menu. Phone: wordmark · pill · Menu. */
+   Desktop: wordmark · links · Sign in · Book a free demo · Menu. Phone: wordmark · pill · Menu. */
 .lp-head-links { display: none; gap: 4px; margin-left: auto; }
 .lp-head-links a {
   display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 999px;
@@ -221,7 +221,7 @@ html:has(.lp-menu[open]) { overflow: hidden; }
 .lp-consent-link { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .lp-consent-link:focus-visible { outline: 2px solid var(--cream); outline-offset: 2px; }
 
-/* Sticky "Book a demo" on phones (components/site/sticky-cta.tsx): the last child of the page, so it
+/* Sticky "Book a free demo" on phones (components/site/sticky-cta.tsx): the last child of the page, so it
    rests under the footer at the end. Below the cookie banner (z-index 60). */
 .lp-stick {
   position: sticky; bottom: 0; z-index: 50; display: flex; align-items: center; justify-content: space-between; gap: 12px;
