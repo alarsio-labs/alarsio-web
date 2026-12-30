@@ -23,7 +23,7 @@ export default function PricingPage() {
     <div className="hm">
       <PageHero crumb="Pricing" eyebrow={PRICING.eyebrow} title={PRICING.title} lede={PRICING.lede}>
         <div className="hm-actions">
-          <Link href="/demo" className="lp-pill lp-pill-red">Book a demo →</Link>
+          <Link href="/demo" className="lp-pill lp-pill-red">Book a free demo →</Link>
         </div>
       </PageHero>
 

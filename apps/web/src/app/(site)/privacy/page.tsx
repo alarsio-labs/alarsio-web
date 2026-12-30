@@ -65,7 +65,7 @@ const sections: DocSection[] = [
     body: (
       <>
         <p>
-          The &quot;Book a demo&quot; form asks for your name, mobile number, city and how many active sites you run.
+          The &quot;Book a free demo&quot; form asks for your name, mobile number, city and how many active sites you run.
           Your company name and how you prefer to be contacted are optional. We do not ask for your email.
         </p>
         <p>

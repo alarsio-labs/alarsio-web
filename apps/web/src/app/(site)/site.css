@@ -1,4 +1,4 @@
-/* Public information pages (About, Download, Contact, Book a demo, Privacy, Terms, 404, error).
+/* Public information pages (About, Download, Contact, Book a free demo, Privacy, Terms, 404, error).
    They all use the home page's look (app/home.css: bands, Anton headlines, cards, the red closing
    band) through PageHero and ClosingCta (docs/DESIGN.md 2b-i). This file adds what only these pages
    need: the hero under the fixed header, the breadcrumb, the legal reading column and the demo form. */
@@ -69,7 +69,7 @@
 .ds-lead { font-size: 17px; color: var(--muted); }
 
 
-/* Book a demo (/demo): the enquiry form beside "What happens next". Inputs are 16px so phones
+/* Book a free demo (/demo): the enquiry form beside "What happens next". Inputs are 16px so phones
    do not zoom in on focus, and every control is at least 48px tall (DESIGN.md §3). */
 .ef-layout { display: grid; gap: 24px; align-items: start; }
 @media (min-width: 960px) { .ef-layout { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 48px; } }

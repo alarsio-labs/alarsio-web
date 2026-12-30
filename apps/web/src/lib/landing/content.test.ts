@@ -61,7 +61,7 @@ describe("home page content", () => {
   });
 
   it("tells a visitor how an account is made, not to sign up", () => {
-    expect(STEPS.items[0]?.title).toBe("Book a demo");
+    expect(STEPS.items[0]?.title).toBe("Book a free demo");
     expect(FAQ.some((f) => f.q === "How do I get an account?")).toBe(true);
   });
 
