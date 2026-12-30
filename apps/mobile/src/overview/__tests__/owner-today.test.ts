@@ -19,6 +19,7 @@ function fake(tables: Record<string, Answer>) {
         limit: () => q,
         eq: (col: string, v: unknown) => ((call.filters[col] = v), q),
         in: (col: string, v: unknown) => ((call.filters[col] = v), q),
+        range: (from: number, to: number) => ((call.filters.range = [from, to]), q),
         lte: (col: string, v: unknown) => ((call.filters[col] = v), q),
         gt: (col: string, v: unknown) => ((call.filters[col] = v), q),
         then: (resolve: (r: Result) => unknown) => {
@@ -34,8 +35,14 @@ function fake(tables: Record<string, Answer>) {
 
 const ok = (data: unknown): Result => ({ data, error: null });
 const owner = ok([{ org_id: 'org-1' }]);
-// site_exceptions answers a per-site count request, as PostgREST does for head + exact.
-const counts = (bySite: Record<string, number>): Answer => (f) => ({ data: null, error: null, count: bySite[String(f.site_id)] ?? 0 });
+// site_exceptions answers one page of rows and the exact total, as PostgREST does.
+const exceptions = (bySite: Record<string, number>, maxRows = 1000): Answer => {
+  const rows = Object.entries(bySite).flatMap(([site_id, n]) => Array.from({ length: n }, () => ({ site_id })));
+  return (f) => {
+    const [from, to] = f.range as [number, number];
+    return { data: rows.slice(from, Math.min(to + 1, from + maxRows)), error: null, count: rows.length };
+  };
+};
 const NOW = new Date('2026-12-08T20:00:00Z'); // 01:30 on the 9th in India
 
 describe('istToday', () => {
@@ -60,7 +67,7 @@ describe('fetchOwnerToday', () => {
     await fetchOwnerToday(client, USER, NOW);
     expect(calls[0]?.filters).toEqual({ user_id: USER, role: ['owner', 'project_manager'] });
     expect(calls.find((c) => c.table === 'daily_report_status')?.filters).toEqual({ org_id: ['org-1'], report_date: '2026-12-09' });
-    expect(calls.find((c) => c.table === 'site_exceptions')?.filters).toEqual({ org_id: ['org-1'], site_id: 's1', exception_date: '2026-12-09' });
+    expect(calls.find((c) => c.table === 'site_exceptions')?.filters).toEqual({ org_id: ['org-1'], exception_date: '2026-12-09', range: [0, 999] });
   });
 
   it('builds a row per active site: filed, flagged, not filed, and attendance items', async () => {
@@ -76,7 +83,7 @@ describe('fetchOwnerToday', () => {
         { site_id: 's1', status: 'reviewed', flagged: false },
         { site_id: 's3', status: 'submitted', flagged: true },
       ]),
-      site_exceptions: counts({ s1: 2, s2: 1 }),
+      site_exceptions: exceptions({ s1: 2, s2: 1 }),
       attendance_month_entries: ok([
         { site_id: 's1', overtime_hours: 0.1 },
         { site_id: 's1', overtime_hours: 0.2 },
@@ -112,21 +119,41 @@ describe('fetchOwnerToday', () => {
     expect((await fetchOwnerToday(client, USER, NOW))?.map((r) => r.siteId)).toEqual(['s1']);
   });
 
-  it('counts above the 2000 row limit exactly (B6)', async () => {
-    const { client } = fake({
+  it('reads the attendance items of every site in one request', async () => {
+    const { client, calls } = fake({
       memberships: owner,
-      site_details: ok([{ id: 's1', name: 'Alpha', status: 'active', approval_status: 'approved' }]),
-      site_exceptions: counts({ s1: 2500 }),
+      site_details: ok([
+        { id: 's1', name: 'Alpha', status: 'active', approval_status: 'approved' },
+        { id: 's2', name: 'Beta', status: 'active', approval_status: 'approved' },
+      ]),
+      site_exceptions: exceptions({ s1: 3, s2: 1 }),
     });
-    expect((await fetchOwnerToday(client, USER, NOW))?.[0]?.attention).toBe(2500);
+    expect((await fetchOwnerToday(client, USER, NOW))?.map((r) => [r.siteId, r.attention])).toEqual([['s1', 3], ['s2', 1]]);
+    expect(calls.filter((c) => c.table === 'site_exceptions')).toHaveLength(1);
   });
 
-  it('fails when a count errors or comes back without a number', async () => {
-    const site = ok([{ id: 's1', name: 'Alpha', status: 'active', approval_status: 'approved' }]);
-    const bad = fake({ memberships: owner, site_details: site, site_exceptions: { data: null, error: { message: 'offline' } } });
-    await expect(fetchOwnerToday(bad.client, USER, NOW)).rejects.toThrow('offline');
-    const none = fake({ memberships: owner, site_details: site, site_exceptions: { data: null, error: null, count: null } });
-    await expect(fetchOwnerToday(none.client, USER, NOW)).rejects.toThrow('unreadable');
+  it.each([
+    [1000, 3],
+    [500, 5],
+  ])('counts 2500 items exactly when the server returns %i rows a request (B6)', async (maxRows, requests) => {
+    const { client, calls } = fake({
+      memberships: owner,
+      site_details: ok([{ id: 's1', name: 'Alpha', status: 'active', approval_status: 'approved' }]),
+      site_exceptions: exceptions({ s1: 2500 }, maxRows),
+    });
+    expect((await fetchOwnerToday(client, USER, NOW))?.[0]?.attention).toBe(2500);
+    expect(calls.filter((c) => c.table === 'site_exceptions')).toHaveLength(requests);
+  });
+
+  it.each([
+    ['errors', { data: null, error: { message: 'offline' } }, 'offline'],
+    ['comes back without a total', { data: [], error: null, count: null }, 'unreadable'],
+    ['has an unreadable row', { data: [{ site_id: null }], error: null, count: 1 }, 'unreadable'],
+    ['stops before the total', { data: [], error: null, count: 3 }, 'unreadable'],
+    ['is over the limit', { data: [], error: null, count: 10_001 }, 'too many attendance items'],
+  ])('fails when the attendance item read %s, instead of counting low', async (_, answer, message) => {
+    const { client } = fake({ memberships: owner, site_exceptions: answer });
+    await expect(fetchOwnerToday(client, USER, NOW)).rejects.toThrow(message);
   });
 
   it('shows a sent-back report as sent back, not as not filed', async () => {
