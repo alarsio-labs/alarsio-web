@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PILOT_APK, PILOT_APK_URL, apkFacts, apkHref } from "./download";
+import { PILOT_APK, PILOT_APK_URL, PILOT_RELEASE_URL, apkFacts, apkHref } from "./download";
 
 describe("PILOT_APK_URL", () => {
   it("is a valid https link to an APK", () => {
@@ -10,6 +10,13 @@ describe("PILOT_APK_URL", () => {
   it("is the GitHub Release asset for the version the page names", () => {
     expect(PILOT_APK_URL).toMatch(/^https:\/\/github\.com\/alarsio-labs\/alarsio-web\/releases\/download\/pilot-v[\d.]+\//);
     expect(PILOT_APK_URL).toContain(`pilot-v${PILOT_APK.version}/`);
+  });
+});
+
+describe("PILOT_APK checksum", () => {
+  it("is a SHA-256, shown with the release page of the same build", () => {
+    expect(PILOT_APK.sha256).toMatch(/^[0-9a-f]{64}$/);
+    expect(PILOT_RELEASE_URL).toBe(`https://github.com/alarsio-labs/alarsio-web/releases/tag/pilot-v${PILOT_APK.version}`);
   });
 });
 

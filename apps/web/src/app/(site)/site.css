@@ -26,6 +26,14 @@
   font-size: 14px; line-height: 1.4; color: var(--muted);
 }
 
+/* Download: plain sentences under the buttons, and the folded checksum box. */
+.dl-note { margin: 14px 0 0; max-width: 60ch; font-size: 15px; line-height: 1.6; color: var(--muted); }
+.dl-check { margin: 20px 0 0; max-width: 60ch; padding: 0 16px; border: 1px solid var(--hair); border-radius: 12px; background: var(--paper); font-size: 14px; line-height: 1.6; }
+.dl-check summary { padding: 12px 0; cursor: pointer; font-weight: 600; }
+.dl-check p { margin: 0 0 12px; color: var(--muted); }
+.dl-check code { display: block; margin: 0 0 12px; font-family: var(--font-mono), monospace; font-size: 13px; word-break: break-all; user-select: all; }
+.dl-check button { margin: 0 0 16px; }
+
 /* Download: the QR code, for visitors on a wide screen only. */
 .dl-qr { display: none; margin: 32px 0 0; }
 @media (min-width: 768px) { .dl-qr { display: flex; align-items: center; gap: 16px; } }
