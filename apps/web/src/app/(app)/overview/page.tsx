@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { getAuthUser, supabaseServer } from "@/lib/supabase/server";
 import { UUID } from "@/lib/uuid";
+import { readAll } from "@/lib/app/read-all";
 import { WORK_COLUMNS, isWorkProgressRow } from "@/lib/work/rows";
 import { lowStockNames } from "@/lib/overview/low-stock";
 import { dprSites } from "@/lib/overview/dpr";
@@ -102,13 +103,14 @@ export default async function OverviewPage({
       .order("site_id")
       .order("source_id")
       .limit(EXCEPTION_LIMIT),
-    supabase
+    readAll((from, to) => supabase
       .from("approved_attendance_days")
       .select("site_id")
       .eq("org_id", org)
       .eq("work_date", date)
       .order("site_id")
-      .limit(APPROVED_LIMIT),
+      .order("entry_id")
+      .range(from, to), APPROVED_LIMIT),
     supabase.from("material_alerts").select("site_id, material_id, alert, name").eq("org_id", org).order("site_id").limit(ALERT_LIMIT),
     // Absent marks of the day (ADR-083 T3); names come from the roster view below.
     supabase
@@ -141,7 +143,7 @@ export default async function OverviewPage({
       .order("id")
       .limit(WORK_LIMIT),
     // Overtime marked on the day, approved or not (#409): hours, never amounts.
-    supabase
+    readAll((from, to) => supabase
       .from("attendance_month_entries")
       .select("site_id, overtime_hours")
       .eq("org_id", org)
@@ -149,7 +151,7 @@ export default async function OverviewPage({
       .gt("overtime_hours", 0)
       .order("site_id")
       .order("entry_id")
-      .limit(OVERTIME_LIMIT)
+      .range(from, to), OVERTIME_LIMIT)
   ]);
   if (isMember !== true || canManage !== true) redirect("/dashboard");
 
@@ -158,13 +160,13 @@ export default async function OverviewPage({
   const rosterRes =
     absentSiteIds.length === 0
       ? null
-      : await supabase.from("worker_roster").select("worker_id, name").eq("org_id", org).in("site_id", absentSiteIds).order("worker_id").limit(ROSTER_LIMIT);
+      : await readAll((from, to) => supabase.from("worker_roster").select("worker_id, name").eq("org_id", org).in("site_id", absentSiteIds).order("worker_id").order("assignment_id").range(from, to), ROSTER_LIMIT);
 
   // Cash this week (ADR-083 T5): the owner's card only, seven India days ending today.
   const cashRes =
     isOwner !== true
       ? null
-      : await supabase
+      : await readAll((from, to) => supabase
           .from("cash_book_days")
           .select("site_id, in_paise, out_paise, advances_paise")
           .eq("org_id", org)
@@ -172,7 +174,7 @@ export default async function OverviewPage({
           .lte("day", today)
           .order("site_id")
           .order("day")
-          .limit(CASH_LIMIT);
+          .range(from, to), CASH_LIMIT);
 
   // Money cards (ADR-085): the owner's only. Waiting requests, and the balances above zero.
   const payRes =
@@ -182,14 +184,14 @@ export default async function OverviewPage({
   const owedRes =
     isOwner !== true
       ? null
-      : await supabase
+      : await readAll((from, to) => supabase
           .from("party_balances")
           .select("site_id, balance_paise")
           .eq("org_id", org)
           .gt("balance_paise", 0)
           .order("site_id")
           .order("party_id")
-          .limit(OWED_LIMIT);
+          .range(from, to), OWED_LIMIT);
 
   // Site balances and spend by head (#469): all time, the owner's only. A failure here blanks only
   // these two cards, so the rest of the page works before the view's migration is pushed.

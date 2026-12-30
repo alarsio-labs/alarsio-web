@@ -8,6 +8,7 @@ import { ListPage } from "@/components/app/list-page";
 import { Notice } from "@/components/app/notice";
 import { ActionLink } from "@/components/app/row-actions";
 import { SearchForm } from "@/components/app/search-form";
+import { readAll } from "@/lib/app/read-all";
 import { matchesText, searchTerm } from "@/lib/app/search";
 import { t as tr, type Key } from "@/lib/i18n";
 import { getLang } from "@/lib/i18n/server";
@@ -47,8 +48,10 @@ export default async function SubcontractorsPage({ searchParams }: { searchParam
     supabase.rpc("can_view_wages", { p_org_id: org }),
     supabase.rpc("can_see_amounts", { p_org_id: org }),
     supabase.rpc("module_enabled", { p_org_id: org, p_module: "subcontractors" }),
-    supabase.from("subcontractors").select(SUB_SELECT).eq("org_id", org).order("name"),
-    supabase.from("subcontractor_balances").select("subcontractor_id, billed_paise, paid_paise, balance_paise").eq("org_id", org)
+    readAll((from, to) => supabase.from("subcontractors").select(SUB_SELECT).eq("org_id", org).order("name").order("id").range(from, to)),
+    readAll((from, to) =>
+      supabase.from("subcontractor_balances").select("subcontractor_id, billed_paise, paid_paise, balance_paise").eq("org_id", org).order("subcontractor_id").order("site_id").range(from, to)
+    )
   ]);
   if (!orgRow || on !== true || (canManage !== true && canView !== true)) redirect("/dashboard");
 

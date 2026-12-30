@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { getAuthUser, supabaseServer } from "@/lib/supabase/server";
 import { UUID } from "@/lib/uuid";
+import { readAll } from "@/lib/app/read-all";
 import { matchesText, searchTerm } from "@/lib/app/search";
 import { hrefWith } from "@/lib/list/state";
 import { sumPartyBalances, type PartyTotals } from "@/lib/people/ledger";
@@ -39,8 +40,10 @@ export default async function PartiesPage({ searchParams }: { searchParams: Prom
     supabase.from("organizations").select("name").eq("id", org).maybeSingle(),
     supabase.rpc("can_view_wages", { p_org_id: org }),
     supabase.rpc("can_see_amounts", { p_org_id: org }),
-    supabase.from("parties").select("id, name").eq("org_id", org).order("name"),
-    supabase.from("party_balances").select("party_id, credit_paise, debit_paise, balance_paise").eq("org_id", org)
+    readAll((from, to) => supabase.from("parties").select("id, name").eq("org_id", org).order("name").order("id").range(from, to)),
+    readAll((from, to) =>
+      supabase.from("party_balances").select("party_id, credit_paise, debit_paise, balance_paise").eq("org_id", org).order("party_id").order("site_id").range(from, to)
+    )
   ]);
   if (!orgRow || canView !== true) redirect("/dashboard");
 
