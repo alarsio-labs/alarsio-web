@@ -10,6 +10,7 @@ Audit, Retention & Guards owns this workflow. Anuradha coordinates evidence. Man
 | Closed tenant records and photo objects | Delete within 90 days of closure | Audit, Retention & Guards records closure, requests removal of the tenant's objects and verifies `tenant_closures.purged_at`. |
 | Backups and restore copies | 35 days maximum | Manish verifies backup and recovery-window settings, scheduled-copy expiry and oldest recoverable timestamps. |
 | Technical and error logs | 30 days maximum | Manish verifies retention and exports in Supabase, Vercel and any SMTP or log provider. |
+| Worker documents (Aadhaar, PAN, bank proof) | Until the owner deletes them, the worker is erased or the tenant closes (ADR-095) | The owner, from the worker's page. A withdrawn consent is a deletion. |
 | Demo enquiries | 12 months from the enquirer's last message | The enquiry mailbox operator removes copies from the inbox, archive, trash, messaging and call history. |
 | Android offline work and retained photos | Wipe on sign-out | Offline Sync verifies release behavior with a previously provisioned phone. |
 
@@ -35,7 +36,7 @@ order by closed_at;
 
 1. Confirm the requester and the effective closure date through the existing support channel. Offer the owner their export while access is available. Match the organisation ID against the closure request.
 2. On the effective date, the database operator calls `public.record_tenant_closure` with that organisation ID. The procedure removes memberships and invitations and records the timestamp. The user's separate accounts and other organisations remain available.
-3. Through Supabase Storage administration, remove the objects under that organisation ID in the `report-photos` and `money-photos` buckets. Verify both prefixes are empty before the 89-day job. The database purge waits while an object remains.
+3. Through Supabase Storage administration, remove the objects under that organisation ID in the `report-photos`, `money-photos`, `material-request-photos`, `work-entry-photos`, `task-photos` and `worker-documents` buckets. Verify every prefix is empty before the 89-day job. The database purge waits while an object remains.
 4. Verify the closure row has `purged_at` and the organisation and its operational rows are absent. Confirm older backups containing the tenant expire within the applicable 35-day backup window. Apply current closure records before returning any restored copy to service.
 
 ## Verify external deadlines

@@ -5,7 +5,9 @@ import { redirect } from "next/navigation";
 import { todayInIndia } from "@/lib/dates";
 import type { MessageCode } from "@/lib/messages";
 import { supabaseServer } from "@/lib/supabase/server";
+import { DOCUMENT_BUCKET, documentFields } from "@/lib/workers/documents";
 import { LIMITS, UUID, formText, parseDate, parseRate, rateDateWindow, workerErrorCode, workerFields } from "@/lib/workers/form";
+import { removeDocument } from "./remove-document";
 
 // Every action runs as the signed-in user. RLS, column grants and the
 // database's own checks decide; these only shape input and pick a message.
@@ -124,8 +126,58 @@ export async function anonymize(form: FormData) {
   const at = ids(form);
   if (form.get("confirm") !== "yes") back(at, { error: "generic" });
   const supabase = await supabaseServer();
+  // Documents go with the personal details. RLS shows them to the owner only; anyone
+  // else is refused by the database while any remain (ADR-095 E8).
+  const { data: documents, error: listError } = await supabase.from("worker_documents").select("id").eq("worker_id", at.workerId);
+  if (listError) back(at, { error: "generic" });
+  for (const document of documents ?? []) {
+    if (!(await removeDocument(supabase, document.id))) back(at, { error: "doc_failed" });
+  }
   const { error } = await supabase.rpc("anonymize_worker", { p_worker_id: at.workerId });
-  if (error) back(at, { error: error.code === "42501" ? "not_permitted" : "generic" });
+  if (error) back(at, { error: error.code === "42501" ? "not_permitted" : error.code === "55006" ? "worker_has_documents" : "generic" });
   revalidatePath("/workers");
   back(at, { done: "anonymized" });
+}
+
+// Back to the Documents tab rather than Details.
+function toDocuments({ orgId, workerId }: Ids, query: `error=${MessageCode}` | `done=${string}`): never {
+  redirect(`/workers/${workerId}?org=${orgId}&tab=documents&${query}`);
+}
+
+export async function addDocument(form: FormData) {
+  const at = ids(form);
+  const fields = documentFields(form);
+  if (!fields) toDocuments(at, "error=doc_invalid");
+
+  const supabase = await supabaseServer();
+  // The row comes first: Storage takes a file only when a row names its path.
+  const id = crypto.randomUUID();
+  const path = `${at.orgId}/${at.workerId}/${id}.${fields.extension}`;
+  const { error } = await supabase.from("worker_documents").insert({
+    id,
+    org_id: at.orgId,
+    worker_id: at.workerId,
+    kind: fields.kind,
+    last4: fields.last4,
+    storage_path: path,
+    size_bytes: fields.file.size,
+    content_type: fields.file.type,
+    consent_attested: true
+  });
+  if (error) toDocuments(at, `error=${error.code === "23505" ? "doc_exists" : error.code === "42501" ? "not_permitted" : "doc_failed"}`);
+
+  const { error: fileError } = await supabase.storage.from(DOCUMENT_BUCKET).upload(path, fields.file, { contentType: fields.file.type });
+  if (fileError) {
+    await removeDocument(supabase, id);
+    toDocuments(at, "error=doc_failed");
+  }
+  toDocuments(at, "done=doc_added");
+}
+
+export async function deleteDocument(form: FormData) {
+  const at = ids(form);
+  const documentId = formText(form, "document_id", 36) ?? "";
+  if (form.get("confirm") !== "yes" || !UUID.test(documentId)) toDocuments(at, "error=doc_failed");
+  const removed = await removeDocument(await supabaseServer(), documentId);
+  toDocuments(at, removed ? "done=doc_deleted" : "error=doc_failed");
 }

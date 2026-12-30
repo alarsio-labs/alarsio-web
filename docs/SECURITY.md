@@ -39,6 +39,9 @@ upload, or anything a supervisor can reach.
 - [ ] Deleting a user or worker **removes access, never history**.
 - [ ] Location is captured once, on an explicit tap, never in the background.
 - [ ] Data that leaves the system (exports) carries only what the role may see.
+- [ ] Worker documents (ADR-095): owner only, no signed link. After a breach, switch `employee_documents`
+      off, stop the access route, list the workers from `worker_document_views`, and tell them and the
+      Data Protection Board.
 
 ## Offline and sync
 

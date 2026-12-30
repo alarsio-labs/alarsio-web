@@ -104,3 +104,4 @@ ADR-034 is used twice (Sites web, and Attendance on the phone). Both are listed 
 | ADR-092 | SiteSetu parity: nine additions, and add-on modules an owner switches on | Accepted | Platform, Identity & Access |
 | ADR-093 | Names of who entered a money record | Accepted | Identity & Access |
 | ADR-094 | Company invoice: the GST choices | Accepted | Company invoice |
+| ADR-095 | Employee documents: what we hold, who sees it, when it goes | Accepted | Workforce |

@@ -19,6 +19,7 @@ import { formatPaise, formatQuantity } from "@/lib/wages/summary";
 import { StatusTag } from "@/components/app/status-tag";
 import { t as tr } from "@/lib/i18n";
 import { getLang } from "@/lib/i18n/server";
+import { Documents, type WorkerDocument } from "./documents";
 import { addRate, anonymize, assignToSite, saveWorker, unassign } from "./actions";
 
 type Worker = {
@@ -72,7 +73,7 @@ export default async function WorkerPage({
   } = await getAuthUser();
   if (!user) redirect(`/sign-in?next=${encodeURIComponent(`/workers/${id}?org=${org}`)}`);
 
-  const [{ data: workerRow }, { data: canManage }, { data: canWages }, { data: canSee }] = await Promise.all([
+  const [{ data: workerRow }, { data: canManage }, { data: canWages }, { data: canSee }, { data: isOwner }, { data: documentsOn }] = await Promise.all([
     supabase
       .from("workers")
       .select("id, code, full_name, father_name, phone, trade, pay_type, status, anonymized_at")
@@ -81,7 +82,9 @@ export default async function WorkerPage({
       .maybeSingle(),
     supabase.rpc("can_manage_sites", { p_org_id: org }),
     supabase.rpc("can_view_wages", { p_org_id: org }),
-    supabase.rpc("can_see_amounts", { p_org_id: org })
+    supabase.rpc("can_see_amounts", { p_org_id: org }),
+    supabase.rpc("is_org_owner", { p_org_id: org }),
+    supabase.rpc("module_enabled", { p_org_id: org, p_module: "employee_documents" })
   ]);
   // Owners, project managers and accountants only. A supervisor can read a
   // worker at their site through RLS, but this page is not for them.
@@ -104,8 +107,20 @@ export default async function WorkerPage({
   ]);
 
   const seesAmounts = canSee === true;
-  const tabs = canWages === true ? (["details", "attendance", "payments", "ledger"] as const) : (["details", "attendance"] as const);
-  const tab = readTab<"details" | "attendance" | "payments" | "ledger">(query.tab, tabs);
+  // Owner only (ADR-095). With the add-on off the tab stays while there is something to delete.
+  const documentsRes =
+    isOwner === true
+      ? await supabase.from("worker_documents").select("id, kind, last4, created_at").eq("worker_id", id)
+      : { data: null, error: null };
+  const documents: WorkerDocument[] = documentsRes.data ?? [];
+  type Tab = "details" | "attendance" | "payments" | "ledger" | "documents";
+  const tabs: Tab[] = [
+    "details",
+    "attendance",
+    ...(canWages === true ? (["payments", "ledger"] as const) : []),
+    ...(isOwner === true && (documentsOn === true || documents.length > 0 || documentsRes.error) ? (["documents"] as const) : [])
+  ];
+  const tab = readTab<Tab>(query.tab, tabs);
   const range = monthRange(query.month, todayInIndia());
   // RLS keeps each read to the sites the caller can see; worker_ledger() does the same itself.
   const [ledgerRes, daysRes, advancesRes] = await Promise.all([
@@ -134,7 +149,7 @@ export default async function WorkerPage({
   const ledger = workerLedger((ledgerRes.data ?? []) as WorkerMonth[]);
   const advances = (advancesRes.data ?? []) as Advance[];
   const cancelled = new Set(advances.flatMap((a) => (a.reverses_id ? [a.reverses_id] : [])));
-  const loadFailed = [ledgerRes, daysRes, advancesRes].some((r) => "error" in r && r.error);
+  const loadFailed = [ledgerRes, daysRes, advancesRes, documentsRes].some((r) => "error" in r && r.error);
   const money = (paise: number | null) => (paise === null ? "" : formatPaise(Number(paise)));
 
   // RLS already returns no rates to someone who may not see them.
@@ -207,6 +222,17 @@ export default async function WorkerPage({
           href: `/workers/${worker.id}?org=${org}&tab=${id}`
         }))}
       />
+
+      {tab === "documents" && !documentsRes.error && (
+        <Documents
+          lang={lang}
+          orgId={org}
+          workerId={worker.id}
+          documents={documents}
+          canAdd={documentsOn === true && !worker.anonymized_at}
+          enabled={documentsOn === true}
+        />
+      )}
 
       {tab === "attendance" && (
         <MonthAttendance lang={lang} hidden={{ org, tab }} month={range.month} entries={(daysRes.data ?? []) as DayEntry[]} siteName={siteName} />
