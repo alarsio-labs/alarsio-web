@@ -15,7 +15,7 @@ export const metadata: Metadata = pageMetadata({
 
 const n = (i: number) => String(i + 1).padStart(2, "0");
 
-// The Hindi twin of /pricing: no price figure, the same facts. Static; no script of its own.
+// The Hindi twin of /pricing, with the same facts. Static; no script of its own.
 export default function HindiPricing() {
   const { compare } = HI_PRICING;
   return (
@@ -100,7 +100,10 @@ export default function HindiPricing() {
             {HI_PRICING.faq.map((f) => (
               <details key={f.q}>
                 <summary>{f.q}</summary>
-                <p>{f.a}</p>
+                <p>
+                  {f.a}
+                  {f.link && <> <Link href={f.link.href}>{f.link.label}</Link></>}
+                </p>
               </details>
             ))}
           </div>

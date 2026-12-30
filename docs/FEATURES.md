@@ -425,7 +425,7 @@ rows and a closing call to action, inside a header with a full-screen menu and a
 enquiry form (name, mobile, city, active sites; company and contact way optional) that emails `ENQUIRY_TO_EMAIL`
 and stores nothing. There is no public sign-up: pilot accounts are set up after a demo, and only invite links open `/sign-up`. It owns no
 table and reads no data; a signed-in visitor goes to `/dashboard` as before. Every claim on it is a row
-above, and it quotes no prices; mock and heatmap figures are labelled sample data. Under reduced motion or
+above, and its only price is the figure labelled illustrative in the pricing FAQ; mock and heatmap figures are labelled sample data. Under reduced motion or
 without JavaScript it is a still, complete page. `lib/landing/content.test.ts` proves the copy rules and
 `lib/landing/sample-site.test.ts` the heatmap data. It adds no row and ticks none.*
 

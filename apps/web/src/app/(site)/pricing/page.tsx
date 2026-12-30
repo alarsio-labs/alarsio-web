@@ -15,8 +15,8 @@ export const metadata: Metadata = pageMetadata({
 
 const n = (i: number) => String(i + 1).padStart(2, "0");
 
-// Pricing in the About look (docs/DESIGN.md section 2b-i). No price figure: the pilot is free and any
-// later fee is agreed in writing. Static; no script of its own.
+// Pricing in the About look (docs/DESIGN.md section 2b-i). The pilot is free and any later fee is agreed in
+// writing; the only figure is the illustrative one in the FAQ. Static; no script of its own.
 export default function PricingPage() {
   const { compare } = PRICING;
   return (
@@ -101,7 +101,10 @@ export default function PricingPage() {
             {PRICING.faq.map((f) => (
               <details key={f.q}>
                 <summary>{f.q}</summary>
-                <p>{f.a}</p>
+                <p>
+                  {f.a}
+                  {f.link && <> <Link href={f.link.href}>{f.link.label}</Link></>}
+                </p>
               </details>
             ))}
           </div>
