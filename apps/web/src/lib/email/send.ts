@@ -26,7 +26,11 @@ export async function sendMail(message: { to: string; subject: string; text: str
       disableFileAccess: true,
       disableUrlAccess: true,
       maxRecipients: 1,
-      auth: { user, pass }
+      auth: { user, pass },
+      // A mail server that stops answering must not hold the request for minutes.
+      connectionTimeout: 10_000,
+      greetingTimeout: 10_000,
+      socketTimeout: 20_000
     });
     await transport.sendMail({ from, to, subject: message.subject, text: message.text, html: message.html });
     return true;

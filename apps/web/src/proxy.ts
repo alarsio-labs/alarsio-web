@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { authCookieOptions, configuredOrigin, contentSecurityPolicy, isProduction } from "./lib/http-security";
+import { timeoutFetch } from "./lib/timeout-fetch";
 
 // #140 added /wages and /export, which redirected only by themselves before.
 export const SIGNED_IN_ONLY = ["/dashboard", "/team", "/settings", "/reports", "/workers", "/materials", "/sites", "/attendance", "/overview", "/wages", "/advances", "/cash", "/payments", "/export", "/edits", "/staff", "/account"];
@@ -45,6 +46,7 @@ export async function proxy(request: NextRequest) {
 
   const supabase = createServerClient(url, key, {
     cookieOptions: authCookieOptions(),
+    global: { fetch: timeoutFetch },
     cookies: {
       getAll: () => request.cookies.getAll(),
       setAll: (toSet) => {
