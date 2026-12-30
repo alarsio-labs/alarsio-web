@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
 import { AUTH_FOOTER_LINKS } from "@/lib/site/nav";
-import { archivo, bricolage, instrument } from "../fonts";
+import { archivo, bricolage, instrument } from "./fonts";
 import "./auth.css";
 
 // The sign-in pages (docs/DESIGN.md section 2b, v3): a warm ground with the wordmark, and each
