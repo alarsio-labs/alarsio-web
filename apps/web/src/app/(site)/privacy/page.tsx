@@ -13,7 +13,7 @@ export const metadata: Metadata = pageMetadata({
 
 // Not yet reviewed by a lawyer: have it checked against the DPDP Act, 2023 before relying on it.
 // Entity, address and Grievance Officer come from lib/site/legal.ts.
-const UPDATED = "6 December 2026";
+const UPDATED = "30 December 2026";
 
 const sections: DocSection[] = [
   {
@@ -117,8 +117,10 @@ const sections: DocSection[] = [
           without them, so they do not need your consent.
         </p>
         <p>
-          <strong>Optional website analytics.</strong> Google Analytics is currently blocked by our site security policy.
-          If it is enabled in future, it will run only on public pages after you accept analytics cookies.
+          <strong>Optional website analytics.</strong> Google Analytics runs only on our public pages, and only after
+          you accept analytics cookies. It records the pages you visit, clicks on demo, WhatsApp and app download
+          links, and that the demo form was started or sent. Google also receives technical details such as your
+          browser and device type. We do not send it anything you type in the form.
         </p>
         <p>
           You can change your choice at any time with &quot;Cookie settings&quot; at the bottom of any public page. If
@@ -139,7 +141,7 @@ const sections: DocSection[] = [
         </p>
         <p>
           <strong>Service providers.</strong> We use trusted providers to host the Service and to store data (Vercel and
-          Supabase), to receive crash reports (Sentry) and to send account, invitation and demo enquiry emails through
+          Supabase), to receive crash reports (Sentry), to count website visits if you accept (Google Analytics) and to send account, invitation and demo enquiry emails through
           the configured mail provider.
           The pilot does not send dashboard questions or records to an AI provider.
         </p>

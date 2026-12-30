@@ -28,7 +28,7 @@ export default function HindiDownload() {
         <div className="hm-actions">
           {APK_URL ? (
             <>
-              <a href={APK_URL} className="lp-pill lp-pill-red">{d.button}</a>
+              <a href={APK_URL} data-track="apk" className="lp-pill lp-pill-red">{d.button}</a>
               <a href="/sign-in" className="lp-pill lp-pill-line">{d.web}</a>
             </>
           ) : whatsApp ? (

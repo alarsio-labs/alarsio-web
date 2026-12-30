@@ -45,7 +45,7 @@ export default function DownloadPage() {
         <div className="hm-actions">
           {APK_URL ? (
             <>
-              <a href={APK_URL} className="lp-pill lp-pill-red">Download for Android</a>
+              <a href={APK_URL} data-track="apk" className="lp-pill lp-pill-red">Download for Android</a>
               <a href="/sign-in" className="lp-pill lp-pill-line">Open web app</a>
             </>
           ) : whatsApp ? (

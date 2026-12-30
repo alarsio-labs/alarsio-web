@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { CONTACT_EMAIL, CONTACT_PHONE, CONTACT_WHATSAPP, displayPhone, telHref, whatsAppHref } from "@/lib/site/contact";
 import { FOOTER_COLUMNS } from "@/lib/site/nav";
+import { ClickTracking } from "./click-tracking";
 import { CookieConsent, CookieSettingsLink } from "./cookie-consent";
 import { SiteHeader } from "./site-header";
 import { SocialLinks } from "./social-links";
@@ -58,6 +59,7 @@ export function SiteFooter({ hi = false }: { hi?: boolean }) {
         </div>
       </div>
       <CookieConsent />
+      <ClickTracking />
     </footer>
     <StickyCta hi={hi} />
     </>
