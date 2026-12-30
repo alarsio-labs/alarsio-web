@@ -26,7 +26,7 @@ describe("SMTP submission", () => {
   it.each([["465", true, false], ["587", false, true]])("requires TLS on port %s", async (port, secure, requireTLS) => {
     const message = fixture(port);
     await expect(send(message)).resolves.toBe(true);
-    expect(createTransport).toHaveBeenCalledWith(expect.objectContaining({ secure, requireTLS, disableFileAccess: true, disableUrlAccess: true, maxRecipients: 1 }));
+    expect(createTransport).toHaveBeenCalledWith(expect.objectContaining({ secure, requireTLS, disableFileAccess: true, disableUrlAccess: true, maxRecipients: 1, connectionTimeout: 10_000, greetingTimeout: 10_000, socketTimeout: 20_000 }));
     expect(sendMail).toHaveBeenCalledWith({ from: "sender@example.test", ...message });
   });
 
