@@ -3199,7 +3199,6 @@ payment to an invoice. The product does not claim to file or report anything to 
 for details that repeat from the last invoice.
 
 ## ADR-095 · Employee documents: what we hold, who sees it, when it goes
-
 **Status:** Accepted · **Date:** 30 Dec 2026 · **Modules:** Workforce · **Issue:** #483
 
 **Context.** ADR-092 N12 allows worker documents only after this record and a security review. Aadhaar,
