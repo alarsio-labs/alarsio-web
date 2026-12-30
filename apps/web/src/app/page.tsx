@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { CTA, DAY_RECORD, FAQ, FEATURES, HEATMAP, HERO, MARQUEE, PROBLEMS, ROLES, STEPS, TRUST, VIDEO, roleId } from "@/lib/landing/content";
+import { CTA, DAY_RECORD, FAQ, FEATURES, HEATMAP, HERO, MARQUEE, PILOT, PROBLEMS, ROLES, STEPS, TRUST, VIDEO, roleId } from "@/lib/landing/content";
+import { PILOT_PROOFS } from "@/lib/landing/pilot-proofs";
 import { AdVideo } from "@/components/landing/ad-video";
 import { SeasonHeatmap } from "@/components/landing/season-heatmap";
+import { PilotSection } from "@/components/landing/pilot-section";
 import { DashboardMock, PhoneMock } from "@/components/landing/screen-mocks";
 import { StructuredData } from "@/components/landing/structured-data";
 import { Eyebrow } from "@/components/site/eyebrow";
@@ -205,6 +207,9 @@ export default function Home() {
             </ul>
           </div>
         </section>
+
+        {/* 8b · Pilot */}
+        <PilotSection content={PILOT} proofs={PILOT_PROOFS.en} />
 
         {/* 9 · FAQ */}
         <section id="faq" className="hm-band" aria-labelledby="faq-title">

@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { PilotSection } from "@/components/landing/pilot-section";
 import { ClosingCta } from "@/components/site/closing-cta";
 import { Eyebrow } from "@/components/site/eyebrow";
-import { HI_CTA, HI_HOME } from "@/lib/landing/content-hi";
+import { HI_CTA, HI_HOME, HI_PILOT } from "@/lib/landing/content-hi";
+import { PILOT_PROOFS } from "@/lib/landing/pilot-proofs";
 import { faqJsonLd, pageMetadata } from "@/lib/site/seo";
 
 export const metadata: Metadata = pageMetadata({
@@ -80,6 +82,8 @@ export default function HindiHome() {
           </ol>
         </div>
       </section>
+
+      <PilotSection content={HI_PILOT} proofs={PILOT_PROOFS.hi} />
 
       <section id="faq" className="hm-band" aria-labelledby="faq-title">
         <div className="hm-wrap hm-faq-grid">
