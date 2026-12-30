@@ -1,6 +1,6 @@
 # Positioning, Dec 2026: text to copy
 
-Follows ADR-084. Offline is one feature, never the pitch. Every claim below is a feature that runs today. No price figures (the pilot is free; any fee is agreed in writing).
+Follows ADR-084. Offline is one feature, never the pitch. Every claim below is a feature that runs today. No price figures in this text (the pilot is free; any fee is agreed in writing). The one public figure is the illustrative one in the pricing FAQ.
 
 ## Pitches
 
