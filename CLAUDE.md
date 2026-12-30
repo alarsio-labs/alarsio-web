@@ -1,7 +1,6 @@
 # Alarsio — Project Memory
 
-Claude Code reads this file automatically at the start of every session. It is the
-single most important file in the repository. Keep it short and true.
+Keep this file short and true.
 
 ## What we are building
 
@@ -35,34 +34,13 @@ When you are tempted to paste something from the old repo: read it, understand
 the rule it encodes, then write it fresh here with the boundary the architecture
 now demands.
 
-## Stack
+## Stack and Turborepo
 
-- **Web** — Next.js App Router, TypeScript, Tailwind, Server Components
-- **Mobile** — Expo / React Native, TypeScript, `expo-sqlite` for the offline outbox
-- **Backend** — Supabase: PostgreSQL, Auth, Storage, PostgREST. No custom API server.
-- **Monorepo** — pnpm workspaces + **Turborepo** for task running and caching
-
-## Monorepo layout
-
-```
-apps/web        Next.js dashboard
-apps/mobile     Expo / React Native field app
-packages/types  shared TypeScript types, generated from the Supabase schema
-packages/config Shared eslint + tsconfig, consumed by every app
-supabase/       migrations and SQL test suites
-docs/           the specs that drive the work
-```
-
-**Turborepo rules:**
-
-- Every task runs through `turbo`, never directly in an app folder. `turbo` knows
-  the dependency graph and caches results; running `next build` by hand does not.
-- A package must declare what it depends on in its own `package.json`. Turbo builds
-  the graph from that. If you import across packages without declaring it, the
-  cache will hand you a stale build.
-- `packages/types` has no runtime dependencies and builds before everything else.
-- Never add a dependency to the root `package.json` unless every workspace needs it.
-  App dependencies belong in that app's `package.json`.
+- Supabase is the whole backend. No custom API server.
+- Run every task through `turbo`, never directly in an app folder.
+- Declare cross-package imports in that package's `package.json`, or the cache serves a stale build.
+- `packages/types` has no runtime dependencies.
+- Add a dependency to the root `package.json` only if every workspace needs it.
 
 ## Rules that are not negotiable
 
@@ -119,8 +97,7 @@ migration already on `origin/main` and any `service_role` under `apps/`, `packag
 `supabase/`, and lint each file Claude edits. If a hook blocks you, fix the cause; never
 disable the hook.
 
-`--filter` is how you scope work to one app. Learn it early — it is the difference
-between a 4-second run and a 90-second one.
+Use `--filter` to scope work to one app. It is much faster.
 
 ## Conventions
 
