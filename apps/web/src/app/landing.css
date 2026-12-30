@@ -239,6 +239,10 @@ html:has(.lp-menu[open]) { overflow: hidden; }
   border-radius: 20px; background: var(--ink); color: var(--cream); box-shadow: 0 18px 50px rgb(0 0 0 / 0.28);
   font-size: 14px; line-height: 1.5; animation: lp-consent-in 0.45s var(--ease) both;
 }
+/* Out of the way while someone types, so the phone keyboard does not push it over the fields.
+   It comes back a moment late, so it cannot steal the tap that left the field. */
+.lp-consent { transition: visibility 0s 0.3s; }
+body:has(:is(input:not([type="checkbox"], [type="radio"]), textarea, select):focus) .lp-consent { visibility: hidden; transition: none; }
 .lp-consent p { flex: 1 1 320px; margin: 0; }
 .lp-consent a { color: var(--cream); text-decoration: underline; text-underline-offset: 3px; }
 .lp-consent-actions { display: flex; gap: 10px; flex: 1 1 auto; justify-content: flex-end; }
