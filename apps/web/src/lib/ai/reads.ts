@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { readAll } from "../app/read-all";
 import { istToday } from "../attendance/time";
 import { UUID } from "../uuid";
 
@@ -132,17 +133,19 @@ export async function attendanceDays(sb: SupabaseClient, org: string, args: Rec)
   const span = (Date.parse(to) - Date.parse(from)) / 86_400_000 + 1;
   if (span < 1 || span > MAX_DAYS) return fail(`The range must be 1 to ${MAX_DAYS} days, with from before to.`);
 
-  let q = sb
-    .from("approved_attendance_days")
-    .select("site_id, work_date, status, overtime_hours")
-    .eq("org_id", org)
-    .gte("work_date", from)
-    .lte("work_date", to)
-    .order("work_date")
-    .order("site_id")
-    .limit(DAY_ROW_LIMIT + 1);
-  if (site) q = q.eq("site_id", site);
-  const [sites, list] = await Promise.all([siteList(sb, org), rows(q)]);
+  const query = () => {
+    const q = sb
+      .from("approved_attendance_days")
+      .select("site_id, work_date, status, overtime_hours")
+      .eq("org_id", org)
+      .gte("work_date", from)
+      .lte("work_date", to)
+      .order("work_date")
+      .order("site_id")
+      .order("entry_id");
+    return site ? q.eq("site_id", site) : q;
+  };
+  const [sites, list] = await Promise.all([siteList(sb, org), rows(readAll((a, b) => query().range(a, b), DAY_ROW_LIMIT + 1))]);
   if (!sites || !list) return READ_FAILED;
 
   const entries = all(list, (r) => {
@@ -243,13 +246,18 @@ export async function wageDays(sb: SupabaseClient, org: string, args: Rec): Prom
   const [sites, list] = await Promise.all([
     siteList(sb, org),
     rows(
-      sb
-        .from("wage_summary_by_site")
-        .select("site_id, payable_days, overtime_hours")
-        .eq("org_id", org)
-        .eq("period_id", p.id)
-        .order("site_id")
-        .limit(DAY_ROW_LIMIT + 1)
+      readAll(
+        (a, b) =>
+          sb
+            .from("wage_summary_by_site")
+            .select("site_id, payable_days, overtime_hours")
+            .eq("org_id", org)
+            .eq("period_id", p.id)
+            .order("site_id")
+            .order("worker_id")
+            .range(a, b),
+        DAY_ROW_LIMIT + 1
+      )
     )
   ]);
   if (!sites || !list) return READ_FAILED;

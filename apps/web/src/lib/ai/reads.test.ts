@@ -22,6 +22,7 @@ function fake(tables: Record<string, Row[]>, failing?: string) {
     const checks: ((r: Row) => boolean)[] = [];
     const sorts: [string, boolean][] = [];
     let max = Infinity;
+    let start = 0;
     const b = {
       select: () => b,
       eq: (c: string, v: unknown) => ((eq[c] = v), checks.push((r) => r[c] === v), b),
@@ -29,6 +30,7 @@ function fake(tables: Record<string, Row[]>, failing?: string) {
       lte: (c: string, v: string) => (checks.push((r) => String(r[c]) <= v), b),
       order: (c: string, o?: { ascending: boolean }) => (sorts.push([c, o?.ascending !== false]), b),
       limit: (n: number) => ((max = n), b),
+      range: (a: number, z: number) => ((start = a), (max = z - a + 1), b),
       then: (ok: (v: { data: Row[] | null; error: unknown }) => unknown, no?: (e: unknown) => unknown) => {
         calls.push({ table, eq });
         if (table === failing) return Promise.resolve({ data: null, error: { message: "boom" } }).then(ok, no);
@@ -41,7 +43,7 @@ function fake(tables: Record<string, Row[]>, failing?: string) {
             }
             return 0;
           })
-          .slice(0, max);
+          .slice(start, start + max);
         return Promise.resolve({ data, error: null }).then(ok, no);
       }
     };
