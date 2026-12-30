@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 import { createServerClient } from "@supabase/ssr";
 import { publicEnv } from "@/lib/env";
 import { authCookieOptions } from "@/lib/http-security";
+import { timeoutFetch } from "@/lib/timeout-fetch";
 
 // A Supabase client acting as the signed-in user, from their session cookie.
 // Use one per request; never share it between requests.
@@ -14,6 +15,7 @@ export async function supabaseServer() {
   const { url, key } = publicEnv();
   return createServerClient(url, key, {
     cookieOptions: authCookieOptions(),
+    global: { fetch: timeoutFetch },
     cookies: {
       getAll: () => cookieStore.getAll(),
       setAll: (toSet) => {
