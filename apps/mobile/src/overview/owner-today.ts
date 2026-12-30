@@ -27,6 +27,8 @@ export interface WorkItem {
 
 const WORK_LIMIT = 1000;
 const OVERTIME_LIMIT = 1000;
+const EXCEPTION_PAGE = 1000;
+const EXCEPTION_LIMIT = 10_000;
 
 // Rounded down, in whole thousandths like the web's percentDone, so 29 of 100 is not 28%.
 const percentDone = (done: number, target: number) => Math.floor((Math.round(done * 1000) * 100) / Math.round(target * 1000));
@@ -51,6 +53,32 @@ function strict<T>(data: unknown, pick: (r: Record<string, unknown>) => T | null
   });
 }
 
+/**
+ * The site of every attendance item of the day, to count in memory. The server returns at most its
+ * row limit per request, so this reads pages until it has the exact total; a short list would count low.
+ */
+async function exceptionSites(supabase: AlarsioClient, orgs: string[], day: string): Promise<string[]> {
+  const sites: string[] = [];
+  for (;;) {
+    const res = await supabase
+      .from('site_exceptions')
+      .select('site_id', { count: 'exact' })
+      .in('org_id', orgs)
+      .eq('exception_date', day)
+      .order('site_id')
+      .order('source_id')
+      .order('kind')
+      .range(sites.length, sites.length + EXCEPTION_PAGE - 1);
+    if (res.error) throw new Error(res.error.message);
+    const page = strict(res.data, (r) => (text(r.site_id) ? r.site_id : null));
+    if (typeof res.count !== 'number') throw new Error('unreadable');
+    if (res.count > EXCEPTION_LIMIT) throw new Error('too many attendance items');
+    sites.push(...page);
+    if (sites.length >= res.count) return sites;
+    if (page.length === 0) throw new Error('unreadable');
+  }
+}
+
 /** Lower first: flagged, then not filed, then anything to look at, then the rest. */
 function rank(r: TodayRow): number {
   if (r.flagged) return 0;
@@ -66,7 +94,7 @@ export async function fetchOwnerToday(supabase: AlarsioClient, userId: string, n
   if (orgs.length === 0) return null;
 
   const day = istToday(now);
-  const [sites, reports, work, overtime] = await Promise.all([
+  const [sites, reports, work, overtime, exceptions] = await Promise.all([
     supabase.from('site_details').select('id, name, status, approval_status').in('org_id', orgs).order('name').order('id').limit(200),
     supabase.from('daily_report_status').select('site_id, status, flagged').in('org_id', orgs).eq('report_date', day).limit(500),
     supabase
@@ -88,6 +116,7 @@ export async function fetchOwnerToday(supabase: AlarsioClient, userId: string, n
       .order('site_id')
       .order('entry_id')
       .limit(OVERTIME_LIMIT),
+    exceptionSites(supabase, orgs, day),
   ]);
   for (const res of [sites, reports, work, overtime]) if (res.error) throw new Error(res.error.message);
 
@@ -119,22 +148,8 @@ export async function fetchOwnerToday(supabase: AlarsioClient, userId: string, n
       : null,
   ).filter((s) => s.active);
 
-  // One exact count per site: a row read stops at the server's row limit and would count low.
-  const attention = new Map(
-    await Promise.all(
-      open.map(async (s): Promise<[string, number]> => {
-        const res = await supabase
-          .from('site_exceptions')
-          .select('site_id', { count: 'exact', head: true })
-          .in('org_id', orgs)
-          .eq('site_id', s.id)
-          .eq('exception_date', day);
-        if (res.error) throw new Error(res.error.message);
-        if (typeof res.count !== 'number') throw new Error('unreadable');
-        return [s.id, res.count];
-      }),
-    ),
-  );
+  const attention = new Map<string, number>();
+  for (const siteId of exceptions) attention.set(siteId, (attention.get(siteId) ?? 0) + 1);
 
   return open
     .map((s): TodayRow => {
