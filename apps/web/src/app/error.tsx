@@ -1,8 +1,8 @@
 "use client";
 
-import * as Sentry from "@sentry/nextjs";
 import Link from "next/link";
 import { useEffect } from "react";
+import { captureError } from "@/lib/crash/client";
 import { SUPPORT_EMAIL } from "@/lib/site/contact";
 import { PageHero } from "@/components/site/page-hero";
 import { PublicHeader } from "@/components/site/public-frame";
@@ -15,7 +15,7 @@ import "./(site)/site.css";
 // It goes to the crash reporter, which scrubs it (ADR-072). In the About look (docs/DESIGN.md 2b-i).
 export default function ErrorPage({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   useEffect(() => {
-    Sentry.captureException(error);
+    captureError(error);
   }, [error]);
   return (
     <div className={`lp lp-site ${anton.variable} ${mono.variable}`}>

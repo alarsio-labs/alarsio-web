@@ -1,14 +1,14 @@
 "use client";
 
-import * as Sentry from "@sentry/nextjs";
 import { useEffect } from "react";
+import { captureError } from "@/lib/crash/client";
 import { SUPPORT_EMAIL } from "@/lib/site/contact";
 
 // The last resort: the root layout itself failed, so this draws its own <html> and <body> with
 // inline styles in the DESIGN.md colours (cream, ink, red). It shows no error text; the crash reporter gets it.
 export default function GlobalError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   useEffect(() => {
-    Sentry.captureException(error);
+    captureError(error);
   }, [error]);
   const button = {
     minHeight: 48, padding: "0 20px", border: "1.5px solid #171717", borderRadius: 0, font: "inherit", fontWeight: 600,

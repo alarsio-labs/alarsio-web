@@ -1,6 +1,8 @@
 import * as Sentry from "@sentry/nextjs";
 import { scrubEvent } from "./scrub";
 
+export { captureException } from "@sentry/nextjs";
+
 // Runs in the browser and on the server. No DSN, no reporter: local work and CI send nothing.
 // No replay, no tracing (no sample rate), no breadcrumbs, no default personal data (ADR-072).
 export function initCrashReporting() {
