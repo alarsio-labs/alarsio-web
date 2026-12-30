@@ -93,6 +93,8 @@ Sections, top to bottom (`app/page.tsx`, words in `lib/landing/content.ts`, styl
    roster present, three stat tiles, the chosen day read out (`aria-live`). Arrow keys move a day or a
    week. Data is generated in `lib/landing/sample-site.ts`, fixed, and captioned "Sample site, sample data".
 8. **Your data** (loam): four guarantees, each true in the schema today.
+   Then **Pilot** `#pilot` (cream, also on `/hi`): the four numbers the pilot tracks, numbered cards, and a
+   red pill to `/demo`. Result cards come from `lib/landing/pilot-proofs.ts`, empty until an owner permits one in writing.
 9. **FAQ** `#faq` (cream): eight `<details>` rows beside a short heading and a Contact link.
 10. **Closing CTA** (red): ink pill (Book a free demo) and line pill (Download Android app). Then the site footer.
 

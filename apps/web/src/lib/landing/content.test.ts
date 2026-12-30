@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { CTA, DAY_RECORD, FAQ, FEATURES, HEATMAP, HERO, MARQUEE, PRICING, PROBLEMS, ROLES, STEPS, TRUST } from "./content";
+import { CTA, DAY_RECORD, FAQ, FEATURES, HEATMAP, HERO, MARQUEE, PILOT, PRICING, PROBLEMS, ROLES, STEPS, TRUST } from "./content";
+import { PILOT_PROOFS } from "./pilot-proofs";
 import { HI_PRICING } from "./content-hi";
 
-const ALL = { HERO, MARQUEE, PROBLEMS, FEATURES, ROLES, STEPS, DAY_RECORD, HEATMAP, TRUST, FAQ, PRICING, CTA };
+const ALL = { HERO, MARQUEE, PROBLEMS, FEATURES, ROLES, STEPS, DAY_RECORD, HEATMAP, TRUST, FAQ, PILOT, PRICING, CTA };
 
 describe("home page content", () => {
   it("has six features, five steps, three problems and one card per role, in order", () => {
@@ -38,6 +39,12 @@ describe("home page content", () => {
     expect(CTA.secondary.href).toBe("/sign-in");
     expect(CTA.download.href).toBe("/download");
     for (const r of ROLES.cards) expect(r.cta.href).toMatch(/^\/(demo|sign-in|download)$/);
+  });
+
+  it("measures four things in the pilot, and shows no result yet", () => {
+    expect(PILOT.metrics).toHaveLength(4);
+    expect(PILOT.cta.href).toBe("/demo");
+    expect(PILOT_PROOFS).toEqual({ en: [], hi: [] });
   });
 
   it("says the pilot is free, and labels the sample data", () => {
