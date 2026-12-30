@@ -3169,6 +3169,96 @@ export type Database = {
           },
         ];
       };
+      worker_document_views: {
+        Row: {
+          action: string;
+          document_id: string;
+          id: string;
+          org_id: string;
+          viewed_at: string;
+          viewed_by: string;
+          worker_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          action: string;
+          document_id: string;
+          id?: string;
+          org_id: string;
+          viewed_at?: string;
+          viewed_by: string;
+          worker_id: string;
+        };
+        Update: {
+          action?: string;
+          document_id?: string;
+          id?: string;
+          org_id?: string;
+          viewed_at?: string;
+          viewed_by?: string;
+          worker_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "worker_document_views_org_id_fkey";
+            columns: ["org_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          }
+        ];
+      };
+      worker_documents: {
+        Row: {
+          consent_attested: boolean;
+          content_type: string;
+          created_at: string;
+          id: string;
+          kind: string;
+          last4: string | null;
+          org_id: string;
+          size_bytes: number;
+          storage_path: string;
+          uploaded_by: string;
+          worker_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          consent_attested: boolean;
+          content_type: string;
+          created_at?: string;
+          id?: string;
+          kind: string;
+          last4?: string | null;
+          org_id: string;
+          size_bytes: number;
+          storage_path: string;
+          uploaded_by?: string;
+          worker_id: string;
+        };
+        Update: {
+          consent_attested?: boolean;
+          content_type?: string;
+          created_at?: string;
+          id?: string;
+          kind?: string;
+          last4?: string | null;
+          org_id?: string;
+          size_bytes?: number;
+          storage_path?: string;
+          uploaded_by?: string;
+          worker_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "worker_documents_worker_fk";
+            columns: ["worker_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "workers";
+            referencedColumns: ["id", "org_id"];
+          }
+        ];
+      };
       workers: {
         Row: {
           anonymized_at: string | null;
@@ -4890,6 +4980,9 @@ export type Database = {
         };
         Returns: boolean;
       };
+      delete_worker_document: { Args: { p_document_id: string }; Returns: undefined };
+      open_worker_document: { Args: { p_action?: string; p_document_id: string }; Returns: string };
+      worker_document_opened: { Args: { p_path: string }; Returns: boolean };
       delete_my_account: {
         Args: Record<PropertyKey, never>;
         Returns: undefined;

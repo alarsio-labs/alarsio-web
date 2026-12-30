@@ -30,7 +30,8 @@ const VIDEO_CACHE = "public, max-age=86400, stale-while-revalidate=604800";
 const config: NextConfig = {
   reactStrictMode: true,
   transpilePackages: ["@alarsio/types"],
-  experimental: { agentUpgrade: "security" },
+  // Room for one 4 MB document photo (ADR-095); the host refuses bodies over 4.5 MB.
+  experimental: { agentUpgrade: "security", serverActions: { bodySizeLimit: "4.4mb" } },
   async headers() {
     return [
       { source: "/:path*", headers: SECURITY_HEADERS },

@@ -109,6 +109,10 @@ const MESSAGES = {
   worker_consent: "Confirm the worker has agreed to the collection of their name and phone number.",
   worker_code_taken: "Another worker in this organisation already has that code.",
   not_permitted: "You are not allowed to do that.",
+  doc_invalid: "Choose a type and a JPG, PNG or WebP photo up to 4 MB, give the last 4 characters or leave them empty, and record the worker's consent.",
+  doc_exists: "That document is already there. Delete it first, then add the new one.",
+  doc_failed: "Could not finish. Reload the page and try again.",
+  worker_has_documents: "This worker has documents. Ask the owner to delete them or to remove the personal details.",
   revoke_failed: "Could not revoke the invite. It may already be used or expired. Reload the page and try again.",
   role_change_failed: "Could not change the role. Reload the page and try again.",
   hide_amounts_failed: "Could not change who sees amounts. Reload the page and try again.",
@@ -158,6 +162,8 @@ const NOTICES = {
   assigned: "Assigned to the site.",
   unassigned: "Removed from the site. The history is kept.",
   anonymized: "Personal details removed. Attendance and wage history are kept.",
+  doc_added: "Document added.",
+  doc_deleted: "Document and its file deleted.",
   contractor_saved: "Contractor saved.",
   contractor_set: "Workers moved. Days already marked keep their old contractor."
 } as const;
