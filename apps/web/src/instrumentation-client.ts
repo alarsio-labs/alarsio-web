@@ -1,3 +1,3 @@
-import { initCrashReporting } from "@/lib/crash/init";
+import { startCrashReporting } from "@/lib/crash/client";
 
-initCrashReporting();
+startCrashReporting();

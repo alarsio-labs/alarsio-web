@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { Inter } from "next/font/google";
+import { PageSpeed } from "@/components/speed-insights";
 import { SITE_URL } from "@/lib/site/url";
 import "./globals.css";
 
@@ -41,6 +42,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <body className="min-h-screen bg-white font-sans text-neutral-900 antialiased">
         <a href="#main" className="skip-link">Skip to content</a>
         {children}
+        <PageSpeed />
       </body>
     </html>
   );

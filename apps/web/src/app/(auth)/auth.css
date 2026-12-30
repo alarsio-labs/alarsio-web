@@ -88,7 +88,7 @@
 .sx-pw { position: relative; }
 .sx-pw .sx-input { padding-right: 76px; }
 .sx-pw-btn {
-  position: absolute; right: 6px; top: 50%; transform: translateY(-50%); min-width: 60px; min-height: 40px; padding: 0 10px;
+  position: absolute; right: 6px; top: 50%; transform: translateY(-50%); min-width: 60px; min-height: 44px; padding: 0 10px;
   border: 0; border-radius: 10px; background: transparent; color: var(--sx-mute); font: 500 14px/1 var(--sx-body); cursor: pointer;
   transition: background-color 0.2s var(--sx-ease), color 0.2s var(--sx-ease);
 }
