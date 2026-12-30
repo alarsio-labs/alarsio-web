@@ -3197,3 +3197,40 @@ payment to an invoice. The product does not claim to file or report anything to 
 
 **Rejected.** A PDF library: the print page already gives a PDF. A client master table: one more screen
 for details that repeat from the last invoice.
+
+## ADR-095 · Employee documents: what we hold, who sees it, when it goes
+
+**Status:** Accepted · **Date:** 30 Dec 2026 · **Modules:** Workforce · **Issue:** #483
+
+**Context.** ADR-092 N12 allows worker documents only after this record and a security review. Aadhaar,
+PAN and bank proof are the most sensitive data we hold (DPDP).
+
+**Decision.**
+- E1 · **Purpose.** Three kinds, each with one purpose: `aadhaar` (identify the worker), `pan` (tax
+  records for payments to the worker), `bank_proof` (pay the worker's bank account). No other kind.
+- E2 · **Consent.** A file is refused unless the owner records that the worker agreed. The row keeps
+  the time and who recorded it. Withdrawing consent means deleting the document.
+- E3 · **Who.** Only the owner uploads, views and deletes. No other role reads the row or the file.
+- E4 · **Views are recorded.** `open_worker_document()` writes a row to `worker_document_views`, and
+  Storage serves a file only to the person who opened it in the last 60 seconds, and only as a
+  signed-in download or delete. Signed links and copies are refused, because they would outlive the
+  record.
+- E5 · **Numbers.** Only the last four characters are stored, and they are optional. They never reach
+  `audit_log`. The photo may show the full number, so the screen asks for a masked Aadhaar.
+- E6 · **Files.** JPG, PNG or WebP, up to 4 MB, one per worker and kind. A replacement is a delete and
+  a new upload. Web only: nothing is kept on the phone, and no export includes documents.
+- E7 · **Retention.** A document is kept until the owner deletes it, the worker is erased or the
+  organisation closes. An inactive worker keeps documents: they may return, and wage disputes need them.
+- E8 · **Deletion.** The file is removed through Storage first, then the row. `anonymize_worker()` is
+  refused while documents remain, so a project manager asks the owner. A closed organisation is purged
+  only after its files are gone.
+- E9 · **Switch off** (`employee_documents`) stops uploads. The owner can still view and delete.
+- E10 · **Breach.** Switch the add-on off, stop the access route, list the affected workers from
+  `worker_document_views` and tell them and the Data Protection Board (docs/SECURITY.md).
+
+**Rejected.** Full numbers in text (we do not need them), project manager or accountant access (no
+need yet), editing a document in place (hides what was there), automatic deletion when a worker is
+marked inactive (needs a service key to remove files).
+
+**Consequences.** Files are encrypted by the provider but readable to whoever runs the hosted project.
+Within those 60 seconds the owner can download more than once. A lawyer has not reviewed this record.
