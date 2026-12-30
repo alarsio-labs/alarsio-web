@@ -3,6 +3,7 @@
 import { useActionState, useEffect, useRef, useState } from "react";
 import { sendEnquiry, type EnquiryState } from "@/app/(site)/demo/actions";
 import { CONTACT_WAYS, REPLY_PROMISE, SITE_COUNTS, valuesOf, type EnquiryField } from "@/lib/site/enquiry";
+import { track } from "@/lib/site/track";
 
 type FormState = EnquiryState | { status: "stale"; values: ReturnType<typeof valuesOf> };
 
@@ -26,11 +27,19 @@ export function EnquiryForm({ whatsApp, call }: { whatsApp: string | null; call:
   const [started, setStarted] = useState("");
   const form = useRef<HTMLFormElement>(null);
   const done = useRef<HTMLHeadingElement>(null);
+  const touched = useRef(false);
+  const onFirstFocus = () => {
+    if (!touched.current) track("demo_form_start");
+    touched.current = true;
+  };
 
   useEffect(() => setStarted(String(Date.now())), []);
 
   useEffect(() => {
-    if (state.status === "sent") done.current?.focus();
+    if (state.status === "sent") {
+      done.current?.focus();
+      track("demo_form_submit");
+    }
     if (state.status === "invalid") {
       const first = ORDER.find((f) => state.errors[f]);
       if (first) form.current?.querySelector<HTMLElement>(`[name="${first}"]`)?.focus();
@@ -40,9 +49,9 @@ export function EnquiryForm({ whatsApp, call }: { whatsApp: string | null; call:
   if (state.status === "sent") {
     return (
       <div className="ef-done" role="status">
-        <h2 ref={done} tabIndex={-1}>Got it. We&apos;ll be in touch soon.</h2>
+        <h2 ref={done} tabIndex={-1}>We&apos;ve received your request.</h2>
         <p>
-          We will contact you to set up your free pilot account. We reply within {REPLY_PROMISE.within}, on WhatsApp or by phone, the way you chose.
+          We&apos;ll WhatsApp or call you within {REPLY_PROMISE.within}, the way you chose. After the demo, we set up your free pilot account.
         </p>
         {whatsApp ? (
           <a className="lp-pill lp-pill-ink" href={whatsApp} target="_blank" rel="noopener noreferrer">
@@ -61,7 +70,7 @@ export function EnquiryForm({ whatsApp, call }: { whatsApp: string | null; call:
     errors[f] ? <p id={`ef-${f}-err`} className="ef-err">{errors[f]}</p> : null;
 
   return (
-    <form ref={form} action={action} className="ef" noValidate>
+    <form ref={form} action={action} onFocus={onFirstFocus} className="ef" noValidate>
       {state.status === "stale" ? (
         <div className="ef-alert" role="alert">
           <p>This page was updated while it was open, so your details were not sent. Reload the page and send them again.</p>
