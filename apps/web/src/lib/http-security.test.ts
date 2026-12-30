@@ -17,6 +17,17 @@ describe("crash reporter in the CSP", () => {
   });
 });
 
+describe("Google Analytics in the CSP", () => {
+  it("allows Google only on the public pages, and only with a measurement ID", () => {
+    vi.stubEnv("NEXT_PUBLIC_GA_ID", "G-ABC1234567");
+    expect(contentSecurityPolicy()).toContain("script-src 'self' 'unsafe-inline' https://www.googletagmanager.com;");
+    expect(contentSecurityPolicy()).toContain("https://*.google-analytics.com");
+    expect(contentSecurityPolicy("nonce")).not.toContain("google");
+    vi.stubEnv("NEXT_PUBLIC_GA_ID", "");
+    expect(contentSecurityPolicy()).not.toContain("google");
+  });
+});
+
 describe("production transport and sessions", () => {
   it("requires HTTPS and sets server-only auth cookie flags", () => {
     vi.stubEnv("NODE_ENV", "production");
