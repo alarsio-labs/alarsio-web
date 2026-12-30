@@ -423,7 +423,7 @@ role cards, five steps beside the honest-sync card, a sample-site heatmap, four 
 rows and a closing call to action, inside a header with a full-screen menu and a four-column footer.
 `/download` explains installing the pilot APK. The main button, "Book a demo", goes to `/demo`: a four-question
 enquiry form (name, mobile, city, active sites; company and contact way optional) that emails `ENQUIRY_TO_EMAIL`
-and stores nothing. "Start free pilot" stays as the second button and goes to the existing sign-up. It owns no
+and stores nothing. There is no public sign-up: pilot accounts are set up after a demo, and only invite links open `/sign-up`. It owns no
 table and reads no data; a signed-in visitor goes to `/dashboard` as before. Every claim on it is a row
 above, and it quotes no prices; mock and heatmap figures are labelled sample data. Under reduced motion or
 without JavaScript it is a still, complete page. `lib/landing/content.test.ts` proves the copy rules and

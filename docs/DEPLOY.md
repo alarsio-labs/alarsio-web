@@ -78,7 +78,8 @@ Take a backup before any push that changes a table with data in it.
 - [ ] **Custom SMTP**: the organisation's own mailbox, the same one the web app uses for invite emails, so
       verification and invites come from one address. Host, port, user, password and sender go in the
       dashboard only. Send a test email from the dashboard and check it arrives and is not in spam.
-- [ ] Email provider sign-in only. Phone OTP stays off (ADR-004). Leave sign-ups on: a new owner signs up, verifies, then creates the
+- [ ] Email provider sign-in only. Phone OTP stays off (ADR-004). Leave sign-ups on, because invited people sign up. For a pilot owner, after the demo: Authentication, Users,
+      **Add user** (email, temporary password, Auto Confirm). They sign in and create the
       organisation through `create_organization`.
 - [ ] Minimum password length 12. Enable secure password changes and breached-password blocking where the hosting plan supports it. Apply the same values in an ignored local Auth config when running local end-to-end checks.
 - [ ] For ADR-069, verify the Auth schema and grants from staging first. From two signed-in clients, repeat the password, remove a test avatar, and delete a non-sole-owner account. Verify both sessions stop refreshing, the old JWT cannot create an organisation or read the profile, and the old email and phone are clear. Confirm a sole owner keeps their avatar and memberships.

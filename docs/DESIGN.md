@@ -71,7 +71,7 @@ are unchanged.
 
 Sections, top to bottom (`app/page.tsx`, words in `lib/landing/content.ts`, styles in `app/home.css`):
 
-1. **Hero** (cream): eyebrow, an Anton H1 that says what the product does, a lede, **Book a demo** and
+1. **Hero** (cream): eyebrow, an Anton H1 that says what the product does, a lede, **Book a free demo** and
    **Download Android app**, "Free during the pilot · No card needed". There is no public sign-up link: owners
    are approved by hand after a demo call (7 Dec 2026); "Sign in" is for existing users. Beside it the two screen mocks.
    The H1 is 64 px at most with a line height of 1.02, balanced so it takes four or five lines, not seven.
@@ -86,7 +86,7 @@ Sections, top to bottom (`app/page.tsx`, words in `lib/landing/content.ts`, styl
 3. **Problem** (loam): three numbered cards, "Problem 01 ·". No figures.
 4. **Features** `#features` (cream): six numbered cards, each with its role and phone or web.
 5. **Roles** `#roles` (loam): four cards (Owner, Project manager, Supervisor, Accountant) with where they
-   work, what they do, what they see, and one pill each: Start free pilot, Get the app or Sign in.
+   work, what they do, what they see, and one pill each: Book a free demo, Get the app or Sign in.
 6. **How it works** `#how` (cream): five numbered steps; beside them a loam card "We never say sent until
    it's sent" with the phone's four status words in order and the approved day-record slip.
 7. **Heatmap** (paper): one sample site, 26 weeks, one square per day, four levels of red by share of the
@@ -94,7 +94,7 @@ Sections, top to bottom (`app/page.tsx`, words in `lib/landing/content.ts`, styl
    week. Data is generated in `lib/landing/sample-site.ts`, fixed, and captioned "Sample site, sample data".
 8. **Your data** (loam): four guarantees, each true in the schema today.
 9. **FAQ** `#faq` (cream): eight `<details>` rows beside a short heading and a Contact link.
-10. **Closing CTA** (red): ink pill (Book a demo) and line pill (Download Android app). Then the site footer.
+10. **Closing CTA** (red): ink pill (Book a free demo) and line pill (Download Android app). Then the site footer.
 
 **Screen mocks** (`components/landing/screen-mocks.tsx`): the phone Today screen and the web Overview drawn
 in HTML and CSS with the apps' own labels and status words and sample sites. Each is one `role="img"` with
@@ -111,7 +111,7 @@ numbers until the pilot produces real ones; sample figures are always labelled a
 
 ## 2b · Sign-in pages, v3 (warm glass)
 
-Sign in, Create account, Check email, Link expired, Forgot password, Set a new password and the invite
+Sign in, Create account (invite links only), Check email, Link expired, Forgot password, Set a new password and the invite
 page (`app/(auth)`). Chosen by Manish on 7 Nov 2026 from five mocks: the glass card and type of option A,
 the phone of option D and the wordmark of option C. It replaces the loam panel with the site-grid canvas.
 
@@ -119,14 +119,15 @@ the phone of option D and the wordmark of option C. It replaces the loam panel w
   480 px), Instrument Sans for text (16 px body and inputs, 14 px labels, 13 px hints), Archivo 800 at
   125% width, upper case, for the wordmark (22 px), with "SIO" in red. Labels are sentence case, not mono.
 - **Ground.** Warm cream `#F7EFE6` under three soft peach glows. Each page tints the glow a little through
-  its tone: warm (sign in), fresh (create account), mail (check email), alert (link expired, bad invite),
+  its tone: warm (sign in), mail (check email), alert (link expired, bad invite),
   key (passwords), invite.
 - **Layout** (`components/auth/scene.tsx`). From 960 px: a picture on the left and the card on the right.
   Below that the picture goes and a small header sits above the card, different on each page: a "Works with
-  no signal" chip (sign in), a three-step strip with step 1 lit (create account), a floating envelope
+  no signal" chip (sign in), an envelope-house (create account), a floating envelope
   (check email), an amber clock (link expired), a key or a lock (passwords), an envelope-house (invite).
 - **Pictures** (`components/auth/visuals.tsx`, all sample data, hidden from screen readers): the phone's
-  Today screen (sign in), the three steps to a pilot (create account), an inbox with the email arriving
+  Today screen (sign in), the invitation
+  with the roles (create account), an inbox with the email arriving
   (check email), a torn old link beside a new one (link expired), a key or lock (passwords), the invitation
   with the roles (invite).
 - **Links under the scene** (`.sx-sitelinks` in `app/(auth)/layout.tsx`): "Download app" and "Contact"
