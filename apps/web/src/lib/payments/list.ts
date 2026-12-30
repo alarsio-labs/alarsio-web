@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { readAll } from "@/lib/app/read-all";
 import { matchesText } from "@/lib/app/search";
 import type { ListFilters } from "@/lib/list/state";
 import { isSiteRow, rows } from "@/lib/reports/rows";
@@ -8,6 +9,8 @@ import { isPartyRow, isPaymentRow, type PaymentRow } from "./rows";
 // signed-in user, so RLS decides what comes back.
 
 export const PAYMENT_LIMIT = 500;
+// A search reads this far back, then shows the newest PAYMENT_LIMIT matches.
+const SEARCH_LIMIT = 10_000;
 export const PAYMENT_SORTS = ["when", "site", "party", "amount"] as const;
 
 export const paymentSortValues = (siteName: Map<string, string>, partyName: Map<string, string>) => ({
@@ -33,10 +36,12 @@ export async function readPaymentList(supabase: SupabaseClient, orgId: string, f
     if (filters.to) query = query.lte("requested_at", `${filters.to}T23:59:59.999999+05:30`);
     return query;
   };
+  // The search matches party and site names, so it is done here, over more than one page.
+  const limit = filters.q ? SEARCH_LIMIT : PAYMENT_LIMIT;
   const [pendingRead, decidedRead, partyRead, siteRead] = await Promise.all([
-    requests().eq("status", "pending").order("requested_at").limit(PAYMENT_LIMIT),
-    requests().neq("status", "pending").order("requested_at", { ascending: false }).limit(PAYMENT_LIMIT),
-    supabase.from("parties").select("id, name").eq("org_id", orgId).order("name"),
+    readAll((a, b) => requests().eq("status", "pending").order("requested_at").order("id").range(a, b), limit),
+    readAll((a, b) => requests().neq("status", "pending").order("requested_at", { ascending: false }).order("id").range(a, b), limit),
+    readAll((a, b) => supabase.from("parties").select("id, name").eq("org_id", orgId).order("name").order("id").range(a, b)),
     supabase.from("site_directory").select("id, name, status").eq("org_id", orgId).order("name")
   ]);
 
@@ -48,15 +53,17 @@ export async function readPaymentList(supabase: SupabaseClient, orgId: string, f
   const decided = rows(decidedRead.data, isPaymentRow);
   const found = (r: PaymentRow) => matchesText(filters.q, r.note, partyName.get(r.party_id), siteName.get(r.site_id));
 
+  const matches = decided.filter(found);
+
   return {
     pending: pending.filter(found),
-    decided: decided.filter(found),
+    decided: matches.slice(0, PAYMENT_LIMIT),
     parties,
     sites,
     partyName,
     siteName,
     dropped: (pendingRead.data?.length ?? 0) + (decidedRead.data?.length ?? 0) - pending.length - decided.length,
-    capped: (decidedRead.data?.length ?? 0) >= PAYMENT_LIMIT,
+    capped: matches.length > PAYMENT_LIMIT || (decidedRead.data?.length ?? 0) >= limit,
     pendingFailed: Boolean(pendingRead.error),
     decidedFailed: Boolean(decidedRead.error)
   };
