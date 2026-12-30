@@ -132,8 +132,8 @@ export const FAQ: { q: string; a: string }[] = [
   { q: "Can I take my data out?", a: "Yes. The owner can download all of the company's data as CSV files at any time, and wage summaries export to CSV and Excel." }
 ];
 
-// The pricing page. No price figure: the pilot is free, and any later fee is agreed in writing
-// (Terms, "Fees"). The comparison rows state only what the product does today.
+// The pricing page. The pilot is free, and any later fee is agreed in writing (Terms, "Fees"). The
+// only figure is the illustrative one in the FAQ. The comparison rows state only what the product does today.
 export const PRICING = {
   eyebrow: "Pricing",
   title: "Free during the pilot. Any fee is agreed in writing first.",
@@ -155,9 +155,16 @@ export const PRICING = {
     note: "Paper and Excel cost nothing, and everyone knows them. Alarsio is free during the pilot."
   },
   faq: [
-    { q: "What will it cost after the pilot?", a: "We agree the price with you on the demo call. Nothing is charged until you have agreed it in writing." },
-    { q: "What about cancelling and refunds?", a: "Nothing is charged during the pilot, so there is nothing to refund. If a fee is agreed later, its cancellation and refund terms go in the same written agreement. You can download your data and ask us to delete your account at any time." },
-    { q: "Do I need a card to try it?", a: "No. We create your account after the demo call, and you pay nothing during the pilot." }
+    { q: "What does the free pilot include?", a: "The whole app: attendance and its approval, daily reports, materials, wage summaries and data export. No card needed." },
+    { q: "When does billing start?", a: "Only after the pilot ends and we both agree in writing. It never starts automatically." },
+    { q: "What will it cost after the pilot?", a: "Illustrative: ₹999 per active site per month, so 5 active sites would be ₹4,995 a month. This is an example, not a quote. The exact fee is agreed in writing, based on your number of active sites." },
+    { q: "Is GST included?", a: "No. The illustrative figure above excludes GST. 18% GST is extra, as applicable." },
+    { q: "What about cancelling and refunds?", a: "There is no lock-in during the pilot, and nothing is charged, so there is nothing to refund. If you move to a paid plan, its cancellation and refund terms go in the same written agreement." },
+    {
+      q: "Can I export or delete my data?",
+      a: "Yes. The owner can download attendance, wage and other company records as CSV files at any time, and open them in Excel. You can ask us to delete your account. Company records stay after one person's account is deleted; to close the whole company, write to us.",
+      link: { href: "/delete-account", label: "Delete your account" }
+    }
   ]
 };
 

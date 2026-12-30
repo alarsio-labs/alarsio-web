@@ -24,8 +24,8 @@ describe("Hindi page content", () => {
     for (const s of strings([HI_CTA, HI_HOME, HI_PRICING, HI_DOWNLOAD, HI_CONTACT])) expect(s.trim()).not.toBe("");
   });
 
-  it("states no price: the pilot is free and a fee is agreed in writing", () => {
-    for (const s of strings([HI_HOME, HI_PRICING, HI_CTA])) expect(s).not.toMatch(/₹|\bRs\.?\s?\d|रुपये|रु\.|\d{3,}/);
+  it("states no price outside the pricing FAQ: the pilot is free and a fee is agreed in writing", () => {
+    for (const s of strings([HI_HOME, { ...HI_PRICING, faq: [] }, HI_CTA])) expect(s).not.toMatch(/₹|\bRs\.?\s?\d|रुपये|रु\.|\d{3,}/);
   });
 
   it("keeps every link on a Hindi page or a page that stays English only", () => {

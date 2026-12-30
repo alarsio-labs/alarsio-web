@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CTA, DAY_RECORD, FAQ, FEATURES, HEATMAP, HERO, MARQUEE, PRICING, PROBLEMS, ROLES, STEPS, TRUST } from "./content";
+import { HI_PRICING } from "./content-hi";
 
 const ALL = { HERO, MARQUEE, PROBLEMS, FEATURES, ROLES, STEPS, DAY_RECORD, HEATMAP, TRUST, FAQ, PRICING, CTA };
 
@@ -45,11 +46,20 @@ describe("home page content", () => {
     expect(HEATMAP.caption.toLowerCase()).toContain("sample");
   });
 
-  it("makes no audit-log claim, never claims a record is submitted, and quotes no price", () => {
+  it("makes no audit-log claim, never claims a record is submitted, and quotes no price outside the pricing FAQ", () => {
     const words = JSON.stringify(ALL).toLowerCase();
     expect(words).not.toContain("audit log");
     expect(words).not.toContain("submitted");
-    expect(words).not.toMatch(/₹|rs\.|per month|\/month/);
+    const unpriced = JSON.stringify({ ...ALL, PRICING: { ...PRICING, faq: [] } }).toLowerCase();
+    expect(unpriced).not.toMatch(/₹|rs\.|per month|\/month/);
+  });
+
+  it("asks the same six pricing questions in both languages, and labels the figure", () => {
+    expect(PRICING.faq).toHaveLength(6);
+    expect(HI_PRICING.faq).toHaveLength(6);
+    for (const [faq, label] of [[PRICING.faq, "Illustrative"], [HI_PRICING.faq, "उदाहरण"]] as const) {
+      for (const f of faq.filter((x) => x.a.includes("₹"))) expect(f.a).toContain(label);
+    }
   });
 
   it("fills every cell of the pricing comparison and asks no home question again", () => {
