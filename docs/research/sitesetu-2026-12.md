@@ -172,7 +172,7 @@ There are no dates. A phase starts only when the previous phase's exit check is 
 **Exit check:** one real supervisor uses the app for several working days, and the owner sees that data on Today without calling anyone.
 
 ### Phase 1 · Decide the scope
-- **All three:** agree ADR-085 "Money control scope" (prompt: `docs/prompts/money-control-adr.md`). It decides:
+- **All three:** agree ADR-085 "Money control scope". It decides:
   - whether the party ledger and payment requests become a narrow module or an extension of the cash book, and who owns it;
   - the permissions model without new roles;
   - DPR targets and their link to BOQ;

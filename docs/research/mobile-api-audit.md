@@ -167,6 +167,6 @@ supervisor (`can_record_on_site`). Advances and cash also allow owners and accou
 ## Not covered
 
 - No live calls against production. RLS was read from migrations, not run as each role.
-- The "supervisor sees no sites" problem (`docs/prompts/supervisor-sites-not-syncing.md`) is
+- The "supervisor sees no sites" problem is
   another session's task. Nothing in the pull code here explains it: the view, filters and
   parsers match the schema. Likely causes are data (no `site_assignments` row, site not approved).
