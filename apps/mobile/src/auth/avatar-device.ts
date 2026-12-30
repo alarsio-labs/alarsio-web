@@ -9,6 +9,7 @@ import * as ImagePicker from 'expo-image-picker';
 
 import { discardPickerCache, readDeviceFile, removeDeviceFile, storeDeviceFile } from '../db/device-files';
 import { openAppDb } from '../lib/app-db';
+import { timeoutFetch } from '../lib/timeout-fetch';
 import { AVATAR_BUCKET, avatarPath, type AvatarFiles, type AvatarPick, type AvatarRemote } from './avatar';
 
 export const AVATAR_SIDE = 512;
@@ -64,7 +65,7 @@ export const expoAvatarFiles: AvatarFiles = {
   async download(url, userId) {
     // Hold this session's connection across the fetch. A sign-out closes it.
     const db = await openAppDb();
-    const response = await fetch(url);
+    const response = await timeoutFetch(url);
     if (!response.ok) throw new Error('Could not download the profile photo.');
     const bytes = new Uint8Array(await response.arrayBuffer());
     if (bytes.length === 0 || bytes.length > 512 * 1024) throw new Error('Invalid profile photo size.');

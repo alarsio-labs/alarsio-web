@@ -11,6 +11,7 @@ import * as Crypto from 'expo-crypto';
 import * as SecureStore from 'expo-secure-store';
 
 import type { PublicConfig } from '../config/public-config';
+import { timeoutFetch } from './timeout-fetch';
 
 const SESSION_FORMAT = 'gcm:';
 const sessionKeyName = (key: string) => `${key}.gcm-key`;
@@ -101,6 +102,7 @@ let client: AlarsioClient | null = null;
 export function getSupabase(config: PublicConfig, beforeSessionRead?: () => Promise<void>): AlarsioClient {
   if (!client) {
     client = createClient<Database>(config.supabaseUrl, config.supabasePublishableKey, {
+      global: { fetch: timeoutFetch },
       auth: {
         storage: {
           async getItem(key: string) {
