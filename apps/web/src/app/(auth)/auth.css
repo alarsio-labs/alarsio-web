@@ -23,8 +23,7 @@
     radial-gradient(30% 30% at 70% 15%, var(--sx-glow-3) 0%, transparent 70%);
   transition: filter 0.6s var(--sx-ease);
 }
-/* Each page tints the glow a little: fresh for sign-up, cool for mail, amber for an expired link. */
-.sx:has(.sx-tone-fresh)::before { filter: hue-rotate(-12deg) saturate(1.05); }
+/* Each page tints the glow a little: cool for mail, amber for an expired link. */
 .sx:has(.sx-tone-mail)::before { filter: hue-rotate(-24deg) saturate(0.9); }
 .sx:has(.sx-tone-alert)::before { filter: hue-rotate(10deg) saturate(1.15); }
 .sx:has(.sx-tone-key)::before, .sx:has(.sx-tone-invite)::before { filter: saturate(0.85); }
@@ -184,13 +183,6 @@
 @media (min-width: 960px) { .sx-mtop { display: none; } }
 .sx-mchip { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px; background: rgba(255, 255, 255, 0.7); border: 1px solid #fff; font-size: 13px; font-weight: 600; color: #5b4f45; }
 .sx-mchip i, .sx-float i { width: 9px; height: 9px; border-radius: 50%; background: #2E9E5B; animation: sx-pulse 2s infinite; flex: none; }
-.sx-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; width: 100%; margin: 0; padding: 0; list-style: none; }
-.sx-steps li { display: grid; justify-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--sx-faint); position: relative; }
-.sx-steps li span { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: rgba(255, 255, 255, 0.7); border: 1px solid var(--sx-line); font-size: 13px; }
-.sx-steps li:not(:last-child)::after { content: ""; position: absolute; top: 15px; left: calc(50% + 20px); right: calc(-50% + 20px); height: 2px; border-radius: 2px; background: var(--sx-line); }
-.sx-steps li[data-state="now"] { color: var(--sx-ink); }
-.sx-steps li[data-state="now"] span { background: var(--sx-red); border-color: var(--sx-red); color: #fff; box-shadow: 0 0 0 5px rgba(229, 64, 47, 0.15); }
-.sx-steps li[data-state="done"] span { background: var(--sx-ink); border-color: var(--sx-ink); color: #fff; }
 .sx-badge { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 22px; background: #fff; box-shadow: 0 16px 36px -18px rgba(120, 60, 30, 0.55); }
 .sx-badge svg { width: 30px; height: 30px; fill: none; stroke: var(--sx-red); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .sx-badge-mail { animation: sx-float 5s ease-in-out infinite; }
@@ -236,22 +228,6 @@
 .sx-mail-av { display: grid; place-items: center; flex: none; width: 30px; height: 30px; border-radius: 50%; background: var(--sx-red); color: #fff; font-weight: 700; }
 .sx-mail-av-2 { background: #8a7d72; }
 
-.sx-path { align-content: center; justify-items: center; gap: 18px; }
-.sx-path > * { position: relative; width: min(380px, 80%); }
-.sx-path-kicker { margin: 0; font-size: 13px; font-weight: 600; color: var(--sx-mute); }
-.sx-path ol { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
-.sx-path li { display: flex; gap: 14px; align-items: center; padding: 16px 18px; border-radius: 20px; background: rgba(255, 255, 255, 0.6); border: 1px solid #fff; animation: sx-in 0.6s var(--sx-ease) both; }
-.sx-path li:nth-child(2) { animation-delay: 0.1s; margin-left: 24px; }
-.sx-path li:nth-child(3) { animation-delay: 0.2s; margin-left: 8px; }
-.sx-path li b { display: block; font-size: 15px; }
-.sx-path li small { color: var(--sx-mute); font-size: 13px; }
-.sx-path-n { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 50%; background: #fff; border: 1px solid var(--sx-line); font-weight: 700; }
-.sx-path-now { background: #fff !important; box-shadow: 0 20px 40px -24px rgba(120, 60, 30, 0.5); }
-.sx-path-now .sx-path-n { background: var(--sx-red); border-color: var(--sx-red); color: #fff; }
-.sx-path-card { display: flex; gap: 12px; align-items: center; padding: 14px 16px; border-radius: 18px; background: var(--sx-loam); color: #efe8de; }
-.sx-path-card b { display: block; font-size: 14px; }
-.sx-path-card small { color: #c9b9a8; font-size: 13px; }
-.sx-path-ic { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 12px; background: #3a2c20; font-weight: 700; }
 
 .sx-ticket-stage { align-content: center; gap: 0; }
 .sx-ticket { position: relative; display: grid; gap: 4px; width: min(340px, 78%); padding: 22px 24px; border-radius: 22px; background: #fff; box-shadow: 0 30px 60px -30px rgba(40, 25, 10, 0.45); }

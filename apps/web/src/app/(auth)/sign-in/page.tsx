@@ -19,17 +19,17 @@ export default async function SignInPage({
   const params = await searchParams;
   const next = safeNextPath(params.next);
   const error = messageFor(params.error);
-  const signUpHref = next === "/dashboard" ? "/sign-up" : `/sign-up?next=${encodeURIComponent(next)}`;
   const invited = next.startsWith("/invite/");
 
   return (
     <AuthScene tone="warm" visual={<TodayVisual />} mobileTop={<StatusChip />}>
       <AuthTitle
         title={invited ? "Sign in to join" : "Sign in"}
-        sub={invited ? "Sign in, and you come straight back to your invite." : "Welcome back. Use the email your invite came to."}
+        sub={invited ? "Sign in, and you come straight back to your invite." : "For pilot users. Use the email your account was set up with."}
       />
       {error && <AuthNotice kind="error">{error}</AuthNotice>}
-      <GoogleButton next={next} />
+      {/* Invite only: on a plain sign-in, Google would create an account for anyone. */}
+      {invited && <GoogleButton next={next} />}
       <form action={signIn}>
         <input type="hidden" name="next" value={next} />
         <AuthField label="Email" name="email" type="email" autoComplete="email" inputMode="email" placeholder="you@company.in" required />
@@ -41,7 +41,11 @@ export default async function SignInPage({
       </form>
       <AuthFoot>
         <p>
-          New to Alarsio? <PendingLink href={signUpHref}>Create an account</PendingLink>
+          {invited ? (
+            <>New to Alarsio? <PendingLink href={`/sign-up?next=${encodeURIComponent(next)}`}>Create an account</PendingLink></>
+          ) : (
+            <>Don&apos;t have an account yet? Accounts are set up during pilot onboarding — <PendingLink href="/demo">book a free demo</PendingLink>.</>
+          )}
         </p>
       </AuthFoot>
     </AuthScene>
