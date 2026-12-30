@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ApkCheck } from "@/components/site/apk-check";
 import { ClosingCta } from "@/components/site/closing-cta";
 import { Eyebrow } from "@/components/site/eyebrow";
 import { PageHero } from "@/components/site/page-hero";
 import { HI_CTA, HI_DOWNLOAD } from "@/lib/landing/content-hi";
 import { CONTACT_WHATSAPP, SUPPORT_EMAIL, whatsAppHref } from "@/lib/site/contact";
-import { APK_URL, PILOT_APK, PILOT_APK_URL } from "@/lib/site/download";
+import { APK_URL, PILOT_APK, PILOT_APK_URL, PILOT_RELEASE_URL } from "@/lib/site/download";
 import { pageMetadata } from "@/lib/site/seo";
 
 export const metadata: Metadata = pageMetadata({
@@ -36,14 +37,21 @@ export default function HindiDownload() {
             <Link href="/hi/contact" className="lp-pill lp-pill-red">{d.contact}</Link>
           )}
         </div>
+        {APK_URL ? d.notes.map((note) => <p key={note} className="dl-note">{note}</p>) : null}
         {APK_URL === PILOT_APK_URL ? <p className="hm-note">संस्करण {PILOT_APK.version} · {PILOT_APK.built} · {SIZE_MB} MB · सिर्फ़ एंड्रॉयड</p> : null}
+        {APK_URL === PILOT_APK_URL ? <ApkCheck sha256={PILOT_APK.sha256} releaseUrl={PILOT_RELEASE_URL} labels={d.check} /> : null}
+        {/* The code opens the English page, so the caption says so. */}
+        <figure className="dl-qr">
+          <div className="dl-qr-img" role="img" aria-label="alarsio.com/download खोलने वाला QR कोड" />
+          <figcaption>{d.qr}</figcaption>
+        </figure>
       </PageHero>
 
       <section className="hm-band hm-paper" aria-labelledby="install">
         <div className="hm-wrap">
-          <Eyebrow>तीन चरण</Eyebrow>
+          <Eyebrow>चार चरण</Eyebrow>
           <h2 id="install" className="lp-display hm-h2">{d.title2}</h2>
-          <ol className="hm-grid hm-grid-3">
+          <ol className="hm-grid hm-grid-4">
             {d.steps.map((s, i) => (
               <li key={s.title} className="hm-card hm-rev">
                 <p className="hm-num">चरण {n(i)}</p>

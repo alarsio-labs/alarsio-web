@@ -128,7 +128,7 @@ export const FAQ: { q: string; a: string }[] = [
   { q: "Can I bring my worker list from Excel?", a: "Yes. Save the sheet as a CSV file and import it on the Workers page. A template file shows the columns." },
   { q: "What does it cost?", a: "It is free during the pilot, and no card is needed to start. You can download all of your company's data at any time." },
   { q: "How do I get an account?", a: "Book a free demo. Accounts are created during assisted pilot onboarding after the demo: we check your company, create your account and set up your first site with you. Sign in is for people we have already set up." },
-  { q: "Is it in Hindi?", a: "Partly. This website has Hindi pages for Home, Pricing, Download and Contact. The app's Hindi is in the newest build, and the pilot file on the Download page may still be English only. Tell us which language your supervisors need." },
+  { q: "Is it in Hindi?", a: "Mostly. This website has Hindi pages for Home, Pricing, Download and Contact. The Android app's screens are in Hindi and English; some error messages, such as sign-in, are in English. Tell us which language your supervisors need." },
   { q: "Can I take my data out?", a: "Yes. The owner can download all of the company's data as CSV files at any time, and wage summaries export to CSV and Excel." }
 ];
 

@@ -9,7 +9,7 @@ export const PAGES: Entry[] = [
   { path: "", changeFrequency: "monthly", priority: 1, updated: "2026-12-07" },
   { path: "/demo", changeFrequency: "monthly", priority: 0.9, updated: "2026-12-07" },
   { path: "/pricing", changeFrequency: "monthly", priority: 0.9, updated: "2026-12-30" },
-  { path: "/download", changeFrequency: "monthly", priority: 0.8, updated: "2026-12-07" },
+  { path: "/download", changeFrequency: "monthly", priority: 0.8, updated: "2026-12-30" },
   { path: "/about", changeFrequency: "yearly", priority: 0.6, updated: "2026-12-07" },
   { path: "/contact", changeFrequency: "yearly", priority: 0.5, updated: "2026-12-07" },
   { path: "/privacy", changeFrequency: "yearly", priority: 0.3, updated: "2026-12-06" },
@@ -18,7 +18,7 @@ export const PAGES: Entry[] = [
   ...GUIDES.map((g): Entry => ({ path: `/resources/${g.slug}`, changeFrequency: "monthly", priority: 0.6, updated: g.updated })),
   { path: "/hi", changeFrequency: "monthly", priority: 0.7, updated: "2026-12-07" },
   { path: "/hi/pricing", changeFrequency: "monthly", priority: 0.6, updated: "2026-12-30" },
-  { path: "/hi/download", changeFrequency: "monthly", priority: 0.6, updated: "2026-12-07" },
+  { path: "/hi/download", changeFrequency: "monthly", priority: 0.6, updated: "2026-12-30" },
   { path: "/hi/contact", changeFrequency: "yearly", priority: 0.4, updated: "2026-12-07" },
   { path: "/delete-account", changeFrequency: "yearly", priority: 0.3, updated: "2026-11-06" }
 ];

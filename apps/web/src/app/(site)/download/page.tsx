@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import { pageMetadata } from "@/lib/site/seo";
 import Link from "next/link";
+import { ApkCheck } from "@/components/site/apk-check";
 import { ClosingCta } from "@/components/site/closing-cta";
 import { Eyebrow } from "@/components/site/eyebrow";
 import { PageHero } from "@/components/site/page-hero";
 import { CONTACT_WHATSAPP, SUPPORT_EMAIL, whatsAppHref } from "@/lib/site/contact";
-import { APK_URL, PILOT_APK, PILOT_APK_URL, apkFacts } from "@/lib/site/download";
+import { APK_URL, PILOT_APK, PILOT_APK_URL, PILOT_RELEASE_URL, apkFacts } from "@/lib/site/download";
 
 export const metadata: Metadata = pageMetadata({
   path: "/download",
@@ -16,9 +17,10 @@ export const metadata: Metadata = pageMetadata({
 const SIZE_MB = Math.round(PILOT_APK.bytes / 1_000_000);
 
 const STEPS = [
-  { title: "Download the app", body: `Tap the button on your Android phone. The file is about ${SIZE_MB} MB, so use Wi-Fi if you can.` },
-  { title: "Allow the install", body: "Android asks whether to allow apps from this source. Allow it once for your browser, then tap Install." },
-  { title: "Sign in", body: "Open Alarsio and sign in with the email and password from the invite your owner sent you. Your sites download while you have signal." }
+  { title: "Download", body: `Tap “Download for Android” on your phone. The file is about ${SIZE_MB} MB, so use Wi-Fi if you can.` },
+  { title: "Allow your browser", body: "Android asks before it installs from your browser. Tap Settings and turn on “Allow from this source”." },
+  { title: "Install", body: "Go back to the file and tap Install." },
+  { title: "Open and sign in", body: "Use the email and password from your owner’s invite. Your sites download while you have signal." }
 ];
 
 const n = (i: number) => String(i + 1).padStart(2, "0");
@@ -44,7 +46,7 @@ export default function DownloadPage() {
           {APK_URL ? (
             <>
               <a href={APK_URL} className="lp-pill lp-pill-red">Download for Android</a>
-              <a href="/sign-in" className="lp-pill lp-pill-line">Use the web app instead</a>
+              <a href="/sign-in" className="lp-pill lp-pill-line">Open web app</a>
             </>
           ) : whatsApp ? (
             <a href={whatsApp} className="lp-pill lp-pill-red" target="_blank" rel="noopener noreferrer">Ask on WhatsApp</a>
@@ -52,8 +54,29 @@ export default function DownloadPage() {
             <Link href="/contact" className="lp-pill lp-pill-red">Contact us</Link>
           )}
         </div>
+        {APK_URL ? (
+          <>
+            <p className="dl-note">The web app needs no install, but it needs internet. Check-in and the daily report need the Android app.</p>
+            <p className="dl-note">Android may warn about an unknown source. This pilot app is not on the Play Store yet.</p>
+            <p className="dl-note">App screens are in Hindi and English. Some error messages, such as sign-in, are in English.</p>
+          </>
+        ) : null}
         {/* Only for the build these facts describe: a link set through NEXT_PUBLIC_APK_URL may be another. */}
         {APK_URL === PILOT_APK_URL ? <p className="hm-note">{apkFacts(PILOT_APK)} · Android only</p> : null}
+        {APK_URL === PILOT_APK_URL ? (
+          <ApkCheck
+            sha256={PILOT_APK.sha256}
+            releaseUrl={PILOT_RELEASE_URL}
+            labels={{
+              summary: "Check the file",
+              note: "This SHA-256 checksum should match the one on our",
+              release: "GitHub release page",
+              after: ".",
+              copy: "Copy checksum",
+              copied: "Copied"
+            }}
+          />
+        ) : null}
         {/* On a desktop screen: scan to open this page on a phone. A phone visitor is already on one. */}
         <figure className="dl-qr">
           <div className="dl-qr-img" role="img" aria-label="QR code that opens alarsio.com/download" />
@@ -63,9 +86,9 @@ export default function DownloadPage() {
 
       <section className="hm-band hm-paper" aria-labelledby="install">
         <div className="hm-wrap">
-          <Eyebrow>Three steps</Eyebrow>
+          <Eyebrow>Four steps</Eyebrow>
           <h2 id="install" className="lp-display hm-h2">Install it.</h2>
-          <ol className="hm-grid hm-grid-3">
+          <ol className="hm-grid hm-grid-4">
             {STEPS.map((s, i) => (
               <li key={s.title} className="hm-card hm-rev">
                 <p className="hm-num">Step {n(i)}</p>
