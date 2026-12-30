@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { FEATURES, PRICING, PROBLEMS, STEPS } from "./content";
-import { HI_CONTACT, HI_CTA, HI_DOWNLOAD, HI_HOME, HI_PRICING } from "./content-hi";
+import { FEATURES, PILOT, PRICING, PROBLEMS, STEPS } from "./content";
+import { HI_CONTACT, HI_CTA, HI_DOWNLOAD, HI_HOME, HI_PILOT, HI_PRICING } from "./content-hi";
 
 const strings = (v: unknown): string[] =>
   typeof v === "string" ? [v] : v && typeof v === "object" ? Object.values(v).flatMap(strings) : [];
@@ -10,6 +10,8 @@ describe("Hindi page content", () => {
     expect(HI_HOME.problems.items).toHaveLength(PROBLEMS.items.length);
     expect(HI_HOME.features.items).toHaveLength(FEATURES.items.length);
     expect(HI_HOME.steps.items).toHaveLength(STEPS.items.length);
+    expect(HI_PILOT.metrics).toHaveLength(PILOT.metrics.length);
+    expect(HI_PILOT.cta.href).toBe(PILOT.cta.href);
     expect(HI_PRICING.includes).toHaveLength(PRICING.includes.length);
     expect(HI_PRICING.faq).toHaveLength(PRICING.faq.length);
     expect(HI_PRICING.compare.columns).toHaveLength(PRICING.compare.columns.length);
@@ -21,11 +23,11 @@ describe("Hindi page content", () => {
   });
 
   it("has no empty text anywhere", () => {
-    for (const s of strings([HI_CTA, HI_HOME, HI_PRICING, HI_DOWNLOAD, HI_CONTACT])) expect(s.trim()).not.toBe("");
+    for (const s of strings([HI_CTA, HI_HOME, HI_PILOT, HI_PRICING, HI_DOWNLOAD, HI_CONTACT])) expect(s.trim()).not.toBe("");
   });
 
   it("states no price outside the pricing FAQ: the pilot is free and a fee is agreed in writing", () => {
-    for (const s of strings([HI_HOME, { ...HI_PRICING, faq: [] }, HI_CTA])) expect(s).not.toMatch(/₹|\bRs\.?\s?\d|रुपये|रु\.|\d{3,}/);
+    for (const s of strings([HI_HOME, HI_PILOT, { ...HI_PRICING, faq: [] }, HI_CTA])) expect(s).not.toMatch(/₹|\bRs\.?\s?\d|रुपये|रु\.|\d{3,}/);
   });
 
   it("keeps every link on a Hindi page or a page that stays English only", () => {

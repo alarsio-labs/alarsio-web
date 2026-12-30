@@ -176,3 +176,18 @@ export const CTA = {
   secondary: { label: "Sign in", href: "/sign-in" },
   download: { label: "Download Android app", href: "/download" }
 };
+
+// No results yet: this says what the pilot will measure. Real results go in pilot-proofs.ts.
+export const PILOT = {
+  eyebrow: "Early pilot",
+  title: "Pilot Program: What we measure with you",
+  body: "Alarsio is in early pilot. We don’t publish fake reviews or inflated customer counts—every screen above uses sample data. Instead, we run a focused pilot on 1–2 active sites and track four numbers together.",
+  metrics: [
+    { title: "Attendance-to-wage time", body: "Time spent at the end of a cycle turning site attendance into a clean wage sheet." },
+    { title: "Wage disputes", body: "Number of corrections or arguments over missing or wrong days." },
+    { title: "Daily report rate", body: "Percentage of working days that end with a report and photos sent in." },
+    { title: "Supervisor onboarding", body: "Time it takes a supervisor to log their first real site day on their own." }
+  ],
+  invite: "Are you an early contractor? Join the pilot and become a reference partner.",
+  cta: { label: "Become a reference partner", href: "/demo" }
+};
