@@ -4,6 +4,8 @@ import { messageFor } from "@/lib/messages";
 const db = vi.hoisted(() => ({
   calls: [] as { kind: "rpc" | "insert"; name: string; args: Record<string, unknown> }[],
   result: { error: null } as { error: { code?: string; message?: string } | null },
+  // The adjustment already stored under the form's id, read back after a duplicate insert.
+  stored: null as Record<string, unknown> | null,
   revalidated: [] as string[]
 }));
 
@@ -14,8 +16,8 @@ vi.mock("next/navigation", () => ({
     throw new Error(`REDIRECT ${url}`);
   }
 }));
-// rpc, and an insert that reads nothing back: a .select(), .update() or .delete() would
-// throw, so the tests also prove the actions make no other kind of call.
+// rpc, an insert that reads nothing back, and the one read by id after a duplicate. An
+// .update() or .delete() would throw, so the tests also prove the actions make no other call.
 vi.mock("@/lib/supabase/server", () => ({
   supabaseServer: async () => ({
     rpc: async (name: string, args: Record<string, unknown>) => {
@@ -26,7 +28,8 @@ vi.mock("@/lib/supabase/server", () => ({
       insert: async (args: Record<string, unknown>) => {
         db.calls.push({ kind: "insert", name, args });
         return db.result;
-      }
+      },
+      select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: db.stored, error: null }) }) })
     })
   })
 }));
@@ -36,6 +39,7 @@ const { addAdjustment, calculatePeriod, lockPeriod, reopenPeriod } = await impor
 const ORG = "aaaaaaaa-0000-4000-8000-000000000001";
 const PERIOD = "e1000000-0000-4000-8000-000000000001";
 const WORKER = "b1000000-0000-4000-8000-000000000001";
+const ADJUSTMENT = "ad000000-0000-4000-8000-000000000001";
 const BACK = `/wages/${PERIOD}?org=${ORG}`;
 const SAVED = `${BACK}&saved=1`;
 
@@ -47,7 +51,7 @@ const form = (fields: Record<string, string>) => {
 const period = (over: Record<string, string> = {}) => form({ org_id: ORG, period_id: PERIOD, ...over });
 const reopen = (over: Record<string, string> = {}) => period({ reason: "Late correction for site 2", ...over });
 const adjust = (over: Record<string, string> = {}) =>
-  period({ worker_id: WORKER, amount: "500", reason: "Advance recovered", ...over });
+  period({ adjustment_id: ADJUSTMENT, worker_id: WORKER, amount: "500", reason: "Advance recovered", ...over });
 
 /** What the action redirected to: every path out of an action is a redirect. */
 async function target(run: () => Promise<unknown>): Promise<string> {
@@ -71,6 +75,7 @@ beforeEach(() => {
   db.calls.length = 0;
   db.revalidated.length = 0;
   db.result = { error: null };
+  db.stored = null;
 });
 
 describe("reopenPeriod", () => {
@@ -139,6 +144,33 @@ describe("lockPeriod", () => {
 });
 
 describe("addAdjustment", () => {
+  const DUPLICATE = { code: "23505", message: "duplicate key value" };
+  const STORED = { period_id: PERIOD, worker_id: WORKER, amount: 500, reason: "Advance recovered" };
+
+  it("inserts under the id the form carries", async () => {
+    expect(await target(() => addAdjustment(adjust()))).toBe(SAVED);
+    expect(db.calls.map((c) => c.args.id)).toEqual([ADJUSTMENT]);
+  });
+
+  it("shows a second send of the same adjustment as saved", async () => {
+    db.result = { error: DUPLICATE };
+    db.stored = STORED;
+    expect(await target(() => addAdjustment(adjust()))).toBe(SAVED);
+  });
+
+  it("does not call a different adjustment under a used id saved", async () => {
+    db.result = { error: DUPLICATE };
+    for (const stored of [{ ...STORED, amount: 900 }, { ...STORED, reason: "Other" }, { ...STORED, period_id: ORG }, null]) {
+      db.stored = stored;
+      expect(await target(() => addAdjustment(adjust()))).toBe(`${BACK}&error=wage_adjustment_exists`);
+    }
+  });
+
+  it("makes no insert without a valid id", async () => {
+    expect(await target(() => addAdjustment(adjust({ adjustment_id: "1" })))).toBe(BACK);
+    expect(db.calls).toEqual([]);
+  });
+
   it("refuses an amount over 10 lakh either way and makes no insert", async () => {
     for (const amount of ["1000000.01", "-1000000.01", "2000000", "-2000000"]) {
       expect(await target(() => addAdjustment(adjust({ amount })))).toBe(`${BACK}&error=wage_amount`);
@@ -150,7 +182,8 @@ describe("addAdjustment", () => {
     for (const reason of ["", "  ", "a".repeat(501)]) {
       expect(await target(() => addAdjustment(adjust({ reason })))).toBe(`${BACK}&error=wage_reason`);
     }
-    expect(await target(() => addAdjustment(period({ worker_id: WORKER, amount: "500" })))).toBe(`${BACK}&error=wage_reason`);
+    const noReason = period({ adjustment_id: ADJUSTMENT, worker_id: WORKER, amount: "500" });
+    expect(await target(() => addAdjustment(noReason))).toBe(`${BACK}&error=wage_reason`);
     expect(db.calls).toEqual([]);
   });
 
@@ -171,14 +204,14 @@ describe("addAdjustment", () => {
     expect(db.calls).toEqual([]);
   });
 
-  it("inserts exactly the five columns, with the amount as a number and the trimmed reason", async () => {
+  it("inserts exactly the six columns, with the amount as a number and the trimmed reason", async () => {
     const extra = { status: "approved", created_by: WORKER, line_total: "9" };
     expect(await target(() => addAdjustment(adjust({ amount: " -250.50 ", reason: "  advance  ", ...extra })))).toBe(SAVED);
     expect(db.calls).toEqual([
       {
         kind: "insert",
         name: "wage_adjustments",
-        args: { org_id: ORG, period_id: PERIOD, worker_id: WORKER, amount: -250.5, reason: "advance" }
+        args: { id: ADJUSTMENT, org_id: ORG, period_id: PERIOD, worker_id: WORKER, amount: -250.5, reason: "advance" }
       }
     ]);
     expect(db.revalidated).toEqual([`/wages/${PERIOD}`]);

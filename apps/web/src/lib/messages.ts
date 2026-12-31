@@ -73,6 +73,7 @@ const MESSAGES = {
   wage_overlap: "That period overlaps another period of this organisation. A day can be paid only once.",
   wage_state: "The period is locked, has not ended yet, or a worker has payable days with no rate. Add the rate, or wait until the period is over, then try again.",
   wage_reason: "Give a reason of 1 to 500 characters.",
+  wage_adjustment_exists: "This form already saved a different adjustment. Reload the page and check before adding again.",
   wage_amount: "Enter a non-zero amount of at most 10,00,000 rupees, with up to 2 decimals. Use a minus sign to recover money.",
   wage_no_line: "That worker has no line in this period. Calculate first, and use a worker with attendance in the period.",
   wage_not_found: "That wage period was not found, or you cannot see it.",

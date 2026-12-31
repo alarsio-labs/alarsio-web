@@ -79,19 +79,35 @@ export async function reopenPeriod(form: FormData) {
 export async function addAdjustment(form: FormData) {
   const { org, period, back } = periodIds(form);
   const worker = field(form, "worker_id");
-  if (worker === null || !UUID.test(worker)) redirect(back);
+  const id = field(form, "adjustment_id");
+  if (worker === null || !UUID.test(worker) || id === null || !UUID.test(id)) redirect(back);
   const input = cleanAdjustmentInput({ amount: form.get("amount"), reason: form.get("reason") });
   if (!input.ok) redirect(`${back}&error=${input.code}`);
 
   const supabase = await supabaseServer();
   const { error } = await supabase.from("wage_adjustments").insert({
+    id,
     org_id: org,
     period_id: period,
     worker_id: worker,
     amount: input.value.amount,
     reason: input.value.reason
   });
-  if (error) redirect(`${back}&error=${wageErrorCode(error.code)}`);
+  if (error?.code === "23505") {
+    // The id is taken: the same form was sent before. It is saved only if nothing in it changed.
+    const { data } = await supabase
+      .from("wage_adjustments")
+      .select("period_id, worker_id, amount, reason")
+      .eq("id", id)
+      .maybeSingle();
+    const same =
+      data !== null &&
+      data.period_id === period &&
+      data.worker_id === worker &&
+      Number(data.amount) === input.value.amount &&
+      data.reason === input.value.reason;
+    if (!same) redirect(`${back}&error=wage_adjustment_exists`);
+  } else if (error) redirect(`${back}&error=${wageErrorCode(error.code)}`);
   revalidatePath(`/wages/${period}`);
   redirect(`${back}&saved=1`);
 }
