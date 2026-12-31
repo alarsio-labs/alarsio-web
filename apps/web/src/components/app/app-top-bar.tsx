@@ -3,7 +3,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import type { FrameNav } from "@/lib/app/nav";
-import { searchShortcut } from "@/lib/app/search-shortcut";
 import type { NameState } from "@/app/(app)/account-actions";
 import { AccountDetails } from "./account-details";
 import { LanguageSwitch } from "./language-switch";
@@ -13,6 +12,7 @@ import { Icon } from "./nav-icon";
 import { MenuSheet } from "./menu-sheet";
 import { MenuGroups, PageStrip, SectionTabs, SiteSwitch } from "./sidebar-nav";
 import { ThemeSwitch } from "./theme-switch";
+import { TopSearch } from "./top-search";
 
 // The console's top bar (docs/DESIGN.md section 5): the wordmark on a slate bar, the picked
 // site with the way back to Company, the organisation switcher and an account menu. Beside
@@ -151,12 +151,7 @@ export function AppTopBar({
             </div>
           )}
           <div className="cx-top-end">
-            {search && (
-              <Link ref={searchShortcut} href={search.path} className="cx-search" aria-label={search.label} title={search.label} aria-keyshortcuts="Control+K Meta+K">
-                <Icon name="search" />
-                <kbd className="cx-kbd" aria-hidden="true">Ctrl K</kbd>
-              </Link>
-            )}
+            {search && <TopSearch href={search.path} label={search.label} />}
             <div className="cx-org-wide">{org}</div>
             <AccountMenu email={email} name={name} updateName={updateName} signOut={signOut} org={org} />
           </div>

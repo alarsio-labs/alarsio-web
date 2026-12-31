@@ -194,6 +194,15 @@
 }
 .cx-search { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; flex: none; border-radius: 999px; color: var(--color-on-header); }
 .cx-search:hover { background: rgb(255 255 255 / 0.12); }
+.cx-search[hidden] { display: none; }
+.cx-search-form input {
+  width: 240px; height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--header-muted);
+  background: var(--color-raised); color: var(--ink); font: inherit; font-size: 16px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cx-search-form input { animation: cx-search-in 0.2s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+  @keyframes cx-search-in { from { width: 44px; opacity: 0; } }
+}
 .cx-kbd { display: none; font: inherit; font-size: 12px; padding: 0 8px; border: 1px solid var(--header-muted); border-radius: 8px; color: var(--header-muted); white-space: nowrap; }
 /* The shortcut hint, only where there is a keyboard and room on the bar. */
 @media (hover: hover) and (pointer: fine) and (min-width: 1024px) {

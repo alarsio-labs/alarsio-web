@@ -18,6 +18,7 @@ vi.mock("./account-details", () => ({
 vi.mock("./theme-switch", () => ({ ThemeSwitch: () => h("fieldset", { className: "cx-theme" }) }));
 vi.mock("./language-switch", () => ({ LanguageSwitch: () => h("fieldset", { className: "cx-theme" }) }));
 vi.mock("./menu-sheet", () => ({ MenuSheet: (p: { children?: ReactNode }) => h("dialog", null, p.children) }));
+vi.mock("./top-search", () => ({ TopSearch: (p: { href: string }) => h("a", { href: p.href, className: "cx-search" }) }));
 vi.mock("./lang-provider", () => import("@/test-support/lang-mock"));
 
 const { Button, ButtonLink } = await import("./button");
