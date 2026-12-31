@@ -119,11 +119,11 @@ numbers until the pilot produces real ones; sample figures are always labelled a
 
 Sign in, Create account (invite links only), Check email, Link expired, Forgot password, Set a new password and the invite
 page (`app/(auth)`). Chosen by Manish on 7 Nov 2026 from five mocks: the glass card and type of option A,
-the phone of option D and the wordmark of option C. It replaces the loam panel with the site-grid canvas.
+the phone of option D and the layout of option C. It replaces the loam panel with the site-grid canvas.
 
-- **Fonts** (`app/fonts.ts`, self-hosted): Bricolage Grotesque 700 for titles (30 px on phones, 34 px from
-  480 px), Instrument Sans for text (16 px body and inputs, 14 px labels, 13 px hints), Archivo 800 at
-  125% width, upper case, for the wordmark (22 px), with "SIO" in red. Labels are sentence case, not mono.
+- **Fonts** (31 Dec 2026): the same as the public pages. Anton for titles (30 px on phones, 34 px from 480 px)
+  and for the wordmark (28 px, upper case, "SIO" in red-deep). Inter for text (16 px body and inputs,
+  14 px labels, 13 px hints). Labels are sentence case, not mono.
 - **Ground.** Warm cream `#F7EFE6` under three soft peach glows. Each page tints the glow a little through
   its tone: warm (sign in), mail (check email), alert (link expired, bad invite),
   key (passwords), invite.
