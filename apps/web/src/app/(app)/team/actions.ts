@@ -103,6 +103,7 @@ export async function changeRole(form: FormData) {
   const { error } = await supabase.rpc("change_member_role", { p_org_id: orgId, p_user_id: userId, p_role: role });
   revalidatePath("/team");
   if (error) redirect(`/team?org=${orgId}&error=${error.code === "PT422" ? "last_owner" : "role_change_failed"}`);
+  redirect(`/team?org=${orgId}&saved=1`);
 }
 
 // set_hide_amounts checks the caller is the owner and that the member is not one.
@@ -116,6 +117,7 @@ export async function setHideAmounts(form: FormData) {
   const { error } = await supabase.rpc("set_hide_amounts", { p_org_id: orgId, p_user_id: userId, p_hidden: hidden === "true" });
   revalidatePath("/team");
   if (error) redirect(`/team?org=${orgId}&error=hide_amounts_failed`);
+  redirect(`/team?org=${orgId}&saved=1`);
 }
 
 // The database refuses a non-owner and removing yourself (ADR-060); the list refreshes on success.
@@ -127,6 +129,7 @@ export async function removeMember(form: FormData) {
   const { error } = await supabase.rpc("remove_member", { p_org_id: orgId, p_user_id: userId });
   revalidatePath("/team");
   if (error) redirect(`/team?org=${orgId}&error=member_remove_failed`);
+  redirect(`/team?org=${orgId}&saved=1`);
 }
 
 export async function revokeInvite(form: FormData) {
@@ -137,4 +140,5 @@ export async function revokeInvite(form: FormData) {
   const { error } = await supabase.rpc("revoke_invite", { p_invite_id: id });
   revalidatePath("/team");
   if (error) redirect(`/team?org=${orgId}&error=revoke_failed`);
+  redirect(`/team?org=${orgId}&saved=1`);
 }
