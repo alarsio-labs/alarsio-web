@@ -202,7 +202,7 @@
 .sx-plogo span { color: #EF493C; }
 .sx-ptitle { margin-top: 12px !important; font-family: var(--sx-display); font-weight: 700; font-size: 24px; line-height: 1.1; letter-spacing: -0.03em; }
 .sx-pline { margin-top: 2px !important; opacity: 0.7; }
-.sx-pchip { display: inline-flex; margin-top: 8px; padding: 5px 8px; border-radius: 99px; background: #2f3a2c; color: #a8e3b8; font-weight: 600; }
+.sx-pchip { display: inline-flex; margin-top: 8px; padding: 4px 8px; border-radius: 99px; background: #2f3a2c; color: #a8e3b8; font-weight: 600; }
 .sx-psite { display: grid; gap: 8px; margin: 8px 12px 0; padding: 12px 12px; border-radius: 16px; background: var(--sx-paper); }
 .sx-psite b { font-size: 13px; }
 .sx-psite p { margin: 0; display: flex; justify-content: space-between; color: var(--sx-mute); }
