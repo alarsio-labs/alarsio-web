@@ -195,7 +195,16 @@ export default async function ReportPage({
             {signed.map((p) => (
               <li key={p.id}>
                 {p.url ? (
-                  <img src={p.url} alt={p.caption ?? t("rp.photoAlt")} className="w-full border border-neutral-200" />
+                  /* The size is not stored, so each photo keeps a 4:3 box: nothing moves when it arrives. */
+                  <img
+                    src={p.url}
+                    alt={p.caption ?? t("rp.photoAlt")}
+                    width={400}
+                    height={300}
+                    loading="lazy"
+                    decoding="async"
+                    className="aspect-[4/3] h-auto w-full border border-neutral-200 bg-[var(--hover)] object-contain"
+                  />
                 ) : (
                   <div className="border border-dashed border-neutral-300 p-6 ax-empty">{t("rp.uploading")}</div>
                 )}

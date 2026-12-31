@@ -364,6 +364,8 @@ takes the organisation from the page's `?org=` (a layout cannot read the query s
   glass capsule in the centre (`SidebarNav variant="pills"`; the current one is a white pill with a
   shadow); on the right the organisation switcher (avatar, name, role, chevrons → `/dashboard`) and a
   round **account** button (the email's initial) whose menu shows who is signed in and Sign out.
+- **Search shortcut:** Ctrl+K (Cmd+K on a Mac) opens Search. Where there is a fine pointer and at least 1024 px,
+  the header search button shows a `Ctrl K` hint (`cx-kbd`).
 - **Under 1200 px** the nine pills do not fit, so they fold into a **Menu** button (the same links,
   stacked, with icons). Under 768 px the switcher moves into the Menu and the Menu spans the screen.
   Both menus are native `<details>`, so they work without JavaScript.
@@ -444,6 +446,7 @@ and `Notice`. A submit `Button` renders `PendingButton` (`pending-button.tsx`): 
 - **Data.** A screen shows only data that already exists, read as the signed-in user under RLS (ADR-041:
   published views only). The Overview's "Headcount reported" sums `daily_report_status.headcount`.
 - **Phone.** Check every page at 375 px.
+- **Photos.** A report photo sits in a 4:3 box and loads lazily, so the page does not jump as images arrive.
 - **No new colour.** Any colour or size not in this section updates this file in the same PR.
 - **Out of scope:** the phone app (see section 5), dark mode, motion.
 
@@ -546,6 +549,8 @@ web, the system setting on the phone). Saving and syncing show their state at on
 - **Scale:** title 22, heading 18, body 16, small 14, counter 28. Line height is 1.45 × the size, so Hindi
   marks are not clipped. Never a fixed height on text or a row; use `minHeight`.
 - **Font scaling stays on**, capped at 1.4 ×, so a large setting does not break a row.
+- **Digits and headings:** digits are equal width (`tabular-nums`) on the phone and in the web console, so amounts
+  line up. A wrapped title balances its lines: `textBreakStrategy` on phone titles, `text-wrap: balance` on web `h1`–`h3`.
 
 ### Shape and spacing
 

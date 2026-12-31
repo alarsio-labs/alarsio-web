@@ -85,7 +85,8 @@
 .app h2 { font-family: inherit; font-weight: 700; text-transform: none; font-size: 18px; line-height: 1.4; letter-spacing: 0; }
 .app th { font-family: inherit; font-size: 14px; font-weight: 700; letter-spacing: 0; text-transform: none; color: var(--faint); }
 .app :is(a, button, summary, input, select, textarea):focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
-.app .tabular-nums, .app .ax-num { font-variant-numeric: tabular-nums; }
+/* Equal-width digits everywhere in the console, so amounts and counts line up and do not jump. */
+.app { font-variant-numeric: tabular-nums; }
 
 /* ---------- Header bar ---------- */
 .cx-top { position: sticky; top: 0; z-index: 30; }
@@ -193,6 +194,12 @@
 }
 .cx-search { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; flex: none; border-radius: 999px; color: var(--color-on-header); }
 .cx-search:hover { background: rgb(255 255 255 / 0.12); }
+.cx-kbd { display: none; font: inherit; font-size: 12px; padding: 0 8px; border: 1px solid var(--header-muted); border-radius: 8px; color: var(--header-muted); white-space: nowrap; }
+/* The shortcut hint, only where there is a keyboard and room on the bar. */
+@media (hover: hover) and (pointer: fine) and (min-width: 1024px) {
+  .cx-search { width: auto; gap: 8px; padding: 0 12px; }
+  .cx-kbd { display: inline; }
+}
 .cx-account-button::-webkit-details-marker { display: none; }
 .cx-pop {
   position: absolute; top: calc(100% + 8px); right: 0; z-index: 40; display: grid; gap: 8px; min-width: 240px; max-width: calc(100vw - 32px); padding: 8px;

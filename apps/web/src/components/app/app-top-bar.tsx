@@ -3,6 +3,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import type { FrameNav } from "@/lib/app/nav";
+import { searchShortcut } from "@/lib/app/search-shortcut";
 import type { NameState } from "@/app/(app)/account-actions";
 import { AccountDetails } from "./account-details";
 import { LanguageSwitch } from "./language-switch";
@@ -151,8 +152,9 @@ export function AppTopBar({
           )}
           <div className="cx-top-end">
             {search && (
-              <Link href={search.path} className="cx-search" aria-label={search.label} title={search.label}>
+              <Link ref={searchShortcut} href={search.path} className="cx-search" aria-label={search.label} title={search.label} aria-keyshortcuts="Control+K Meta+K">
                 <Icon name="search" />
+                <kbd className="cx-kbd" aria-hidden="true">Ctrl K</kbd>
               </Link>
             )}
             <div className="cx-org-wide">{org}</div>

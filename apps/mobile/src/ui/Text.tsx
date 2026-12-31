@@ -30,8 +30,10 @@ export function Text({ variant = 'body', bold = false, color, style, ...rest }: 
   return (
     <RNText
       maxFontSizeMultiplier={maxFontScale}
+      // Android: a title that wraps splits into lines of near-equal length.
+      textBreakStrategy={variant === 'title' ? 'balanced' : undefined}
       {...rest}
-      style={[{ color: color ?? colors.text, fontSize: size, lineHeight: lineHeight(size) }, useFontStyle(bold), style]}
+      style={[{ color: color ?? colors.text, fontSize: size, lineHeight: lineHeight(size), fontVariant: ['tabular-nums'] }, useFontStyle(bold), style]}
     />
   );
 }

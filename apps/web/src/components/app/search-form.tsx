@@ -7,12 +7,15 @@ export function SearchForm({
   hidden,
   q,
   label,
-  clearHref
+  clearHref,
+  focus = false
 }: {
   hidden: Record<string, string>;
   q: string;
   label: string;
   clearHref: string;
+  /** Put the cursor in the box on arrival, on the page that is only a search. */
+  focus?: boolean;
 }) {
   return (
     <form method="get" className="mb-4 flex flex-wrap items-end gap-3">
@@ -21,7 +24,7 @@ export function SearchForm({
       ))}
       <label className="au-field-row">
         <span className="ax-eyebrow">{label}</span>
-        <input name="q" type="search" defaultValue={q} maxLength={40} className={inputClass} />
+        <input name="q" type="search" defaultValue={q} maxLength={40} autoFocus={focus} className={inputClass} />
       </label>
       <Button type="submit" variant="secondary">Search</Button>
       {q && <ButtonLink href={clearHref} variant="secondary">Clear</ButtonLink>}
