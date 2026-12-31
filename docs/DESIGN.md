@@ -516,6 +516,7 @@ web, the system setting on the phone). Saving and syncing show their state at on
 - **States.** A text field has a 2 px `focus` border when focused, an `attention` border on error, and a flat `ground`
   box with a `border` outline and `muted` text when it cannot be edited. The header back button lights up while pressed.
   The active tab has the orange pill; orange stays on the main action and the active tab only.
+- **Press.** Every button moves down 1 px while pressed. A disabled button does not. No animation, so it also shows under reduce motion.
 
 ### Type
 

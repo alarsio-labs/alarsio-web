@@ -18,6 +18,7 @@ textarea.au-input { padding: 12px 14px; min-height: 96px; line-height: 1.5; resi
   border: 0; color: var(--ink); cursor: pointer; font-size: 10.5px; letter-spacing: 0.14em; text-transform: uppercase;
 }
 .au-pw-btn:hover { color: var(--red-deep); }
+.au-pw-btn:active { translate: 0 1px; }
 .au-pw-btn:focus-visible { outline: 2px solid var(--ink); outline-offset: -4px; }
 .au-forgot { justify-self: start; display: inline-flex; align-items: center; min-height: 48px; margin-top: -10px; color: var(--ink); text-underline-offset: 3px; }
 .au-forgot:hover { color: var(--red-deep); }

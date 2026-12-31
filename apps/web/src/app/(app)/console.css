@@ -332,6 +332,8 @@ a.cx-crumb:hover { color: var(--ink); }
 .app :is(.ax-btn-secondary, .lp-btn-line, .lp-btn-cream):hover { background: var(--hover); }
 .app .ax-btn-full { width: 100%; }
 .app .ax-btn-sm { min-height: 36px; padding: 0 14px; font-size: 14px; }
+/* Press: every control gives way by 1px. `translate`, so an existing transform stays. */
+.app :is(button, summary, .ax-btn, .ax-icon-btn, .lp-btn):not(:disabled):active { translate: 0 1px; filter: brightness(0.92); }
 .app :is(.ax-btn, .lp-btn):disabled { background: var(--color-disabled); border-color: var(--color-disabled); color: var(--color-on-disabled); filter: none; cursor: not-allowed; }
 
 .app main :is(a, button)[class*="bg-neutral-900"] {

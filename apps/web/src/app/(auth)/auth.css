@@ -93,6 +93,7 @@
   transition: background-color 0.2s var(--sx-ease), color 0.2s var(--sx-ease);
 }
 .sx-pw-btn:hover { background: #f6eee7; color: var(--sx-ink); }
+.sx-pw-btn:active { translate: 0 1px; }
 .sx-pw-btn:focus-visible { outline: 3px solid rgba(229, 64, 47, 0.45); outline-offset: 0; }
 
 .sx-meter { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--sx-mute); }

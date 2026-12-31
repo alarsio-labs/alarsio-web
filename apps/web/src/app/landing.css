@@ -69,6 +69,7 @@
 .lp-btn-red { background: var(--red); border-color: var(--red); color: var(--ink); }
 .lp-btn-cream { border-color: var(--cream); color: var(--cream); }
 .lp-btn-cream:hover { background: var(--cream); color: var(--ink); }
+.lp-btn:not(:disabled):active { translate: 0 1px; }
 /* Phones: "Sign in" stays visible, as a text link, so the wordmark, Sign in and Join the pilot
    fit on one row down to 320px. Both header actions keep a 48px tap target. */
 @media (max-width: 520px) {
