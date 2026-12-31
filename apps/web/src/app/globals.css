@@ -75,6 +75,15 @@
   --color-neutral-chip-soft: #334155;
 }
 
+/* The brand: cream, ink and red (red-deep is red text on cream). The public and sign-in pages
+   read these, so a brand colour changes here only. The app has its own tokens above. */
+:root {
+  --brand-cream: #e7e2d8;
+  --brand-ink: #171717;
+  --brand-red: #ef493c;
+  --brand-red-deep: #b92725;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -85,13 +94,13 @@
   }
 }
 
-/* Skip link: first thing Tab reaches on every page, hidden until it has focus. Colours are the
-   DESIGN.md ink and cream, written out because this sits outside the .lp scope. */
+/* Skip link: first thing Tab reaches on every page, hidden until it has focus. It uses the
+   brand colours above, because it sits outside the .lp scope. */
 .skip-link {
   position: fixed; top: 8px; left: 8px; z-index: 100; display: inline-flex; align-items: center; min-height: 48px;
-  padding: 0 18px; background: #171717; color: #e7e2d8; border: 2px solid #ef493c; font-weight: 600;
+  padding: 0 18px; background: var(--brand-ink); color: var(--brand-cream); border: 2px solid var(--brand-red); font-weight: 600;
   text-decoration: none; transform: translateY(-200%);
 }
-.skip-link:focus-visible { transform: none; outline: 2px solid #e7e2d8; outline-offset: 2px; }
+.skip-link:focus-visible { transform: none; outline: 2px solid var(--brand-cream); outline-offset: 2px; }
 /* The skip link's target takes focus without showing a ring; the page itself is not a control. */
 [id="main"]:focus { outline: none; }
