@@ -342,6 +342,11 @@ a.cx-crumb:hover { color: var(--ink); }
 /* Press: every control gives way by 1px. `translate`, so an existing transform stays. */
 .app :is(button, summary, .ax-btn, .ax-icon-btn, .lp-btn):not(:disabled):active { translate: 0 1px; filter: brightness(0.92); }
 .app button[aria-busy="true"] { opacity: 0.6; cursor: progress; }
+.app button[aria-busy="true"]::after {
+  content: ""; display: inline-block; width: 1em; height: 1em; margin-left: 8px; vertical-align: -0.125em;
+  border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: cx-spin 0.7s linear infinite;
+}
+@keyframes cx-spin { to { transform: rotate(360deg); } }
 .app :is(.ax-btn, .lp-btn):disabled { background: var(--color-disabled); border-color: var(--color-disabled); color: var(--color-on-disabled); filter: none; cursor: not-allowed; }
 
 .app main :is(a, button)[class*="bg-neutral-900"] {
@@ -534,6 +539,7 @@ a.cx-crumb:hover { color: var(--ink); }
 @media (prefers-reduced-motion: reduce) {
   .app-loading-bar::after { animation: none; width: 100%; opacity: 0.5; }
   .app * { transition: none !important; }
+  .app button[aria-busy="true"]::after { animation: none; }
 }
 
 /* The iPhone Safari "Add to Home Screen" hint (add-to-home-screen-hint.tsx). */
