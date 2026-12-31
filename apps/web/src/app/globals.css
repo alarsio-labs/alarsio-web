@@ -104,3 +104,8 @@
 .skip-link:focus-visible { transform: none; outline: 2px solid var(--brand-cream); outline-offset: 2px; }
 /* The skip link's target takes focus without showing a ring; the page itself is not a control. */
 [id="main"]:focus { outline: none; }
+
+/* A heading that wraps splits into lines of near-equal length, with no lone last word. */
+@layer base {
+  h1, h2, h3 { text-wrap: balance; }
+}

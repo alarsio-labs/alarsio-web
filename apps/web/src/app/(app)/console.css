@@ -85,7 +85,8 @@
 .app h2 { font-family: inherit; font-weight: 700; text-transform: none; font-size: 18px; line-height: 1.4; letter-spacing: 0; }
 .app th { font-family: inherit; font-size: 14px; font-weight: 700; letter-spacing: 0; text-transform: none; color: var(--faint); }
 .app :is(a, button, summary, input, select, textarea):focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
-.app .tabular-nums, .app .ax-num { font-variant-numeric: tabular-nums; }
+/* Equal-width digits everywhere in the console, so amounts and counts line up and do not jump. */
+.app { font-variant-numeric: tabular-nums; }
 
 /* ---------- Header bar ---------- */
 .cx-top { position: sticky; top: 0; z-index: 30; }

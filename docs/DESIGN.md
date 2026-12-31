@@ -549,6 +549,8 @@ web, the system setting on the phone). Saving and syncing show their state at on
 - **Scale:** title 22, heading 18, body 16, small 14, counter 28. Line height is 1.45 × the size, so Hindi
   marks are not clipped. Never a fixed height on text or a row; use `minHeight`.
 - **Font scaling stays on**, capped at 1.4 ×, so a large setting does not break a row.
+- **Digits and headings:** digits are equal width (`tabular-nums`) on the phone and in the web console, so amounts
+  line up. A wrapped title balances its lines: `textBreakStrategy` on phone titles, `text-wrap: balance` on web `h1`–`h3`.
 
 ### Shape and spacing
 
