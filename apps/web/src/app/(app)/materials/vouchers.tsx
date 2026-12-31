@@ -1,3 +1,4 @@
+import { PendingButton } from "@/components/app/pending-button";
 import { randomUUID } from "node:crypto";
 import { t as tr, type Lang } from "@/lib/i18n";
 import { buttonClass, inputClass } from "@/components/form";
@@ -89,7 +90,7 @@ export function Vouchers({
                   <form action={cancelVoucher} className="mt-2">
                     {hidden()}
                     <input type="hidden" name="reverses_id" value={v.id} />
-                    <button type="submit" className="ax-btn ax-btn-secondary ax-btn-sm">{t("ma.vo.cancel")}</button>
+                    <PendingButton className="ax-btn ax-btn-secondary ax-btn-sm">{t("ma.vo.cancel")}</PendingButton>
                   </form>
                 </details>
               ) : null
@@ -130,7 +131,7 @@ export function Vouchers({
             <span className="ax-eyebrow">{t("ma.vo.noteOptional")}</span>
             <input name="note" maxLength={300} className={inputClass} />
           </label>
-          <button type="submit" className={buttonClass}>{t("ma.vo.send")}</button>
+          <PendingButton className={buttonClass}>{t("ma.vo.send")}</PendingButton>
         </form>
       )}
     </Card>

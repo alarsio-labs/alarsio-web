@@ -1,3 +1,4 @@
+import { PendingButton } from "@/components/app/pending-button";
 import { randomUUID } from "node:crypto";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -332,7 +333,7 @@ export default async function WagePeriodPage({
             <Field label={t("common.reason")}>
               <input name="reason" required maxLength={500} className={inputClass} />
             </Field>
-            <button type="submit" className={buttonClass}>{t("wg.addAdjust")}</button>
+            <PendingButton className={buttonClass}>{t("wg.addAdjust")}</PendingButton>
           </form>
         </Card>
       )}
@@ -381,7 +382,7 @@ export default async function WagePeriodPage({
             <Field label={t("common.reason")}>
               <input name="reason" required maxLength={500} className={inputClass} />
             </Field>
-            <button type="submit" className={buttonClass}>{t("wg.reopenBtn")}</button>
+            <PendingButton className={buttonClass}>{t("wg.reopenBtn")}</PendingButton>
           </form>
         </Card>
       )}

@@ -1,3 +1,4 @@
+import { PendingButton } from "@/components/app/pending-button";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getAuthUser, supabaseServer } from "@/lib/supabase/server";
@@ -315,7 +316,7 @@ export default async function WorkerPage({
               <input type="checkbox" name="consent_attested" />
               {t("wk.consentUpdate")}
             </label>
-            <button type="submit" className={buttonClass}>{t("common.save")}</button>
+            <PendingButton className={buttonClass}>{t("common.save")}</PendingButton>
           </form>
         </Card>
       )}

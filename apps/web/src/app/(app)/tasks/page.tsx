@@ -1,3 +1,4 @@
+import { PendingButton } from "@/components/app/pending-button";
 import type { Metadata } from "next";
 import { randomUUID } from "node:crypto";
 import Link from "next/link";
@@ -138,7 +139,7 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
               <span className="ax-eyebrow">{t("tk.col.due")}</span>
               <input name="due_on" type="date" required defaultValue={istToday(new Date())} className={inputClass} />
             </label>
-            <button type="submit" className={buttonClass}>{t("tk.add")}</button>
+            <PendingButton className={buttonClass}>{t("tk.add")}</PendingButton>
           </form>
         </Card>
       )}

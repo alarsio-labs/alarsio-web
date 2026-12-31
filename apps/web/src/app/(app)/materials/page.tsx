@@ -1,3 +1,4 @@
+import { PendingButton } from "@/components/app/pending-button";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getAuthUser, supabaseServer } from "@/lib/supabase/server";
@@ -277,7 +278,7 @@ export default async function MaterialsPage({
                             className={inputClass}
                           />
                         </label>
-                        <button type="submit" className={buttonClass}>{t("common.save")}</button>
+                        <PendingButton className={buttonClass}>{t("common.save")}</PendingButton>
                       </form>
                     </details>
                   )
@@ -356,7 +357,7 @@ export default async function MaterialsPage({
                 <span className="ax-eyebrow">{t("ma.lowOptional")}</span>
                 <input name="threshold" inputMode="decimal" placeholder={t("ma.noAlert")} className={inputClass} />
               </label>
-              <button type="submit" className={buttonClass}>{t("ma.addBtn")}</button>
+              <PendingButton className={buttonClass}>{t("ma.addBtn")}</PendingButton>
             </form>
           </Card>
         </>

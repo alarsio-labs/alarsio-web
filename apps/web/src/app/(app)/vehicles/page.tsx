@@ -1,3 +1,4 @@
+import { PendingButton } from "@/components/app/pending-button";
 import { randomUUID } from "node:crypto";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
@@ -136,7 +137,7 @@ export default async function VehiclesPage({ searchParams }: { searchParams: Pro
       <summary className="ax-btn ax-btn-secondary ax-btn-sm list-none">{t("sc.cancel")}</summary>
       <form action={action} className="mt-2">
         {hidden({ ...values, new_id: randomUUID() })}
-        <button type="submit" className="ax-btn ax-btn-secondary ax-btn-sm">{t("sc.cancelConfirm")}</button>
+        <PendingButton className="ax-btn ax-btn-secondary ax-btn-sm">{t("sc.cancelConfirm")}</PendingButton>
       </form>
     </details>
   );
@@ -201,7 +202,7 @@ export default async function VehiclesPage({ searchParams }: { searchParams: Pro
               {select("ownership", "veh.ownership", [{ value: "own", label: t("veh.own") }, { value: "rented", label: t("veh.rented") }])}
               {select("party_id", "veh.rentedFrom", [{ value: "", label: "—" }, ...parties.map((p) => ({ value: p.id, label: p.name }))])}
               {canSee === true && input("rate", "veh.rentedRate", { type: "number", min: "0.01", step: "0.01" })}
-              <button type="submit" className={buttonClass}>{t("veh.add")}</button>
+              <PendingButton className={buttonClass}>{t("veh.add")}</PendingButton>
             </form>
           )}
         </Card>

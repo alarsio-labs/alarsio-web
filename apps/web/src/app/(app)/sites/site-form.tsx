@@ -1,3 +1,4 @@
+import { PendingButton } from "@/components/app/pending-button";
 import { Field, buttonClass, inputClass } from "@/components/form";
 import type { SiteRecord } from "@/lib/sites/rows";
 
@@ -66,7 +67,7 @@ export function SiteForm({
           A whole number from 50 to 2000. A check-in counts as on site within this distance of the pin.
         </span>
       </Field>
-      <button type="submit" className={buttonClass}>{submitLabel}</button>
+      <PendingButton className={buttonClass}>{submitLabel}</PendingButton>
     </form>
   );
 }

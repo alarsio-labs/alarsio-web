@@ -1,3 +1,4 @@
+import { PendingButton } from "@/components/app/pending-button";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getAuthUser, supabaseServer } from "@/lib/supabase/server";
@@ -154,7 +155,7 @@ export default async function ContractorLedgerPage({
               <Field label={t("cl.note")}>
                 <input name="note" maxLength={500} className={inputClass} />
               </Field>
-              <button type="submit" className={buttonClass}>{t("cl.record")}</button>
+              <PendingButton className={buttonClass}>{t("cl.record")}</PendingButton>
             </form>
           </Card>
 
@@ -182,7 +183,7 @@ export default async function ContractorLedgerPage({
                         <input type="hidden" name="org_id" value={org} />
                         <input type="hidden" name="payment_id" value={p.id} />
                         <input type="hidden" name="reversal_id" value={crypto.randomUUID()} />
-                        <button type="submit" className="ax-btn ax-btn-secondary ax-btn-sm">{t("cl.cancel")}</button>
+                        <PendingButton className="ax-btn ax-btn-secondary ax-btn-sm">{t("cl.cancel")}</PendingButton>
                       </form>
                     )
                 }

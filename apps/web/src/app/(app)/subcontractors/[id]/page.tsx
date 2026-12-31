@@ -1,3 +1,4 @@
+import { PendingButton } from "@/components/app/pending-button";
 import { randomUUID } from "node:crypto";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -143,7 +144,7 @@ export default async function SubcontractorPage({
       <summary className="ax-btn ax-btn-secondary ax-btn-sm list-none">{t("sc.cancel")}</summary>
       <form action={action} className="mt-2">
         {hidden({ ...values, new_id: randomUUID() })}
-        <button type="submit" className="ax-btn ax-btn-secondary ax-btn-sm">{t("sc.cancelConfirm")}</button>
+        <PendingButton className="ax-btn ax-btn-secondary ax-btn-sm">{t("sc.cancelConfirm")}</PendingButton>
       </form>
     </details>
   );
@@ -179,7 +180,7 @@ export default async function SubcontractorPage({
               {input("name", "ma.name", { defaultValue: sub.name, maxLength: 100, required: true })}
               {input("phone", "sc.phone", { type: "tel", defaultValue: sub.phone ?? "", maxLength: 20 })}
               {input("work_types", "sc.workTypes", { defaultValue: sub.work_types ?? "", maxLength: 200 })}
-              <button type="submit" className={buttonClass}>{t("sc.save")}</button>
+              <PendingButton className={buttonClass}>{t("sc.save")}</PendingButton>
             </form>
           ) : (
             <dl className="grid gap-2">
@@ -230,7 +231,7 @@ export default async function SubcontractorPage({
               {input("quantity", "sc.quantity", { type: "number", min: "0.001", step: "0.001", required: true })}
               {input("unit", "sc.unit", { maxLength: 20, required: true })}
               {input("rate", "sc.rate", { type: "number", min: "0.01", step: "0.01", required: true })}
-              <button type="submit" className={buttonClass}>{t("sc.addOrder")}</button>
+              <PendingButton className={buttonClass}>{t("sc.addOrder")}</PendingButton>
             </form>
           )}
         </Card>
@@ -310,7 +311,7 @@ export default async function SubcontractorPage({
               {input("entry_date", "common.date", { type: "date", defaultValue: today, max: today, required: true })}
               {input("amount", "cl.amount", { type: "number", min: "0.01", step: "0.01", required: true })}
               {input("note", "cl.note", { maxLength: 300 })}
-              <button type="submit" className={buttonClass}>{t("sc.pay")}</button>
+              <PendingButton className={buttonClass}>{t("sc.pay")}</PendingButton>
             </form>
           )}
         </Card>

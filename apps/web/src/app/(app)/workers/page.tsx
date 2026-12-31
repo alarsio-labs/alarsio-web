@@ -1,3 +1,4 @@
+import { PendingButton } from "@/components/app/pending-button";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getAuthUser, supabaseServer } from "@/lib/supabase/server";
@@ -161,7 +162,7 @@ export default async function WorkersPage({
                 <input type="checkbox" name="consent_attested" required />
                 {t("wk.consent")}
               </label>
-              <button type="submit" className={buttonClass}>{t("wk.addBtn")}</button>
+              <PendingButton className={buttonClass}>{t("wk.addBtn")}</PendingButton>
             </form>
           </Card>
           <Card title={t("wk.import")} id="wk-import">
@@ -240,7 +241,7 @@ export default async function WorkersPage({
                 <option value="">{t("wk.gang.none")}</option>
               </select>
             </Field>
-            <button type="submit" className={buttonClass}>{t("wk.gang.move")}</button>
+            <PendingButton className={buttonClass}>{t("wk.gang.move")}</PendingButton>
           </form>
         )}
         {pages > 1 && (
@@ -265,7 +266,7 @@ export default async function WorkersPage({
                 <Field label={t("wk.gang.phone")}>
                   <input name="phone" type="tel" maxLength={20} defaultValue={g?.phone ?? ""} className={inputClass} />
                 </Field>
-                <button type="submit" className={buttonClass}>{g ? t("wk.gang.save") : t("wk.gang.add")}</button>
+                <PendingButton className={buttonClass}>{g ? t("wk.gang.save") : t("wk.gang.add")}</PendingButton>
                 {g && canWages === true && <Link href={`/wages/contractors/${g.id}?org=${org}`} className="underline">{t("pp.view")}</Link>}
               </form>
             ))}
