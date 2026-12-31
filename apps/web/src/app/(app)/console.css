@@ -193,6 +193,12 @@
 }
 .cx-search { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; flex: none; border-radius: 999px; color: var(--color-on-header); }
 .cx-search:hover { background: rgb(255 255 255 / 0.12); }
+.cx-kbd { display: none; font: inherit; font-size: 12px; padding: 0 8px; border: 1px solid var(--header-muted); border-radius: 8px; color: var(--header-muted); white-space: nowrap; }
+/* The shortcut hint, only where there is a keyboard and room on the bar. */
+@media (hover: hover) and (pointer: fine) and (min-width: 1024px) {
+  .cx-search { width: auto; gap: 8px; padding: 0 12px; }
+  .cx-kbd { display: inline; }
+}
 .cx-account-button::-webkit-details-marker { display: none; }
 .cx-pop {
   position: absolute; top: calc(100% + 8px); right: 0; z-index: 40; display: grid; gap: 8px; min-width: 240px; max-width: calc(100vw - 32px); padding: 8px;

@@ -123,7 +123,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
       eyebrow={orgRow.name}
       title={t("link.search")}
       notices={failed && <Notice kind="error">{t("common.loadFailed")}</Notice>}
-      filters={<SearchForm hidden={{ org, tab }} q={q} label={t("sr.label")} clearHref={`/search?org=${org}&tab=${tab}`} />}
+      filters={<SearchForm hidden={{ org, tab }} q={q} label={t("sr.label")} clearHref={`/search?org=${org}&tab=${tab}`} focus />}
     >
       <Tabs label={t("pp.tabs")} current={tab} tabs={kinds.map((k) => ({ id: k, label: t(`sr.tab.${k}`), href: href(k) }))} />
       {total > found.length && <p className="ax-empty">{t("sr.more", { n: found.length, total })}</p>}

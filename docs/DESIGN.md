@@ -364,6 +364,8 @@ takes the organisation from the page's `?org=` (a layout cannot read the query s
   glass capsule in the centre (`SidebarNav variant="pills"`; the current one is a white pill with a
   shadow); on the right the organisation switcher (avatar, name, role, chevrons → `/dashboard`) and a
   round **account** button (the email's initial) whose menu shows who is signed in and Sign out.
+- **Search shortcut:** Ctrl+K (Cmd+K on a Mac) opens Search. Where there is a fine pointer and at least 1024 px,
+  the header search button shows a `Ctrl K` hint (`cx-kbd`).
 - **Under 1200 px** the nine pills do not fit, so they fold into a **Menu** button (the same links,
   stacked, with icons). Under 768 px the switcher moves into the Menu and the Menu spans the screen.
   Both menus are native `<details>`, so they work without JavaScript.
