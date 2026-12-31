@@ -95,6 +95,11 @@ export default function Home() {
           </div>
         </section>
 
+        {/* Night turns to day between the problems and the answer. Decoration only. */}
+        <div className="hm-dawn" aria-hidden="true">
+          <span className="hm-sun" />
+        </div>
+
         {/* 4 · Features */}
         <section id="features" className="hm-band" aria-labelledby="features-title">
           <div className="hm-wrap">

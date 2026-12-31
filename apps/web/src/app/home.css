@@ -237,6 +237,26 @@
 }
 @media (min-width: 561px) { .hm-hero-visual { min-height: 690px; } .mk-dash { width: 86%; } }
 
+/* Night to day: from the loam of the problem band to the cream of the features band. `clip`, not
+   `hidden`: a hidden box would become the sun's scroll container and the sunrise would never run. */
+.hm-dawn { position: relative; height: 160px; overflow: clip; background: linear-gradient(var(--loam), #6b2a1c 40%, var(--red) 64%, var(--cream)); }
+.hm-sun {
+  position: absolute; z-index: 1; left: calc(50% - 36px); bottom: 24px; width: 72px; height: 72px;
+  border-radius: 50%; background: var(--paper); box-shadow: 0 0 48px 16px rgb(255 253 248 / 0.6);
+}
+/* With scroll animation the sun rises and the night lifts; otherwise the strip shows daybreak, still. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .hm-sun { animation: hm-sunrise linear both; animation-timeline: view(); animation-range: entry 0% cover 60%; }
+    .hm-dawn::before {
+      content: ""; position: absolute; inset: 0; background: linear-gradient(var(--loam) 60%, transparent);
+      animation: hm-daybreak linear both; animation-timeline: view(); animation-range: entry 0% cover 60%;
+    }
+  }
+}
+@keyframes hm-sunrise { from { transform: translateY(120px); } to { transform: none; } }
+@keyframes hm-daybreak { from { opacity: 0.9; } to { opacity: 0; } }
+
 /* Reveal: cards and steps rise as they scroll into view. Scroll-driven, so no script; browsers
    without animation-timeline show everything at once. */
 @media (prefers-reduced-motion: no-preference) {
