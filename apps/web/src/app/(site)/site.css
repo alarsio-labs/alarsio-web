@@ -10,9 +10,9 @@
 .hm-band.pg-hero { padding-top: calc(56px + clamp(40px, 6vw, 88px)); padding-bottom: clamp(56px, 8vw, 104px); }
 .pg-hero .hm-h1 { max-width: 18ch; }
 .pg-hero .hm-lede { max-width: 56ch; }
-.pg-hero .hm-note { margin-top: 18px; }
+.pg-hero .hm-note { margin-top: 16px; }
 .pg-hero .hm-actions { margin-top: 32px; }
-.pg-crumbs { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 22px; padding: 0; list-style: none; font-size: 14px; color: var(--muted); }
+.pg-crumbs { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 20px; padding: 0; list-style: none; font-size: 14px; color: var(--muted); }
 .pg-crumbs a { color: var(--muted); text-decoration: none; }
 .pg-crumbs a:hover { color: var(--ink); text-decoration: underline; }
 
@@ -27,7 +27,7 @@
 }
 
 /* Download: plain sentences under the buttons, and the folded checksum box. */
-.dl-note { margin: 14px 0 0; max-width: 60ch; font-size: 15px; line-height: 1.6; color: var(--muted); }
+.dl-note { margin: 12px 0 0; max-width: 60ch; font-size: 15px; line-height: 1.6; color: var(--muted); }
 .dl-check { margin: 20px 0 0; max-width: 60ch; padding: 0 16px; border: 1px solid var(--hair); border-radius: 12px; background: var(--paper); font-size: 14px; line-height: 1.6; }
 .dl-check summary { padding: 12px 0; cursor: pointer; font-weight: 600; }
 .dl-check p { margin: 0 0 12px; color: var(--muted); }
@@ -42,7 +42,7 @@
 .dl-qr figcaption { max-width: 28ch; font-size: 14px; line-height: 1.5; color: var(--muted); }
 
 /* A link inside a card or a section lede, in the page's red. On dark bands it stays readable. */
-.pg-link { display: inline-block; margin-top: auto; padding-top: 6px; color: var(--red-deep); font-weight: 600; text-underline-offset: 3px; word-break: break-word; }
+.pg-link { display: inline-block; margin-top: auto; padding-top: 8px; color: var(--red-deep); font-weight: 600; text-underline-offset: 3px; word-break: break-word; }
 .hm-dark .pg-link { color: var(--red); }
 .hm-card strong { color: var(--ink); font-weight: 600; }
 .hm-card-dark strong { color: var(--cream); }
@@ -51,9 +51,9 @@
 .ds-body { display: grid; gap: 32px; }
 @media (min-width: 960px) { .ds-body { grid-template-columns: 240px minmax(0, 1fr); gap: 56px; } }
 .ds-toc { font-size: 14px; }
-.ds-toc-title { font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin: 0 0 10px; }
+.ds-toc-title { font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin: 0 0 8px; }
 .ds-toc ol { list-style: none; margin: 0; padding: 0; border-left: 1px solid var(--hair); }
-.ds-toc a { display: block; padding: 6px 0 6px 14px; margin-left: -1px; border-left: 2px solid transparent; color: var(--muted); text-decoration: none; line-height: 1.35; }
+.ds-toc a { display: block; padding: 8px 0 8px 12px; margin-left: -1px; border-left: 2px solid transparent; color: var(--muted); text-decoration: none; line-height: 1.35; }
 .ds-toc a:hover { color: var(--ink); border-left-color: var(--red); }
 @media (min-width: 960px) { .ds-toc nav { position: sticky; top: 80px; } }
 @media (max-width: 959px) { .ds-toc { border: 1px solid var(--hair); border-radius: 16px; background: var(--cream); padding: 16px; } }
@@ -62,12 +62,12 @@
 .ds-article section { scroll-margin-top: 80px; padding: 24px 0; border-top: 1px solid var(--hair-faint); }
 .ds-article section:first-child { padding-top: 0; border-top: 0; }
 
-.ds-article h2 { font-size: 20px; font-weight: 650; line-height: 1.3; letter-spacing: -0.01em; margin: 0 0 10px; }
-.ds-article h3 { font-size: 16px; font-weight: 600; margin: 16px 0 6px; }
+.ds-article h2 { font-size: 20px; font-weight: 650; line-height: 1.3; letter-spacing: -0.01em; margin: 0 0 8px; }
+.ds-article h3 { font-size: 16px; font-weight: 600; margin: 16px 0 8px; }
 .ds-article p { margin: 0 0 12px; }
 .ds-article ul { margin: 0 0 12px; padding-left: 20px; list-style: disc; }
-.ds-article ol { margin: 0 0 12px; padding-left: 22px; list-style: decimal; }
-.ds-article li { margin: 0 0 6px; }
+.ds-article ol { margin: 0 0 12px; padding-left: 20px; list-style: decimal; }
+.ds-article li { margin: 0 0 8px; }
 /* The Hindi copy under each English block (/delete-account). */
 .da-hi { margin-top: 16px; padding-top: 16px; border-top: 1px dashed var(--hair); font-family: var(--font-devanagari), var(--font-inter), system-ui, sans-serif; }
 .ds-article li::marker { color: var(--muted); }
@@ -83,12 +83,12 @@
 @media (min-width: 960px) { .ef-layout { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 48px; } }
 .ef-card { background: var(--paper); border: 1px solid var(--hair); border-radius: 20px; padding: clamp(20px, 4vw, 32px); }
 .ef-title { font-size: 20px; font-weight: 650; margin: 0 0 16px; }
-.ef { display: grid; gap: 18px; }
-.ef-field { display: grid; gap: 6px; border: 0; margin: 0; padding: 0; min-width: 0; }
-.ef-field > label, .ef-field > legend { font-size: 15px; font-weight: 600; color: var(--ink); padding: 0; margin: 0 0 6px; }
+.ef { display: grid; gap: 16px; }
+.ef-field { display: grid; gap: 8px; border: 0; margin: 0; padding: 0; min-width: 0; }
+.ef-field > label, .ef-field > legend { font-size: 15px; font-weight: 600; color: var(--ink); padding: 0; margin: 0 0 8px; }
 .ef-opt { font-weight: 400; color: var(--muted); }
 .ef input:not([type="radio"]) {
-  width: 100%; min-height: 48px; padding: 0 14px; font: inherit; font-size: 16px; color: var(--ink);
+  width: 100%; min-height: 48px; padding: 0 12px; font: inherit; font-size: 16px; color: var(--ink);
   background: #fff; border: 1.5px solid rgb(23 23 23 / .28); border-radius: 12px;
 }
 .ef input:not([type="radio"]):focus-visible { outline: 3px solid var(--red); outline-offset: 1px; border-color: var(--ink); }
@@ -105,7 +105,7 @@
 .ef-chip input:checked + span { background: var(--ink); border-color: var(--ink); color: var(--cream); }
 .ef-chip input:focus-visible + span { outline: 3px solid var(--red); outline-offset: 2px; }
 .ef-err { margin: 0; font-size: 14px; font-weight: 600; color: var(--red-deep); }
-.ef-alert { border: 1.5px solid var(--red-deep); border-radius: 12px; padding: 12px 14px; background: #fff; font-size: 15px; }
+.ef-alert { border: 1.5px solid var(--red-deep); border-radius: 12px; padding: 12px 12px; background: #fff; font-size: 15px; }
 .ef-alert p { margin: 0; }
 .ef-alert-links { display: flex; gap: 16px; margin-top: 8px !important; }
 .ef-alert a { color: var(--red-deep); font-weight: 600; }
@@ -117,16 +117,16 @@
 .ef-done h2 { font-size: 22px; font-weight: 700; margin: 0; outline: none; }
 .ef-done p { margin: 0; font-size: 16px; line-height: 1.6; color: var(--muted); }
 
-.ef-side h2 { font-size: 20px; font-weight: 650; margin: 0 0 14px; }
-.ef-steps { list-style: none; counter-reset: ef; margin: 0; padding: 0; display: grid; gap: 14px; }
+.ef-side h2 { font-size: 20px; font-weight: 650; margin: 0 0 12px; }
+.ef-steps { list-style: none; counter-reset: ef; margin: 0; padding: 0; display: grid; gap: 12px; }
 .ef-steps li { counter-increment: ef; display: grid; grid-template-columns: 32px 1fr; column-gap: 12px; font-size: 15px; line-height: 1.5; }
 .ef-steps li::before { content: counter(ef); grid-row: span 2; display: inline-grid; place-items: center; width: 32px; height: 32px;
   border-radius: 50%; background: var(--ink); color: var(--cream); font-weight: 700; font-size: 14px; }
 .ef-steps span { color: var(--muted); }
 .ef-direct { margin-top: 28px; padding-top: 20px; border-top: 1px solid var(--hair); }
-.ef-direct h3 { font-size: 16px; font-weight: 600; margin: 0 0 10px; }
+.ef-direct h3 { font-size: 16px; font-weight: 600; margin: 0 0 8px; }
 .ef-direct-links { display: flex; flex-wrap: wrap; gap: 8px; }
 .ef-signup { margin: 20px 0 0; font-size: 15px; color: var(--muted); }
 .ef-signup a { color: var(--red-deep); font-weight: 600; }
-.ef-hours { margin: 10px 0 0; font-size: 14px; color: var(--muted); }
+.ef-hours { margin: 8px 0 0; font-size: 14px; color: var(--muted); }
 .ef-reload { font: inherit; font-weight: 600; color: var(--red-deep); background: none; border: 0; padding: 0; text-decoration: underline; cursor: pointer; min-height: 32px; }
