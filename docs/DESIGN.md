@@ -91,6 +91,9 @@ Sections, top to bottom (`app/page.tsx`, words in `lib/landing/content.ts`, styl
    **Hero motion:** the eyebrow, lede, buttons and note fade up once in turn (0 to 0.3 s), then the
    dashboard, the phone and the caption (0.15 to 0.6 s). From 1000 px, while scrolling the first 560 px, the
    phone drifts up 34 px and the dashboard down 12 px (scroll-linked, so it moves only while you scroll).
+   **Glass card** (31 Dec 2026): from 1000 px the mocks sit on a translucent card with 24 px corners. With a
+   mouse it leans up to 5 degrees towards the pointer (`components/landing/tilt-card.tsx`). It stays flat on
+   touch screens and under reduced motion. CSS transforms only, no 3D library.
    The H1 is not animated because it is the largest paint on the page. None of it loops (TESTING.md), and
    all of it is off under reduced motion.
 2. **Marquee** (red, ink type): five short facts sliding left; paused on hover, still under reduced motion.
@@ -117,7 +120,7 @@ with the screens they copy.
 **Motion:** CSS only. Cards and steps rise as they enter the viewport with a scroll-driven animation
 (`animation-timeline: view()`, inside `@supports` and `prefers-reduced-motion: no-preference`); browsers
 without it show everything at once. No canvas on the home page, no scroll handler, no preloader, no
-smooth-scroll or 3D library. The heatmap is the only script.
+smooth-scroll or 3D library. The only scripts are the heatmap's and the hero tilt's.
 
 Every claim is a row in `docs/FEATURES.md`. No customer names, ratings, prices or real-looking customer
 numbers until the pilot produces real ones; sample figures are always labelled as samples.
