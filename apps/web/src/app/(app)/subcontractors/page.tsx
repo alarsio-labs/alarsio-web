@@ -1,3 +1,4 @@
+import { PendingButton } from "@/components/app/pending-button";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -125,7 +126,7 @@ export default async function SubcontractorsPage({ searchParams }: { searchParam
               <span className="ax-eyebrow">{t("sc.workTypes")}</span>
               <input name="work_types" maxLength={200} className={inputClass} />
             </label>
-            <button type="submit" className={buttonClass}>{t("sc.add")}</button>
+            <PendingButton className={buttonClass}>{t("sc.add")}</PendingButton>
           </form>
         </Card>
       )}

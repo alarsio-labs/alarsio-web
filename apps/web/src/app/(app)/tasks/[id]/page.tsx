@@ -1,3 +1,4 @@
+import { PendingButton } from "@/components/app/pending-button";
 import type { Metadata } from "next";
 import { randomUUID } from "node:crypto";
 import Link from "next/link";
@@ -92,7 +93,7 @@ export default async function TaskPage({ params, searchParams }: { params: Promi
           ) : (
             <form action={markDone}>
               {hidden}
-              <button type="submit" className={buttonClass}>{t("tk.markDone")}</button>
+              <PendingButton className={buttonClass}>{t("tk.markDone")}</PendingButton>
             </form>
           )}
         </div>
@@ -123,7 +124,7 @@ export default async function TaskPage({ params, searchParams }: { params: Promi
           {hidden}
           <input type="hidden" name="comment_id" value={randomUUID()} />
           <textarea name="body" maxLength={1000} required rows={3} aria-label={t("tk.comment")} placeholder={t("tk.comment")} className={inputClass} />
-          <button type="submit" className="ax-btn ax-btn-secondary justify-self-start">{t("tk.addComment")}</button>
+          <PendingButton className="ax-btn ax-btn-secondary justify-self-start">{t("tk.addComment")}</PendingButton>
         </form>
       </Card>
     </main>

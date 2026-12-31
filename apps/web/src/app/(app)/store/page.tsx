@@ -1,3 +1,4 @@
+import { PendingButton } from "@/components/app/pending-button";
 import type { Metadata } from "next";
 import { randomUUID } from "node:crypto";
 import Link from "next/link";
@@ -152,13 +153,13 @@ export default async function StorePage({ searchParams }: { searchParams: Promis
                           {hidden(r.item_id)}
                           <input type="hidden" name="movement_id" value={randomUUID()} />
                           <input name="quantity" type="number" step="1" required aria-label={t("st.addRemove")} placeholder={t("st.addRemove")} className={inputClass} />
-                          <button type="submit" className="ax-btn ax-btn-secondary ax-btn-sm">{t("st.saveStock")}</button>
+                          <PendingButton className="ax-btn ax-btn-secondary ax-btn-sm">{t("st.saveStock")}</PendingButton>
                         </form>
                         <form action={updateItem} className="mt-2 grid gap-2">
                           {hidden(r.item_id)}
                           <input name="name" defaultValue={r.name} maxLength={80} required aria-label={t("st.col.item")} className={inputClass} />
                           <input name="min_quantity" type="number" min="0" step="1" defaultValue={r.min_quantity} required aria-label={t("st.col.min")} className={inputClass} />
-                          <button type="submit" className="ax-btn ax-btn-secondary ax-btn-sm">{t("st.saveItem")}</button>
+                          <PendingButton className="ax-btn ax-btn-secondary ax-btn-sm">{t("st.saveItem")}</PendingButton>
                         </form>
                       </details>
                     )
@@ -178,7 +179,7 @@ export default async function StorePage({ searchParams }: { searchParams: Promis
               <span className="ax-eyebrow">{t("st.col.min")}</span>
               <input name="min_quantity" type="number" min="0" step="1" defaultValue={0} required className={inputClass} />
             </label>
-            <button type="submit" className={buttonClass}>{t("st.addItem")}</button>
+            <PendingButton className={buttonClass}>{t("st.addItem")}</PendingButton>
           </form>
         )}
       </Card>

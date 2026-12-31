@@ -1,3 +1,4 @@
+import { PendingButton } from "@/components/app/pending-button";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getAuthUser, supabaseServer } from "@/lib/supabase/server";
@@ -232,7 +233,7 @@ export default async function AdvancesPage({
                 <span className="ax-eyebrow">Note (optional)</span>
                 <input name="note" maxLength={500} className={inputClass} />
               </label>
-              <button type="submit" className={buttonClass}>Record advance</button>
+              <PendingButton className={buttonClass}>Record advance</PendingButton>
             </form>
           )}
         </Card>

@@ -1,3 +1,4 @@
+import { PendingButton } from "@/components/app/pending-button";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -94,7 +95,7 @@ export default async function InvoicePage({ params, searchParams }: { params: Pr
             <form action={issueInvoice}>
               <input type="hidden" name="org_id" value={org} />
               <input type="hidden" name="invoice_id" value={invoice.id} />
-              <button type="submit" className={buttonClasses()}>{t("iv.issue")}</button>
+              <PendingButton className={buttonClasses()}>{t("iv.issue")}</PendingButton>
             </form>
             <p>{t("iv.issueNote")}</p>
           </>

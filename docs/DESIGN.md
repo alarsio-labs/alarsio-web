@@ -400,7 +400,8 @@ takes the organisation from the page's `?org=` (a layout cannot read the query s
 
 In `components/app/`: `AppFrame`, `AppTopBar` (with `Brand`, `OrgSwitch`, `AccountMenu`, `Crumbs`),
 `SidebarNav`, `Icon`, `PageHead`, `StatCard`, `Card`, `DataTable`, `StatusTag`, `Button` / `ButtonLink`
-and `Notice`. Fields stay in `v2-form.tsx`. A screen uses these pieces and does not restyle them.
+and `Notice`. A submit `Button` renders `PendingButton` (`pending-button.tsx`): while its form sends it is dimmed
+(`aria-busy`) and a second tap does nothing. Fields stay in `v2-form.tsx`. A screen uses these pieces and does not restyle them.
 
 - **Account menu** (`AccountMenu`, `NameForm`): the round button shows the initial of the person's name (else
   their email); the panel shows "Signed in as", the name and the email, a **Your name** field with Save

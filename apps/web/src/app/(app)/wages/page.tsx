@@ -1,3 +1,4 @@
+import { PendingButton } from "@/components/app/pending-button";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getAuthUser, supabaseServer } from "@/lib/supabase/server";
@@ -146,7 +147,7 @@ export default async function WagesPage({
             <Field label={t("wg.startDate")}>
               <input name="start_date" type="date" required className={inputClass} />
             </Field>
-            <button type="submit" className={buttonClass}>{t("wg.createPeriod")}</button>
+            <PendingButton className={buttonClass}>{t("wg.createPeriod")}</PendingButton>
           </form>
         </Card>
 

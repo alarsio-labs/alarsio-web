@@ -1,3 +1,5 @@
+import { PendingButton } from "@/components/app/pending-button";
+import { randomUUID } from "node:crypto";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getAuthUser, supabaseServer } from "@/lib/supabase/server";
@@ -317,6 +319,7 @@ export default async function WagePeriodPage({
           <form action={addAdjustment} className="mt-3 max-w-lg space-y-4">
             <input type="hidden" name="org_id" value={org} />
             <input type="hidden" name="period_id" value={periodId} />
+            <input type="hidden" name="adjustment_id" value={randomUUID()} />
             <Field label={t("common.worker")}>
               <select name="worker_id" required className={inputClass}>
                 {summary.rows.map((r) => (
@@ -330,7 +333,7 @@ export default async function WagePeriodPage({
             <Field label={t("common.reason")}>
               <input name="reason" required maxLength={500} className={inputClass} />
             </Field>
-            <button type="submit" className={buttonClass}>{t("wg.addAdjust")}</button>
+            <PendingButton className={buttonClass}>{t("wg.addAdjust")}</PendingButton>
           </form>
         </Card>
       )}
@@ -379,7 +382,7 @@ export default async function WagePeriodPage({
             <Field label={t("common.reason")}>
               <input name="reason" required maxLength={500} className={inputClass} />
             </Field>
-            <button type="submit" className={buttonClass}>{t("wg.reopenBtn")}</button>
+            <PendingButton className={buttonClass}>{t("wg.reopenBtn")}</PendingButton>
           </form>
         </Card>
       )}

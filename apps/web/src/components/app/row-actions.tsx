@@ -1,3 +1,4 @@
+import { PendingButton } from "./pending-button";
 import Link from "next/link";
 import { Icon } from "./nav-icon";
 
@@ -8,10 +9,10 @@ export type ActionIcon = "payments" | "view" | "edits" | "history" | "undo" | "c
 /** A one-click action inside a form. */
 export function ActionButton({ icon, label }: { icon: ActionIcon; label: string }) {
   return (
-    <button type="submit" className="ax-icon-btn" title={label}>
+    <PendingButton className="ax-icon-btn" title={label}>
       <Icon name={icon} />
       <span className="sr-only">{label}</span>
-    </button>
+    </PendingButton>
   );
 }
 

@@ -1,3 +1,4 @@
+import { PendingButton } from "@/components/app/pending-button";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getAuthUser, supabaseServer } from "@/lib/supabase/server";
@@ -154,7 +155,7 @@ export default async function MarkAttendancePage({
       {canMark && unmarked > 0 && (
         <form action={markAll}>
           {hidden}
-          <button type="submit" className="ax-btn">{t("att.mk.all", { n: unmarked })}</button>
+          <PendingButton className="ax-btn">{t("att.mk.all", { n: unmarked })}</PendingButton>
         </form>
       )}
 
@@ -178,9 +179,9 @@ export default async function MarkAttendancePage({
                       <input type="hidden" name="worker_id" value={r.workerId} />
                       <input type="hidden" name="overtime" value={r.overtimeHours} />
                       {MARK_STATUSES.map((s) => (
-                        <button key={s} type="submit" name="status" value={s} aria-pressed={r.status === s} className={r.status === s ? "ax-btn" : "ax-btn ax-btn-secondary"}>
+                        <PendingButton key={s} name="status" value={s} aria-pressed={r.status === s} className={r.status === s ? "ax-btn" : "ax-btn ax-btn-secondary"}>
                           {t(`att.mk.status.${s}`)}
-                        </button>
+                        </PendingButton>
                       ))}
                     </form>
                     {r.status !== "absent" && r.status !== "leave" && (
@@ -194,7 +195,7 @@ export default async function MarkAttendancePage({
                           <select name="overtime" defaultValue={r.overtimeHours} aria-label={t("att.mk.hours")} className={inputClass}>
                             {[...new Set([...HOURS, r.overtimeHours])].sort((a, b) => a - b).map((h) => <option key={h} value={h}>{h}</option>)}
                           </select>
-                          <button type="submit" className="ax-btn ax-btn-secondary">{t("common.save")}</button>
+                          <PendingButton className="ax-btn ax-btn-secondary">{t("common.save")}</PendingButton>
                         </form>
                       </details>
                     )}

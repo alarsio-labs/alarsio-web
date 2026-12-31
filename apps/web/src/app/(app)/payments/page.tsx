@@ -1,3 +1,4 @@
+import { PendingButton } from "@/components/app/pending-button";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getAuthUser, supabaseServer } from "@/lib/supabase/server";
@@ -166,7 +167,7 @@ export default async function PaymentsPage({
                     <option value="office">Office</option>
                     <option value="site">Site cash box</option>
                   </select>
-                  <button type="submit" className={buttonClass}>Mark paid</button>
+                  <PendingButton className={buttonClass}>Mark paid</PendingButton>
                 </form>
               )
             },
@@ -178,7 +179,7 @@ export default async function PaymentsPage({
                 <form action={declineRequest} className="flex flex-wrap items-center gap-2">
                   {hidden(r)}
                   <input name="reason" required maxLength={1000} placeholder="Reason" aria-label="Reason" className={inputClass} />
-                  <button type="submit" className="ax-btn ax-btn-secondary ax-btn-sm">Decline</button>
+                  <PendingButton className="ax-btn ax-btn-secondary ax-btn-sm">Decline</PendingButton>
                 </form>
               )
             }
