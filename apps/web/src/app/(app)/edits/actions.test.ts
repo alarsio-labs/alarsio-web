@@ -41,13 +41,13 @@ beforeEach(() => {
 
 describe("markChecked", () => {
   it("adds only a review record, and goes back to the same list", async () => {
-    await expect(run({ show: "all", page: "2" })).rejects.toThrow(`REDIRECT /edits?org=${ORG}&show=all&page=2`);
+    await expect(run({ show: "all", page: "2" })).rejects.toThrow(`REDIRECT /edits?org=${ORG}&show=all&page=2&saved=1`);
     expect(db.inserts).toEqual([{ table: "edit_reviews", row: { org_id: ORG, audit_id: 42 } }]);
   });
 
   it("treats an already checked edit as done", async () => {
     db.result = { error: { code: "23505" } };
-    await expect(run({})).rejects.toThrow(/page=1$/);
+    await expect(run({})).rejects.toThrow(/page=1&saved=1$/);
   });
 
   it("says so when the database refuses", async () => {

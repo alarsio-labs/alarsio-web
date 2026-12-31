@@ -141,6 +141,7 @@ export default async function EditsPage({
         }
       />
       {params.error === "check" && <Notice kind="error">{t("ed.checkFailed")}</Notice>}
+      {params.saved === "1" && !params.error && <Notice kind="info">{t("form.saved")}</Notice>}
       {failed ? (
         <Notice kind="error">{t("ed.loadFailed")}</Notice>
       ) : (

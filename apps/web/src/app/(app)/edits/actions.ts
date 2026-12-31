@@ -21,5 +21,5 @@ export async function markChecked(form: FormData) {
   if (error && error.code !== "23505") redirect(`${back}&error=check`);
 
   revalidatePath("/edits");
-  redirect(back);
+  redirect(`${back}&saved=1`);
 }
