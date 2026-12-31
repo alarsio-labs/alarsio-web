@@ -446,6 +446,7 @@ and `Notice`. A submit `Button` renders `PendingButton` (`pending-button.tsx`): 
 - **Data.** A screen shows only data that already exists, read as the signed-in user under RLS (ADR-041:
   published views only). The Overview's "Headcount reported" sums `daily_report_status.headcount`.
 - **Phone.** Check every page at 375 px.
+- **Photos.** A report photo sits in a 4:3 box and loads lazily, so the page does not jump as images arrive.
 - **No new colour.** Any colour or size not in this section updates this file in the same PR.
 - **Out of scope:** the phone app (see section 5), dark mode, motion.
 
