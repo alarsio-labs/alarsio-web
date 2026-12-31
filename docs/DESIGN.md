@@ -526,16 +526,21 @@ so a page that still uses `text-neutral-600` reads.
 
 ### Motion
 
-Short and meaningful: 150 to 250 ms, for a screen change, a press, a list insert or a sheet opening. Nothing loops
+Short and meaningful: 150 to 250 ms, for a screen change, a press, a list insert, a menu or sheet opening, or content
+arriving where its skeleton was. Nothing loops
 except a loading indicator. Everything is off when the person turns on reduce motion (`prefers-reduced-motion` on the
 web, the system setting on the phone). Saving and syncing show their state at once; no animation delays them.
 
 - **Phone.** `useReducedMotion` and `FadeIn` (`ui/motion.tsx`) are the only motion tools: React Native `Animated`, native
   driver, no new library. The signed-in stack fades; tabs switch at once. A dialog or an opening form fades in. A list
   row fades in only if it arrives after the list first showed (`useNewRows`); rows already there never animate. Under
-  reduce motion the stack and dialog use no animation and `FadeIn` shows at once.
-- **Web.** CSS only. An entrance sits inside `prefers-reduced-motion: no-preference`; the `reduce` block in `console.css`
-  stops the loading bar and every transition in `.app`.
+  reduce motion the stack and dialog use no animation and `FadeIn` shows at once. What takes a skeleton’s place goes in
+  `Loaded` (same file), which fades it in.
+- **Web.** CSS only, no library. An entrance sits inside `prefers-reduced-motion: no-preference`; the `reduce` block in
+  `console.css` stops the loading bar, the button spinner and every transition in `.app`. A page fades in where its
+  skeleton was (`.cx-still` opts a page out). A menu grows from the button that opened it. A button shows a spinner while
+  it saves. The mark under a page’s tabs slides to the chosen tab; `tabs.tsx` measures where. On a wide screen the top
+  bar search opens into a field; on a narrow one it stays a link.
 - **Not animated:** the day register list, saving, syncing, and any status change.
 - **States.** A text field has a 2 px `focus` border when focused, an `attention` border on error, and a flat `ground`
   box with a `border` outline and `muted` text when it cannot be edited. The header back button lights up while pressed.
