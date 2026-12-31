@@ -9,7 +9,7 @@
   --sx-ok: #2E7D4F; --sx-ok-bg: #EAF6EE; --sx-warn: #A3530F; --sx-warn-bg: #FFF2E2; --sx-err: #8F1F17; --sx-err-bg: #FDECEA;
   --sx-info: #5B4A3C; --sx-info-bg: #FFFFFF;
   --sx-display: var(--font-anton), Impact, "Arial Narrow", sans-serif;
-  --sx-body: var(--font-auth-body), ui-sans-serif, system-ui, sans-serif;
+  --sx-body: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --sx-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   position: relative; min-height: 100svh; overflow-x: clip; isolation: isolate;
   background: var(--sx-ground); color: var(--sx-ink); font-family: var(--sx-body); font-size: 16px; line-height: 1.5;
