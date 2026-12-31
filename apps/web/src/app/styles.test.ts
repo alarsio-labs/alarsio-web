@@ -33,6 +33,7 @@ const PUBLIC_SIZES: Record<string, string[]> = {
   "(site)/site.css": [],
   "(site)/about/about.css": [],
   "(site)/pricing/pricing.css": [],
+  "(auth)/auth.css": [],
   // Devanagari sets larger than Anton, so the Hindi headline is smaller.
   "(hi)/hi/hi.css": ["clamp(32px, 4.4vw, 56px)"],
 };
