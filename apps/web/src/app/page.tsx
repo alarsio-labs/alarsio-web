@@ -7,6 +7,7 @@ import { SeasonHeatmap } from "@/components/landing/season-heatmap";
 import { PilotSection } from "@/components/landing/pilot-section";
 import { DashboardMock, PhoneMock } from "@/components/landing/screen-mocks";
 import { StructuredData } from "@/components/landing/structured-data";
+import { TiltCard } from "@/components/landing/tilt-card";
 import { Eyebrow } from "@/components/site/eyebrow";
 import { PublicHeader, SiteFooter } from "@/components/site/public-frame";
 import { pageMetadata } from "@/lib/site/seo";
@@ -27,7 +28,7 @@ const LAST = DAY_RECORD.status.length - 1;
 
 // The public home page (docs/DESIGN.md v2.1, section 2). Static and server-rendered: proxy.ts
 // sends a signed-in visitor to their dashboard first. Light and dark bands alternate; the only
-// script is the heatmap's. Reveal motion is CSS only and off under reduced motion.
+// scripts are the heatmap's and the hero tilt's. Reveal motion is CSS only and off under reduced motion.
 export default function Home() {
   return (
     <div className={`lp hm ${anton.variable} ${mono.variable}`}>
@@ -47,11 +48,11 @@ export default function Home() {
               </div>
               <p className="hm-note">{HERO.note}</p>
             </div>
-            <div className="hm-hero-visual">
+            <TiltCard className="hm-hero-visual">
               <DashboardMock />
               <PhoneMock />
               <p className="hm-caption">Sample sites and figures</p>
-            </div>
+            </TiltCard>
           </div>
         </section>
 
