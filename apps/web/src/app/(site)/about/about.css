@@ -5,5 +5,5 @@
 /* Mission: the headline on the left, the paragraph on the right from 1000 px. */
 .ab-split { display: grid; gap: 28px; }
 @media (min-width: 1000px) { .ab-split { grid-template-columns: 1fr 1fr; gap: 72px; align-items: start; } }
-.ab-body { margin: 0; max-width: 52ch; font-size: clamp(17px, 1.4vw, 19px); line-height: 1.7; color: var(--cream-muted); }
+.ab-body { margin: 0; max-width: 52ch; font-size: 20px; line-height: 1.7; color: var(--cream-muted); }
 .ab-split .hm-h2 { max-width: 14ch; }
