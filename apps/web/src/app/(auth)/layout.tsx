@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
 import { AUTH_FOOTER_LINKS } from "@/lib/site/nav";
-import { archivo, bricolage, instrument } from "./fonts";
+import { anton } from "../fonts";
 import "./auth.css";
 
 // The sign-in pages (docs/DESIGN.md section 2b, v3): a warm ground with the wordmark, and each
@@ -11,7 +11,7 @@ import "./auth.css";
 export default async function AuthLayout({ children }: { children: ReactNode }) {
   await connection();
   return (
-    <div className={`sx ${bricolage.variable} ${instrument.variable} ${archivo.variable}`}>
+    <div className={`sx ${anton.variable}`}>
       <Link href="/" className="sx-logo" aria-label="Alarsio, home">
         Alar<span>sio</span>
       </Link>
