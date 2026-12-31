@@ -34,7 +34,7 @@ function finish(error: { code?: string } | null, kind: "day" | "correction", bac
   if (error?.code === "28000") redirect(`/sign-in?next=${encodeURIComponent(back)}`);
   if (error) redirect(`${back}&error=${reviewErrorCode(kind, error.code)}`);
   revalidatePath("/attendance");
-  redirect(back);
+  redirect(`${back}&saved=1`);
 }
 
 export async function reviewDay(form: FormData) {
