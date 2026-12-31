@@ -121,7 +121,7 @@
 }
 .sx-btn:active { transform: scale(0.985); }
 .sx-btn:focus-visible { outline: 3px solid rgb(239 73 60 / 0.45); outline-offset: 3px; }
-.sx-btn-red { background: var(--sx-red); color: #fff; box-shadow: 0 10px 24px -12px rgb(239 73 60 / 0.8); }
+.sx-btn-red { background: var(--sx-red); color: var(--sx-ink); box-shadow: 0 10px 24px -12px rgb(239 73 60 / 0.8); }
 .sx-btn-red:hover { background: var(--sx-red-deep); color: #fff; }
 .sx-btn-ink { background: var(--sx-ink); color: #fff; }
 .sx-btn-ink:hover { background: #000; }
@@ -208,7 +208,7 @@
 .sx-psite .sx-ok { color: var(--sx-ok); }
 .sx-psite .sx-wait { color: #B4561B; }
 .sx-pbtns { display: flex; gap: 8px; margin: 12px; }
-.sx-pbtns span { flex: 1; padding: 8px 0; border-radius: 99px; background: var(--sx-red); color: #fff; font-weight: 600; text-align: center; }
+.sx-pbtns span { flex: 1; padding: 8px 0; border-radius: 99px; background: var(--sx-red); color: var(--sx-ink); font-weight: 600; text-align: center; }
 .sx-pbtns span + span { background: #1c1712; }
 .sx-float {
   position: absolute; z-index: 1; display: flex; align-items: center; gap: 8px; padding: 12px 12px; border-radius: 16px; background: #fff;
@@ -224,7 +224,7 @@
 .sx-mail em { font-style: normal; color: var(--sx-ink); font-weight: 600; }
 .sx-mail small { color: var(--sx-faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sx-mail-new { box-shadow: inset 3px 0 0 var(--sx-red); animation: sx-arrive 0.8s 0.3s var(--sx-ease) both; }
-.sx-mail-av { display: grid; place-items: center; flex: none; width: 30px; height: 30px; border-radius: 50%; background: var(--sx-red); color: #fff; font-weight: 700; }
+.sx-mail-av { display: grid; place-items: center; flex: none; width: 30px; height: 30px; border-radius: 50%; background: var(--sx-red); color: var(--sx-ink); font-weight: 700; }
 .sx-mail-av-2 { background: #8a7d72; }
 
 
