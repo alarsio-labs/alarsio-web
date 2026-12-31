@@ -12,7 +12,7 @@
 .pg-hero .hm-lede { max-width: 56ch; }
 .pg-hero .hm-note { margin-top: 16px; }
 .pg-hero .hm-actions { margin-top: 32px; }
-.pg-crumbs { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 20px; padding: 0; list-style: none; font-size: 14px; color: var(--muted); }
+.pg-crumbs { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 20px; padding: 0; list-style: none; font-size: 12px; color: var(--muted); }
 .pg-crumbs a { color: var(--muted); text-decoration: none; }
 .pg-crumbs a:hover { color: var(--ink); text-decoration: underline; }
 
@@ -23,15 +23,15 @@
 .pg-facts { display: flex; flex-wrap: wrap; gap: 8px; margin: 36px 0 0; padding: 0; list-style: none; }
 .pg-facts li {
   padding: 8px 16px; border: 1px solid var(--hair); border-radius: 999px; background: var(--paper);
-  font-size: 14px; line-height: 1.4; color: var(--muted);
+  font-size: 16px; line-height: 1.4; color: var(--muted);
 }
 
 /* Download: plain sentences under the buttons, and the folded checksum box. */
-.dl-note { margin: 12px 0 0; max-width: 60ch; font-size: 15px; line-height: 1.6; color: var(--muted); }
-.dl-check { margin: 20px 0 0; max-width: 60ch; padding: 0 16px; border: 1px solid var(--hair); border-radius: 12px; background: var(--paper); font-size: 14px; line-height: 1.6; }
+.dl-note { margin: 12px 0 0; max-width: 60ch; font-size: 16px; line-height: 1.6; color: var(--muted); }
+.dl-check { margin: 20px 0 0; max-width: 60ch; padding: 0 16px; border: 1px solid var(--hair); border-radius: 12px; background: var(--paper); font-size: 16px; line-height: 1.6; }
 .dl-check summary { padding: 12px 0; cursor: pointer; font-weight: 600; }
 .dl-check p { margin: 0 0 12px; color: var(--muted); }
-.dl-check code { display: block; margin: 0 0 12px; font-family: var(--font-mono), monospace; font-size: 13px; word-break: break-all; user-select: all; }
+.dl-check code { display: block; margin: 0 0 12px; font-family: var(--font-mono), monospace; font-size: 12px; word-break: break-all; user-select: all; }
 .dl-check button { margin: 0 0 16px; }
 
 /* Download: the QR code, for visitors on a wide screen only. */
@@ -39,7 +39,7 @@
 @media (min-width: 768px) { .dl-qr { display: flex; align-items: center; gap: 16px; } }
 /* A background image is not fetched while the figure is display:none, so phones never download it. */
 .dl-qr-img { flex: 0 0 auto; width: 132px; height: 132px; border: 1px solid var(--hair); border-radius: 12px; background: url("/qr-download.svg") center / cover no-repeat; }
-.dl-qr figcaption { max-width: 28ch; font-size: 14px; line-height: 1.5; color: var(--muted); }
+.dl-qr figcaption { max-width: 28ch; font-size: 12px; line-height: 1.5; color: var(--muted); }
 
 /* A link inside a card or a section lede, in the page's red. On dark bands it stays readable. */
 .pg-link { display: inline-block; margin-top: auto; padding-top: 8px; color: var(--red-deep); font-weight: 600; text-underline-offset: 3px; word-break: break-word; }
@@ -50,7 +50,7 @@
 /* Legal pages (Privacy, Terms): a contents list beside a reading column, inside an hm-band. */
 .ds-body { display: grid; gap: 32px; }
 @media (min-width: 960px) { .ds-body { grid-template-columns: 240px minmax(0, 1fr); gap: 56px; } }
-.ds-toc { font-size: 14px; }
+.ds-toc { font-size: 16px; }
 .ds-toc-title { font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin: 0 0 8px; }
 .ds-toc ol { list-style: none; margin: 0; padding: 0; border-left: 1px solid var(--hair); }
 .ds-toc a { display: block; padding: 8px 0 8px 12px; margin-left: -1px; border-left: 2px solid transparent; color: var(--muted); text-decoration: none; line-height: 1.35; }
@@ -74,7 +74,7 @@
 .ds-article a { color: var(--red-deep); text-underline-offset: 2px; }
 .ds-article a:hover { color: var(--ink); }
 .ds-article strong { font-weight: 600; }
-.ds-lead { font-size: 17px; color: var(--muted); }
+.ds-lead { font-size: 20px; color: var(--muted); }
 
 
 /* Book a free demo (/demo): the enquiry form beside "What happens next". Inputs are 16px so phones
@@ -85,7 +85,7 @@
 .ef-title { font-size: 20px; font-weight: 650; margin: 0 0 16px; }
 .ef { display: grid; gap: 16px; }
 .ef-field { display: grid; gap: 8px; border: 0; margin: 0; padding: 0; min-width: 0; }
-.ef-field > label, .ef-field > legend { font-size: 15px; font-weight: 600; color: var(--ink); padding: 0; margin: 0 0 8px; }
+.ef-field > label, .ef-field > legend { font-size: 16px; font-weight: 600; color: var(--ink); padding: 0; margin: 0 0 8px; }
 .ef-opt { font-weight: 400; color: var(--muted); }
 .ef input:not([type="radio"]) {
   width: 100%; min-height: 48px; padding: 0 12px; font: inherit; font-size: 16px; color: var(--ink);
@@ -101,32 +101,32 @@
 .ef-chip { position: relative; }
 .ef-chip input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
 .ef-chip span { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; min-width: 64px; padding: 0 16px;
-  border: 1.5px solid rgb(23 23 23 / .28); border-radius: 999px; font-size: 15px; font-weight: 600; background: #fff; cursor: pointer; }
+  border: 1.5px solid rgb(23 23 23 / .28); border-radius: 999px; font-size: 16px; font-weight: 600; background: #fff; cursor: pointer; }
 .ef-chip input:checked + span { background: var(--ink); border-color: var(--ink); color: var(--cream); }
 .ef-chip input:focus-visible + span { outline: 3px solid var(--red); outline-offset: 2px; }
-.ef-err { margin: 0; font-size: 14px; font-weight: 600; color: var(--red-deep); }
-.ef-alert { border: 1.5px solid var(--red-deep); border-radius: 12px; padding: 12px 12px; background: #fff; font-size: 15px; }
+.ef-err { margin: 0; font-size: 16px; font-weight: 600; color: var(--red-deep); }
+.ef-alert { border: 1.5px solid var(--red-deep); border-radius: 12px; padding: 12px 12px; background: #fff; font-size: 16px; }
 .ef-alert p { margin: 0; }
 .ef-alert-links { display: flex; gap: 16px; margin-top: 8px !important; }
 .ef-alert a { color: var(--red-deep); font-weight: 600; }
 .ef-trap { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
 .ef-submit { width: 100%; font-size: 16px; }
 .ef-submit:disabled { opacity: .6; cursor: progress; }
-.ef-fine { margin: 0; font-size: 13px; color: var(--muted); }
+.ef-fine { margin: 0; font-size: 12px; color: var(--muted); }
 .ef-done { display: grid; gap: 12px; justify-items: start; }
-.ef-done h2 { font-size: 22px; font-weight: 700; margin: 0; outline: none; }
+.ef-done h2 { font-size: 20px; font-weight: 700; margin: 0; outline: none; }
 .ef-done p { margin: 0; font-size: 16px; line-height: 1.6; color: var(--muted); }
 
 .ef-side h2 { font-size: 20px; font-weight: 650; margin: 0 0 12px; }
 .ef-steps { list-style: none; counter-reset: ef; margin: 0; padding: 0; display: grid; gap: 12px; }
-.ef-steps li { counter-increment: ef; display: grid; grid-template-columns: 32px 1fr; column-gap: 12px; font-size: 15px; line-height: 1.5; }
+.ef-steps li { counter-increment: ef; display: grid; grid-template-columns: 32px 1fr; column-gap: 12px; font-size: 16px; line-height: 1.5; }
 .ef-steps li::before { content: counter(ef); grid-row: span 2; display: inline-grid; place-items: center; width: 32px; height: 32px;
-  border-radius: 50%; background: var(--ink); color: var(--cream); font-weight: 700; font-size: 14px; }
+  border-radius: 50%; background: var(--ink); color: var(--cream); font-weight: 700; font-size: 12px; }
 .ef-steps span { color: var(--muted); }
 .ef-direct { margin-top: 28px; padding-top: 20px; border-top: 1px solid var(--hair); }
 .ef-direct h3 { font-size: 16px; font-weight: 600; margin: 0 0 8px; }
 .ef-direct-links { display: flex; flex-wrap: wrap; gap: 8px; }
-.ef-signup { margin: 20px 0 0; font-size: 15px; color: var(--muted); }
+.ef-signup { margin: 20px 0 0; font-size: 16px; color: var(--muted); }
 .ef-signup a { color: var(--red-deep); font-weight: 600; }
-.ef-hours { margin: 8px 0 0; font-size: 14px; color: var(--muted); }
+.ef-hours { margin: 8px 0 0; font-size: 16px; color: var(--muted); }
 .ef-reload { font: inherit; font-weight: 600; color: var(--red-deep); background: none; border: 0; padding: 0; text-decoration: underline; cursor: pointer; min-height: 32px; }

@@ -24,3 +24,25 @@ describe("spacing", () => {
     expect(offGrid).toEqual([]);
   });
 });
+
+// Public pages use five text sizes: label, body, lead, title and one headline (docs/DESIGN.md).
+// 0.6em is the marquee's separator, sized from its own line.
+const PUBLIC_SIZES: Record<string, string[]> = {
+  "home.css": [],
+  "landing.css": [],
+  "(site)/site.css": [],
+  "(site)/about/about.css": [],
+  "(site)/pricing/pricing.css": [],
+  // Devanagari sets larger than Anton, so the Hindi headline is smaller.
+  "(hi)/hi/hi.css": ["clamp(32px, 4.4vw, 56px)"],
+};
+const SCALE = ["12px", "16px", "20px", "28px", "clamp(40px, 4.4vw, 64px)", "0.6em"];
+
+describe("type scale", () => {
+  it.each(Object.entries(PUBLIC_SIZES))("%s uses only the listed sizes", (sheet, extra) => {
+    const css = readFileSync(new URL(sheet, import.meta.url), "utf8");
+    const sizes = [...css.matchAll(/font-size:\s*([^;}!]+)/g)].map(([, size]) => size!.trim());
+    expect(sizes.filter((size) => ![...SCALE, ...extra].includes(size))).toEqual([]);
+    expect(css).not.toMatch(/font:(?!\s*inherit)/);
+  });
+});

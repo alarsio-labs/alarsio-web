@@ -39,9 +39,13 @@ All three fonts are self-hosted with `next/font/google`; nothing is fetched when
 
 | Role | Font | Spec |
 | :-- | :-- | :-- |
-| Display | **Anton** | Uppercase, letter-spacing -.02em to -.045em, line height .86 |
-| Body | **Inter** 400–700 | 16–18 px, line height 1.55 |
-| Labels | **Martian Mono** 400 | 10.5 px, letter-spacing .18em, uppercase. Every label, caption, role tag, record id and status line |
+| Display | **Anton** | Uppercase, letter-spacing -.02em to -.045em, line height .86. Public headlines: the headline size below |
+| Body | **Inter** 400–700 | 16 px, line height 1.55 |
+| Labels | **Martian Mono** 400 | 12 px, letter-spacing .18em, uppercase. Every label, caption, role tag, record id and status line |
+
+**Public type scale (31 Dec 2026).** Five sizes and no others: label 12 px, body 16 px, lead 20 px, title 28 px,
+headline `clamp(40px, 4.4vw, 64px)` (Hindi: `clamp(32px, 4.4vw, 56px)`). One headline size serves every `h1`, `h2`,
+the closing call to action and the menu links. `app/styles.test.ts` checks it.
 
 Poster lines are sized from their own character count, never a bare `vw`:
 `font-size: min(<clamp>, calc(92vw / (chars * .44)))` with `white-space: nowrap`.
@@ -74,7 +78,7 @@ Sections, top to bottom (`app/page.tsx`, words in `lib/landing/content.ts`, styl
 1. **Hero** (cream): eyebrow, an Anton H1 that says what the product does, a lede, **Book a free demo** and
    **Download Android app**, "Free during the pilot · No card needed". There is no public sign-up link: owners
    are approved by hand after a demo call (7 Dec 2026); "Sign in" is for existing users. Beside it the two screen mocks.
-   The H1 is 64 px at most with a line height of 1.02, balanced so it takes four or five lines, not seven.
+   The H1 uses the headline size with a line height of 1.02, balanced so it takes four or five lines, not seven.
    The phone mock sits below the dashboard's four stat cards and its table title, so no figure or heading is
    covered, and the dashboard's status column is wide enough for "Needs approval".
    **Hero motion:** the eyebrow, lede, buttons and note fade up once in turn (0 to 0.3 s), then the
