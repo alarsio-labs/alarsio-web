@@ -477,6 +477,20 @@ begin
     perform test_assert(false, '[5.15] even the table owner cannot delete an adjustment');
   exception when sqlstate '55000' then null; end;
   perform test_assert((select count(*) from public.wage_adjustments) = 2, '[5.16] two adjustments exist, refused ones left none');
+
+  -- The form sends its own id, so a second tap is the same row (issue #543). Rolled back after.
+  declare
+    v_sql text := format(
+      'insert into public.wage_adjustments (id, org_id, period_id, worker_id, amount, reason) values (%L, %L, %L, %L, 10, ''x'')',
+      'ad000000-0000-4000-8000-000000000001', test_org('a'), test_period_id(), test_w('01'));
+  begin
+    r := test_try(test_u('a05'), v_sql);
+    perform test_assert(r = 'ok:1', '[5.17] an adjustment takes the id the client sends, got ' || r);
+    r := test_try(test_u('a05'), v_sql);
+    perform test_assert(r = '23505', '[5.18] the same id again is a duplicate, got ' || r);
+    perform test_assert((select count(*) from public.wage_adjustments) = 3, '[5.19] the replay added no row');
+    raise exception using errcode = 'ZZ001';
+  exception when sqlstate 'ZZ001' then null; end;
 end $$;
 
 -- ------------------------------------------------------------------- 6 · lock
