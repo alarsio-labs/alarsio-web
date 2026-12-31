@@ -49,6 +49,7 @@ export default async function SettingsPage({
     <main className="mx-auto grid max-w-6xl gap-6 px-4 py-8 sm:py-10">
       <PageHead eyebrow={orgRow.name} title={t("link.settings")} />
       {actionError && <Notice kind="error">{actionError}</Notice>}
+      {params.saved === "1" && !actionError && <Notice kind="info">{t("form.saved")}</Notice>}
       <Card title={t("set.modules")} id="set-modules">
         {switches.error ? (
           <Notice kind="error">{t("set.loadFailed")}</Notice>

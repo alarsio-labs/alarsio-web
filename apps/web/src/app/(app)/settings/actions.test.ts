@@ -39,8 +39,8 @@ beforeEach(() => {
 
 describe("setModuleEnabled", () => {
   it("switches an add-on on and off, and refreshes every page", async () => {
-    await setModuleEnabled(form());
-    await setModuleEnabled(form({ enabled: "false" }));
+    await expect(setModuleEnabled(form())).rejects.toThrow(`REDIRECT /settings?org=${ORG}&saved=1`);
+    await expect(setModuleEnabled(form({ enabled: "false" }))).rejects.toThrow(`REDIRECT /settings?org=${ORG}&saved=1`);
     expect(db.rpcs).toEqual([
       { fn: "set_module_enabled", args: { p_org_id: ORG, p_module: "material_requests", p_enabled: true } },
       { fn: "set_module_enabled", args: { p_org_id: ORG, p_module: "material_requests", p_enabled: false } }

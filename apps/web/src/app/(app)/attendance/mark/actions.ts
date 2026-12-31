@@ -21,21 +21,22 @@ function read(form: FormData) {
   return { org, site, date, back: `/attendance/mark?${q}` };
 }
 
-function finish(error: { code?: string } | null, back: string): never {
+// done is where success goes; it defaults to the page the form was on.
+function finish(error: { code?: string } | null, back: string, done = back): never {
   if (error?.code === "28000") redirect(`/sign-in?next=${encodeURIComponent(back)}`);
   if (error) {
     const code = error.code === "PS409" ? "locked" : error.code === "PS410" ? "window" : error.code === "42501" ? "denied" : "generic";
     redirect(`${back}&error=${code}`);
   }
   revalidatePath("/attendance");
-  redirect(back);
+  redirect(done);
 }
 
 export async function markAll(form: FormData) {
   const { site, date, back } = read(form);
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc("mark_all_present", { p_site_id: site, p_attendance_date: date });
-  finish(error, back);
+  finish(error, back, `${back}&saved=1`);
 }
 
 export async function markWorker(form: FormData) {

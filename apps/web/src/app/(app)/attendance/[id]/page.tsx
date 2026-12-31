@@ -151,6 +151,7 @@ export default async function AttendanceDayPage({
       </div>
 
       {error && <Notice kind="error">{error}</Notice>}
+      {query.saved === "1" && !error && <Notice kind="info">{t("form.saved")}</Notice>}
 
       {day.reviewed_at && (
         <Card title={day.status === "approved" ? t("att.approved") : t("att.sentBack")} id="at-reviewed">

@@ -72,7 +72,7 @@ describe("sendBackReport", () => {
   });
 
   it("sends back through send_back_daily_report with the trimmed reason", async () => {
-    expect(await target(() => sendBackReport(sendBack({ reason: "  Headcount is wrong  " })))).toBe(BACK);
+    expect(await target(() => sendBackReport(sendBack({ reason: "  Headcount is wrong  " })))).toBe(`${BACK}&saved=1`);
     expect(db.calls).toEqual([{ fn: "send_back_daily_report", args: { p_report_id: REPORT, p_reason: "Headcount is wrong" } }]);
     expect(db.revalidated).toEqual(["/reports"]);
   });
@@ -93,7 +93,7 @@ describe("sendBackReport", () => {
 
 describe("reviewReport", () => {
   it("still marks a report reviewed with an optional note", async () => {
-    expect(await target(() => reviewReport(form({ report_id: REPORT, org_id: ORG, note: "" })))).toBe(BACK);
+    expect(await target(() => reviewReport(form({ report_id: REPORT, org_id: ORG, note: "" })))).toBe(`${BACK}&saved=1`);
     expect(db.calls).toEqual([{ fn: "review_daily_report", args: { p_report_id: REPORT, p_note: null } }]);
   });
 });

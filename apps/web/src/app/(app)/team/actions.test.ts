@@ -201,7 +201,7 @@ describe("changeRole", () => {
   });
 
   it("changes the role through the database function and refreshes the team page", async () => {
-    await changeRole(change());
+    await expect(changeRole(change())).rejects.toThrow(`REDIRECT /team?org=${ORG}&saved=1`);
     expect(db.rpcs).toEqual([{ fn: "change_member_role", args: { p_org_id: ORG, p_user_id: MEMBER, p_role: "project_manager" } }]);
     expect(db.revalidated).toEqual(["/team"]);
   });
@@ -228,7 +228,7 @@ describe("removeMember", () => {
   });
 
   it("removes through the database function and refreshes the team page", async () => {
-    await removeMember(remove());
+    await expect(removeMember(remove())).rejects.toThrow(`REDIRECT /team?org=${ORG}&saved=1`);
     expect(db.rpcs).toEqual([{ fn: "remove_member", args: { p_org_id: ORG, p_user_id: MEMBER } }]);
     expect(db.revalidated).toEqual(["/team"]);
   });
@@ -252,8 +252,8 @@ describe("setHideAmounts", () => {
   });
 
   it("hides and shows through the database function", async () => {
-    await setHideAmounts(hide());
-    await setHideAmounts(hide({ hidden: "false" }));
+    await expect(setHideAmounts(hide())).rejects.toThrow(`REDIRECT /team?org=${ORG}&saved=1`);
+    await expect(setHideAmounts(hide({ hidden: "false" }))).rejects.toThrow(`REDIRECT /team?org=${ORG}&saved=1`);
     expect(db.rpcs).toEqual([
       { fn: "set_hide_amounts", args: { p_org_id: ORG, p_user_id: MEMBER, p_hidden: true } },
       { fn: "set_hide_amounts", args: { p_org_id: ORG, p_user_id: MEMBER, p_hidden: false } }
@@ -275,7 +275,7 @@ describe("revokeInvite", () => {
   });
 
   it("revokes through the database function and refreshes the team page", async () => {
-    await revokeInvite(form({ org_id: ORG, invite_id: INVITE }));
+    await expect(revokeInvite(form({ org_id: ORG, invite_id: INVITE }))).rejects.toThrow(`REDIRECT /team?org=${ORG}&saved=1`);
     expect(db.rpcs).toEqual([{ fn: "revoke_invite", args: { p_invite_id: INVITE } }]);
     expect(db.revalidated).toEqual(["/team"]);
   });

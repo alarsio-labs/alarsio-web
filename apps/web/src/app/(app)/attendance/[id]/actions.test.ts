@@ -88,7 +88,7 @@ describe("reviewDay", () => {
   });
 
   it("approves through review_attendance_day with a null reason when none is given", async () => {
-    expect(await target(() => reviewDay(day()))).toBe(BACK);
+    expect(await target(() => reviewDay(day()))).toBe(`${BACK}&saved=1`);
     expect(db.calls).toEqual([{ fn: "review_attendance_day", args: { p_day_id: DAY, p_approve: true, p_reason: null } }]);
     expect(db.revalidated).toEqual(["/attendance"]);
   });
@@ -99,7 +99,7 @@ describe("reviewDay", () => {
   });
 
   it("rejects with the trimmed reason, and accepts exactly 500 characters", async () => {
-    expect(await target(() => reviewDay(day({ decision: "reject", reason: "  wrong date  " })))).toBe(BACK);
+    expect(await target(() => reviewDay(day({ decision: "reject", reason: "  wrong date  " })))).toBe(`${BACK}&saved=1`);
     expect(db.calls[0]).toEqual({ fn: "review_attendance_day", args: { p_day_id: DAY, p_approve: false, p_reason: "wrong date" } });
     await target(() => reviewDay(day({ decision: "reject", reason: "a".repeat(500) })));
     expect(db.calls[1]!.args).toMatchObject({ p_approve: false, p_reason: "a".repeat(500) });
@@ -150,8 +150,8 @@ describe("reviewCorrection", () => {
   });
 
   it("approves and rejects through review_attendance_correction", async () => {
-    expect(await target(() => reviewCorrection(corr()))).toBe(BACK);
-    expect(await target(() => reviewCorrection(corr({ decision: "reject", reason: " no " })))).toBe(BACK);
+    expect(await target(() => reviewCorrection(corr()))).toBe(`${BACK}&saved=1`);
+    expect(await target(() => reviewCorrection(corr({ decision: "reject", reason: " no " })))).toBe(`${BACK}&saved=1`);
     expect(db.calls).toEqual([
       { fn: "review_attendance_correction", args: { p_correction_id: CORR, p_approve: true, p_reason: null } },
       { fn: "review_attendance_correction", args: { p_correction_id: CORR, p_approve: false, p_reason: "no" } }

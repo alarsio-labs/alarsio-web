@@ -119,6 +119,7 @@ export default async function MarkAttendancePage({
         <PageHead eyebrow={siteRes.data?.name ?? t("common.site")} title={t("att.mk.title")} />
       </div>
       {error && <Notice kind="error">{t(`att.mk.error.${error}`)}</Notice>}
+      {params.saved === "1" && !error && <Notice kind="info">{t("form.saved")}</Notice>}
       {failed && <Notice kind="error">{t("common.loadFailed")}</Notice>}
       {locked && <Notice kind="info">{t("att.mk.locked")}</Notice>}
       {recordRes.data === false && <Notice kind="info">{t("att.mk.readOnly")}</Notice>}

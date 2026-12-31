@@ -62,7 +62,7 @@ export async function addExpense(form: FormData) {
   if (error) redirect(`${back}&error=${errorCode(error.code)}`);
 
   revalidatePath("/cash");
-  redirect(back);
+  redirect(`${back}&saved=1`);
 }
 
 // The phone cannot cancel an office entry, so the office does: a reversal of the entry itself.
@@ -94,5 +94,5 @@ export async function cancelExpense(form: FormData) {
   if (error) redirect(`${back}&error=${errorCode(error.code)}`);
 
   revalidatePath("/cash");
-  redirect(back);
+  redirect(`${back}&saved=1`);
 }

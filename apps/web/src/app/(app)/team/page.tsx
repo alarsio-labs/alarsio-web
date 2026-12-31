@@ -5,6 +5,7 @@ import { Notice, inputClass } from "@/components/form";
 import { ROLE_LABEL } from "@/lib/dashboard/memberships";
 import { messageFor } from "@/lib/messages";
 import { matchesText, searchTerm } from "@/lib/app/search";
+import { getT } from "@/lib/i18n/server";
 import { toMemberName, type MemberName } from "@/lib/sites/assignments";
 import { Button } from "@/components/app/button";
 import { Card } from "@/components/app/card";
@@ -50,6 +51,7 @@ export default async function TeamPage({
   if (typeof org !== "string" || !UUID.test(org)) redirect("/dashboard");
   const actionError = messageFor(params.error);
   const q = searchTerm(params.q);
+  const t = await getT();
 
   const supabase = await supabaseServer();
   const {
@@ -87,6 +89,7 @@ export default async function TeamPage({
     <main className="mx-auto grid max-w-6xl gap-6 px-4 py-8 sm:py-10">
       <PageHead eyebrow={orgRow.name} title="Team" />
       {actionError && <Notice kind="error">{actionError}</Notice>}
+      {params.saved === "1" && !actionError && <Notice kind="info">{t("form.saved")}</Notice>}
       <SearchForm hidden={{ org }} q={q} label="Search by name, role or email" clearHref={`/team?org=${org}`} />
 
       <div className="ov-columns">
