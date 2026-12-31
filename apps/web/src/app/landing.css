@@ -3,11 +3,11 @@
    The home page's own sections are in home.css. */
 
 .lp {
-  --cream: #e7e2d8;
-  --ink: #171717;
+  --cream: var(--brand-cream);
+  --ink: var(--brand-ink);
   --muted: #56524c;
-  --red: #ef493c;
-  --red-deep: #b92725;
+  --red: var(--brand-red);
+  --red-deep: var(--brand-red-deep);
   --paper: #fffdf8;
   --loam: #241a12;
   --hair: rgb(23 23 23 / 0.16);

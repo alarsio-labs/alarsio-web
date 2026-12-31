@@ -33,6 +33,9 @@ wide-tracked mono furniture, 1.5 px ink borders, zero radii, and flat generated 
 Red is rationed: never a red ground behind body text, never red body copy, never red text
 on cream. Ink on a red button is 4.86:1 and allowed.
 
+The brand is **cream, ink and red** (red-deep for red text on cream). These four values are written once, as
+`--brand-*` in `app/globals.css`; the public and sign-in sheets read them from there.
+
 ### Type
 
 All three fonts are self-hosted with `next/font/google`; nothing is fetched when a page loads.
@@ -140,7 +143,8 @@ the phone of option D and the layout of option C. It replaces the loam panel wit
   (`AUTH_FOOTER_LINKS` in `lib/site/nav.ts`), 14 px, muted and underlined, centred, 44 px tap height. These
   pages have no site header or footer, so this is how a visitor finds the app and a way to reach us.
 - **Card.** White at 72% with a 20 px blur, 28 px corners (24 px on phones), 40 px padding (28 × 22 on
-  phones). Inputs 52 px, 14 px corners, red focus ring. The main button is a red pill, 52 px.
+  phones). Inputs 52 px, 14 px corners, red focus ring. The main button is a red pill, 52 px, with ink text
+  (red-deep with white text on hover).
 - **Feedback.** `SubmitButton` (`components/auth/submit-button.tsx`) swaps to a spinner and a "…ing" label
   while the form sends, ignores a second tap, dims the fields, and after 6 s adds "Still working. A slow
   connection can take a little longer." Links between these pages (`PendingLink`) show a small spinner while

@@ -47,3 +47,11 @@ describe("type scale", () => {
     expect(css).not.toMatch(/font:(?!\s*inherit)/);
   });
 });
+
+// Cream, ink, red and red-deep are written once, in globals.css (docs/DESIGN.md).
+describe("brand colours", () => {
+  it.each(["landing.css", "(auth)/auth.css"])("%s reads them instead of repeating them", (sheet) => {
+    const css = readFileSync(new URL(sheet, import.meta.url), "utf8");
+    expect(css).not.toMatch(/#(e7e2d8|171717|ef493c|b92725)\b/i);
+  });
+});
