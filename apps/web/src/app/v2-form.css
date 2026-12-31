@@ -3,12 +3,12 @@
 
 .au-field-row { display: grid; gap: 8px; }
 .au-input {
-  width: 100%; min-height: 48px; padding: 0 14px; font: inherit; font-size: 16px; color: var(--ink);
+  width: 100%; min-height: 48px; padding: 0 12px; font: inherit; font-size: 16px; color: var(--ink);
   background: var(--paper); border: 1.5px solid var(--ink); border-radius: 0; outline: none;
 }
 .au-input:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .au-input::placeholder { color: var(--muted); }
-textarea.au-input { padding: 12px 14px; min-height: 96px; line-height: 1.5; resize: vertical; }
+textarea.au-input { padding: 12px 12px; min-height: 96px; line-height: 1.5; resize: vertical; }
 .au-hint { text-transform: none; letter-spacing: 0.06em; }
 /* Password field with a Show/Hide button inside its right edge (components/password-input.tsx). */
 .au-pw { position: relative; }
@@ -20,18 +20,18 @@ textarea.au-input { padding: 12px 14px; min-height: 96px; line-height: 1.5; resi
 .au-pw-btn:hover { color: var(--red-deep); }
 .au-pw-btn:active { translate: 0 1px; }
 .au-pw-btn:focus-visible { outline: 2px solid var(--ink); outline-offset: -4px; }
-.au-forgot { justify-self: start; display: inline-flex; align-items: center; min-height: 48px; margin-top: -10px; color: var(--ink); text-underline-offset: 3px; }
+.au-forgot { justify-self: start; display: inline-flex; align-items: center; min-height: 48px; margin-top: -8px; color: var(--ink); text-underline-offset: 3px; }
 .au-forgot:hover { color: var(--red-deep); }
 .au-forgot:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 /* The agreement checkbox: a 48 px row, links inside it keep their own underline. */
 .au-card label.au-check { min-height: 48px; align-items: center; font-size: 15px; line-height: 1.4; }
 .au-check a { color: var(--ink); font-weight: 600; text-underline-offset: 3px; }
 .au-check a:hover { color: var(--red-deep); }
-.au-submit { width: 100%; margin-top: 6px; cursor: pointer; font-size: 11px; }
+.au-submit { width: 100%; margin-top: 8px; cursor: pointer; font-size: 11px; }
 .au-submit:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-.au-notice { background: var(--paper); border: 1.5px solid var(--ink); border-left-width: 4px; padding: 12px 14px; font-size: 15px; line-height: 1.5; }
+.au-notice { background: var(--paper); border: 1.5px solid var(--ink); border-left-width: 4px; padding: 12px 12px; font-size: 15px; line-height: 1.5; }
 .au-notice-error { border-left-color: var(--red); }
-.au-foot { margin-top: 28px; padding-top: 18px; border-top: 1px solid var(--hair); color: var(--muted); font-size: 15px; }
+.au-foot { margin-top: 28px; padding-top: 16px; border-top: 1px solid var(--hair); color: var(--muted); font-size: 15px; }
 .au-foot a { color: var(--ink); font-weight: 600; text-underline-offset: 3px; }
 .au-foot a:hover { color: var(--red-deep); }
 .au-body { margin-top: 20px; font-size: 17px; line-height: 1.6; color: var(--muted); max-width: 40ch; }
@@ -66,9 +66,9 @@ textarea.au-input { padding: 12px 14px; min-height: 96px; line-height: 1.5; resi
 .st-on .st-viewport { transition: height 0.4s var(--ease); }
 .st:not(.st-on) .st-panel + .st-panel { margin-top: 36px; padding-top: 28px; border-top: 1px solid var(--hair); }
 .st-panel { padding: 2px; }
-.st-title { font-size: clamp(34px, 5vw, 52px); margin-top: 6px; outline: none; }
-.st-body { display: grid; gap: 18px; margin-top: 22px; }
-.st-foot { display: flex; gap: 10px; justify-content: flex-end; }
+.st-title { font-size: clamp(34px, 5vw, 52px); margin-top: 8px; outline: none; }
+.st-body { display: grid; gap: 16px; margin-top: 20px; }
+.st-foot { display: flex; gap: 8px; justify-content: flex-end; }
 .st-foot .st-next { flex: 1; cursor: pointer; }
 /* While the form is being sent (useFormStatus): dimmed and not clickable, so it cannot be sent twice. */
 .st-foot button:disabled { opacity: 0.6; cursor: progress; }
@@ -85,7 +85,7 @@ textarea.au-input { padding: 12px 14px; min-height: 96px; line-height: 1.5; resi
   display: inline-block; padding-block: 12px; margin-block: -12px;
 }
 :where(.app, .au) main input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--ink); cursor: pointer; }
-:where(.app, .au) main label:has(> input[type="checkbox"]) { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
+:where(.app, .au) main label:has(> input[type="checkbox"]) { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; }
 :where(.app, .au) main input[type="file"] { min-height: 44px; font-size: 14px; }
 :where(.app, .au) main input[type="file"]::file-selector-button {
   min-height: 44px; margin-right: 12px; padding: 0 16px; border: 1.5px solid var(--ink); background: var(--paper); color: var(--ink);
