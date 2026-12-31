@@ -1,4 +1,5 @@
-import { Fragment, isValidElement, type ReactNode } from "react";
+import { createElement, Fragment, isValidElement, type ReactNode } from "react";
+import { PendingButton } from "../components/app/pending-button";
 
 // A small static renderer for these server components. react-dom/server is not used:
 // the repo's react (19.2.3) and react-dom (19.2.9) differ, and react-dom/server refuses
@@ -12,6 +13,8 @@ export function renderStatic(node: ReactNode): string {
   const { type } = node;
   const props = node.props as Record<string, unknown> & { children?: ReactNode };
   if (type === Fragment) return renderStatic(props.children);
+  // Its one hook cannot run here, so it is drawn as it looks before the form is sent.
+  if (type === PendingButton) return renderStatic(createElement("button", { type: "submit", ...props }));
   if (typeof type === "function") return renderStatic((type as (p: unknown) => ReactNode)(props));
   const attrs = Object.entries(props)
     .filter(([k, v]) => k !== "children" && v !== undefined && v !== null && v !== false)

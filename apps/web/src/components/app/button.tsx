@@ -1,5 +1,6 @@
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 import Link from "next/link";
+import { PendingButton } from "./pending-button";
 
 // Buttons in the app console (docs/DESIGN.md section 4): 38 px, 44 px on a touch
 // screen. Primary is near-black with white text, secondary a white outline. There is
@@ -14,6 +15,13 @@ export function buttonClasses(variant: ButtonVariant = "primary", full = false):
 type Common = { variant?: ButtonVariant; full?: boolean; children: ReactNode };
 
 export function Button({ variant, full, children, type = "button", ...rest }: Common & ButtonHTMLAttributes<HTMLButtonElement>) {
+  if (type === "submit") {
+    return (
+      <PendingButton className={buttonClasses(variant, full)} {...rest}>
+        {children}
+      </PendingButton>
+    );
+  }
   return (
     <button type={type} className={buttonClasses(variant, full)} {...rest}>
       {children}
