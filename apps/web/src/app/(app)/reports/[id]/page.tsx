@@ -143,6 +143,7 @@ export default async function ReportPage({
       </div>
 
       {error && <Notice kind="error">{error}</Notice>}
+      {query.saved === "1" && !error && <Notice kind="info">{t("form.saved")}</Notice>}
 
       <Card title={t("rp.report")} id="rp-report">
         <Block title={t("rp.workDone")} text={report.work_done} />

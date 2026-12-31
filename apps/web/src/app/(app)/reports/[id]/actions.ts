@@ -26,7 +26,7 @@ export async function reviewReport(form: FormData) {
   if (error) redirect(`${back}&error=${reviewErrorCode(error.code)}`);
 
   revalidatePath("/reports");
-  redirect(back);
+  redirect(`${back}&saved=1`);
 }
 
 // send_back_daily_report checks the same reviewer rules, needs a reason of 1 to
@@ -48,5 +48,5 @@ export async function sendBackReport(form: FormData) {
   if (error) redirect(`${back}&error=${sendBackErrorCode(error.code)}`);
 
   revalidatePath("/reports");
-  redirect(back);
+  redirect(`${back}&saved=1`);
 }
