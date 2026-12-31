@@ -258,6 +258,8 @@ area, not centred in it.
 
 ## 3 · Rules
 
+- **Spacing.** Padding, margin and gap step in 4 px (8, 12, 16, 24, 32, 48, 64 first); 1 to 3 px only as
+  hairline nudges. `app/styles.test.ts` checks the web style sheets.
 - **Reduced motion and no JavaScript get the same page, still.** Reveals and the marquee run
   only under `prefers-reduced-motion: no-preference`. Without JavaScript every section and the
   heatmap's stat tiles are still there, and the footer carries every link the menu has.
