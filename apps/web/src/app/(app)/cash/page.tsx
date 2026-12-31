@@ -138,6 +138,7 @@ export default async function CashPage({
       notices={
         <>
           {actionError && <Notice kind="error">{actionError}</Notice>}
+          {params.saved === "1" && !actionError && <Notice kind="info">{t("form.saved")}</Notice>}
           {statement.failed && <Notice kind="error">{t("common.loadFailed")}</Notice>}
           {statement.capped && <Notice kind="info">{t("cash.capped")}</Notice>}
           {photos.failed && <Notice kind="error">{t("cash.photosFailed")}</Notice>}
