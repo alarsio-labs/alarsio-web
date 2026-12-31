@@ -36,6 +36,10 @@ on cream. Ink on a red button is 4.86:1 and allowed.
 The brand is **cream, ink and red** (red-deep for red text on cream). These four values are written once, as
 `--brand-*` in `app/globals.css`; the public and sign-in sheets read them from there.
 
+**Colour balance** (about 60 / 30 / 10): cream or paper ground for most of a page, loam bands for about a third,
+red for one marquee, the closing band and small marks. In the app, orange is only for the main action and the
+current tab.
+
 ### Type
 
 All three fonts are self-hosted with `next/font/google`; nothing is fetched when a page loads.
