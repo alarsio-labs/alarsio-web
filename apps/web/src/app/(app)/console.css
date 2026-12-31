@@ -523,9 +523,9 @@ a.cx-crumb:hover { color: var(--ink); }
 /* Short entrances (150-250 ms), only when the person has not asked for less motion. The route
    loader waits 150 ms so a fast page change never flashes it. */
 @media (prefers-reduced-motion: no-preference) {
-  @keyframes cx-in { from { opacity: 0; transform: translateY(-4px); } }
+  @keyframes cx-pop-in { from { opacity: 0; transform: scale(0.92); } }
   @keyframes cx-fade { from { opacity: 0; } }
-  .cx-pop { animation: cx-in 0.18s cubic-bezier(0.22, 1, 0.36, 1) both; }
+  .cx-pop { transform-origin: top right; animation: cx-pop-in 0.18s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
   .app .au-notice { animation: cx-fade 0.2s ease-out both; }
   .app-loading { animation: cx-fade 0.2s ease-out 0.15s both; }
   @keyframes cx-pulse { 50% { opacity: 0.5; } }
