@@ -98,6 +98,9 @@ Sections, top to bottom (`app/page.tsx`, words in `lib/landing/content.ts`, styl
    all of it is off under reduced motion.
 2. **Marquee** (red, ink type): five short facts sliding left; paused on hover, still under reduced motion.
 3. **Problem** (loam): three numbered cards, "Problem 01 ·". No figures.
+   Below it, a 160 px **night-to-day strip** (31 Dec 2026): loam through red to cream, with a sun. As you
+   scroll, the sun rises and the night lifts (CSS `animation-timeline: view()`, no scroll library). Under
+   reduced motion, or without support, it is a still daybreak. It holds no text, so contrast never changes.
 4. **Features** `#features` (cream): six numbered cards, each with its role and phone or web.
 5. **Roles** `#roles` (loam): four cards (Owner, Project manager, Supervisor, Accountant) with where they
    work, what they do, what they see, and one pill each: Book a free demo, Get the app or Sign in.
