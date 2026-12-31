@@ -36,6 +36,7 @@ import { radius, space } from '../theme';
 import { Button } from '../ui/Button';
 import { EmptyState } from '../ui/EmptyState';
 import { Screen } from '../ui/Screen';
+import { Loaded } from '../ui/motion';
 import { Skeleton } from '../ui/Skeleton';
 import { StatusBadge } from '../ui/StatusBadge';
 import { Text } from '../ui/Text';
@@ -323,127 +324,129 @@ export function DailyReportScreen({
         )
       }
     >
-      <ScreenTitle screen="daily_report" siteName={site.name} />
-      <Text variant="title" bold accessibilityRole="header">
-        {site.name}
-      </Text>
-      <Text variant="heading">{title}</Text>
-      {site.orgId === null && (
-        <Text color={tone.attention.text}>{t('dailyReport.error.no_org')}</Text>
-      )}
-      {status && (
-        <View accessibilityLiveRegion="polite">
-          <StatusBadge tone={status.tone} label={status.text} />
-        </View>
-      )}
-
-      <View style={styles.field}>
-        <TextField
-          label={t('dailyReport.headcount')}
-          value={form.headcount}
-          onChangeText={set('headcount')}
-          keyboardType="number-pad"
-          editable={editable}
-        />
-        {attendance && (
-          <Text variant="small" color={colors.muted}>
-            {headcountHint(attendance)}
-          </Text>
+      <Loaded>
+        <ScreenTitle screen="daily_report" siteName={site.name} />
+        <Text variant="title" bold accessibilityRole="header">
+          {site.name}
+        </Text>
+        <Text variant="heading">{title}</Text>
+        {site.orgId === null && (
+          <Text color={tone.attention.text}>{t('dailyReport.error.no_org')}</Text>
         )}
-      </View>
-      <TextField
-        label={t('dailyReport.workDone')}
-        value={form.workDone}
-        onChangeText={set('workDone')}
-        multiline
-        editable={editable}
-      />
-      {/* A closed item shows only where this report already has a quantity for it. */}
-      {load.workItems.filter((item) => !item.closed || form.work[item.id] !== undefined).map((item) => (
-        <TextField
-          key={item.id}
-          label={t('dailyReport.quantity', { name: item.name, unit: item.unit })}
-          value={form.work[item.id] ?? ''}
-          onChangeText={(value) => set('work')({ ...form.work, [item.id]: value })}
-          keyboardType="decimal-pad"
-          editable={editable}
-        />
-      ))}
-      <TextField
-        label={t('dailyReport.blockers')}
-        value={form.blockers}
-        onChangeText={set('blockers')}
-        multiline
-        editable={editable}
-      />
-      <SwitchRow
-        label={t('dailyReport.seriousBlocker')}
-        value={form.seriousBlocker}
-        onChange={set('seriousBlocker')}
-        disabled={!editable}
-      />
-      <SwitchRow
-        label={t('dailyReport.safetyIncident')}
-        value={form.safetyIncident}
-        onChange={set('safetyIncident')}
-        disabled={!editable}
-      />
-      <TextField
-        label={t('dailyReport.nextDayPlan')}
-        value={form.nextDayPlan}
-        onChangeText={set('nextDayPlan')}
-        multiline
-        editable={editable}
-      />
+        {status && (
+          <View accessibilityLiveRegion="polite">
+            <StatusBadge tone={status.tone} label={status.text} />
+          </View>
+        )}
 
-      {isFlagged(form) && (
-        <View
-          style={[styles.flag, { borderColor: tone.attention.text, backgroundColor: tone.attention.tint }]}
-          accessibilityLiveRegion="polite"
-        >
-          <Text bold color={tone.attention.text}>
-            {t('dailyReport.flag', {
-              what: flagged.length === 2 ? t('dailyReport.and', { first: flagged[0], second: flagged[1] }) : flagged[0],
-            })}
-          </Text>
-        </View>
-      )}
-
-      {editing && editable && (
-        <TextField label={t('dailyReport.changeReason')} value={reasonText} onChangeText={setReasonText} multiline />
-      )}
-
-      {photos && (
-        <View style={styles.section}>
-          <Text variant="small" bold color={colors.muted} accessibilityRole="header">
-            {t('dailyReport.photos')}
-          </Text>
-          {load.photoList.map((p, i) => {
-            const shown = photoStatusText(p.outbox ?? 'pending', p.reason, p.state);
-            return (
-              <View key={p.recordId} accessibilityLiveRegion="polite">
-                <StatusBadge tone={shown.tone} label={t('dailyReport.photoLine', { n: i + 1, status: shown.text })} />
-              </View>
-            );
-          })}
-          {load.photoList.length >= PHOTO_LIMITS.perReport && <Text>{photoErrorText(new PhotoError('too_many'))}</Text>}
-          {load.photoList.length < PHOTO_LIMITS.perReport && (
-            <>
-              <Button kind="secondary" label={t('dailyReport.takePhoto')} onPress={() => void addFrom('camera')} />
-              <Button kind="secondary" label={t('dailyReport.choosePhoto')} onPress={() => void addFrom('library')} />
-            </>
+        <View style={styles.field}>
+          <TextField
+            label={t('dailyReport.headcount')}
+            value={form.headcount}
+            onChangeText={set('headcount')}
+            keyboardType="number-pad"
+            editable={editable}
+          />
+          {attendance && (
+            <Text variant="small" color={colors.muted}>
+              {headcountHint(attendance)}
+            </Text>
           )}
         </View>
-      )}
+        <TextField
+          label={t('dailyReport.workDone')}
+          value={form.workDone}
+          onChangeText={set('workDone')}
+          multiline
+          editable={editable}
+        />
+        {/* A closed item shows only where this report already has a quantity for it. */}
+        {load.workItems.filter((item) => !item.closed || form.work[item.id] !== undefined).map((item) => (
+          <TextField
+            key={item.id}
+            label={t('dailyReport.quantity', { name: item.name, unit: item.unit })}
+            value={form.work[item.id] ?? ''}
+            onChangeText={(value) => set('work')({ ...form.work, [item.id]: value })}
+            keyboardType="decimal-pad"
+            editable={editable}
+          />
+        ))}
+        <TextField
+          label={t('dailyReport.blockers')}
+          value={form.blockers}
+          onChangeText={set('blockers')}
+          multiline
+          editable={editable}
+        />
+        <SwitchRow
+          label={t('dailyReport.seriousBlocker')}
+          value={form.seriousBlocker}
+          onChange={set('seriousBlocker')}
+          disabled={!editable}
+        />
+        <SwitchRow
+          label={t('dailyReport.safetyIncident')}
+          value={form.safetyIncident}
+          onChange={set('safetyIncident')}
+          disabled={!editable}
+        />
+        <TextField
+          label={t('dailyReport.nextDayPlan')}
+          value={form.nextDayPlan}
+          onChangeText={set('nextDayPlan')}
+          multiline
+          editable={editable}
+        />
 
-      {editable && (
-        <View style={styles.section}>
-          {!editing && <Button kind="secondary" label={t('dailyReport.saveDraft')} onPress={() => void save('draft')} />}
-          <Text variant="small" color={colors.muted}>
-            {editing ? t('dailyReport.noteEditing') : t('dailyReport.noteDraft')}
-          </Text>
-        </View>
-      )}
+        {isFlagged(form) && (
+          <View
+            style={[styles.flag, { borderColor: tone.attention.text, backgroundColor: tone.attention.tint }]}
+            accessibilityLiveRegion="polite"
+          >
+            <Text bold color={tone.attention.text}>
+              {t('dailyReport.flag', {
+                what: flagged.length === 2 ? t('dailyReport.and', { first: flagged[0], second: flagged[1] }) : flagged[0],
+              })}
+            </Text>
+          </View>
+        )}
+
+        {editing && editable && (
+          <TextField label={t('dailyReport.changeReason')} value={reasonText} onChangeText={setReasonText} multiline />
+        )}
+
+        {photos && (
+          <View style={styles.section}>
+            <Text variant="small" bold color={colors.muted} accessibilityRole="header">
+              {t('dailyReport.photos')}
+            </Text>
+            {load.photoList.map((p, i) => {
+              const shown = photoStatusText(p.outbox ?? 'pending', p.reason, p.state);
+              return (
+                <View key={p.recordId} accessibilityLiveRegion="polite">
+                  <StatusBadge tone={shown.tone} label={t('dailyReport.photoLine', { n: i + 1, status: shown.text })} />
+                </View>
+              );
+            })}
+            {load.photoList.length >= PHOTO_LIMITS.perReport && <Text>{photoErrorText(new PhotoError('too_many'))}</Text>}
+            {load.photoList.length < PHOTO_LIMITS.perReport && (
+              <>
+                <Button kind="secondary" label={t('dailyReport.takePhoto')} onPress={() => void addFrom('camera')} />
+                <Button kind="secondary" label={t('dailyReport.choosePhoto')} onPress={() => void addFrom('library')} />
+              </>
+            )}
+          </View>
+        )}
+
+        {editable && (
+          <View style={styles.section}>
+            {!editing && <Button kind="secondary" label={t('dailyReport.saveDraft')} onPress={() => void save('draft')} />}
+            <Text variant="small" color={colors.muted}>
+              {editing ? t('dailyReport.noteEditing') : t('dailyReport.noteDraft')}
+            </Text>
+          </View>
+        )}
+      </Loaded>
     </Screen>
   );
 }

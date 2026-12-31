@@ -29,7 +29,7 @@ import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { EmptyState } from '../ui/EmptyState';
 import { LeaveGuard } from '../ui/LeaveGuard';
-import { FadeIn, useNewRows } from '../ui/motion';
+import { FadeIn, Loaded, useNewRows } from '../ui/motion';
 import { Screen } from '../ui/Screen';
 import { Skeleton } from '../ui/Skeleton';
 import { StatusBadge } from '../ui/StatusBadge';
@@ -285,7 +285,7 @@ export function SiteMaterialsScreen({ openDb, userId, siteId, now = () => new Da
       {load.kind === 'missing' && <EmptyState title={t('siteMaterials.missing')} />}
 
       {load.kind === 'ready' && data && (
-        <>
+        <Loaded>
           <ScreenTitle screen="site_materials" siteName={load.site.name} />
           <Text variant="title" bold accessibilityRole="header">
             {load.site.name}
@@ -517,7 +517,7 @@ export function SiteMaterialsScreen({ openDb, userId, siteId, now = () => new Da
               </FadeIn>
             );
           })}
-        </>
+        </Loaded>
       )}
       <LeaveGuard
         dirty={

@@ -19,6 +19,7 @@ import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { EmptyState } from '../ui/EmptyState';
 import { Screen } from '../ui/Screen';
+import { Loaded } from '../ui/motion';
 import { Skeleton } from '../ui/Skeleton';
 import { StatusBadge } from '../ui/StatusBadge';
 import { Text } from '../ui/Text';
@@ -162,7 +163,7 @@ export function SiteVehiclesScreen({ openDb, userId, siteId, photos, now = () =>
       {load.kind === 'missing' && <EmptyState title={t('siteVehicles.missing')} />}
 
       {load.kind === 'ready' && (
-        <>
+        <Loaded>
           <ScreenTitle screen="site_vehicles" siteName={load.site.name} />
 
           <Card>
@@ -294,7 +295,7 @@ export function SiteVehiclesScreen({ openDb, userId, siteId, photos, now = () =>
               )}
             </Card>
           ))}
-        </>
+        </Loaded>
       )}
     </Screen>
   );

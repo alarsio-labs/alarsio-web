@@ -134,7 +134,7 @@ export default async function AttendanceDayPage({
   const count = headcount(entries);
 
   return (
-    <main className="mx-auto grid max-w-4xl gap-6 px-4 py-8 sm:py-10">
+    <main className="cx-still mx-auto grid max-w-4xl gap-6 px-4 py-8 sm:py-10">
       <div>
         <Link href={`/attendance?org=${org}`} className="app-back">← {t("att.title")}</Link>
         <PageHead eyebrow={eyebrowFor(day.attendance_date, lang)} title={site?.name ?? t("common.site")} />

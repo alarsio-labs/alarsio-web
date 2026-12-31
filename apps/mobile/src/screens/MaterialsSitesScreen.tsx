@@ -12,6 +12,7 @@ import { EmptyState } from '../ui/EmptyState';
 import { ListRow } from '../ui/ListRow';
 import { Screen } from '../ui/Screen';
 import { SearchField } from '../ui/SearchField';
+import { Loaded } from '../ui/motion';
 import { Skeleton } from '../ui/Skeleton';
 import { LoadFailed } from './LoadFailed';
 import { ScreenTitle } from './ScreenTitle';
@@ -69,14 +70,17 @@ export function MaterialsSitesScreen({ openDb, userId, onOpenSite, onOnlySite }:
       <ScreenTitle screen="materials_sites" />
       {load.kind === 'loading' && <Skeleton />}
       {load.kind === 'failed' && <LoadFailed message={t('materialsSites.loadFailed')} onRetry={retry} />}
-      {load.kind === 'ready' && load.sites.length === 0 && (
-        <EmptyState title={t('materialsSites.empty')} hint={t('materialsSites.emptyHint')} />
+      {load.kind === 'ready' && (
+        <Loaded>
+          {load.sites.length === 0 && (
+            <EmptyState title={t('materialsSites.empty')} hint={t('materialsSites.emptyHint')} />
+          )}
+          <SearchField filter={filter} placeholder={t('common.searchSites')} />
+          {filter.shown.map((site) => (
+            <ListRow key={site.id} title={site.name} hint={site.address} onPress={() => onOpenSite(site.id)} />
+          ))}
+        </Loaded>
       )}
-      {load.kind === 'ready' && <SearchField filter={filter} placeholder={t('common.searchSites')} />}
-      {load.kind === 'ready' &&
-        filter.shown.map((site) => (
-          <ListRow key={site.id} title={site.name} hint={site.address} onPress={() => onOpenSite(site.id)} />
-        ))}
     </Screen>
   );
 }

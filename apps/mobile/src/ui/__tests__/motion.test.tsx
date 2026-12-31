@@ -2,7 +2,7 @@ import { render, screen, waitFor } from '@testing-library/react-native';
 import { AccessibilityInfo, Text } from 'react-native';
 
 import { ConfirmDialog } from '../ConfirmDialog';
-import { useNewRows } from '../motion';
+import { Loaded, useNewRows } from '../motion';
 
 const Probe = ({ ids }: { ids: string[] | undefined }) => {
   const isNew = useNewRows(ids);
@@ -40,5 +40,18 @@ describe('ConfirmDialog motion', () => {
     jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
     await render(dialog());
     await waitFor(() => expect(screen.getByTestId('confirm-dialog').props.animationType).toBe('none'));
+  });
+});
+
+describe('Loaded', () => {
+  it('shows what took the skeleton\'s place', async () => {
+    await render(
+      <Loaded>
+        <Text>Site A</Text>
+        <Text>Site B</Text>
+      </Loaded>,
+    );
+    expect(screen.getByText('Site A')).toBeTruthy();
+    expect(screen.getByText('Site B')).toBeTruthy();
   });
 });

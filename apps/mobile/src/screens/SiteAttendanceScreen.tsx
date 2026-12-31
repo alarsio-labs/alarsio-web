@@ -30,6 +30,7 @@ import { istDate, readSites, type MirrorSite } from '../sync/pull';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { Screen } from '../ui/Screen';
+import { Loaded } from '../ui/motion';
 import { Skeleton } from '../ui/Skeleton';
 import { StatusBadge } from '../ui/StatusBadge';
 import { Text } from '../ui/Text';
@@ -330,7 +331,7 @@ export function SiteAttendanceScreen({
       {siteLoad.kind === 'missing' && <Text>{t('attendance.siteMissing')}</Text>}
 
       {site && (
-        <>
+        <Loaded>
           <ScreenTitle screen="check_in" siteName={site.name} />
           <Text color={colors.muted}>{site.address}</Text>
 
@@ -460,7 +461,7 @@ export function SiteAttendanceScreen({
               </Card>
             );
           })}
-        </>
+        </Loaded>
       )}
     </Screen>
   );

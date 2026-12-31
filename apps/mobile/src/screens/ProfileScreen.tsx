@@ -14,6 +14,7 @@ import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { Screen } from '../ui/Screen';
 import { OfflineBanner, useOnline, type NetSource } from '../ui/OfflineBanner';
+import { Loaded } from '../ui/motion';
 import { Skeleton } from '../ui/Skeleton';
 import { Text } from '../ui/Text';
 import { useToast } from '../ui/Toast';
@@ -130,7 +131,7 @@ export function ProfileScreen({ user, fetchRoles, fetchProfile, saveProfile, ava
       ) : editing && typeof profile === 'object' ? (
         <ProfileEditForm initial={profile} onSave={save} onCancel={() => setEditing(false)} />
       ) : (
-        <>
+        <Loaded>
           <Card>
             <Text variant="small" color={colors.muted}>{t('profile.name')}</Text>
             {profile === 'failed' ? (
@@ -153,7 +154,7 @@ export function ProfileScreen({ user, fetchRoles, fetchProfile, saveProfile, ava
             disabled={!online || profile === 'failed'}
             onPress={() => setEditing(true)}
           />
-        </>
+        </Loaded>
       )}
 
       <Card>
@@ -164,14 +165,16 @@ export function ProfileScreen({ user, fetchRoles, fetchProfile, saveProfile, ava
       {roles === 'loading' ? (
         <Skeleton rows={1} />
       ) : (
-        <Card>
-          <Text variant="small" color={colors.muted}>{t('profile.roles')}</Text>
-          {roles === 'failed' || roles.length === 0 ? (
-            <Text color={colors.muted}>{t('profile.rolesOffline')}</Text>
-          ) : (
-            roles.map((role) => <Text key={role} bold>{t(`roles.${role}`)}</Text>)
-          )}
-        </Card>
+        <Loaded>
+          <Card>
+            <Text variant="small" color={colors.muted}>{t('profile.roles')}</Text>
+            {roles === 'failed' || roles.length === 0 ? (
+              <Text color={colors.muted}>{t('profile.rolesOffline')}</Text>
+            ) : (
+              roles.map((role) => <Text key={role} bold>{t(`roles.${role}`)}</Text>)
+            )}
+          </Card>
+        </Loaded>
       )}
 
       {user.noPassword ? (

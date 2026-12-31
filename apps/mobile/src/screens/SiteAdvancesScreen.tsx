@@ -22,7 +22,7 @@ import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { EmptyState } from '../ui/EmptyState';
 import { LeaveGuard } from '../ui/LeaveGuard';
-import { FadeIn, useNewRows } from '../ui/motion';
+import { FadeIn, Loaded, useNewRows } from '../ui/motion';
 import { Screen } from '../ui/Screen';
 import { Skeleton } from '../ui/Skeleton';
 import { StatusBadge } from '../ui/StatusBadge';
@@ -201,7 +201,7 @@ export function SiteAdvancesScreen({ openDb, userId, siteId, now = () => new Dat
       {load.kind === 'missing' && <EmptyState title={t('siteAdvances.missing')} />}
 
       {ready && (
-        <>
+        <Loaded>
           <ScreenTitle screen="site_advances" siteName={ready.site.name} />
           <Text variant="title" bold accessibilityRole="header">
             {ready.site.name}
@@ -312,7 +312,7 @@ export function SiteAdvancesScreen({ openDb, userId, siteId, now = () => new Dat
               </FadeIn>
             );
           })}
-        </>
+        </Loaded>
       )}
       <LeaveGuard dirty={!!form && (form.workerId !== null || form.amount !== '' || form.note !== '')} />
     </Screen>

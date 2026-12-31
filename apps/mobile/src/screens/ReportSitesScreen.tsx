@@ -15,6 +15,7 @@ import { Card } from '../ui/Card';
 import { EmptyState } from '../ui/EmptyState';
 import { Icon } from '../ui/Icon';
 import { Screen } from '../ui/Screen';
+import { Loaded } from '../ui/motion';
 import { Skeleton } from '../ui/Skeleton';
 import { StatusBadge } from '../ui/StatusBadge';
 import { Text } from '../ui/Text';
@@ -117,7 +118,7 @@ export function ReportSitesScreen({ openDb, userId, onOpenReport, now = () => ne
         <EmptyState title={t('reportSites.empty')} hint={t('reportSites.emptyHint')} />
       )}
       {load.kind === 'ready' && load.rows.length > 0 && (
-        <>
+        <Loaded>
           <Text variant="small" bold color={colors.muted} accessibilityRole="header">
             {t('reportSites.today', { day: dayLabel(today) })}
           </Text>
@@ -143,7 +144,7 @@ export function ReportSitesScreen({ openDb, userId, onOpenReport, now = () => ne
               onPress={() => onOpenReport(stored.report.siteId, stored.report.reportDate)}
             />
           ))}
-        </>
+        </Loaded>
       )}
     </Screen>
   );

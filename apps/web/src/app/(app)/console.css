@@ -194,6 +194,15 @@
 }
 .cx-search { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; flex: none; border-radius: 999px; color: var(--color-on-header); }
 .cx-search:hover { background: rgb(255 255 255 / 0.12); }
+.cx-search[hidden] { display: none; }
+.cx-search-form input {
+  width: 240px; height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--header-muted);
+  background: var(--color-raised); color: var(--ink); font: inherit; font-size: 16px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cx-search-form input { animation: cx-search-in 0.2s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+  @keyframes cx-search-in { from { width: 44px; opacity: 0; } }
+}
 .cx-kbd { display: none; font: inherit; font-size: 12px; padding: 0 8px; border: 1px solid var(--header-muted); border-radius: 8px; color: var(--header-muted); white-space: nowrap; }
 /* The shortcut hint, only where there is a keyboard and room on the bar. */
 @media (hover: hover) and (pointer: fine) and (min-width: 1024px) {
@@ -342,6 +351,11 @@ a.cx-crumb:hover { color: var(--ink); }
 /* Press: every control gives way by 1px. `translate`, so an existing transform stays. */
 .app :is(button, summary, .ax-btn, .ax-icon-btn, .lp-btn):not(:disabled):active { translate: 0 1px; filter: brightness(0.92); }
 .app button[aria-busy="true"] { opacity: 0.6; cursor: progress; }
+.app button[aria-busy="true"]::after {
+  content: ""; display: inline-block; width: 1em; height: 1em; margin-left: 8px; vertical-align: -0.125em;
+  border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: cx-spin 0.7s linear infinite;
+}
+@keyframes cx-spin { to { transform: rotate(360deg); } }
 .app :is(.ax-btn, .lp-btn):disabled { background: var(--color-disabled); border-color: var(--color-disabled); color: var(--color-on-disabled); filter: none; cursor: not-allowed; }
 
 .app main :is(a, button)[class*="bg-neutral-900"] {
@@ -523,17 +537,20 @@ a.cx-crumb:hover { color: var(--ink); }
 /* Short entrances (150-250 ms), only when the person has not asked for less motion. The route
    loader waits 150 ms so a fast page change never flashes it. */
 @media (prefers-reduced-motion: no-preference) {
-  @keyframes cx-in { from { opacity: 0; transform: translateY(-4px); } }
+  @keyframes cx-pop-in { from { opacity: 0; transform: scale(0.92); } }
   @keyframes cx-fade { from { opacity: 0; } }
-  .cx-pop { animation: cx-in 0.18s cubic-bezier(0.22, 1, 0.36, 1) both; }
+  .cx-pop { transform-origin: top right; animation: cx-pop-in 0.18s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
   .app .au-notice { animation: cx-fade 0.2s ease-out both; }
   .app-loading { animation: cx-fade 0.2s ease-out 0.15s both; }
+  /* The page takes the skeleton's place with a fade. The day register (.cx-still) does not. */
+  .app-body > :not(.app-loading, .cx-still) { animation: cx-fade 0.18s ease-out backwards; }
   @keyframes cx-pulse { 50% { opacity: 0.5; } }
   .app-loading .cx-skel { animation: cx-pulse 1.6s ease-in-out infinite; }
 }
 @media (prefers-reduced-motion: reduce) {
   .app-loading-bar::after { animation: none; width: 100%; opacity: 0.5; }
   .app * { transition: none !important; }
+  .app button[aria-busy="true"]::after { animation: none; }
 }
 
 /* The iPhone Safari "Add to Home Screen" hint (add-to-home-screen-hint.tsx). */
@@ -546,6 +563,14 @@ a.cx-crumb:hover { color: var(--ink); }
 .ax-tabs { display: flex; gap: 4px; overflow-x: auto; border-bottom: 1px solid var(--hair); }
 .ax-tabs a { padding: 8px 12px; white-space: nowrap; color: var(--faint); border-bottom: 3px solid transparent; }
 .ax-tabs a[aria-current="page"] { color: var(--accent-text); font-weight: 700; border-bottom-color: var(--accent); }
+.ax-tabs { position: relative; }
+.ax-tabs[data-glide] a[aria-current="page"] { border-bottom-color: transparent; }
+.ax-tabs[data-glide]::after {
+  content: ""; position: absolute; left: 0; bottom: 0; width: var(--tab-w); height: 3px; background: var(--accent); transform: translateX(var(--tab-x));
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ax-tabs[data-glide]::after { transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), width 0.2s cubic-bezier(0.22, 1, 0.36, 1); }
+}
 .ax-summary { display: flex; flex-wrap: wrap; gap: 12px; margin: 0; }
 .ax-summary > div { flex: 1 1 150px; padding: 12px 16px; border: 1px solid var(--hair); border-radius: 12px; background: var(--paper); }
 .ax-summary dt { font-size: 14px; color: var(--faint); }

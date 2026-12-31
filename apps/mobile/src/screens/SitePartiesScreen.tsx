@@ -22,7 +22,7 @@ import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { EmptyState } from '../ui/EmptyState';
 import { LeaveGuard } from '../ui/LeaveGuard';
-import { FadeIn, useNewRows } from '../ui/motion';
+import { FadeIn, Loaded, useNewRows } from '../ui/motion';
 import { Screen } from '../ui/Screen';
 import { Skeleton } from '../ui/Skeleton';
 import { StatusBadge } from '../ui/StatusBadge';
@@ -290,7 +290,7 @@ export function SitePartiesScreen({ openDb, userId, siteId, now = () => new Date
       {load.kind === 'missing' && <EmptyState title={t('siteParties.missing')} />}
 
       {ready && (
-        <>
+        <Loaded>
           <ScreenTitle screen="site_parties" siteName={ready.site.name} />
           <Text variant="title" bold accessibilityRole="header">
             {ready.site.name}
@@ -516,7 +516,7 @@ export function SitePartiesScreen({ openDb, userId, siteId, now = () => new Date
               </FadeIn>
             );
           })}
-        </>
+        </Loaded>
       )}
       <LeaveGuard dirty={dirty} />
     </Screen>

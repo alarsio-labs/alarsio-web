@@ -21,6 +21,7 @@ import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { Screen } from '../ui/Screen';
 import { SearchField } from '../ui/SearchField';
+import { Loaded } from '../ui/motion';
 import { Skeleton } from '../ui/Skeleton';
 import { StatusBadge } from '../ui/StatusBadge';
 import { Text } from '../ui/Text';
@@ -190,7 +191,7 @@ export function WorkerMonthScreen({ openDb, userId, siteId, now = () => new Date
       {load.kind === 'missing' && <Text>{t('attendance.siteMissing')}</Text>}
 
       {site && (
-        <>
+        <Loaded>
           <ScreenTitle screen="worker_month" siteName={site.name} />
           <Text variant="heading" accessibilityRole="header">
             {worker ? worker.name : site.name}
@@ -334,7 +335,7 @@ export function WorkerMonthScreen({ openDb, userId, siteId, now = () => new Date
               })}
             </>
           )}
-        </>
+        </Loaded>
       )}
     </Screen>
   );
