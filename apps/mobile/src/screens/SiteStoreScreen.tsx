@@ -16,6 +16,7 @@ import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { EmptyState } from '../ui/EmptyState';
 import { Screen } from '../ui/Screen';
+import { Loaded } from '../ui/motion';
 import { Skeleton } from '../ui/Skeleton';
 import { StatusBadge } from '../ui/StatusBadge';
 import { Text } from '../ui/Text';
@@ -119,7 +120,7 @@ export function SiteStoreScreen({ openDb, userId, siteId, now = () => new Date()
       {load.kind === 'missing' && <EmptyState title={t('siteStore.missing')} />}
 
       {load.kind === 'ready' && (
-        <>
+        <Loaded>
           <ScreenTitle screen="site_store" siteName={load.site.name} />
 
           {form && (
@@ -215,7 +216,7 @@ export function SiteStoreScreen({ openDb, userId, siteId, now = () => new Date()
               )}
             </Card>
           ))}
-        </>
+        </Loaded>
       )}
     </Screen>
   );

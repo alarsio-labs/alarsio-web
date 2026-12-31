@@ -14,6 +14,7 @@ import { EmptyState } from '../ui/EmptyState';
 import { ListRow } from '../ui/ListRow';
 import { Screen } from '../ui/Screen';
 import { SearchField } from '../ui/SearchField';
+import { Loaded } from '../ui/motion';
 import { Skeleton } from '../ui/Skeleton';
 import { Text } from '../ui/Text';
 import { useTheme } from '../ui/useTheme';
@@ -81,47 +82,50 @@ export function SitesScreen({ openDb, userId, onOpenCheckIn, onOpenRegister, onO
     <Screen refreshControl={refreshControl}>
       {load.kind === 'loading' && <Skeleton />}
       {load.kind === 'failed' && <LoadFailed message={t('sites.failed')} onRetry={retry} />}
-      {load.kind === 'ready' && load.sites.length === 0 && <EmptyState title={t('sites.empty')} hint={t('sites.emptyHint')} />}
-      {load.kind === 'ready' && <SearchField filter={filter} placeholder={t('common.searchSites')} />}
-      {load.kind === 'ready' &&
-        filter.shown.map((site) => (
-          <Card key={site.id}>
-            {site.approvalStatus === 'pending' ? (
-              <Text variant="heading" bold accessibilityRole="header">
-                {site.name}
-              </Text>
-            ) : (
-              <ListRow
-                title={site.name}
-                accessibilityLabel={t('sites.open', { site: site.name })}
-                onPress={() => onOpenSite(site.id)}
-              />
-            )}
-            {site.address ? (
-              <Text variant="small" color={colors.muted}>
-                {site.address}
-              </Text>
-            ) : null}
-            {site.orgId === null && (
-              <Text variant="small" color={colors.actionText}>
-                {t('sites.needsRefresh')}
-              </Text>
-            )}
-            {site.approvalStatus === 'pending' && (
-              <Text variant="small" color={colors.actionText}>
-                {t('sites.waitingApproval')}
-              </Text>
-            )}
-            {(site.approvalStatus === 'pending' ? [] : actions(site)).map(({ key, onPress }) => (
-              <ListRow
-                key={key}
-                title={t(`sites.${key}`)}
-                accessibilityLabel={t('sites.rowLabel', { site: site.name, action: t(`sites.${key}`) })}
-                onPress={onPress}
-              />
-            ))}
-          </Card>
-        ))}
+      {load.kind === 'ready' && (
+        <Loaded>
+          {load.sites.length === 0 && <EmptyState title={t('sites.empty')} hint={t('sites.emptyHint')} />}
+          <SearchField filter={filter} placeholder={t('common.searchSites')} />
+          {filter.shown.map((site) => (
+            <Card key={site.id}>
+              {site.approvalStatus === 'pending' ? (
+                <Text variant="heading" bold accessibilityRole="header">
+                  {site.name}
+                </Text>
+              ) : (
+                <ListRow
+                  title={site.name}
+                  accessibilityLabel={t('sites.open', { site: site.name })}
+                  onPress={() => onOpenSite(site.id)}
+                />
+              )}
+              {site.address ? (
+                <Text variant="small" color={colors.muted}>
+                  {site.address}
+                </Text>
+              ) : null}
+              {site.orgId === null && (
+                <Text variant="small" color={colors.actionText}>
+                  {t('sites.needsRefresh')}
+                </Text>
+              )}
+              {site.approvalStatus === 'pending' && (
+                <Text variant="small" color={colors.actionText}>
+                  {t('sites.waitingApproval')}
+                </Text>
+              )}
+              {(site.approvalStatus === 'pending' ? [] : actions(site)).map(({ key, onPress }) => (
+                <ListRow
+                  key={key}
+                  title={t(`sites.${key}`)}
+                  accessibilityLabel={t('sites.rowLabel', { site: site.name, action: t(`sites.${key}`) })}
+                  onPress={onPress}
+                />
+              ))}
+            </Card>
+          ))}
+        </Loaded>
+      )}
     </Screen>
   );
 }

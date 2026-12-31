@@ -13,6 +13,7 @@ import { space, type Tone } from '../theme';
 import { EmptyState } from '../ui/EmptyState';
 import { ListRow } from '../ui/ListRow';
 import { Screen } from '../ui/Screen';
+import { Loaded } from '../ui/motion';
 import { Skeleton } from '../ui/Skeleton';
 import { StatusBadge } from '../ui/StatusBadge';
 import { LoadFailed } from './LoadFailed';
@@ -80,27 +81,30 @@ export function AttendanceSitesScreen({ openDb, userId, onOpenSite }: Attendance
       <ScreenTitle screen="attendance_sites" />
       {load.kind === 'loading' && <Skeleton />}
       {load.kind === 'failed' && <LoadFailed message={t('attendance.sitesReadFailed')} onRetry={retry} />}
-      {load.kind === 'ready' && load.sites.length === 0 && <EmptyState title={t('attendance.noSites')} />}
-      {load.kind === 'ready' &&
-        load.sites.map((site) => {
-          const status = statusLabel(site.status);
-          const labelKey = site.orgId === null ? 'attendance.siteLabelRefresh' : 'attendance.siteLabel';
-          return (
-            <ListRow
-              key={site.id}
-              title={site.name}
-              hint={site.address}
-              accessibilityLabel={t(labelKey, { name: site.name, status: status.toLowerCase() })}
-              onPress={() => onOpenSite(site.id)}
-              trailing={
-                <View style={styles.badges}>
-                  <StatusBadge tone={SITE_TONE[site.status] ?? 'neutral'} label={status} />
-                  {site.orgId === null && <StatusBadge tone="attention" label={t('attendance.needsRefresh')} />}
-                </View>
-              }
-            />
-          );
-        })}
+      {load.kind === 'ready' && (
+        <Loaded>
+          {load.sites.length === 0 && <EmptyState title={t('attendance.noSites')} />}
+          {load.sites.map((site) => {
+            const status = statusLabel(site.status);
+            const labelKey = site.orgId === null ? 'attendance.siteLabelRefresh' : 'attendance.siteLabel';
+            return (
+              <ListRow
+                key={site.id}
+                title={site.name}
+                hint={site.address}
+                accessibilityLabel={t(labelKey, { name: site.name, status: status.toLowerCase() })}
+                onPress={() => onOpenSite(site.id)}
+                trailing={
+                  <View style={styles.badges}>
+                    <StatusBadge tone={SITE_TONE[site.status] ?? 'neutral'} label={status} />
+                    {site.orgId === null && <StatusBadge tone="attention" label={t('attendance.needsRefresh')} />}
+                  </View>
+                }
+              />
+            );
+          })}
+        </Loaded>
+      )}
     </Screen>
   );
 }

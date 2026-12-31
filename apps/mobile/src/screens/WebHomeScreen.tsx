@@ -14,6 +14,7 @@ import { Card } from '../ui/Card';
 import { EmptyState } from '../ui/EmptyState';
 import { ErrorState } from '../ui/ErrorState';
 import { Screen } from '../ui/Screen';
+import { Loaded } from '../ui/motion';
 import { Skeleton } from '../ui/Skeleton';
 import { StatusBadge } from '../ui/StatusBadge';
 import { Text } from '../ui/Text';
@@ -81,15 +82,13 @@ function TodayList({ today, onRetry }: { today: OwnerTodayState; onRetry: () => 
     case 'error':
       return <ErrorState message={t(today.state === 'offline' ? 'ownerToday.offline' : 'ownerToday.error')} onRetry={onRetry} />;
     case 'ready':
-      return today.rows.length === 0 ? (
-        <EmptyState title={t('ownerToday.empty')} />
-      ) : (
-        <>
-          <DprCard rows={today.rows} />
+      return (
+        <Loaded>
+          {today.rows.length === 0 ? <EmptyState title={t('ownerToday.empty')} /> : <DprCard rows={today.rows} />}
           {today.rows.map((row) => (
             <SiteCard key={row.siteId} row={row} />
           ))}
-        </>
+        </Loaded>
       );
   }
 }

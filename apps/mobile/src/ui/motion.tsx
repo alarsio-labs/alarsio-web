@@ -4,6 +4,8 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, Animated, type StyleProp, type ViewStyle } from 'react-native';
 
+import { space } from '../theme';
+
 export function useReducedMotion(): boolean {
   const [reduced, setReduced] = useState(false);
   useEffect(() => {
@@ -40,4 +42,9 @@ export function FadeIn({ children, style, skip = false }: { children: ReactNode;
     return () => fade.stop();
   }, [reduced, skip, opacity]);
   return <Animated.View style={[style, { opacity }]}>{children}</Animated.View>;
+}
+
+/** What takes a Skeleton's place: it fades in and keeps the screen's gap between its parts. */
+export function Loaded({ children }: { children: ReactNode }) {
+  return <FadeIn style={{ gap: space.md }}>{children}</FadeIn>;
 }
