@@ -99,8 +99,7 @@
   display: inline-flex; align-items: center; gap: 8px; min-height: 40px; flex: none;
   font-weight: 700; font-size: 18px; color: var(--color-on-header); text-decoration: none;
 }
-.cx-brand-mark { width: 28px; height: 28px; border-radius: 8px; background: var(--color-on-header); position: relative; flex: none; }
-.cx-brand-mark::after { content: ""; position: absolute; inset: 7px; background: var(--header); clip-path: polygon(0 100%, 50% 0, 100% 100%); }
+.cx-brand-mark { width: 30px; height: 26px; flex: none; color: var(--color-on-header); }
 
 /* The picked site on the bar, after the way back to the Company menu. */
 .cx-where { display: flex; align-items: center; gap: 12px; min-width: 0; }

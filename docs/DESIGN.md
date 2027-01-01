@@ -128,6 +128,12 @@ smooth-scroll or 3D library. The only scripts are the heatmap's and the hero til
 Every claim is a row in `docs/FEATURES.md`. No customer names, ratings, prices or real-looking customer
 numbers until the pilot produces real ones; sample figures are always labelled as samples.
 
+## Logo
+
+The "A" with an orange `#DA5D25` tick, then "Alarsio" in one colour, semibold (1 Jan 2027). The mark is
+`apps/web/src/lib/brand-mark.tsx`; the app icons (`apps/mobile/assets/brand/`) put it in white on navy `#18212A`.
+This replaces the red "SIO" wordmark wherever older text below mentions it.
+
 ## 2b · Sign-in pages, v3 (warm glass)
 
 Sign in, Create account (invite links only), Check email, Link expired, Forgot password, Set a new password and the invite

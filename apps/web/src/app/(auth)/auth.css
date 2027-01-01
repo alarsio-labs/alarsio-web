@@ -29,9 +29,9 @@
 
 .sx-logo {
   position: absolute; z-index: 3; top: 28px; left: max(24px, 5vw); color: var(--sx-ink); text-decoration: none;
-  font-family: var(--sx-display); font-weight: 400; font-size: 28px; line-height: 1; letter-spacing: -0.02em; text-transform: uppercase;
+  display: flex; align-items: center; gap: 0.3em; font-family: var(--sx-body); font-weight: 600; font-size: 28px; line-height: 1; letter-spacing: -0.02em;
 }
-.sx-logo span { color: var(--sx-red-deep); }
+.sx-logo svg { width: 1.2em; height: 1em; }
 .sx-logo:focus-visible { outline: 3px solid var(--sx-red); outline-offset: 4px; border-radius: 4px; }
 .sx-main { outline: none; }
 /* Download app · Contact, under the scene: these pages have no site header or footer. */
@@ -196,8 +196,8 @@
 .sx-phone-sc { height: 100%; overflow: hidden; border-radius: 36px; background: var(--sx-cream); font-size: 12px; }
 .sx-ptop { padding: 16px 16px 16px; background: var(--sx-loam); color: #efe8de; }
 .sx-ptop p { margin: 0; }
-.sx-plogo { font-family: var(--sx-display); font-weight: 400; font-size: 12px; text-transform: uppercase; }
-.sx-plogo span { color: var(--sx-red); }
+.sx-plogo { display: flex; align-items: center; gap: 4px; font-weight: 600; font-size: 12px; }
+.sx-plogo svg { width: 14px; height: 12px; }
 .sx-ptitle { margin-top: 12px !important; font-family: var(--sx-display); font-weight: 400; font-size: 20px; line-height: 1.1; }
 .sx-pline { margin-top: 2px !important; opacity: 0.7; }
 .sx-pchip { display: inline-flex; margin-top: 8px; padding: 4px 8px; border-radius: 99px; background: #2f3a2c; color: #a8e3b8; font-weight: 600; }
