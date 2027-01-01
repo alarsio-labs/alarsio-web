@@ -38,7 +38,7 @@ export function SiteFooter({ hi = false }: { hi?: boolean }) {
                 <ul>
                   {col.links.map((l) => (
                     <li key={l.href}>
-                      {l.href === "/sign-in" ? <a href={l.href}>{l.label}</a> : <Link href={l.href}>{l.label}</Link>}
+                      <Link href={l.href}>{l.label}</Link>
                     </li>
                   ))}
                   {col.title === "Company" && whatsApp && (

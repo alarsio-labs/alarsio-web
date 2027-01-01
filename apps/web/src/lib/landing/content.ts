@@ -68,7 +68,7 @@ export const ROLES = {
     { role: "Owner", where: "Web", does: "Creates the company, its sites and its team.", sees: "Every site, every day, and wages. Downloads all the company's data.", cta: { label: "Book a free demo", href: "/demo" } },
     { role: "Project manager", where: "Phone and web", does: "Approves or sends back each attendance day and report.", sees: "Reports and attendance of the sites the owner assigns to them.", cta: { label: "Get the app", href: "/download" } },
     { role: "Supervisor", where: "Phone", does: "Checks in, marks the register, files the report, logs materials.", sees: "Only the sites assigned to them.", cta: { label: "Get the app", href: "/download" } },
-    { role: "Accountant", where: "Web", does: "Runs wage periods, locks them and exports CSV or Excel.", sees: "Approved attendance and wages.", cta: { label: "Sign in", href: "/sign-in" } }
+    { role: "Accountant", where: "Web", does: "Runs wage periods, locks them and exports CSV or Excel.", sees: "Approved attendance and wages.", cta: { label: "Book a free demo", href: "/demo" } }
   ] satisfies RoleCard[]
 };
 
@@ -127,7 +127,7 @@ export const FAQ: { q: string; a: string }[] = [
   { q: "Can a supervisor mark attendance from home?", a: "Check-in records whether the phone was inside the site boundary, and every attendance day needs a project manager's approval before it counts for wages. Nobody approves a day they recorded." },
   { q: "Can I bring my worker list from Excel?", a: "Yes. Save the sheet as a CSV file and import it on the Workers page. A template file shows the columns." },
   { q: "What does it cost?", a: "It is free during the pilot, and no card is needed to start. You can download all of your company's data at any time." },
-  { q: "How do I get an account?", a: "Book a free demo. Accounts are created during assisted pilot onboarding after the demo: we check your company, create your account and set up your first site with you. Sign in is for people we have already set up." },
+  { q: "How do I get an account?", a: "Book a free demo. Accounts are created during assisted pilot onboarding after the demo: we check your company, email you a link to set your password and set up your first site with you." },
   { q: "Is it in Hindi?", a: "Mostly. This website has Hindi pages for Home, Pricing, Download and Contact. The Android app's screens are in Hindi and English; some error messages, such as sign-in, are in English. Tell us which language your supervisors need." },
   { q: "Can I take my data out?", a: "Yes. The owner can download all of the company's data as CSV files at any time, and wage summaries export to CSV and Excel." }
 ];
@@ -173,7 +173,6 @@ export const CTA = {
   body: "Tell us about your sites. We'll call or WhatsApp you, show you Alarsio and set up your first site with you.",
   note: "Free during the pilot. No card needed.",
   primary: { label: "Book a free demo", href: "/demo" },
-  secondary: { label: "Sign in", href: "/sign-in" },
   download: { label: "Download Android app", href: "/download" }
 };
 

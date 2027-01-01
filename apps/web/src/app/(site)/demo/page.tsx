@@ -66,7 +66,7 @@ export default function DemoPage() {
           ) : null}
 
           <p className="ef-signup">
-            We set up your free pilot account after a demo. Already have one? <a href="/sign-in">Sign in</a>.
+            We set up your free pilot account after a demo.
           </p>
         </aside>
       </div>

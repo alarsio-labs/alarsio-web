@@ -46,7 +46,6 @@ export default function DownloadPage() {
           {APK_URL ? (
             <>
               <a href={APK_URL} data-track="apk" className="lp-pill lp-pill-red">Download for Android</a>
-              <a href="/sign-in" className="lp-pill lp-pill-line">Open web app</a>
             </>
           ) : whatsApp ? (
             <a href={whatsApp} className="lp-pill lp-pill-red" target="_blank" rel="noopener noreferrer">Ask on WhatsApp</a>
@@ -117,7 +116,6 @@ export default function DownloadPage() {
               <p className="hm-num">Web app</p>
               <h3>Owners and accountants</h3>
               <p>Work in the browser: sites, team, approvals, wages and exports.</p>
-              <a href="/sign-in" className="pg-link">Sign in →</a>
             </div>
           </div>
         </div>
