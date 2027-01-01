@@ -81,7 +81,7 @@ export function seasonStats(days: SampleDay[]): SeasonStats {
   return { busiest, averagePresent, longestReportRun, workedDays: worked.length };
 }
 
-const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+export const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 /** "Thu 14 Aug". */

@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useRef, useState, type KeyboardEvent } from "react";
-import { describeDay, levelOf, monthLabels, sampleSeason, seasonStats, shortDate } from "@/lib/landing/sample-site";
+import { WEEKDAYS, describeDay, levelOf, monthLabels, sampleSeason, seasonStats, shortDate } from "@/lib/landing/sample-site";
 
 // A season of one sample site, one square per day (docs/DESIGN.md v2.1, section 2). Tap or
 // hover a day to read it; with the keyboard, Tab reaches the grid once and the arrow keys move
@@ -61,32 +61,38 @@ export function SeasonHeatmap() {
             <span key={m.week} style={{ gridColumn: m.week + 1 }}>{m.label}</span>
           ))}
         </div>
-        <div className="hm-heat-grid" role="grid" aria-label="Sample site: one square per day" onKeyDown={onKey}>
-          {weeks.map((week, w) => (
-            <div key={w} role="row" className="hm-heat-week">
-              {week.map((d, k) => {
-                const i = w * 7 + k;
-                return (
-                  <button
-                    key={d.date}
-                    ref={(el) => {
-                      cells.current[i] = el;
-                    }}
-                    type="button"
-                    role="gridcell"
-                    tabIndex={i === active ? 0 : -1}
-                    className="hm-cell"
-                    data-level={levelOf(d)}
-                    data-active={i === active ? "" : undefined}
-                    aria-label={describeDay(d)}
-                    onClick={() => setActive(i)}
-                    onMouseEnter={() => setActive(i)}
-                    onFocus={() => setActive(i)}
-                  />
-                );
-              })}
-            </div>
-          ))}
+        <div className="hm-heat-body">
+          <div className="hm-heat-days" aria-hidden="true">
+            {WEEKDAYS.map((name) => <span key={name}>{name}</span>)}
+          </div>
+          <div className="hm-heat-grid" role="grid" aria-label="Sample site: one square per day" onKeyDown={onKey}>
+            {weeks.map((week, w) => (
+              <div key={w} role="row" className="hm-heat-week">
+                {week.map((d, k) => {
+                  const i = w * 7 + k;
+                  return (
+                    <button
+                      key={d.date}
+                      ref={(el) => {
+                        cells.current[i] = el;
+                      }}
+                      type="button"
+                      role="gridcell"
+                      tabIndex={i === active ? 0 : -1}
+                      className="hm-cell"
+                      data-level={levelOf(d)}
+                      data-active={i === active ? "" : undefined}
+                      data-flag={d.worked && !d.approved ? "" : undefined}
+                      aria-label={describeDay(d)}
+                      onClick={() => setActive(i)}
+                      onMouseEnter={() => setActive(i)}
+                      onFocus={() => setActive(i)}
+                    />
+                  );
+                })}
+              </div>
+            ))}
+          </div>
         </div>
       </div>
 
@@ -94,6 +100,7 @@ export function SeasonHeatmap() {
         <p className="hm-heat-day" aria-live="polite">{day ? describeDay(day) : ""}</p>
         <p className="hm-heat-legend" aria-hidden="true">
           Fewer <i data-level="0" /><i data-level="1" /><i data-level="2" /><i data-level="3" /><i data-level="4" /> More
+          <i data-level="2" data-flag="" /> Not approved
         </p>
       </div>
     </div>
