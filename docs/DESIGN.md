@@ -86,11 +86,11 @@ Sections, top to bottom (`app/page.tsx`, words in `lib/landing/content.ts`, styl
    **Download Android app**, "Free during the pilot · No card needed". There is no public sign-up link: owners
    are approved by hand after a demo call (7 Dec 2026). Public pages do not link to sign-in. Beside it the two screen mocks.
    The H1 uses the headline size with a line height of 1.02, balanced so it takes four or five lines, not seven.
-   The phone mock sits below the dashboard's four stat cards and its table title, so no figure or heading is
-   covered, and the dashboard's status column is wide enough for "Needs approval".
+   The phone mock sits under the dashboard and covers no table text. Site names wrap instead of truncating,
+   and the dashboard's status column is wide enough for "Needs approval".
    **Hero motion:** the eyebrow, lede, buttons and note fade up once in turn (0 to 0.3 s), then the
-   dashboard, the phone and the caption (0.15 to 0.6 s). From 1000 px, while scrolling the first 560 px, the
-   phone drifts up 34 px and the dashboard down 12 px (scroll-linked, so it moves only while you scroll).
+   dashboard, the phone and the caption (0.15 to 0.6 s). From 1000 px, while scrolling the first 560 px, both
+   mocks drift down 12 px (scroll-linked, so it moves only while you scroll).
    **Glass card** (31 Dec 2026): from 1000 px the mocks sit on a translucent card with 24 px corners. With a
    mouse it leans up to 5 degrees towards the pointer (`components/landing/tilt-card.tsx`). It stays flat on
    touch screens and under reduced motion. CSS transforms only, no 3D library.
