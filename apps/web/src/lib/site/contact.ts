@@ -1,9 +1,9 @@
 // Public contact details. Both come from deploy settings (docs/DEPLOY.md); nothing is hard-coded.
 // NEXT_PUBLIC_ values are fixed at build time, so a change needs a redeploy.
-export const CONTACT_EMAIL = process.env.NEXT_PUBLIC_CONTACT_EMAIL || undefined;
+export const CONTACT_EMAIL = process.env.NEXT_PUBLIC_CONTACT_EMAIL?.trim() || undefined;
 export const CONTACT_WHATSAPP = process.env.NEXT_PUBLIC_CONTACT_WHATSAPP || undefined;
 /** Help for people already using the app: the shared Gmail inbox. */
-export const SUPPORT_EMAIL = process.env.NEXT_PUBLIC_SUPPORT_EMAIL || "alarsio.team@gmail.com";
+export const SUPPORT_EMAIL = process.env.NEXT_PUBLIC_SUPPORT_EMAIL?.trim() || "alarsio.team@gmail.com";
 
 function digitsOf(raw: string): string {
   return raw.replace(/\D/g, "");

@@ -87,6 +87,7 @@
 .ef-field { display: grid; gap: 8px; border: 0; margin: 0; padding: 0; min-width: 0; }
 .ef-field > label, .ef-field > legend { font-size: 16px; font-weight: 600; color: var(--ink); padding: 0; margin: 0 0 8px; }
 .ef-opt { font-weight: 400; color: var(--muted); }
+.ef-req { color: var(--red-deep); }
 .ef input:not([type="radio"]) {
   width: 100%; min-height: 48px; padding: 0 12px; font: inherit; font-size: 16px; color: var(--ink);
   background: #fff; border: 1.5px solid rgb(23 23 23 / .28); border-radius: 12px;
@@ -113,6 +114,7 @@
 .ef-submit { width: 100%; font-size: 16px; }
 .ef-submit:disabled { opacity: .6; cursor: progress; }
 .ef-fine { margin: 0; font-size: 12px; color: var(--muted); }
+.ef-fine a { color: var(--red-deep); font-weight: 600; text-decoration: underline; }
 .ef-done { display: grid; gap: 12px; justify-items: start; }
 .ef-done h2 { font-size: 20px; font-weight: 700; margin: 0; outline: none; }
 .ef-done p { margin: 0; font-size: 16px; line-height: 1.6; color: var(--muted); }
