@@ -127,11 +127,6 @@ export async function findReport(
   return mirrored ? fromMirror(mirrored) : null;
 }
 
-/** This user's reports for one site, newest saved first. */
-export async function listSiteReports(db: DeviceDb, userId: string, siteId: string): Promise<StoredReport[]> {
-  return readReports(db, userId, siteId);
-}
-
 /** A manager reviewed it: final, so there is nothing left for the supervisor to do (ADR-013 R5). */
 function isReviewed(r: StoredReport): boolean {
   return r.status === 'conflict' && r.reason === 'reviewed';
