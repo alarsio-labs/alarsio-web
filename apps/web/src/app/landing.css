@@ -96,7 +96,7 @@
 /* Seven links plus the two buttons only just fit from 1100 px: keep each label on one line and
    narrow the pills until there is room again. */
 .lp-head-links a, .lp-head-links .lp-drop-btn { white-space: nowrap; }
-@media (min-width: 1100px) and (max-width: 1219px) { .lp-head-links a, .lp-head-links .lp-drop-btn { padding: 0 8px; } }
+@media (min-width: 1100px) and (max-width: 1365px) { .lp-head-links a, .lp-head-links .lp-drop-btn { padding: 0 8px; } }
 
 /* "Who we serve": a button that opens a short list of links under it (site-header.tsx). */
 .lp-drop { position: relative; }
