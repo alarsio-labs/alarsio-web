@@ -36,9 +36,8 @@ describe("home page content", () => {
 
   it("sends every button to a page on this site", () => {
     expect(CTA.primary.href).toBe("/demo");
-    expect(CTA.secondary.href).toBe("/sign-in");
     expect(CTA.download.href).toBe("/download");
-    for (const r of ROLES.cards) expect(r.cta.href).toMatch(/^\/(demo|sign-in|download)$/);
+    for (const r of ROLES.cards) expect(r.cta.href).toMatch(/^\/(demo|download)$/);
   });
 
   it("measures four things in the pilot, and shows no result yet", () => {

@@ -91,7 +91,6 @@ export function SiteHeader({ whatsApp }: { whatsApp?: string | null }) {
       <div className="lp-head-right">
         {/* Auth needs a new document so the browser receives its nonce policy. */}
         <Link href={other.href} lang={other.lang} hrefLang={other.lang} className="lp-pill lp-pill-line lp-head-lang">{other.label}</Link>
-        <a href={CTA.secondary.href} className="lp-pill lp-pill-line lp-head-signin">{hi ? "साइन इन" : CTA.secondary.label}</a>
         <Link href={demo.href} className="lp-pill lp-pill-red">{demo.label}</Link>
         <button type="button" className="lp-menu-btn" onClick={open} aria-haspopup="dialog" aria-expanded={menuOpen} aria-controls={menuId}>
           <i aria-hidden="true" />
@@ -121,7 +120,6 @@ export function SiteHeader({ whatsApp }: { whatsApp?: string | null }) {
           <div className="lp-menu-foot">
             <Link href={demo.href} className="lp-pill lp-pill-red" onClick={close}>{demo.label}</Link>
             <Link href={hi ? HI_CTA.download.href : CTA.download.href} className="lp-pill lp-pill-ghost" onClick={close}>{hi ? HI_CTA.download.label : CTA.download.label}</Link>
-            <a href={CTA.secondary.href} className="lp-pill lp-pill-ghost" onClick={close}>{hi ? "साइन इन" : CTA.secondary.label}</a>
             <Link href={other.href} lang={other.lang} hrefLang={other.lang} className="lp-pill lp-pill-ghost" onClick={close}>{other.label}</Link>
             {whatsApp && (
               <a href={whatsApp} className="lp-pill lp-pill-ghost" target="_blank" rel="noopener noreferrer">WhatsApp us</a>
