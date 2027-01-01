@@ -6,7 +6,6 @@ import { Eyebrow } from "@/components/site/eyebrow";
 import { PageHero } from "@/components/site/page-hero";
 import { GUIDES, guideBySlug } from "@/lib/site/guides";
 import { articleJsonLd, pageMetadata } from "@/lib/site/seo";
-import { devanagari } from "../../../fonts";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -47,7 +46,7 @@ export default async function GuidePage({ params }: Props) {
               <p>{g.alarsio}</p>
               <p><Link href="/demo">Book a free demo</Link> to see it on your own sites.</p>
             </section>
-            <section id="hindi" lang="hi" className={`da-hi ${devanagari.variable}`} aria-labelledby="hindi-h">
+            <section id="hindi" lang="hi" className="da-hi" aria-labelledby="hindi-h">
               <h2 id="hindi-h">{g.hindi.title}</h2>
               <ul>{g.hindi.points.map((p) => <li key={p}>{p}</li>)}</ul>
             </section>

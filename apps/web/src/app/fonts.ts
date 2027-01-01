@@ -1,6 +1,6 @@
 import { Anton, Martian_Mono, Noto_Sans_Devanagari } from "next/font/google";
 
-// Hindi text. A variable font, so no weight list. Not preloaded and listed after
+// Hindi text, set on <html>. A variable font, so no weight list. Not preloaded and listed after
 // Inter, so a browser downloads it only when a page shows Devanagari letters.
 export const devanagari = Noto_Sans_Devanagari({ subsets: ["devanagari"], variable: "--font-devanagari", display: "swap", preload: false });
 
