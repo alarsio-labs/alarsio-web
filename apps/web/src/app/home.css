@@ -199,25 +199,27 @@
 .mk-table p { display: grid; grid-template-columns: 1.5fr 0.9fr 1.7fr 1fr; gap: 8px; margin: 0; padding: 8px 0; border-top: 1px solid #eeece8; align-items: center; }
 .mk-table .mk-th { border-top: 0; color: #6b6760; font-size: 12px; }
 .mk-table span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Site names wrap rather than truncate. */
+.mk-table p > span:first-child { white-space: normal; }
 .mk-table i { display: inline-block; font-style: normal; padding: 2px 8px; border-radius: 999px; background: #efede9; font-size: 12px; white-space: nowrap; }
 .mk-table i[data-tone="ok"] { background: #e3f1e6; color: #1d6b34; }
 .mk-table i[data-tone="action"] { background: #fbeacb; color: #7a4a00; }
 
 .mk-phone {
-  /* Below the dashboard's stat cards and the table title, so no number or heading is covered. */
-  position: absolute; left: 0; top: 246px; width: 220px;
+  /* In the flow under the dashboard, overlapping only its bottom padding, so no text is covered. */
+  position: relative; width: 220px; margin-top: -16px;
   padding: 8px; border-radius: 34px; background: #1d1813; box-shadow: 0 1px 2px rgb(36 26 18 / 0.1), 0 28px 56px -24px rgb(36 26 18 / 0.45);
 }
-@media (min-width: 1000px) { .mk-phone { left: -36px; } }
+@media (min-width: 1000px) { .mk-phone { margin-left: -36px; } }
 .mk-phone-in { padding: 8px 12px 16px; border-radius: 26px; background: #fafaf8; color: #1a1a1a; font-size: 12px; }
-.mk-phone-bar { display: flex; justify-content: space-between; font-size: 12px; color: #6b6760; margin-bottom: 8px; }
+.mk-phone-bar { display: flex; justify-content: space-between; font-size: 12px; color: #6b6760; margin-bottom: 8px; padding: 0 8px; }
 .mk-phone-title { margin: 0; font-size: 20px; font-weight: 700; }
 .mk-phone-sub { margin: 0 0 8px; color: #6b6760; }
 .mk-site { margin-bottom: 8px; padding: 8px; border: 1px solid #e7e5e0; border-radius: 10px; background: #fff; }
 .mk-site-name { margin: 0 0 8px; font-weight: 650; }
 .mk-row { display: flex; justify-content: space-between; gap: 8px; margin: 0; padding: 4px 0; border-top: 1px solid #f0eeea; }
 .mk-row span { color: #6b6760; }
-.mk-row b { font-weight: 600; text-align: right; }
+.mk-row b { font-weight: 600; text-align: right; text-wrap: balance; }
 .mk-row span { white-space: nowrap; }
 .mk-row b[data-tone="ok"] { color: #1d6b34; }
 .mk-row b[data-tone="wait"] { color: #7a4a00; }
@@ -230,8 +232,7 @@
   .mk-dash .mk-table p { grid-template-columns: 1.1fr 0.5fr 1.8fr; }
   .mk-dash .mk-table p > span:last-child { display: none; }
   .mk-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  /* In the flow on a phone: the desktop `top` and `left` offsets must not shift it. */
-  .mk-phone { position: relative; top: auto; left: auto; width: 210px; margin: -60px 0 0 12px; }
+  .mk-phone { width: 210px; margin: -60px 0 0 12px; }
   .hm-hero-visual .hm-caption { position: static; margin-top: 12px; }
   .hm-hero-visual { padding-bottom: 0; }
 }
@@ -286,8 +287,8 @@
 @keyframes hm-in { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
 @keyframes hm-in-deep { from { opacity: 0; transform: translateY(34px); } to { opacity: 1; transform: none; } }
 
-/* Depth on wide screens: while the page scrolls, the phone drifts up a little faster than the
-   dashboard. Driven by the scroll position, so it only moves while you scroll and costs nothing
+/* Depth on wide screens: while the page scrolls, both mocks drift down together, so the phone
+   never covers the table. Driven by the scroll position, so it only moves while you scroll and costs nothing
    at rest. It uses the separate `translate` property so it never fights the entrance above. */
 @media (prefers-reduced-motion: no-preference) and (min-width: 1000px) {
   @supports (animation-timeline: scroll()) {
@@ -297,14 +298,13 @@
       animation-range: normal, 0 560px;
     }
     .hm-hero-visual .mk-phone {
-      animation: hm-in-deep 1s var(--ease) 0.35s both, hm-drift-fast linear both;
+      animation: hm-in-deep 1s var(--ease) 0.35s both, hm-drift-slow linear both;
       animation-timeline: auto, scroll(root block);
       animation-range: normal, 0 560px;
     }
   }
 }
 @keyframes hm-drift-slow { to { translate: 0 12px; } }
-@keyframes hm-drift-fast { to { translate: 0 -34px; } }
 @media (prefers-reduced-motion: reduce) {
   .hm-marquee-track { animation: none; }
   .hm-marquee-track[aria-hidden] { display: none; }
