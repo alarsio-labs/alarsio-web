@@ -16,6 +16,8 @@
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --cine: cubic-bezier(0.65, 0, 0.35, 1);
   --pad: clamp(20px, 5vw, 64px);
+  /* Header, section and footer content share this column, so their gutters line up. */
+  --page: 1280px;
   background: var(--cream);
   color: var(--ink);
   overflow-x: clip;
@@ -44,7 +46,7 @@
 .lp-head {
   position: fixed; inset: 0 0 auto; z-index: 30; height: 56px;
   display: flex; align-items: center; justify-content: space-between; gap: 16px;
-  padding: 0 var(--pad); background: var(--cream); border-bottom: 1px solid var(--hair);
+  padding: 0 max(var(--pad), (100% - var(--page)) / 2 + var(--pad)); background: var(--cream); border-bottom: 1px solid var(--hair);
 }
 .lp-wordmark { display: inline-flex; align-items: center; gap: 0.3em; min-height: 48px; font-family: var(--font-inter), sans-serif; font-weight: 600; font-size: 28px; letter-spacing: -0.02em; color: var(--ink); text-decoration: none; }
 .lp-wordmark svg { width: 1.2em; height: 1em; flex: none; }
@@ -94,7 +96,7 @@
 /* Seven links plus the two buttons only just fit from 1100 px: keep each label on one line and
    narrow the pills until there is room again. */
 .lp-head-links a, .lp-head-links .lp-drop-btn { white-space: nowrap; }
-@media (min-width: 1100px) and (max-width: 1219px) { .lp-head-links a, .lp-head-links .lp-drop-btn { padding: 0 8px; } }
+@media (min-width: 1100px) and (max-width: 1365px) { .lp-head-links a, .lp-head-links .lp-drop-btn { padding: 0 8px; } }
 
 /* "Who we serve": a button that opens a short list of links under it (site-header.tsx). */
 .lp-drop { position: relative; }
@@ -201,7 +203,7 @@ html:has(.lp-menu[open]) { overflow: hidden; }
 
 /* Site footer (every public page): dark, four columns, 44px tap rows. */
 .lp-sitefoot { background: var(--loam); color: var(--cream); padding: 64px var(--pad) 28px; }
-.lp-sitefoot-in { max-width: 1200px; margin: 0 auto; }
+.lp-sitefoot-in { max-width: calc(var(--page) - 2 * var(--pad)); margin: 0 auto; }
 .lp-sitefoot a { color: var(--cream); text-decoration: none; }
 .lp-sitefoot a:hover { color: var(--red); }
 .lp-sitefoot .lp-wordmark { color: var(--cream); font-size: 28px; }
