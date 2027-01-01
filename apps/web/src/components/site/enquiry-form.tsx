@@ -66,6 +66,8 @@ export function EnquiryForm({ whatsApp, call }: { whatsApp: string | null; call:
   const errors = state.status === "invalid" ? state.errors : {};
   const err = (f: EnquiryField) =>
     errors[f] ? { "aria-invalid": true as const, "aria-describedby": `ef-${f}-err` } : {};
+  // Screen readers already announce "required" from the input itself.
+  const req = <span className="ef-req" aria-hidden="true"> *</span>;
   const msg = (f: EnquiryField) =>
     errors[f] ? <p id={`ef-${f}-err`} className="ef-err">{errors[f]}</p> : null;
 
@@ -90,14 +92,16 @@ export function EnquiryForm({ whatsApp, call }: { whatsApp: string | null; call:
         </div>
       ) : null}
 
+      <p className="ef-fine"><span className="ef-req">*</span> Required</p>
+
       <div className="ef-field">
-        <label htmlFor="ef-name">Your name</label>
+        <label htmlFor="ef-name">Your name{req}</label>
         <input id="ef-name" name="name" autoComplete="name" required maxLength={80} defaultValue={values?.name} {...err("name")} />
         {msg("name")}
       </div>
 
       <div className="ef-field">
-        <label htmlFor="ef-mobile">Mobile number</label>
+        <label htmlFor="ef-mobile">Mobile number{req}</label>
         <div className="ef-tel">
           <span aria-hidden="true">+91</span>
           <input
@@ -117,13 +121,13 @@ export function EnquiryForm({ whatsApp, call }: { whatsApp: string | null; call:
       </div>
 
       <div className="ef-field">
-        <label htmlFor="ef-city">City</label>
+        <label htmlFor="ef-city">City{req}</label>
         <input id="ef-city" name="city" autoComplete="address-level2" required maxLength={60} defaultValue={values?.city} {...err("city")} />
         {msg("city")}
       </div>
 
       <fieldset className="ef-field" {...(errors.sites ? { "aria-describedby": "ef-sites-err" } : {})}>
-        <legend>How many active sites do you run?</legend>
+        <legend>How many active sites do you run?{req}</legend>
         <div className="ef-chips">
           {SITE_COUNTS.map((n) => (
             <label key={n} className="ef-chip">
