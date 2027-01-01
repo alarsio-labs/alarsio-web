@@ -252,5 +252,7 @@ body:has(:is(input:not([type="checkbox"], [type="radio"]), textarea, select):foc
 .lp-consent-actions { display: flex; gap: 8px; flex: 1 1 auto; justify-content: flex-end; }
 .lp-consent-actions .lp-pill { flex: 1 1 0; min-width: 112px; min-height: 44px; }
 .lp-consent :focus-visible { outline: 2px solid var(--cream); outline-offset: 2px; }
+/* Wide screens: a compact card bottom-left, clear of the hero's screen mocks. */
+@media (min-width: 1000px) { .lp-consent { right: auto; margin: 0; max-width: 360px; } }
 @keyframes lp-consent-in { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .lp-consent { animation: none; } }
