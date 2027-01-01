@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { displayPhone, whatsAppHref } from "./contact";
 
 describe("whatsAppHref", () => {
@@ -29,5 +29,17 @@ describe("displayPhone", () => {
 
   it("leaves any other number as typed", () => {
     expect(displayPhone(" +44 20 7946 0958 ")).toBe("+44 20 7946 0958");
+  });
+});
+
+describe("contact emails", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("drops stray spaces from deploy settings", async () => {
+    vi.stubEnv("NEXT_PUBLIC_CONTACT_EMAIL", "team@example.com ");
+    vi.stubEnv("NEXT_PUBLIC_SUPPORT_EMAIL", " help@example.com");
+    vi.resetModules();
+    const c = await import("./contact");
+    expect([c.CONTACT_EMAIL, c.SUPPORT_EMAIL]).toEqual(["team@example.com", "help@example.com"]);
   });
 });
