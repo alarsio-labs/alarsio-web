@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { BrandMark } from "@/lib/brand-mark";
 import type { FrameNav } from "@/lib/app/nav";
 import type { NameState } from "@/app/(app)/account-actions";
 import { AccountDetails } from "./account-details";
@@ -31,7 +32,7 @@ export function Brand() {
   const t = useT();
   return (
     <Link href="/dashboard" className="cx-brand" aria-label={t("menu.brand")}>
-      <span className="cx-brand-mark" aria-hidden="true" />
+      <BrandMark className="cx-brand-mark" />
       <span className="cx-brand-name">Alarsio</span>
     </Link>
   );

@@ -1,10 +1,12 @@
 import Link from "next/link";
+import { BrandMark } from "@/lib/brand-mark";
 
-/** The Alarsio wordmark, linking home. One word part in red (a logo is exempt from contrast). */
+/** The Alarsio logo, linking home. */
 export function Wordmark() {
   return (
-    <Link href="/" className="lp-display lp-wordmark" aria-label="Alarsio, home">
-      Alar<span>sio</span>
+    <Link href="/" className="lp-wordmark" aria-label="Alarsio, home">
+      <BrandMark />
+      Alarsio
     </Link>
   );
 }

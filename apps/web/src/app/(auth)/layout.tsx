@@ -1,3 +1,4 @@
+import { BrandMark } from "@/lib/brand-mark";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
@@ -13,7 +14,8 @@ export default async function AuthLayout({ children }: { children: ReactNode }) 
   return (
     <div className={`sx ${anton.variable}`}>
       <Link href="/" className="sx-logo" aria-label="Alarsio, home">
-        Alar<span>sio</span>
+        <BrandMark />
+        Alarsio
       </Link>
       <main id="main" tabIndex={-1} className="sx-main">
         {children}

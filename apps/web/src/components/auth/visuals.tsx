@@ -1,3 +1,4 @@
+import { BrandMark } from "@/lib/brand-mark";
 import type { ReactNode } from "react";
 
 // The pictures beside the sign-in card on wide screens, and the small headers above it on a
@@ -16,7 +17,8 @@ function PhoneTop({ title, line, chip }: { title: string; line: string; chip?: R
   return (
     <div className="sx-ptop">
       <p className="sx-plogo">
-        Alar<span>sio</span>
+        <BrandMark />
+        Alarsio
       </p>
       <p className="sx-ptitle">{title}</p>
       <p className="sx-pline">{line}</p>
