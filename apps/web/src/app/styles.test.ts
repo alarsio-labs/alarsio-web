@@ -55,3 +55,13 @@ describe("brand colours", () => {
     expect(css).not.toMatch(/#(e7e2d8|171717|ef493c|b92725)\b/i);
   });
 });
+
+// Inter has no Devanagari letters, so Hindi text needs the Hindi font in the same stack.
+// The wordmark is the one English-only stack.
+describe("Hindi fallback", () => {
+  it.each(["globals.css", "(hi)/hi/hi.css", ...SHEETS])("%s lists the Hindi font wherever it lists Inter", (sheet) => {
+    const css = readFileSync(new URL(sheet, import.meta.url), "utf8");
+    const stacks = css.split("\n").filter((line) => line.includes("var(--font-inter)") && !line.startsWith(".lp-wordmark"));
+    expect(stacks.filter((line) => !line.includes("var(--font-devanagari)"))).toEqual([]);
+  });
+});

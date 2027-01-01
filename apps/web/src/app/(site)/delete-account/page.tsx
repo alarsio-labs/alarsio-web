@@ -3,7 +3,6 @@ import { pageMetadata } from "@/lib/site/seo";
 import { LegalDoc } from "@/components/site/doc";
 import { deleteAccountSections } from "@/components/site/delete-account-doc";
 import { PageHero } from "@/components/site/page-hero";
-import { devanagari } from "../../fonts";
 
 export const metadata: Metadata = pageMetadata({
   path: "/delete-account",
@@ -13,7 +12,7 @@ export const metadata: Metadata = pageMetadata({
 
 export default function DeleteAccountPage() {
   return (
-    <div className={`hm ${devanagari.variable}`}>
+    <div className="hm">
       <PageHero
         crumb="Delete account"
         eyebrow="Account"

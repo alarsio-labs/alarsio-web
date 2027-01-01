@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { Inter } from "next/font/google";
 import { PageSpeed } from "@/components/speed-insights";
 import { SITE_URL } from "@/lib/site/url";
+import { devanagari } from "./fonts";
 import "./globals.css";
 
 // Self-hosted at build time by next/font: no request to Google when a page loads.
@@ -38,7 +39,7 @@ export const viewport: Viewport = { themeColor: "#241a12" };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en-IN" className={inter.variable}>
+    <html lang="en-IN" className={`${inter.variable} ${devanagari.variable}`}>
       <body className="min-h-screen bg-white font-sans text-neutral-900 antialiased">
         <a href="#main" className="skip-link">Skip to content</a>
         {children}

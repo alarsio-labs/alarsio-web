@@ -4,7 +4,7 @@
    passes WCAG AA; check a new pair before adding it here. The public pages draw with
    their own tokens (landing.css, auth.css) and use none of these. */
 @theme {
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-inter), var(--font-devanagari), ui-sans-serif, system-ui, sans-serif;
 }
 
 /* One name per token, the same names as apps/mobile/src/theme.ts. `static` keeps every

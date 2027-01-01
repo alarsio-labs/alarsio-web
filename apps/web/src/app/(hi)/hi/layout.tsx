@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { PublicHeader, SiteFooter } from "@/components/site/public-frame";
-import { anton, devanagari, mono } from "../../fonts";
+import { anton, mono } from "../../fonts";
 import "../../landing.css";
 import "../../home.css";
 import "../../(site)/site.css";
@@ -11,7 +11,7 @@ import "./hi.css";
 // Static: no session lookup.
 export default function HindiLayout({ children }: { children: ReactNode }) {
   return (
-    <div lang="hi" className={`lp lp-site lp-hi ${anton.variable} ${mono.variable} ${devanagari.variable}`}>
+    <div lang="hi" className={`lp lp-site lp-hi ${anton.variable} ${mono.variable}`}>
       <PublicHeader />
 
       <main id="main" tabIndex={-1}>{children}</main>

@@ -13,7 +13,7 @@ import { readMenuSites } from "@/lib/sites/menu";
 import { shownName } from "@/lib/profile-name";
 import { updateMyName } from "./account-actions";
 import { signOut } from "../(auth)/actions";
-import { anton, devanagari, mono } from "../fonts";
+import { anton, mono } from "../fonts";
 import "../landing.css";
 import "../v2-form.css";
 import "./console.css";
@@ -42,7 +42,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
 
   return (
     // The script sets data-theme from the saved choice before first paint; React never owns that attribute.
-    <div lang={lang} className={`lp app ${anton.variable} ${mono.variable} ${devanagari.variable}`} suppressHydrationWarning>
+    <div lang={lang} className={`lp app ${anton.variable} ${mono.variable}`} suppressHydrationWarning>
       <script nonce={nonce} dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       <LangProvider lang={lang}>
         <Suspense fallback={<AppTopBar email={user?.email} name={name} signOut={signOut} />}>
