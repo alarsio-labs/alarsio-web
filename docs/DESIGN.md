@@ -84,7 +84,7 @@ Sections, top to bottom (`app/page.tsx`, words in `lib/landing/content.ts`, styl
 
 1. **Hero** (cream): eyebrow, an Anton H1 that says what the product does, a lede, **Book a free demo** and
    **Download Android app**, "Free during the pilot · No card needed". There is no public sign-up link: owners
-   are approved by hand after a demo call (7 Dec 2026); "Sign in" is for existing users. Beside it the two screen mocks.
+   are approved by hand after a demo call (7 Dec 2026). Public pages do not link to sign-in. Beside it the two screen mocks.
    The H1 uses the headline size with a line height of 1.02, balanced so it takes four or five lines, not seven.
    The phone mock sits below the dashboard's four stat cards and its table title, so no figure or heading is
    covered, and the dashboard's status column is wide enough for "Needs approval".
@@ -103,7 +103,7 @@ Sections, top to bottom (`app/page.tsx`, words in `lib/landing/content.ts`, styl
    reduced motion, or without support, it is a still daybreak. It holds no text, so contrast never changes.
 4. **Features** `#features` (cream): six numbered cards, each with its role and phone or web.
 5. **Roles** `#roles` (loam): four cards (Owner, Project manager, Supervisor, Accountant) with where they
-   work, what they do, what they see, and one pill each: Book a free demo, Get the app or Sign in.
+   work, what they do, what they see, and one pill each: Book a free demo or Get the app.
 6. **How it works** `#how` (cream): five numbered steps; beside them a loam card "We never say sent until
    it's sent" with the phone's four status words in order and the approved day-record slip.
 7. **Heatmap** (paper): one sample site, 26 weeks, one square per day, four levels of red by share of the
@@ -181,8 +181,8 @@ frame, in `components/site/public-frame.tsx`, and every page after the home page
 
 - **Header** (v2.1, `components/site/site-header.tsx` via `PublicHeader`): the wordmark; from 1100 px the
   page links Features, How it works, **Who we serve** (a dropdown), Pricing, Download app, About, Contact (`HEADER_ITEMS` in
-  `lib/site/nav.ts`); "Sign in"
-  as a line pill from 640 px; "Book a demo" (`CTA.primary`) as a red pill at every width; below
+  `lib/site/nav.ts`);
+  "Book a demo" (`CTA.primary`) as a red pill at every width; below
   1100 px a **Menu** button. Tap targets 44 px. The same header on the home page, info pages, 404 and error.
 - **Sticky "Book a demo"** (`components/site/sticky-cta.tsx`, `.lp-stick`): on phones only (below 700 px), a cream bar
   pinned to the bottom with "Free during the pilot" and a red pill. CSS only (`position: sticky`); it rests under the
@@ -194,7 +194,7 @@ frame, in `components/site/public-frame.tsx`, and every page after the home page
   returns to the button), a click outside, focus moving away, or choosing a link. Only the four roles in
   CLAUDE.md are listed. Below 1100 px the full-screen menu's "Who does what" goes to the same section.
 - **Menu.** A native modal `<dialog>`, full screen on loam: numbered Anton links (`MENU_LINKS`), then Book a
-  demo, Download Android app, Sign in and WhatsApp (when configured). Focus starts on Close and stays inside; Esc closes it
+  demo, Download Android app and WhatsApp (when configured). Focus starts on Close and stays inside; Esc closes it
   and returns focus to the Menu button; the page behind does not scroll.
 - **Footer.** `SiteFooter` on every public page: loam, wordmark and one line, then "Connect with us on:"
   with a round 44 px link each to LinkedIn, X and Instagram (`SocialLinks`, addresses in
