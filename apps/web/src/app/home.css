@@ -71,10 +71,16 @@
 
 /* 2b · Product video: framed like the hero mocks, 16:9 so nothing jumps while it loads. */
 .hm-video-frame {
-  margin-top: clamp(28px, 4vw, 48px); border: 1.5px solid var(--ink); border-radius: 20px; overflow: hidden;
+  position: relative; margin-top: clamp(28px, 4vw, 48px); border: 1.5px solid var(--ink); border-radius: 20px; overflow: hidden;
   background: #1e130b; box-shadow: 10px 10px 0 var(--ink);
 }
 .hm-video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; background: #1e130b; }
+.hm-video-play {
+  position: absolute; top: 50%; left: 50%; translate: -50% -50%; width: 72px; height: 72px; padding: 0;
+  border: 2px solid var(--cream); border-radius: 50%; background: rgb(30 19 11 / 0.8); cursor: pointer;
+}
+.hm-video-play::after { content: ""; display: block; margin-left: 28px; border-block: 12px solid transparent; border-left: 20px solid var(--cream); width: 0; }
+@media (max-width: 640px) { .hm-video-play { width: 56px; height: 56px; } .hm-video-play::after { margin-left: 20px; border-block-width: 8px; border-left-width: 16px; } }
 .hm-video-band .hm-caption { margin-top: 20px; }
 @media (max-width: 640px) { .hm-video-frame { border-radius: 14px; box-shadow: 6px 6px 0 var(--ink); } }
 

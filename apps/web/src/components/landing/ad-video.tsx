@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 /**
  * The home page's product video. Nothing downloads until it is on screen (preload="none");
@@ -9,6 +9,7 @@ import { useEffect, useRef } from "react";
  */
 export function AdVideo({ src, poster, label }: { src: string; poster: string; label: string }) {
   const ref = useRef<HTMLVideoElement>(null);
+  const [started, setStarted] = useState(false);
 
   useEffect(() => {
     const video = ref.current;
@@ -50,21 +51,35 @@ export function AdVideo({ src, poster, label }: { src: string; poster: string; l
   }, []);
 
   return (
-    <video
-      ref={ref}
-      className="hm-video"
-      src={src}
-      poster={poster}
-      aria-label={label}
-      preload="none"
-      width={1920}
-      height={1080}
-      muted
-      loop
-      playsInline
-      controls
-      controlsList="nodownload noremoteplayback"
-      disablePictureInPicture
-    />
+    <>
+      <video
+        ref={ref}
+        onPlay={() => setStarted(true)}
+        className="hm-video"
+        src={src}
+        poster={poster}
+        aria-label={label}
+        preload="none"
+        width={1920}
+        height={1080}
+        muted
+        loop
+        playsInline
+        controls
+        controlsList="nodownload noremoteplayback"
+        disablePictureInPicture
+      />
+      {!started && (
+        <button
+          type="button"
+          className="hm-video-play"
+          aria-label="Play video"
+          onClick={() => {
+            ref.current?.focus();
+            ref.current?.play().catch(() => {});
+          }}
+        />
+      )}
+    </>
   );
 }
