@@ -86,7 +86,7 @@ export default function Home() {
             <ol className="hm-grid hm-grid-3">
               {PROBLEMS.items.map((p, i) => (
                 <li key={p.title} className="hm-card hm-card-dark hm-rev">
-                  <p className="hm-num">Problem {n(i)} ·</p>
+                  <p className="hm-num">Problem {n(i)}</p>
                   <h3>{p.title}</h3>
                   <p>{p.body}</p>
                 </li>

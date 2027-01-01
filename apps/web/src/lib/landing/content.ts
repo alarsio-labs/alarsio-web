@@ -91,7 +91,7 @@ export const DAY_RECORD = {
   title: "We never say sent until it's sent.",
   body:
     "Every record is saved on the phone the moment it is typed, and sent when a connection comes back. The phone says \"On the server\" only once the server has accepted it.",
-  header: "Day record · Baner Residency, Tower A",
+  header: "Day record · Baner Residency, Tower\u00A0A",
   name: "Wed 28 Oct",
   rows: [
     { label: "Record", values: ["7f3a-91c2", "7f3a-91c2", "7f3a-91c2", "7f3a-91c2"] },

@@ -22,6 +22,8 @@
    balances its lines so no word is left alone on the last one. */
 .hm-h1 { margin: 0; font-size: clamp(40px, 4.4vw, 64px); line-height: 1.02; letter-spacing: -0.012em; max-width: 21ch; text-wrap: balance; }
 .hm-h2 { margin: 0; font-size: clamp(40px, 4.4vw, 64px); line-height: 0.95; letter-spacing: -0.02em; max-width: 18ch; }
+/* English only: Hindi already has more room, and an id would override it. */
+#problem-title:lang(en) { line-height: 1.05; }
 .hm-h3 { margin: 0; font-size: 28px; line-height: 1; letter-spacing: -0.01em; }
 .hm-lede { margin: 28px 0 0; max-width: 48ch; font-size: 20px; line-height: 1.65; color: var(--muted); text-wrap: pretty; }
 .hm-section-lede { margin: 16px 0 0; max-width: 60ch; font-size: 20px; line-height: 1.6; color: var(--muted); }
